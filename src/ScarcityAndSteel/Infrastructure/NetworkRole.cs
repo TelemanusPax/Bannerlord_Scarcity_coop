@@ -1,51 +1,44 @@
 using System;
+using System.Linq.Expressions;
 using System.Reflection;
+using ScarcityAndSteel.Core.Coop;
 
 namespace ScarcityAndSteel.Infrastructure
 {
     /// <summary>
-    /// Where this process sits in a Bannerlord Coop session.
+    /// Where this process sits in a Bannerlord Coop session (<see cref="SessionRoles.Decide"/>).
     ///
-    ///  * local  – Coop is not active: ordinary single-player. This process is the authority.
+    ///  * local  – no co-op session: ordinary single-player, including a campaign played with Coop enabled but not
+    ///             hosted or joined (the Sandbox save a host makes before choosing Host Co-op Sandbox). The authority.
     ///  * server – Coop's server process (listen host launched with /server, or the dedicated server). It runs the
     ///             campaign simulation and is the authority. It has no player hero and usually no UI.
-    ///  * client – every player's game while Coop is active. Coop disables most campaign simulation here and
+    ///  * client – a player's game joined to a Coop session. Coop disables most campaign simulation here and
     ///             replicates the server's changes; never mutate campaign state from a client.
+    ///
+    /// A session is running while Coop's session container is active (GameInterface.ContainerProvider, set when Coop
+    /// starts hosting or joining and cleared when the session ends). Once seen it holds until the next refresh (main
+    /// menu, game start), so a session never turns local halfway. If this Coop build doesn't expose the container, a
+    /// game with Coop enabled counts as a client, as before.
     ///
     /// Models and mission logic run on every machine and must be deterministic (same inputs => same outputs).
     /// </summary>
     public static class NetworkRole
     {
-        private static bool _coopActive;
+        private static bool _coopEnabled;
         private static bool _serverArg;
         private static Func<bool> _coopIsServer;
+        private static Func<bool> _coopSession;
+        private static bool _sessionSeen;
 
-        /// <summary>True when the Coop module is enabled in this process.</summary>
-        public static bool CoopActive => _coopActive;
+        /// <summary>True when the Coop module is enabled in this process (with or without a co-op session).</summary>
+        public static bool CoopEnabled => _coopEnabled;
 
-        public static bool IsCoopServer
-        {
-            get
-            {
-                if (!_coopActive) return false;
-                var getter = _coopIsServer;
-                if (getter != null)
-                {
-                    try
-                    {
-                        return getter();
-                    }
-                    catch
-                    {
-                        // fall back to the command line below
-                    }
-                }
+        /// <summary>True while this process takes part in a Coop session: its server, or a client joined to one.</summary>
+        public static bool CoopActive => Role != SessionRole.Local;
 
-                return _serverArg;
-            }
-        }
+        public static bool IsCoopServer => Role == SessionRole.Server;
 
-        public static bool IsCoopClient => _coopActive && !IsCoopServer;
+        public static bool IsCoopClient => Role == SessionRole.Client;
 
         /// <summary>True where campaign state may be changed: single-player or the Coop server.</summary>
         public static bool IsAuthority => !IsCoopClient;
@@ -53,14 +46,65 @@ namespace ScarcityAndSteel.Infrastructure
         /// <summary>True where a human player (and UI) exists: single-player or a Coop client.</summary>
         public static bool HasLocalPlayer => !IsCoopServer;
 
-        public static string Name => !_coopActive ? "local" : IsCoopServer ? "server" : "client";
+        public static string Name
+        {
+            get
+            {
+                var role = Role;
+                return role == SessionRole.Server ? "server" : role == SessionRole.Client ? "client" : "local";
+            }
+        }
+
+        /// <summary>For logs: whether Coop is enabled and whether a session runs.</summary>
+        public static string CoopState
+            => !_coopEnabled ? "Coop not enabled" : CoopActive ? "Coop session" : "Coop enabled, no co-op session";
+
+        private static SessionRole Role
+            => _coopEnabled ? SessionRoles.Decide(true, IsServerProcess(), SessionRunning()) : SessionRole.Local;
 
         /// <summary>Re-detects Coop. Called at module load, at the main menu and at every game start.</summary>
         public static void Refresh()
         {
             _serverArg = HasArg("/server");
-            _coopActive = DetectCoop();
-            if (_coopActive && _coopIsServer == null) _coopIsServer = FindCoopIsServer();
+            _coopEnabled = DetectCoop();
+            _sessionSeen = false;
+            if (!_coopEnabled) return;
+            if (_coopIsServer == null) _coopIsServer = FindCoopIsServer();
+            if (_coopSession == null) _coopSession = FindCoopSession();
+        }
+
+        /// <summary>The /server argument, or Coop's own server flag (set when Coop starts hosting).</summary>
+        private static bool IsServerProcess()
+        {
+            if (_serverArg) return true;
+            var getter = _coopIsServer;
+            if (getter == null) return false;
+            try
+            {
+                return getter();
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>True while a Coop session runs, null when this Coop build doesn't tell.</summary>
+        private static bool? SessionRunning()
+        {
+            if (_sessionSeen) return true;
+            var probe = _coopSession;
+            if (probe == null) return null;
+            try
+            {
+                if (!probe()) return false;
+                _sessionSeen = true;
+                return true;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static bool HasArg(string arg)
@@ -130,6 +174,35 @@ namespace ScarcityAndSteel.Infrastructure
             catch
             {
                 // ignored: command-line detection is used instead
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Coop's GameInterface.ContainerProvider.TryGetContainer(out ILifetimeScope): true while a Coop session's
+        /// container is active (Coop's own GameInterface.dll, v0.1.7 and v0.1.8). Compiled once into a delegate, as
+        /// the role is read very often. Null if it can't be found.
+        /// </summary>
+        private static Func<bool> FindCoopSession()
+        {
+            try
+            {
+                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    if (asm.GetName().Name != "GameInterface") continue;
+                    var type = asm.GetType("GameInterface.ContainerProvider", false);
+                    var method = type?.GetMethod("TryGetContainer", BindingFlags.Public | BindingFlags.Static);
+                    var parameters = method?.GetParameters();
+                    if (method == null || method.ReturnType != typeof(bool) || parameters.Length != 1 || !parameters[0].IsOut) continue;
+                    var scope = Expression.Variable(parameters[0].ParameterType.GetElementType(), "scope");
+                    var body = Expression.Block(typeof(bool), new[] { scope }, Expression.Call(method, scope));
+                    return Expression.Lambda<Func<bool>>(body).Compile();
+                }
+            }
+            catch
+            {
+                // ignored: without it, Coop enabled counts as a session (SessionRoles.Decide)
             }
 
             return null;

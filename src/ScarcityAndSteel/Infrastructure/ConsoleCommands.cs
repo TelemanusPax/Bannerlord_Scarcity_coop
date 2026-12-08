@@ -19,7 +19,7 @@ namespace ScarcityAndSteel.Infrastructure
         {
             var sb = new StringBuilder();
             sb.AppendLine("Scarcity & Steel " + typeof(ConsoleCommands).Assembly.GetName().Version);
-            sb.AppendLine("Role: " + NetworkRole.Name + (NetworkRole.CoopActive ? " (Coop active)" : string.Empty) +
+            sb.AppendLine("Role: " + NetworkRole.Name + " (" + NetworkRole.CoopState + ")" +
                           "; authority: " + NetworkRole.IsAuthority);
             sb.AppendLine("Settings: " + SettingsService.Source + ", fingerprint " + Settings.Current.Fingerprint() +
                           "; local defaults " + SettingsService.LocalDefaults.Fingerprint());

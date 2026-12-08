@@ -106,5 +106,25 @@ namespace ScarcityAndSteel.Tests.Settings
             Assert.NotEqual(a.Fingerprint(), b.Fingerprint());
             Assert.Equal(a.Fingerprint(), SettingsValues.Defaults().Fingerprint());
         }
+
+        [Fact]
+        public void Interface_settings_are_personal_and_the_rest_are_not()
+        {
+            Assert.True(SettingsCatalog.IsPersonal(K.UiHotkeySettings));
+            Assert.True(SettingsCatalog.IsPersonal(K.UiSettingsScreen));
+            Assert.False(SettingsCatalog.IsPersonal(K.EconomyWageMult));
+            Assert.False(SettingsCatalog.IsPersonal("no.such.key"));
+            foreach (var def in SettingsCatalog.All)
+                Assert.Equal(def.Key.StartsWith("ui.", System.StringComparison.Ordinal), SettingsCatalog.IsPersonal(def));
+        }
+
+        [Fact]
+        public void Personal_settings_are_left_out_of_the_differences_a_client_is_told_about()
+        {
+            var host = SettingsValues.Defaults().With(K.EconomyWageMult, 0.5);
+            var mine = SettingsValues.Defaults().With(K.UiHotkeySettings, 2);
+            var shown = host.Differences(mine).Where(key => !SettingsCatalog.IsPersonal(key)).ToList();
+            Assert.Equal(new[] { K.EconomyWageMult }, shown);
+        }
     }
 }

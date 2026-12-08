@@ -1,4 +1,6 @@
+using ScarcityAndSteel.Core.Army;
 using ScarcityAndSteel.Core.Economy;
+using ScarcityAndSteel.Core.Settings;
 using Xunit;
 
 namespace ScarcityAndSteel.Tests.Economy
@@ -92,6 +94,25 @@ namespace ScarcityAndSteel.Tests.Economy
                 Assert.True(scale <= previous + 1e-9);
                 previous = scale;
             }
+        }
+
+        [Fact]
+        public void Template_recruiting_judges_a_lords_fill_against_the_vanilla_limit()
+        {
+            // Tier-5 AI lord: limit 1,421, of which 1,246 is the mod's extra; vanilla limit 175; 150 men.
+            var defaults = SettingsValues.Defaults();
+            var warFree = defaults.Get(K.ArmyTemplatesWarFreeFill);
+            var peaceFree = defaults.Get(K.ArmyTemplatesPeaceFreeFill);
+            Assert.True(AiStrengthMath.TryVanillaLimit(1421, 1246, out var vanilla));
+
+            // Against the large limit the lord reads 11% full and takes anything; against vanilla it is 86% full and
+            // follows its template (prefer at war, strictly in peace).
+            Assert.Equal(RecruitMode.Free, RecruitPreference.ModeFor(AiStrengthMath.JudgedRatio(150, 1421), true, warFree, peaceFree));
+            Assert.Equal(RecruitMode.Prefer, RecruitPreference.ModeFor(AiStrengthMath.JudgedRatio(150, vanilla), true, warFree, peaceFree));
+            Assert.Equal(RecruitMode.Strict, RecruitPreference.ModeFor(AiStrengthMath.JudgedRatio(150, vanilla), false, warFree, peaceFree));
+
+            // A beaten lord (30 men) still takes anything at war.
+            Assert.Equal(RecruitMode.Free, RecruitPreference.ModeFor(AiStrengthMath.JudgedRatio(30, vanilla), true, warFree, peaceFree));
         }
     }
 }

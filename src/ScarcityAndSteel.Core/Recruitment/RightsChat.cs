@@ -260,6 +260,23 @@ namespace ScarcityAndSteel.Core.Recruitment
             }
         }
 
+        /// <summary>
+        /// What applies at one fief once its own answer is withdrawn: the owner's answer for all their fiefs if there is
+        /// one (a fief's own answer only overrides it), otherwise the partner policy. In words, after "...; ".
+        /// </summary>
+        public static string AfterWithdrawText(PartnerDecision allFiefsAnswer, PartnerPolicy policy)
+        {
+            switch (allFiefsAnswer)
+            {
+                case PartnerDecision.Granted:
+                    return "the answer for all fiefs applies there again: rights granted";
+                case PartnerDecision.Refused:
+                    return "the answer for all fiefs applies there again: rights refused";
+                default:
+                    return FallbackText(policy);
+            }
+        }
+
         /// <summary>What applies while the owner hasn't answered (the partner policy setting), in words.</summary>
         public static string FallbackText(PartnerPolicy policy)
         {

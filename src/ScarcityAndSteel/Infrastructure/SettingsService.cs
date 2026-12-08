@@ -132,7 +132,8 @@ namespace ScarcityAndSteel.Infrastructure
 
             if (NetworkRole.IsCoopClient)
             {
-                reason = "In co-op the host's settings apply to everyone. Change them in single-player (or in settings.ini on the host) before hosting.";
+                reason = "In co-op the host's settings apply to everyone. The host changes them by loading this campaign in single-player "
+                         + "(without hosting) and saving it there; new campaigns start from the main-menu settings (Scarcity & Steel) or settings.ini.";
                 return false;
             }
 

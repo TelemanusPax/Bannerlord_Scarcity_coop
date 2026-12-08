@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using ScarcityAndSteel.Core.Army;
+using ScarcityAndSteel.Core.Economy;
 using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Features.Economy;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -77,8 +79,13 @@ namespace ScarcityAndSteel.Features.CultureArmies
             if (template == null || settlement == null) return null;
             var limit = party.Party.PartySizeLimit;
             if (limit <= 0) return null;
-            var fill = party.Party.NumberOfAllMembers / (double)limit;
-            if (fill >= 1) return null;
+            var members = party.Party.NumberOfAllMembers;
+            if (members >= limit) return null;
+            // How full the lord feels: against the vanilla limit when AI lords judge their strength that way (DECISIONS
+            // F5), as their armies and garrisons do; against the real limit otherwise. Above the vanilla size the
+            // fill passes 1 and the lord stays choosy.
+            var judgedLimit = AiPartyStrength.TryGetLimits(party, out _, out var vanillaLimit) ? vanillaLimit : limit;
+            var fill = AiStrengthMath.JudgedRatio(members, judgedLimit);
             var mode = RecruitPreference.ModeFor(fill, IsAtWar(party.MapFaction), Settings.Double(K.ArmyTemplatesWarFreeFill),
                 Settings.Double(K.ArmyTemplatesPeaceFreeFill));
             if (mode == RecruitMode.Free) return null;

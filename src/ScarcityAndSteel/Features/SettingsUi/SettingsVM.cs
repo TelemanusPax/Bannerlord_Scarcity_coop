@@ -85,7 +85,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
         }
 
         /// <summary>Settings that belong to this machine rather than the campaign (see class summary).</summary>
-        public static bool IsPersonal(SettingDef def) => def.Area == SettingsCatalog.AreaNames.Interface;
+        public static bool IsPersonal(SettingDef def) => SettingsCatalog.IsPersonal(def);
 
         private bool UsesPersonalCopy(SettingDef def) => _campaignMode && IsPersonal(def);
 

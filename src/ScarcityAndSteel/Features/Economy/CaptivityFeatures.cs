@@ -14,7 +14,8 @@ namespace ScarcityAndSteel.Features.Economy
     /// <summary>
     /// Spec 2, ransom x5 for captured lords. RansomValueCalculationModel decorator (every machine, deterministic):
     /// ransom barters, selling prisoners, the prisoner screen, AI "let them go" scoring and prison-break prices all
-    /// read it. Companions and regular troops keep the vanilla value.
+    /// read it. Companions, regular troops and human players' own characters keep the vanilla value (DECISIONS RE19;
+    /// Hero.IsLord is also true for player characters).
     /// </summary>
     public sealed class RansomFeature : Feature
     {
@@ -37,7 +38,7 @@ namespace ScarcityAndSteel.Features.Economy
             try
             {
                 if (Settings.On(K.CaptivityRansom) && prisoner != null && prisoner.IsHero && prisoner.HeroObject != null
-                    && prisoner.HeroObject.IsLord)
+                    && prisoner.HeroObject.IsLord && !PlayerHeroes.IsHumanPlayer(prisoner.HeroObject))
                     return EconomyMath.ScaleInt(value, Settings.Double(K.CaptivityRansomMult));
             }
             catch (Exception ex)

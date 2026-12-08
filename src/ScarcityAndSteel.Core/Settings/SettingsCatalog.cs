@@ -64,6 +64,15 @@ namespace ScarcityAndSteel.Core.Settings
             return def;
         }
 
+        /// <summary>
+        /// Settings that belong to this machine rather than the campaign: the Interface area (settings screen and hotkeys).
+        /// The game reads them from the local defaults, never from the campaign, so co-op players each keep their own.
+        /// </summary>
+        public static bool IsPersonal(SettingDef def) => def != null && def.Area == AreaNames.Interface;
+
+        /// <summary>The personal-setting check by key (false for unknown keys).</summary>
+        public static bool IsPersonal(string key) => IsPersonal(Find(key));
+
         public static SettingDef Get(string key)
         {
             var def = Find(key);

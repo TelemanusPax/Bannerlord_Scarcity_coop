@@ -260,5 +260,30 @@ namespace ScarcityAndSteel.Tests.Recruitment
             Assert.False(RightsChat.MightContainTag("hello"));
             Assert.True(RightsChat.MightContainTag("x [sns:"));
         }
+
+        [Fact]
+        public void Withdrawing_one_fief_leaves_the_all_fiefs_answer_in_force_there()
+        {
+            var table = new PartnerRightsTable();
+            Assert.True(table.Set("lord_a", "Created_17", PartnerRightsTable.AllFiefs, PartnerDecision.Granted, 1));
+            Assert.True(table.Set("lord_a", "Created_17", "town_V1", PartnerDecision.Refused, 2));
+            Assert.Equal(PartnerDecision.Refused, table.Get("lord_a", "Created_17", "town_V1"));
+
+            Assert.True(table.Set("lord_a", "Created_17", "town_V1", PartnerDecision.None, 3));
+            Assert.Equal(PartnerDecision.Granted, table.Get("lord_a", "Created_17", "town_V1"));
+            var allFiefs = table.Get("lord_a", "Created_17", PartnerRightsTable.AllFiefs);
+            Assert.Contains("all fiefs", RightsChat.AfterWithdrawText(allFiefs, PartnerPolicy.NeverGrant));
+            Assert.Contains("granted", RightsChat.AfterWithdrawText(allFiefs, PartnerPolicy.NeverGrant));
+        }
+
+        [Theory]
+        [InlineData(PartnerPolicy.AlwaysGrant)]
+        [InlineData(PartnerPolicy.NeverGrant)]
+        [InlineData(PartnerPolicy.RelationBased)]
+        public void Without_an_all_fiefs_answer_a_withdrawal_falls_back_to_the_policy(PartnerPolicy policy)
+        {
+            Assert.Equal(RightsChat.FallbackText(policy), RightsChat.AfterWithdrawText(PartnerDecision.None, policy));
+            Assert.Contains("refused", RightsChat.AfterWithdrawText(PartnerDecision.Refused, policy));
+        }
     }
 }

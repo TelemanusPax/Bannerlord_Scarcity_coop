@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using ScarcityAndSteel.Core.Settings;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
@@ -36,7 +37,8 @@ namespace ScarcityAndSteel.Infrastructure
         private static void OnSessionLaunched(CampaignGameStarter starter)
         {
             var current = Settings.Current;
-            var differences = current.Differences(SettingsService.LocalDefaults).Count;
+            // Personal settings (hotkeys, settings screen) always come from this machine; they never differ from the host's.
+            var differences = current.Differences(SettingsService.LocalDefaults).Count(key => !SettingsCatalog.IsPersonal(key));
             var text = "Scarcity & Steel " + typeof(SnsCampaignBehavior).Assembly.GetName().Version.ToString(3) +
                        ": settings from " + SettingsService.Source + " (fingerprint " + current.Fingerprint() + ")";
             if (NetworkRole.IsCoopClient && differences > 0)

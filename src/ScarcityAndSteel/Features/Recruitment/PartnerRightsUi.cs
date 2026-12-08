@@ -78,8 +78,18 @@ namespace ScarcityAndSteel.Features.Recruitment
             => NetworkRole.IsCoopClient && Settings.On(K.RecruitRights) && Settings.On(K.RecruitRightsPartnerRequests)
                && CoopChat.ClientHooked;
 
-        private static string Fallback()
-            => RightsChat.FallbackText(RecruitingRights.PolicyFromSetting(Settings.Int(K.RecruitRightsPartnerPolicy)));
+        private static string Fallback() => RightsChat.FallbackText(Policy());
+
+        private static PartnerPolicy Policy() => RecruitingRights.PolicyFromSetting(Settings.Int(K.RecruitRightsPartnerPolicy));
+
+        /// <summary>
+        /// What applies at the fief once the answer in <paramref name="tag"/> (already recorded) is withdrawn: withdrawing
+        /// one fief leaves the owner's all-fiefs answer in force there; withdrawing all leaves the policy.
+        /// </summary>
+        private static string AfterWithdraw(RightsChatTag tag)
+            => tag.IsAllFiefs
+                ? Fallback()
+                : RightsChat.AfterWithdrawText(PartnerRights.Table.Get(tag.OwnerId, tag.RequesterId, PartnerRightsTable.AllFiefs), Policy());
 
         // ---------------------------------------------------------------- menus
 
@@ -531,14 +541,14 @@ namespace ScarcityAndSteel.Features.Recruitment
                 var where = tag.IsAllFiefs ? "all " + owner + "'s fiefs" : PartnerRights.NameOfSettlement(tag.SettlementId);
                 if (tag.Kind == RightsMessageKind.Grant) Say(owner + " granted you recruiting rights at " + where + ".", Colors.Green);
                 else if (tag.Kind == RightsMessageKind.Refuse) Say(owner + " refused you recruiting rights at " + where + ".", Colors.Red);
-                else Say(owner + " withdrew their answer for " + where + "; " + Fallback() + ".", Colors.Yellow);
+                else Say(owner + " withdrew their answer for " + where + "; " + AfterWithdraw(tag) + ".", Colors.Yellow);
             }
             else if (main.StringId == tag.OwnerId)
             {
                 var where = tag.IsAllFiefs ? "all your fiefs" : PartnerRights.NameOfSettlement(tag.SettlementId);
                 if (tag.Kind == RightsMessageKind.Grant) Say("Recruiting rights at " + where + " granted to " + requester + ".", Colors.Green);
                 else if (tag.Kind == RightsMessageKind.Refuse) Say("Recruiting rights at " + where + " refused to " + requester + ".", Colors.Green);
-                else Say("Your answer to " + requester + " for " + where + " is withdrawn; " + Fallback() + ".", Colors.Green);
+                else Say("Your answer to " + requester + " for " + where + " is withdrawn; " + AfterWithdraw(tag) + ".", Colors.Green);
             }
         }
 

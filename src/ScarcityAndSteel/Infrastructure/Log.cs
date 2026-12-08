@@ -56,7 +56,7 @@ namespace ScarcityAndSteel.Infrastructure
             }
 
             Info("Scarcity & Steel " + typeof(Log).Assembly.GetName().Version + " starting; role " + NetworkRole.Name +
-                 ", Coop " + (NetworkRole.CoopActive ? "active" : "not active") + ".");
+                 ", " + NetworkRole.CoopState + ".");
         }
 
         private static IEnumerable<string> CandidateDirectories()
