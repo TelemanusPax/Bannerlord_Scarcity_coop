@@ -96,8 +96,11 @@ recorded answers without deleting them).
 * The rights fee is recognised for a player only while standing in the settlement whose notable offers that troop
   type; a mercenary of exactly the same troop type as a local volunteer would also be charged the fee (vanilla
   troop lines don't overlap).
-* Very large party limits make AI parties look under-strength (`PartySizeRatio`), and assumed lord-party sizes used
-  in AI strength estimates grow with tier; the campaign-AI package may need to account for it.
+* Very large party limits would make AI parties look under-strength (`PartySizeRatio`), which blocks army creation.
+  Handled by the lead after the merge (DECISIONS F5, `party.size.ai_vanilla_judgement`): AI lords judge their
+  strength, and their garrison take, against the vanilla limit, while the large limit stays their hard cap.
+  `GetAssumedPartySizeForLordParty` is only read by the player's "create clan party" screen in v1.5.7, so it feeds no
+  AI strength estimate.
 * Rebel and minor-faction clans spawned after the start begin with only their lords and recruit like everyone
   else; expect rebellions and minor factions to fade faster.
 * Chaining: the culture package's VolunteerModel decorator (troop type) and AI-recruitment patches chain with ours.
