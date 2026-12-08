@@ -13,12 +13,13 @@ namespace ScarcityAndSteel.Core.Economy
     /// "how full am I" against the limit the game would have given them: members / (limit − extra), where extra is
     /// what the mod's clan-tier curve adds over vanilla.
     ///
-    /// The same judgement drives how many troops a lord takes from its own garrison (DefaultSettlementGarrisonModel,
-    /// v1.5.7 IL): take ≈ (min(11, r^1.5) − 1) × (garrison strength / ideal)^1.5 × (2 for a clan leader, else 1),
-    /// with r = limit / members, never leaving fewer than 25 regulars (50 in a town). Against a 1,391 limit a full
-    /// lord party would take ten or twenty troops on every visit and drain garrisons that, under the no-spawn rule,
-    /// never refill. Scaling the take by need(vanilla limit) / need(limit) restores the vanilla behaviour: full lords
-    /// take nothing, beaten lords rebuild from their garrisons.
+    /// The same judgement applies to garrisons. The actual transfer (GarrisonTroopsCampaignBehavior, v1.5.7) splits a
+    /// lord's and its garrison's troops in proportion to their ideal sizes, and the lord's ideal is capped at the
+    /// vanilla limit by a separate patch. The AI's wish to visit its own fief for troops reads
+    /// DefaultSettlementGarrisonModel.FindNumberOfTroopsToTakeFromGarrison: take ≈ (min(11, r^1.5) − 1) × (garrison
+    /// strength / ideal)^1.5 × (2 for a clan leader, else 1), with r = limit / members. Against a 1,391 limit even a
+    /// full lord party rates every visit as worth ten or twenty troops; scaling the take by need(vanilla limit) /
+    /// need(limit) restores the vanilla rating: full lords don't go looking, beaten lords do.
     /// </summary>
     public static class AiStrengthMath
     {

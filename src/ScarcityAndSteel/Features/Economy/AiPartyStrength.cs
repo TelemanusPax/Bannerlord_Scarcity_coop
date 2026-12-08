@@ -5,6 +5,7 @@ using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Features.Recruitment;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -66,9 +67,41 @@ namespace ScarcityAndSteel.Features.Economy
     }
 
     /// <summary>
-    /// Scales the vanilla "troops to take from my garrison" by need(vanilla limit) / need(real limit), so a lord with a
-    /// normal-sized party does not strip a garrison just because its limit is huge. Authority only in practice (the
-    /// game calls it when an AI lord enters its own fief); uses the game's own random rounding like vanilla.
+    /// The troops an AI lord shares with its own garrison. In v1.5.7, when a lord party (or an army) enters its own fief,
+    /// GarrisonTroopsCampaignBehavior.CollectPartyGarrisonTransferData splits the lord's and the garrison's regulars in
+    /// proportion to their "ideal sizes" (garrison floor 125 in a town, 75 in a castle). The lord's ideal size is this
+    /// method: min(party limit, payment limit / average wage, food). With the mod's large limits the wage or food cap
+    /// decides instead, so a first visit strips the garrison to its floor (seen in the first 30-day soak: garrisons
+    /// −23% on day 1). Postfix: for AI lord parties also cap it at the vanilla limit, which restores the vanilla split:
+    /// a normal-sized lord takes only a garrison's surplus and a lord above vanilla size leaves its surplus behind.
+    /// Authority only (Coop removes this behaviour on clients).
+    /// </summary>
+    [HarmonyPatch(typeof(GarrisonTroopsCampaignBehavior), "CalculateMobilePartySizeLimitWithFoodAndWage")]
+    internal static class AiGarrisonIdealSizePatch
+    {
+        private static bool _errorLogged;
+
+        private static void Postfix(MobileParty mobileParty, ref int __result)
+        {
+            try
+            {
+                if (!AiPartyStrength.TryGetLimits(mobileParty, out _, out var vanillaLimit)) return;
+                if (vanillaLimit < __result) __result = vanillaLimit;
+            }
+            catch (Exception ex)
+            {
+                if (_errorLogged) return;
+                _errorLogged = true;
+                Log.Error(PartySizeFeature.FeatureId, ex, "CalculateMobilePartySizeLimitWithFoodAndWage (further errors suppressed)");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Scales the vanilla "troops to take from my garrison" by need(vanilla limit) / need(real limit). In v1.5.7 the
+    /// game reads this only in AiVisitSettlementBehavior.CalculateBeingSettlementOwnerScores (how much an AI lord wants
+    /// to visit its own fief); the transfer itself is <see cref="AiGarrisonIdealSizePatch"/>. Without the scaling a
+    /// normal-sized lord would keep rating its fiefs as worth visiting for troops. Uses the game's random rounding.
     /// </summary>
     public sealed class SnsAiGarrisonTakeModel : SettlementGarrisonModel
     {
