@@ -29,6 +29,7 @@ tests/ScarcityAndSteel.Tests/<Area>/   xunit tests (net8.0) for Core
 module/ScarcityAndSteel/          static module content (SubModule.xml, ModuleData, GUI)
 docs/features/<area>.md           per-area notes that feed README, COMPATIBILITY, PLAYTEST, DECISIONS
 tools/dev/dump-api.ps1            reflection dump of the installed game's API
+tools/dev/check-patches.ps1       applies every Harmony patch class to the installed game, without launching it
 ```
 
 Rules: only edit files in your own area. Do not edit Infrastructure, SubModule.cs, csproj files,
@@ -54,6 +55,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/dump-api.ps1 -Type
   check whether something is synchronised; never copy code from it or from any other mod.
 * Never copy into the game folder, never launch the game, never touch saves. The lead deploys and runs launch tests.
 * The build stages the full module in `artifacts\module\ScarcityAndSteel`.
+* After changing or adding a Harmony patch, run
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/check-patches.ps1`. It loads the staged module and
+  the installed game assemblies into a throwaway PowerShell process and applies each patch class the way
+  FeatureHost does. It expects 0 failed; classes whose Prepare() needs Coop's assemblies show as skipped. It never
+  writes to the game folder or the mod's log.
 
 ### Battle smoke test
 
