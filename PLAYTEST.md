@@ -1,0 +1,280 @@
+# Co-op playtest checklist
+
+For the first two-player sessions of Scarcity & Steel with Bannerlord Coop. **A** is the host and **B** the friend
+who joins. Nothing in co-op has been tested yet (see [COMPATIBILITY.md](COMPATIBILITY.md#testing-status)), so every
+item here is a first check.
+
+Plan for two or three sessions:
+
+- **S1**, the first session (about two hours): setting up, joining, settings, logs and every item marked **S1**.
+  These are the essentials.
+- **S2**, once a player's clan has reached tier 2 and has troops: recruiting, battles with archers and cavalry,
+  battle tactics, control groups, companions.
+- **S3**, later: rights between the two players (one of you must own a fief), and the checks that need weeks of game
+  time.
+
+Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
+See [What to send back](#what-to-send-back).
+
+Good to know:
+
+- The developer console opens with Alt + ~. The `sns.*` commands work without cheats. Coop switches the game's own
+  cheat commands off for players, so the checks below use ordinary play.
+- Both A and B play in a Coop client. The campaign itself runs in a separate server process on A's PC, which has no
+  window to play in. So A sees what B sees: campaign settings are read-only for both of you.
+- Logs are in `C:\ProgramData\Mount and Blade II Bannerlord\logs`: `ScarcityAndSteel_client.log` on both PCs, and
+  `ScarcityAndSteel_server.log` on A's PC. Each game start keeps only the previous run (as `.prev.log`), so copy the
+  logs before you start the game a second time.
+
+## Before the session
+
+Both players:
+
+- [ ] **S1** Game v1.5.7 on both PCs, the same Coop version (v0.1.8) and the same Scarcity & Steel version (the
+  launcher shows v1.0.0).
+- [ ] **S1** In the launcher, the same modules in the same order and nothing else:
+  `Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, Scarcity & Steel`. War Sails, Birth and Aging Options
+  and Fast Mode are off.
+- [ ] **S1** Start the game. **Expect:** the launcher asks you to confirm "unverified code" (normal for every mod with
+  code; confirm). Coop shows a one-time "Additional Modules Detected" prompt that lists Scarcity & Steel: choose
+  Continue.
+- [ ] **S1** B: don't change any Scarcity & Steel setting before session 1. This tests the warning about different
+  settings.
+
+A only, before creating the campaign:
+
+- [ ] **S1** Main menu → *Scarcity & Steel*. **Expect:** the settings window: areas on the left, settings on the
+  right, a tooltip on hover. Set General → Verbose logging (`general.debug_log`) on, then Save. **Expect:** the status
+  line shows the path of `settings.ini`. Close and reopen: the value is kept. Leave everything else at its default.
+- [ ] **S1** Main menu → Sandbox → create a character → wait for the campaign map → save → exit to the main menu.
+  Coop is on, so the rules wait for the server in this short session. That is expected.
+- [ ] **S1** *Host Co-op Sandbox* → pick that save → Steam Lobbies: Friends Only → optional password → Host.
+- [ ] Optional, from S2: Coop applies its own difficulty from `Documents\Mount and Blade II
+  Bannerlord\CoopData\mod-config.json`, which appears the first time you host. Its `recruitmentDifficulty` defaults to
+  `VeryEasy`, which lets players recruit from two more of each notable's slots than `Realistic`. Set `Realistic` (game
+  closed) for vanilla access.
+
+## Joining and settings
+
+- [ ] **S1** B joins through the Steam lobby or A's invite. **Expect:** no module error. If Coop refuses with "To join
+  the server the module … is required", "Wrong version of module …" or "Server does not support module …", the module
+  lists differ: fix them and join again.
+- [ ] **S1** Both, on reaching the map. **Expect:** a message "Scarcity & Steel 1.0.0: settings from the host's
+  campaign (fingerprint …)". A's is green. B's is yellow and adds "; 1 value(s) differ from your local defaults and
+  the host's apply" (verbose logging). Both show the same fingerprint.
+- [ ] **S1** Both: Alt + ~, `sns.status`. **Expect:** "Role: client (Coop active); authority: False", "Settings: the
+  host's campaign, fingerprint …" with the same fingerprint as the other player, "Harmony patch classes: … applied, 0
+  failed", and every feature `[on]`.
+- [ ] **S1** Both: Esc → *Scarcity & Steel* (second entry), then Ctrl+F10 on the map. **Expect:** the campaign's
+  settings, read-only, with the note "In co-op the host's settings apply to everyone. …". The Interface tab can still
+  be changed. The same key closes the window.
+- [ ] **S1** Both on the map: Ctrl+F9 opens the Skill pool and Ctrl+F11 the control-group presets; the same key
+  closes them.
+
+## Logs
+
+- [ ] **S1** A: open `ScarcityAndSteel_server.log`. **Expect:** "… settings from this campaign's save (fingerprint …).
+  Role server." with the players' fingerprint, and "Harmony … : N patch classes applied, 0 failed." (the path in that
+  line shows which `0Harmony.dll` is in use).
+- [ ] **S1** Both logs (and the server log): no line with "not found" or "was not found". Those mean a Coop part the
+  mod looks for is missing: partner rights, the rights fee or skill-pool requests would then fall back.
+- [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
+  note the feature and the time.
+
+## Recruitment and recruiting rights
+
+- [ ] **S1** Both, clan tier 0 or 1: in a town and a village, hover *Recruit troops*. **Expect:** disabled with "Your
+  clan must reach tier 2 before you can recruit from towns and villages." Until tier 2 your troops come from taverns
+  and prisoners.
+- [ ] **S1** Both: visit the same town's tavern at the same time. **Expect:** both see the same mercenaries (or none).
+  Over a few days of travel, many towns have none, and groups are about half the usual size.
+- [ ] **S2** Tier 2 or more, a town whose lord has a relation from −10 to 9 with you. **Expect:** recruit prices
+  doubled; the price tooltip has a "Recruiting rights fee" line. Buy one: your gold drops by the price shown, once.
+- [ ] **S2** Relation 10 or more, or your own fief. **Expect:** normal prices.
+- [ ] **S2** Relation below −10, or a kingdom at war with yours. **Expect:** disabled with "Lord X has not granted you
+  the rights to recruit from this fief." ("Lady" for a woman, "village" in villages).
+- [ ] **S3** Empty one notable's recruits, then look again every week for a month. **Expect:** the slots refill one
+  at a time over weeks to months (on average about 3 weeks for the fastest slot, about 4 months for the slowest).
+  Both players see the same slots.
+- [ ] **S3** Beat an AI lord, then follow him after his release or escape. **Expect:** his new party starts with only
+  him and grows slowly.
+- [ ] **S3** Watch the size of AI lords' parties after 60 or more in-game days (encyclopedia, or the parties you
+  meet). AI lords get no free troops, so their armies shrink steeply by design: in the automated 30-day soak, the
+  troops in lord parties fell by half (23,265 → 11,893). Note whether kingdoms still field armies and besiege
+  towns, or whether the map runs out of soldiers.
+
+## Recruiting rights between the two players (S3)
+
+Needs: A owns a fief X, and B's clan is at tier 2 or more. B asks, A answers. Answers count only while both of you
+are connected.
+
+- [ ] **S3** B in X before A has answered. **Expect:** the rules of `recruit.rights.partner_policy` apply (default
+  `RelationBased`: your relation decides, as with an AI lord). The price shown is the price charged. B's town menu
+  offers *Ask A for recruiting rights*, with a tooltip that says what applies now.
+- [ ] **S3** B: *Ask A for recruiting rights*. **Expect:** B gets a green "Request sent to A. …" and the option is
+  disabled for a minute. Both chat boxes show the direct line "May I have recruiting rights at X?" without any tag.
+  A gets a yellow note, then (on the map) a pop-up: *Grant rights at X* / *Grant rights at all my fiefs* / *Refuse
+  rights at X*.
+- [ ] **S3** A closes the pop-up with *Later*. **Expect:** nothing changes; A can still answer from the fief menu or
+  by typing.
+- [ ] **S3** A: *Grant rights at X*. **Expect:** green notes for both. B's *Recruit troops* in X works at once, at the
+  normal price, and the *Ask* option is gone.
+- [ ] **S3** A: *Refuse rights at X*. **Expect:** a red note for B. B's *Recruit troops* in X is disabled with "Lord A
+  has not granted you the rights to recruit from this fief." ("Lady", "village" as above). B can ask again.
+- [ ] **S3** A: *Grant rights at all my fiefs*, then in one village's menu, *Recruiting rights for other players* →
+  refuse there. **Expect:** free at every fief of A's except that village.
+- [ ] **S3** A, in a direct chat with B (pick B's name in the chat), types in turn:
+  - `!grant all`. **Expect:** granted at all A's fiefs. The chat shows a readable line such as "I grant you
+    recruiting rights at all my fiefs.", never the typed command.
+  - `!refuse X`. **Expect:** refused at X only.
+  - `!withdraw X`. **Expect:** X is granted again, because the all-fiefs answer still applies there. Known issue: B's
+    note may say the default rule applies; report what B's recruit menu actually does.
+  - `!withdraw all`. **Expect:** `recruit.rights.partner_policy` decides at every fief again.
+  - `!grant` while standing in one of A's fiefs. **Expect:** granted at that fief.
+  - `!grant` followed by the first letters of two of A's fiefs. **Expect:** "Several of your fiefs match…".
+  - `!grant` in the global chat. **Expect:** "Type !grant in a direct chat with the player you answer (choose their
+    name in the chat)."
+- [ ] **S3** Relation between B and A from −10 to 9, policy `RelationBased`, no answer: B buys recruits in X.
+  **Expect:** B pays the doubled price once, and A's gold rises by the fee.
+- [ ] **S3** Save, host again, B rejoins. **Expect:** the answers are kept and B's menus show them.
+- [ ] **S3** A: the server log has a line for each confirmed answer.
+
+## Campaign AI
+
+- [ ] **S1** A, after a few in-game days: `ScarcityAndSteel_server.log` has a daily campaign-AI status line with its
+  counters. In peacetime "thinks judged" stays 0; in a war it grows. B's `sns.status` shows 0 for these counters
+  (expected: the server does the work).
+- [ ] **S3** A war between two neighbouring kingdoms, watched for 10–20 days. **Expect:** lords gather near threatened
+  border villages in twos and threes, raided villages get defenders sooner than usual, few lone lords deep in enemy
+  land. NPC lords move the same way on both screens.
+- [ ] **S3** A lord with fewer than 50 troops in a war. **Expect:** he stays in friendly land, or trails a friendly
+  army within about 1.5 days without joining it. The server log says "may follow army of".
+- [ ] **S3** A player leads a small party, or an army, during a war. **Expect:** no NPC lord starts following it.
+
+## Captivity
+
+- [ ] **S3** Capture a lord. **Expect:** his ransom is about five times the usual; companions and soldiers are
+  unchanged. Captured lords stay prisoners much longer (about ×3 in a party, ×10 in a dungeon). A captured player
+  escapes as usual.
+
+## Arrow logistics
+
+- [ ] **S1** A: the server log, within the first in-game hour after hosting, has "Ammunition: starting supplies given
+  to N lord parties (M crates) …". After a re-host it does not appear again.
+- [ ] **S1** Both: in a town market, buy a few *Ammunition Supplies* (about 20 denars each). A new character without
+  ranged troops starts with none. **Expect:** the crates appear in your inventory. The town's stock drops by the same
+  number on the other player's trade screen. The next day the town has restocked by 5, up to 25.
+- [ ] **S1** Both: `sns.status`. **Expect:** the ammunition line shows your party's crates.
+- [ ] **S2** With ranged troops, start a battle. **Expect:** on your own screen, "Ammunition: your ranged troops carry
+  N% of a full load (X crate(s) of Ammunition Supplies)", where N = crates × 5 ÷ healthy ranged troops, at most 100%.
+  Quivers hold that share. With 0 crates, archers have no arrows and draw melee weapons.
+- [ ] **S2** After a co-op battle with casualties. **Expect:** the crates drop by an estimate (60% of the carried load
+  is counted as shot; after a win, half of that comes back). There is no after-battle message in co-op.
+- [ ] **S2** An AI lord's party (encyclopedia, or after fighting him) carries crates, and still has them after
+  entering a town.
+
+## Armour
+
+- [ ] **S1** Both: in the inventory or a shop, compare the same items. **Expect:** a Mail Shirt shows body armour 35
+  (usual 25), a Heavy Scale Armor over Mail Hauberk 87 (usual 57), a Commoner Shirt still 3. Tiers and prices are
+  unchanged. A and B see the same numbers.
+- [ ] **S1** Both: `sns.status`. **Expect:** the armour line says "N of M armour items buffed (strength 1)".
+
+## A battle together
+
+- [ ] **S1** Fight one field battle together, for example looters that one of you attacks and the other joins.
+  **Expect:** the battle starts and ends normally for both, troops move the same way on both screens, and no new
+  errors appear in any log.
+- [ ] **S2** A field battle against an AI lord of one of the six main cultures. **Expect:** the player whose game runs
+  the enemy's AI sees "The enemy fights as <plan>: …" once, in red. For example: Vlandian knights stay in one group,
+  flank and charge again and again while their infantry advances; Battanians hold high ground with their archers;
+  Khuzait horse archers circle and shoot while their melee cavalry waits. When the enemy is clearly losing, it falls
+  back to the usual behaviour, retreat included. A side shared by a player and AI troops keeps the game's own tactics.
+
+## Cavalry
+
+- [ ] **S2** Your own lancers (couchable lances) charge enemy infantry. **Expect:** they hold formation, then speed up
+  sharply about 70 m out with lances couched; each rides at a different man; after the clash they ride through, form
+  a line about 80 m beyond the enemy and charge again. Any Move order stops this at once.
+- [ ] **S2** Mounted, give your cavalry the Follow Me order and ride off. **Expect:** they set off at once and keep
+  up; when you stop, they halt in a column right behind you, facing your way.
+- [ ] **S2** Spears and arrows against horses. **Expect:** horses go down much faster (×6 from spears and lances, ×3.5
+  from arrows and bolts); swords do normal damage.
+- [ ] **S2** Charges at full gallop. **Expect:** more men knocked down and pushed aside than usual, heavy knights
+  included; charge damage up to about 17% higher at a gallop.
+- [ ] **S3** A battle with both players' cavalry and NPC cavalry. **Expect:** the same moves on both screens without
+  rubber-banding; `sns.status` on each PC shows steered riders.
+
+## Skills
+
+- [ ] **S1** Both: ride and fight for a while. **Expect:** skills don't level up by themselves. Ctrl+F9: "Unspent XP"
+  grows.
+- [ ] **S1** Both: Ctrl+F9, your own character. **Expect:** the hero line ends with " - you spend it here", and the
+  note ends with "The host checks and spends each request; its answer shows here and in the chat." The other player's
+  character is not listed.
+- [ ] **S1** B, with enough unspent XP: "+1 level" on Trade. **Expect:** the status line says "Request sent to the
+  host: Trade +1. Waiting for its answer...", then "<your name>: Trade +1 (now N)." A chat line "[Chat] Skill pool: …"
+  appears on B's screen only. Within about a second, Trade's level and the unspent XP update. A sees B's new Trade
+  level in the encyclopedia. The server log has one `[skills.pool.requests]` line for the click. This is the first
+  real test of this chat round trip.
+- [ ] **S1** B: Shift + "+1 level" buys up to 5 levels; "Spend automatically" answers "… spent automatically, N
+  levels." A repeats the "+1 level" check on A's own character.
+- [ ] **S1** A: the server log has, once, "Skills (co-op server): players spend their own pools by hand …".
+- [ ] **S1** Next in-game day, both. **Expect:** a reminder "Scarcity & Steel: you have N unspent skill XP. …" if your
+  pool can buy a level.
+- [ ] **S2** With a companion: the companion's pool is spent automatically each hour (levels rise in their focus
+  skills). The Skill pool spends a companion's levels by request too. Your own character is not spent automatically
+  (default `skills.pool.auto_invest` = Companions and family).
+- [ ] **S3** A switches `skills.pool.coop_requests` off before hosting (main menu → *Scarcity & Steel* → Skills, then
+  a new campaign; or `sns.set` in single-player). **Expect:** the Skill pool is read-only with the note "In co-op the
+  host spends the pool automatically; put focus points into the skills you want to train.", and the server spends
+  every pool each hour by focus points.
+
+## Party size and economy
+
+- [ ] **S1** Both: party screen, hover the party size. **Expect:** the clan tier line is about 27 / 89 / 235 / 576 /
+  1371 / 3230 for a clan leader at tiers 1 to 6 (0 at tier 0).
+- [ ] **S1** Both: hover the daily wages. **Expect:** a "Scarcity & Steel wage rate" line (×0.2).
+- [ ] **S2** Upgrade a troop. **Expect:** the cost is seven times the usual.
+- [ ] **S3** With a workshop: clan finance. **Expect:** the daily income has a "Workshop revenue bonus" line of 14
+  times the workshop's own payout.
+
+## Control groups
+
+- [ ] **S2** The party screen shows the hint "Scarcity & Steel: press Ctrl+F11 to give each troop type and tier its
+  own battle control group." Press it, put tier-5 archers in group 2 and tier-4 archers in group 3. Start a field
+  battle that you command. **Expect:** during and after deployment the order bar shows those troops in those groups,
+  and reinforcements join their preset group.
+- [ ] **S2** The other player joins that battle. **Expect:** that player's groups stay as usual (only the commanding
+  player's presets apply).
+
+## Settlement culture
+
+- [ ] **S1** Both: `sns.culture` right after joining, and again a few days later. **Expect:** both PCs show the same
+  fingerprint each time.
+- [ ] **S3** After two to four weeks: border settlements have nameplates such as "Pravend (Vla 96% Bat 4%, moved 0.1%
+  today)"; inland ones show their plain name. Nothing changes culture without a conquest. Both see the same
+  nameplates.
+- [ ] **S3** A freshly conquered town's loyalty tooltip. **Expect:** "Owner Culture" about −3, shrinking day by day.
+- [ ] **S3** If the fingerprints ever differ: B leaves and rejoins. **Expect:** equal again.
+
+## Save, host again, rejoin
+
+- [ ] **S1** At the end of the session: A saves, both exit, A hosts the same save again, B rejoins. **Expect:** the
+  same settings fingerprint as before, equal `sns.culture` fingerprints, no second "starting supplies" line in the
+  server log, and skill levels and pools as they were. Keep the save's `.sav` and `.json` files together.
+
+## What to send back
+
+When something fails, send:
+
+1. Who (A or B), the in-game date, roughly when (real time), what you did, what you expected and what happened. A
+   screenshot if it shows on screen.
+2. From both PCs, `C:\ProgramData\Mount and Blade II Bannerlord\logs\ScarcityAndSteel_client.log`, and from A also
+   `ScarcityAndSteel_server.log`. Add the `.prev.log` copies if the game was restarted since.
+3. The newest `rgl_log_*.txt` files from the same folder, and Coop's `Coop_client.log` and `Coop_server.log` from the
+   game's `bin\Win64_Shipping_Client` folder.
+4. A screenshot of `sns.status` from both players.
+5. After a crash: the newest folder in `C:\ProgramData\Mount and Blade II Bannerlord\crashes`.
+6. For a campaign problem: the save (its `.sav` and `.json`). If you changed settings: A's `settings.ini` from
+   `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel`.

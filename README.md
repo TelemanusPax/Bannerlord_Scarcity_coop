@@ -5,7 +5,9 @@ precious and defeat is costly; logistics and armour matter; the AI campaigns lik
 its own on/off switch, and every number can be changed (the defaults are the design values).
 
 - **Game:** Bannerlord **v1.5.7** (Steam). The War Sails DLC must be disabled (Coop doesn't support it).
-- **Co-op:** Bannerlord Coop **v0.1.8** (optional: the mod also works in single-player).
+- **Co-op:** Bannerlord Coop **v0.1.8** (optional: the mod also works in single-player). For single-player, switch
+  Coop off in the launcher: while Coop is enabled, the mod treats every game except the Coop server as a co-op client
+  and leaves the campaign rules to the server.
 - **No other mods needed.** Harmony is bundled; it doesn't use ButterLib, UIExtenderEx or MCM. Only official
   TaleWorlds modules are dependencies.
 
@@ -40,14 +42,147 @@ requires the **same module list in the same order** on every machine.
   host's server creates or loads the campaign, and every player who joins gets the server's save. When you join,
   the mod shows the settings' fingerprint; if your own local defaults differ, a yellow note says how many values
   differ. Clients can't change campaign settings.
-- **Dedicated server:** copy the module folder into the server's `DedicatedServer\engine\Modules` and add
-  `ScarcityAndSteel` after `Coop` in the module list in `server-config.json`.
+- **Hosting:** the normal way is **Host Co-op Sandbox** from the game's main menu (Steam). Coop then starts its
+  server process with the host's own module list, so there is nothing extra to install.
+  [COMPATIBILITY.md](COMPATIBILITY.md#hosting) has the steps.
+- **Dedicated server: untested.** Coop's standalone dedicated server is a separate program. Its port to game v1.5.x
+  is still in progress, and the TaleWorlds dedicated server runs on .NET 8 from game v1.5.6. Scarcity & Steel is
+  untested there. If you try it anyway (untested): copy the module folder into the server's
+  `DedicatedServer\engine\Modules` and add `ScarcityAndSteel` after `Coop` in the module list in
+  `server-config.json`.
 - What runs where, how each feature's state reaches both players, save safety and known co-op limits:
   [COMPATIBILITY.md](COMPATIBILITY.md). The first-session checklist: [PLAYTEST.md](PLAYTEST.md).
 
 ## Features
 
 <!-- FEATURES:BEGIN -->
+Every feature can be switched off and every number changed. On the campaign map, Ctrl+F10 opens the settings screen
+(also in the Esc menu as *Scarcity & Steel*); the main menu's *Scarcity & Steel* entry edits your defaults for new
+campaigns. Setting keys are shown in `code`; the full list is under [Settings](#settings). Nothing has been tested in
+a real co-op session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
+
+### 1. Recruitment scarcity
+
+- **Slow refill:** an empty recruit slot at a notable takes 63 days on average to refill, in every realm
+  (`recruit.slow_refill.days_per_recruit`).
+- **No free troops for the AI** once the campaign has started (`recruit.no_spawn.enabled`): a new or defeated lord's
+  party starts with only the lord, garrisons get no free daily troops, rebels and minor factions get no free
+  soldiers, and new vassals get no troops. Starting armies and garrisons are vanilla. Bandits, caravans, villagers
+  and militia are unchanged.
+- **Rare mercenaries:** a fresh tavern group appears a quarter as often, at half the size
+  (`recruit.mercenaries.chance_mult`, `recruit.mercenaries.count_mult`).
+- **Recruiting rights** (`recruit.rights.*`): recruiting in someone else's town or village needs its lord's goodwill.
+  Relation 10 or more: free. From −10 to 9: you pay the lord a fee of 100% of the recruit's price. Below −10, or at
+  war: refused. Your own fiefs: always. Players need clan tier 2 to recruit from towns and villages at all. AI lords
+  follow the same rules.
+- **Between the two co-op players:** *Ask {lord} for recruiting rights* in a town or village menu sends the other
+  player a request. They answer in a pop-up, in their fief's menu, or by typing `!grant`, `!refuse` or `!withdraw` in
+  a direct chat. Until they answer, `recruit.rights.partner_policy` decides (default: by relation, as with an AI
+  lord).
+
+### 2. Campaign AI and captivity
+
+- **Vassals stay together in war** (`ai.cohesion.*`): AI lords of kingdoms at war avoid places where they would be
+  outnumbered or alone in enemy land, prefer contested places where friends are, and regroup with a friendly lord
+  when caught alone.
+- **A front line** (`ai.frontline.*`): lords ride to defend their raided villages and patrol near the border.
+- **Small parties** (under 50 healthy troops, `ai.small_party.threshold`) stay out of enemy land unless a friendly
+  army or a bigger party is near, and trail a nearby friendly army without joining it.
+- Gathering armies, peacetime and players' parties are left to the game.
+- **Captivity:** lords' ransoms ×5 (`captivity.ransom.mult`). Captured lords escape 3 times more slowly when held in a
+  party and 10 times more slowly in a dungeon (`captivity.escape.party_mult`, `captivity.escape.dungeon_mult`).
+  Captured players escape as usual.
+
+Together with no free troops, slow refills and expensive upgrades, a defeat is crippling.
+
+### 3. Arrow logistics
+
+- **Ammunition Supplies** is a new trade good, sold cheaply in town markets. One crate gives 5 ranged troops a full
+  load (`ammo.troops_per_supply`).
+- Your ranged troops go into battle with arrows, bolts and stones in proportion to your crates (crates × 5 ÷ ranged
+  troops, at most 100%). With none, their quivers are empty. Heroes keep their own. Parties without supplies (bandits,
+  caravans, garrisons) carry full quivers (`ammo.unsupplied_percent`). Throwing weapons only with `ammo.thrown`.
+- Battles use crates up: counted in your own single-player battles, estimated elsewhere (60% of the load,
+  `ammo.battle_use_percent`). The winners get half of their spent crates back (`ammo.win_recovery_percent`).
+- Towns restock 5 crates a day, up to 25. AI lords buy their own and don't sell them as loot. Every lord gets
+  starting supplies once, and you get 4 crates (`ammo.player_start_supplies`).
+
+### 4. Expensive armour
+
+Armour values grow more the better the armour (`armour.*`): 14 becomes 17, 18 becomes 22, 25 becomes 35, 36 becomes
+56 and 57 becomes 87. Clothing is unchanged. A fully armoured knight survives many blows from peasants. Item tiers,
+prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
+
+### 5. Culture army templates and battle tactics
+
+- **Templates** (`army.templates.*`): each AI clan follows one of its culture's two army templates. Its lords recruit
+  whatever they find while their party is small (under half of its size limit at war, a quarter in peace). Above
+  that, they prefer recruits that fill the template's gaps, and they upgrade toward the template. Players' parties
+  are never steered.
+- **Recruit rarities** (`army.rarity.*`): each culture's noble line is offered at a share that suits its templates,
+  for example about 60% Khuzait Noble's Sons but 10% Sturgian nobles. Castle villages still offer nobles first. The
+  number of recruits is unchanged.
+- **Battle tactics** (`tactics.*`): in field battles, AI-led armies fight by a plan from their commander's culture,
+  matched to the troops actually on the field. Vlandian knights flank and charge again and again, Battanians hold
+  high ground with their archers, Khuzait horse archers circle and shoot. The plan commits once the enemy has lost
+  30% or after 150 s, and attacks all-out at 60% or 300 s; each plan adjusts these (shock armies go in sooner,
+  Fians later). A clearly losing army falls back to the game's own tactics, retreat included. A message names each
+  army's plan.
+
+### 6. Cavalry
+
+- **Cavalry AI:** charging riders gallop from about 70 m (`cav.gallop.*`), switch to couchable lances
+  (`cav.lance.*`) and pick different men so they don't clump (`cav.spread.*`). Lancers ride through infantry, re-form
+  about 80 m beyond it and charge again (`cav.cycle.*`), and spur out when stuck in a crowd (`cav.push.*`). This also
+  applies to your own riders when you order a charge.
+- **Follow Me:** while you're mounted, your cavalry rides in a column right behind you (`cav.follow.*`).
+- **Charges hit harder:** charge blows up to about 17% stronger at a gallop (`cav.impact.*`), a wider push-back and
+  easier knockdowns (`cav.knockdown.*`), and heavy horses with armoured riders bowl men over by weight and speed
+  (`cav.weight.*`).
+- **Horses are vulnerable:** ×6 damage from spears, pikes and lances, ×3.5 from arrows and bolts
+  (`cav.horse_damage.*`).
+- **Charge fear** (experimental, off by default, `cav.fear.enabled`): men knocked down by a charge may run for a few
+  seconds, then return to their ranks.
+
+### 7. Skills
+
+For every hero of a player's clan (player, companions, family):
+
+- Skill XP ×4 (`skills.xp_mult`), no learning-rate decay past the learning limit (`skills.no_learning_decay`), and
+  skills can rise past 1023, up to 2332 (`skills.max_level`).
+- **Skill XP pool** (`skills.pool.enabled`): skills no longer level by themselves. XP earned in any skill buys levels
+  in any skill, at the vanilla cost. Ctrl+F9 on the map opens the Skill pool. By default you spend your own
+  character's pool, while companions and family are spent automatically every hour by their focus points
+  (`skills.pool.auto_invest`, `skills.pool.auto_mode`).
+- **In co-op**, each player spends their own character's and clan's pools in the same window. Each click goes to the
+  host, which checks it and spends (`skills.pool.coop_requests`). This round trip over Coop's chat is untested in a
+  real co-op session. If it is off or can't be used, the host spends every pool automatically each hour, steered by
+  focus points.
+
+### 8. Party, clan and economy
+
+- **Party size** grows steeply with clan tier (`party.size.*`): a clan leader's base size is 20, 47, 109, 255, 596,
+  1,391 and 3,250 at tiers 0 to 6; other clan members get 60% of the leader's bonus. AI lords still judge their
+  strength by the vanilla size, so they still form armies (`party.size.ai_vanilla_judgement`).
+- **Economy:** wages ×0.2 (`economy.wages.mult`), troop upgrades ×7 (`economy.upgrade.mult`), workshop income ×15
+  (`economy.workshop.mult`).
+- **Control-group presets** (`control_groups.*`): give each troop type and tier its own control group, 1 to 8 (Ctrl+F11
+  in the party screen or on the map). The presets apply when a battle you command starts, and again after
+  deployment.
+
+### 9. Settlement culture
+
+- **Culture is a mixture** (`culture.mixture.*`): every town, castle and village holds a share of each culture that
+  drifts a little every day, pulled by its neighbours, its bound villages, its governor and the realm that holds it.
+  The realm's pull grows the longer it holds the land, so a conquered town turns in about one to three years, while a
+  border that keeps changing hands never turns.
+- **The people change, the stones stay:** when another culture leads, militia, villagers, townsfolk, tournament
+  fighters and newly born notables follow it, while menu backgrounds, meeting scenes and town scenes keep the
+  builders' culture (`culture.population.enabled`, `culture.stones.enabled`).
+- **Conquest:** the loyalty penalty fades as the realm's culture grows (`culture.loyalty.*`). Notables adopt the new
+  culture one at a time, least powerful first, and their recruits follow (`culture.notables.*`).
+- **Nameplates** show mixed settlements, for example "Pravend (Vla 62% Emp 38%, moved 0.4% today)"
+  (`culture.nameplate.*`). The console command `sns.culture` shows the details.
 <!-- FEATURES:END -->
 
 ## Settings
