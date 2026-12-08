@@ -6,7 +6,9 @@ using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CharacterCreationContent;
+using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
@@ -57,6 +59,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private bool _watchingFiefs;
         private int _fiefChanges;
         private int _fiefCaptures;
+        private bool _watchingFlows;
+        private int _mapEventsEnded;
+        private int _killed;
+        private int _prisonersTaken;
+        private int _prisonersSold;
+        private int _deserted;
+        private int _recruited;
 
         /// <summary>Campaign time standing still this long (real seconds) is reported once in the log.</summary>
         private const double StallReportSeconds = 120;
@@ -385,7 +394,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                          " under 10), garrisons " + garrisonTroops + ", bandits " + MobileParty.AllBanditParties.Count +
                          ", caravans " + MobileParty.AllCaravanParties.Count + ", villagers " + MobileParty.AllVillagerParties.Count +
                          ", volunteers " + volunteers + ", player party " + (player?.MemberRoster.TotalManCount ?? 0) +
-                         " (limit " + (player?.Party.PartySizeLimit ?? 0) + "); " + DescribeCampaignAi() + "; errors so far " + Log.ErrorCount + ".");
+                         " (limit " + (player?.Party.PartySizeLimit ?? 0) + "); " + DescribeCampaignAi() + "; " + DescribeTroopFlows() +
+                         "; errors so far " + Log.ErrorCount + ".");
             }
             catch (Exception ex)
             {
@@ -440,7 +450,77 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 Log.Error("dev.autotest", ex, "watching settlement owner changes");
             }
+
+            WatchTroopFlows();
         }
+
+        /// <summary>
+        /// Where troops go, cumulative from the start of the run (for the snapshot line): map events ended and troops
+        /// killed in them, troops taken prisoner, prisoners sold, deserters and volunteers recruited. Under the
+        /// no-spawn rules this tells battle attrition apart from anything else that makes troops disappear.
+        /// </summary>
+        private void WatchTroopFlows()
+        {
+            try
+            {
+                CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnMapEventEnded);
+                CampaignEvents.OnPrisonerTakenEvent.AddNonSerializedListener(this, OnPrisonerTaken);
+                CampaignEvents.OnPrisonerSoldEvent.AddNonSerializedListener(this, OnPrisonerSold);
+                CampaignEvents.OnTroopsDesertedEvent.AddNonSerializedListener(this, OnTroopsDeserted);
+                CampaignEvents.OnTroopRecruitedEvent.AddNonSerializedListener(this, OnTroopRecruited);
+                _watchingFlows = true;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "watching troop flows");
+            }
+        }
+
+        private string DescribeTroopFlows()
+            => !_watchingFlows
+                ? "troop flows n/a"
+                : "since start: " + _mapEventsEnded + " map events (" + _killed + " troops killed), " + _prisonersTaken +
+                  " taken prisoner, " + _prisonersSold + " prisoners sold, " + _deserted + " deserted, " + _recruited +
+                  " volunteers recruited";
+
+        private void OnMapEventEnded(MapEvent mapEvent)
+        {
+            try
+            {
+                if (mapEvent == null) return;
+                _mapEventsEnded++;
+                _killed += Died(mapEvent.AttackerSide) + Died(mapEvent.DefenderSide);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "counting map event casualties");
+            }
+        }
+
+        private static int Died(MapEventSide side)
+        {
+            if (side?.Parties == null) return 0;
+            var sum = 0;
+            foreach (var party in side.Parties) sum += party?.DiedInBattle?.TotalManCount ?? 0;
+            return sum;
+        }
+
+        private void OnPrisonerTaken(FlattenedTroopRoster roster)
+        {
+            if (roster == null) return;
+            foreach (var element in roster)
+            {
+                if (element.Troop != null && !element.Troop.IsHero) _prisonersTaken++;
+            }
+        }
+
+        private void OnPrisonerSold(PartyBase seller, PartyBase buyer, TroopRoster prisoners)
+            => _prisonersSold += prisoners?.TotalRegulars ?? 0;
+
+        private void OnTroopsDeserted(MobileParty party, TroopRoster deserters) => _deserted += deserters?.TotalManCount ?? 0;
+
+        private void OnTroopRecruited(Hero recruiter, Settlement settlement, Hero source, CharacterObject troop, int amount)
+            => _recruited += Math.Max(0, amount);
 
         private void OnSettlementOwnerChanged(Settlement settlement, bool openToClaim, Hero newOwner, Hero oldOwner, Hero capturerHero,
             ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail detail)
