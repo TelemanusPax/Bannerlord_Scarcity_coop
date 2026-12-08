@@ -15,7 +15,9 @@ v0.1.8's source. The co-op checks move to the first two-player playtest: [PLAYTE
 | Builds against the installed v1.5.7 game; unit tests of the pure maths | Done |
 | Single-player soak: 30 in-game days at fast speed plus 3 field battles, automated, without Coop (code as of commit aae68ed, before co-op skill-pool spending by hand was added) | Passed: 0 mod errors, all 35 Harmony patch classes applied, no exceptions in the game's log |
 | A shorter soak on build 0ea74b4 (7 days, 1 battle, after the co-op skill-pool change) | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log; all 30 features loaded |
-| The fixes made after that soak: Coop session detection, template fill against the vanilla limit, players' ransom, the settings notes, the partner-rights withdraw message | Not yet run in game |
+| Soak on build 8df7189, with the fixes made after that soak (Coop session detection, template fill against the vanilla limit, players' ransom, the settings notes, the partner-rights withdraw message): 30 in-game days plus 1 field battle, without Coop | Passed: 0 mod errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log |
+| The Coop session check on its own | Needs Coop, so it can't run in a game here. Checked outside the game against Coop v0.1.7's GameInterface.dll: the check is found; with no session it reads false, with a session container set it reads true, and after Coop clears the container false again. v0.1.8 has the same method (source). |
+| Final build, staged for the Workshop (8eed75e: readable partner-policy labels): 3 in-game days plus 1 field battle | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won, no exceptions in the game's log; a settings.ini written with the old label (`RelationBased`) was read without a warning |
 | Battles in a live mission | The soak's 3 battles against looters (341 men against 256, lancers included) were all won, with 0 errors in the missions; the ammunition, cavalry, control-group and tactics mission logics were attached. How armour, charges, cavalry AI and battle plans look in play is still to be checked by eye. |
 | Saving and loading a campaign with the mod, and removing it from a save | Not tested in game (the automated test never saves) |
 | Settings screen, Skill pool screen and control-group editor | Not tested in game (the automated test doesn't open them) |
@@ -47,7 +49,8 @@ by design, because AI lords get no free troops. Whether it is too steep for a lo
   ordinary single-player: every rule is on and the campaign settings can be edited. If a future Coop version
   renames the session state the mod looks for, it falls back to the old rule: with Coop enabled, every game except
   Coop's server counts as a co-op client, so a single-player campaign would have the *authority* rules below off,
-  its skill pools unspent and its settings read-only. This check is new and not yet run in game. For pure
+  its skill pools unspent and its settings read-only. The check was verified outside the game against Coop v0.1.7's
+  GameInterface.dll (no session reads false, an active session true) but hasn't run in a live co-op session yet. For pure
   single-player play, switching Coop off is still recommended, because Coop's own patches are active whenever it
   is enabled.
 
@@ -509,7 +512,8 @@ If you copied the module from a download rather than the Workshop, Windows may b
 - A setting changed on the server mid-session reaches clients only when they rejoin.
 - A side shared by players and AI fights with the game's own tactics; control-group presets apply only for the
   player who commands the battle.
-- The Coop session check is not yet run in game. If Coop renames its session state, a single-player campaign with
+- The Coop session check hasn't run in a live co-op session (it was verified outside the game against Coop v0.1.7's
+  GameInterface.dll). If Coop renames its session state, a single-player campaign with
   Coop enabled falls back to running this mod as a client (see [Requirements](#requirements)).
 - Changing a co-op campaign's settings through a single-player load and save is untested.
 
