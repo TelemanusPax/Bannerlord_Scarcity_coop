@@ -7,15 +7,26 @@
 #
 # Classes whose Prepare() returns false are reported as "skipped" (for example the Coop chat patches when Coop's
 # assemblies are not loaded here). Exit code 1 if any class fails.
+#
+# With -CoopBin (Coop's bin\Win64_Shipping_Client folder) it also loads Coop's assemblies and calls NetworkRole.Refresh()
+# with no Coop session running, which is how a player's game stands at module load, so the Coop-only classes are applied
+# to Coop's real methods too. Example (the Steam Workshop copy of Coop):
+#   tools/dev/check-patches.ps1 -CoopBin 'C:\Program Files (x86)\Steam\steamapps\workshop\content\261550\3770450698\bin\Win64_Shipping_Client'
 param(
     [string]$ModuleBin = (Join-Path $PSScriptRoot '..\..\artifacts\module\ScarcityAndSteel\bin\Win64_Shipping_Client'),
-    [string]$Game = 'C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord'
+    [string]$Game = 'C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord',
+    [string]$CoopBin = ''
 )
 $ErrorActionPreference = 'Stop'
 $ModuleBin = (Resolve-Path $ModuleBin).Path
 
 $dirs = @($ModuleBin, "$Game\bin\Win64_Shipping_Client") +
         (Get-ChildItem "$Game\Modules\*\bin\Win64_Shipping_Client" -Directory | ForEach-Object { $_.FullName })
+if ($CoopBin) {
+    # Last, so the game's DLLs and our 0Harmony win over Coop's copies.
+    $CoopBin = (Resolve-Path $CoopBin).Path
+    $dirs += $CoopBin
+}
 $script:index = @{}
 foreach ($d in $dirs) {
     Get-ChildItem $d -Filter *.dll | ForEach-Object {
@@ -32,6 +43,22 @@ foreach ($d in $dirs) {
 $harmonyAsm = [System.Reflection.Assembly]::LoadFrom((Join-Path $ModuleBin '0Harmony.dll'))
 $mod = [System.Reflection.Assembly]::LoadFrom((Join-Path $ModuleBin 'ScarcityAndSteel.dll'))
 "Harmony " + $harmonyAsm.GetName().Version + "; mod " + $mod.GetName().Version + " from " + $ModuleBin
+
+if ($CoopBin) {
+    foreach ($name in 'Common', 'GameInterface', 'Coop.Core', 'Coop', 'Missions') {
+        $path = Join-Path $CoopBin "$name.dll"
+        if (Test-Path $path) { [System.Reflection.Assembly]::LoadFrom($path) | Out-Null }
+    }
+    $coopXml = Join-Path $CoopBin '..\..\SubModule.xml'
+    $coopVersion = '?'
+    if (Test-Path $coopXml) { $coopVersion = ([xml](Get-Content $coopXml)).Module.Version.value }
+    $role = $mod.GetType('ScarcityAndSteel.Infrastructure.NetworkRole', $true)
+    $role.GetMethod('Refresh').Invoke($null, @()) | Out-Null
+    "Coop $coopVersion from $CoopBin"
+    "As at module load: CoopEnabled " + $role.GetProperty('CoopEnabled').GetValue($null) + ", CoopActive " +
+        $role.GetProperty('CoopActive').GetValue($null) + ", role " + $role.GetProperty('Name').GetValue($null) +
+        ", log file ScarcityAndSteel_" + $role.GetProperty('LogName').GetValue($null) + ".log."
+}
 
 $patchAttr = $harmonyAsm.GetType('HarmonyLib.HarmonyPatch', $true)
 try { $types = $mod.GetTypes() } catch [System.Reflection.ReflectionTypeLoadException] {
@@ -56,6 +83,16 @@ foreach ($t in $patchTypes) {
         while ($ex.InnerException) { $ex = $ex.InnerException }
         "FAIL  " + $t.FullName + ": " + $ex.GetType().Name + ": " + $ex.Message
     }
+}
+if ($CoopBin) {
+    $flags = [System.Reflection.BindingFlags]'Public,NonPublic,Static'
+    $chat = $mod.GetType('ScarcityAndSteel.Features.Recruitment.CoopChat', $true)
+    $fee = $mod.GetType('ScarcityAndSteel.Features.Recruitment.CoopRecruitFeePatch', $true)
+    ""
+    "Coop hooks: server " + $chat.GetProperty('ServerHooked', $flags).GetValue($null) + ", client " +
+        $chat.GetProperty('ClientHooked', $flags).GetValue($null) + ", recruit fee " + $fee.GetProperty('Hooked', $flags).GetValue($null) + "."
+    $missing = @($chat.GetField('Reported', $flags).GetValue($null) | Where-Object { $_ -like 'missing:*' })
+    foreach ($part in $missing) { "Coop part not found: " + $part.Substring(8) }
 }
 ""
 "Patched game methods:"

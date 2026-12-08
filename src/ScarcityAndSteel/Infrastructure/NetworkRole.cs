@@ -20,6 +20,11 @@ namespace ScarcityAndSteel.Infrastructure
     /// menu, game start), so a session never turns local halfway. If this Coop build doesn't expose the container, a
     /// game with Coop enabled counts as a client, as before.
     ///
+    /// Harmony applies the patch classes once, at module load, before anyone can host or join, so in a player's game the
+    /// role is still local then. A patch's Prepare gate therefore asks <see cref="CoopEnabled"/> and never the role
+    /// (CoopActive, IsCoopServer, IsCoopClient, IsAuthority, HasLocalPlayer); the patched code checks the role when it
+    /// runs. A guard test (PatchGateTests) fails if a Prepare method reads the role.
+    ///
     /// Models and mission logic run on every machine and must be deterministic (same inputs => same outputs).
     /// </summary>
     public static class NetworkRole
@@ -46,14 +51,13 @@ namespace ScarcityAndSteel.Infrastructure
         /// <summary>True where a human player (and UI) exists: single-player or a Coop client.</summary>
         public static bool HasLocalPlayer => !IsCoopServer;
 
-        public static string Name
-        {
-            get
-            {
-                var role = Role;
-                return role == SessionRole.Server ? "server" : role == SessionRole.Client ? "client" : "local";
-            }
-        }
+        public static string Name => NameOf(Role);
+
+        /// <summary>The role the log file is named after (<see cref="SessionRoles.LogRole"/>), fixed at module load.</summary>
+        public static string LogName => NameOf(SessionRoles.LogRole(_coopEnabled, IsServerProcess()));
+
+        private static string NameOf(SessionRole role)
+            => role == SessionRole.Server ? "server" : role == SessionRole.Client ? "client" : "local";
 
         /// <summary>For logs: whether Coop is enabled and whether a session runs.</summary>
         public static string CoopState

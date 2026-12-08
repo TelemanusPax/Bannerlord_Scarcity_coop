@@ -109,17 +109,21 @@ namespace ScarcityAndSteel.Features.Recruitment
 
         // ---------------------------------------------------------------- preparation (Harmony Prepare)
 
+        // Harmony runs these once, while the module loads (FeatureHost.Load in OnSubModuleLoad). No Coop session exists
+        // then, because players host or join later from Coop's menu, so they ask whether Coop is loaded and never for a
+        // role (CoopActive, IsCoopServer and IsCoopClient follow the session). Coop calls the hooked methods only inside
+        // a session, where the role is known.
         internal static bool PrepareServer()
-            => NetworkRole.CoopActive && Players() && Server();
+            => NetworkRole.CoopEnabled && Players() && Server();
 
         internal static bool PrepareClientReceive()
-            => NetworkRole.CoopActive && Players() && Client();
+            => NetworkRole.CoopEnabled && Players() && Client();
 
         internal static bool PrepareClientInitialize()
-            => NetworkRole.CoopActive && Players() && Client();
+            => NetworkRole.CoopEnabled && Players() && Client();
 
         internal static bool PrepareChatBox()
-            => NetworkRole.CoopActive && Players() && Client() && ChatBox();
+            => NetworkRole.CoopEnabled && Players() && Client() && ChatBox();
 
         /// <summary>Reports a missing part of Coop once.</summary>
         internal static void Unavailable(string part, string consequence = Fallback, string feature = FeatureId)

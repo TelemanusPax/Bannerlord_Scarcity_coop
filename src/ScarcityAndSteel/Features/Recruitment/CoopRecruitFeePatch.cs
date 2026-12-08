@@ -46,7 +46,9 @@ namespace ScarcityAndSteel.Features.Recruitment
 
         private static bool Prepare()
         {
-            if (!NetworkRole.CoopActive) return false;
+            // Module load, before any Coop session can exist (see CoopChat's Prepare methods): Coop being loaded is
+            // enough. Before() checks the role when a purchase runs.
+            if (!NetworkRole.CoopEnabled) return false;
             Resolve();
             Hooked = _target != null;
             return Hooked;

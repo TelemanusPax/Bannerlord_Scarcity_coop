@@ -31,7 +31,8 @@ namespace ScarcityAndSteel.Infrastructure
             lock (Gate)
             {
                 if (_path != null) return;
-                var fileName = "ScarcityAndSteel_" + NetworkRole.Name + ".log";
+                // Named once, at module load, before anyone can host or join (see SessionRoles.LogRole).
+                var fileName = "ScarcityAndSteel_" + NetworkRole.LogName + ".log";
                 foreach (var dir in CandidateDirectories())
                 {
                     try

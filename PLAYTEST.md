@@ -69,7 +69,9 @@ A only, before creating the campaign:
   the host's apply" (verbose logging). Both show the same fingerprint.
 - [ ] **S1** Both: Alt + ~, `sns.status`. **Expect:** "Role: client (Coop session); authority: False", "Settings: the
   host's campaign, fingerprint …" with the same fingerprint as the other player, "Harmony patch classes: … applied, 0
-  failed", and every feature `[on]`.
+  failed", and every feature `[on]`. The `recruit.rights.partner` line starts "chat hooks: server on, client on
+  (ready)" and ends "fee pass-through for Coop purchases on". If it says "off" anywhere, send `sns.status` and the
+  mod's log: the requests between players and skill spending by hand need those hooks.
 - [ ] **S1** Both: Esc → *Scarcity & Steel* (second entry), then Ctrl+F10 on the map. **Expect:** the campaign's
   settings, read-only, with a note that the host's settings apply and how the host changes them. The Interface tab
   can still be changed. The same key closes the window.

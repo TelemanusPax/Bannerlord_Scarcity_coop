@@ -29,5 +29,17 @@ namespace ScarcityAndSteel.Core.Coop
             if (serverProcess) return SessionRole.Server;
             return sessionRunning ?? true ? SessionRole.Client : SessionRole.Local;
         }
+
+        /// <summary>
+        /// The role a game's log file is named after (ScarcityAndSteel_&lt;role&gt;.log). The name is fixed when the module
+        /// loads, before anyone can host or join, so it follows whether Coop is enabled rather than the session: every
+        /// player's game with Coop enabled logs as client, Coop's server process as server, and a game without Coop as
+        /// local. So the host's server and the host's own game, both on one PC, never share a file.
+        /// </summary>
+        public static SessionRole LogRole(bool coopEnabled, bool serverProcess)
+        {
+            if (!coopEnabled) return SessionRole.Local;
+            return serverProcess ? SessionRole.Server : SessionRole.Client;
+        }
     }
 }

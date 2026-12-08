@@ -8,7 +8,8 @@ the save, and how much co-op risk each part carries. The features themselves are
 
 **Co-op has not been tested.** Steam still serves Coop v0.1.7, the build for game v1.4.8, to the development PC's
 v1.5.7 install, so no co-op game could be started. Every co-op statement on this page comes from reading Coop
-v0.1.8's source. The co-op checks move to the first two-player playtest: [PLAYTEST.md](PLAYTEST.md).
+v0.1.8's source; the mod's hooks into Coop were also checked outside the game against Coop v0.1.7's DLLs (table
+below). The co-op checks move to the first two-player playtest: [PLAYTEST.md](PLAYTEST.md).
 
 | Check | Status |
 |---|---|
@@ -17,7 +18,8 @@ v0.1.8's source. The co-op checks move to the first two-player playtest: [PLAYTE
 | A shorter soak on build 0ea74b4 (7 days, 1 battle, after the co-op skill-pool change) | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log; all 30 features loaded |
 | Soak on build 8df7189, with the fixes made after that soak (Coop session detection, template fill against the vanilla limit, players' ransom, the settings notes, the partner-rights withdraw message): 30 in-game days plus 1 field battle, without Coop | Passed: 0 mod errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log |
 | The Coop session check on its own | Needs Coop, so it can't run in a game here. Checked outside the game against Coop v0.1.7's GameInterface.dll: the check is found; with no session it reads false, with a session container set it reads true, and after Coop clears the container false again. v0.1.8 has the same method (source). |
-| Final build, staged for the Workshop (8eed75e: readable partner-policy labels): 3 in-game days plus 1 field battle | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won, no exceptions in the game's log; a settings.ini written with the old label (`RelationBased`) was read without a warning |
+| The mod's hooks into Coop's own code, outside the game (`tools/dev/check-patches.ps1 -CoopBin`, Coop v0.1.7 loaded with no session, as a player's game stands when the mod loads) | Passed after a fix: all 35 Harmony patch classes applied. The 5 Coop-only ones bind to `ServerChatHandler.RouteMessage`, `ChatService.Initialize` and `Receive`, `ChatVM.ActionSend` and `TroopRosterInterface.HandleOnRecruitmentDone`. This check found that since 8df7189 these hooks waited for a running session when the mod loads, before anyone can host or join, so both players' games would have skipped them; fixed in the final build. |
+| Build 8eed75e (readable partner-policy labels): 3 in-game days plus 1 field battle | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won, no exceptions in the game's log; a settings.ini written with the old label (`RelationBased`) was read without a warning |
 | Battles in a live mission | The soak's 3 battles against looters (341 men against 256, lancers included) were all won, with 0 errors in the missions; the ammunition, cavalry, control-group and tactics mission logics were attached. How armour, charges, cavalry AI and battle plans look in play is still to be checked by eye. |
 | Saving and loading a campaign with the mod, and removing it from a save | Not tested in game (the automated test never saves) |
 | Settings screen, Skill pool screen and control-group editor | Not tested in game (the automated test doesn't open them) |
@@ -194,8 +196,9 @@ Each feature has four items:
   settlement ids, `*` for all fiefs). Single-player saves hold an empty table. Without the mod the string is ignored.
   Unreadable entries are skipped with a log warning, and the policy decides there.
 - **Co-op risk: High, but it fails safe.** It depends on several Coop chat internals found by reflection (written
-  against v0.1.8 and never run in game). A missing member is logged once and that part stays off; the policy then
-  decides. If the host lacks the server hook, nothing is recorded anywhere, so the two machines can't disagree.
+  against v0.1.8; not yet run in a co-op game, but outside the game every hook binds to Coop v0.1.7's methods). The
+  hooks are patched when the mod loads, in every game with Coop enabled, and act only inside a session. A missing
+  member is logged once and that part stays off; the policy then decides. If the host lacks the server hook, nothing is recorded anywhere, so the two machines can't disagree.
   Limits: answers count only while both players are connected; a request doesn't survive a restart of the owner's
   game (ask again); the pop-up waits until the owner is on the campaign map; muting a player in Coop's chat doesn't
   hide their requests; answers belong to the owner, so when a fief changes hands the new lord's answers (or the
@@ -546,7 +549,8 @@ If you copied the module from a download rather than the Workshop, Windows may b
   a feature off by itself, because that could make co-op machines disagree. Switch that feature off in the settings
   (before hosting, in co-op).
 - **Logs:** `C:\ProgramData\Mount and Blade II Bannerlord\logs\ScarcityAndSteel_<role>.log`, where the role is
-  `local` (single-player), `server` (Coop server) or `client` (a player's game in co-op). The previous run is kept as
+  `local` (a game without Coop), `server` (Coop's server) or `client` (a player's game with Coop enabled; the name is
+  chosen when the game starts, before anyone hosts or joins). The previous run is kept as
   `.prev.log`. Errors also go to the game's rgl log in the same folder. Coop's own logs are `Coop_client.log` and
   `Coop_server.log` in the game's `bin\Win64_Shipping_Client` folder.
 - **Compare machines:** `sns.status` in the developer console (Alt + ~) shows the role, the settings' source and

@@ -59,7 +59,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/dump-api.ps1 -Type
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/check-patches.ps1`. It loads the staged module and
   the installed game assemblies into a throwaway PowerShell process and applies each patch class the way
   FeatureHost does. It expects 0 failed; classes whose Prepare() needs Coop's assemblies show as skipped. It never
-  writes to the game folder or the mod's log.
+  writes to the game folder or the mod's log. Add `-CoopBin '<Coop>\bin\Win64_Shipping_Client'` (for example the
+  Workshop copy, `steamapps\workshop\content\261550\3770450698`) to load Coop's assemblies as well, with no session
+  running, which is how a player's game stands when the mod loads. The Coop-only classes are then applied to Coop's
+  real methods, and it expects all 35 applied and no "Coop part not found" lines.
 
 ### Battle smoke test
 
@@ -129,6 +132,11 @@ Concrete `Feature` subclasses are discovered by reflection (public parameterless
   authority; only if Coop's session state can't be found does the old rule apply (Coop enabled = client).
 * `NetworkRole.IsCoopServer`: Coop's server (host's `/server` process or dedicated server). No player hero, no UI.
 * `NetworkRole.HasLocalPlayer`: a human is at this machine (UI allowed).
+* Harmony applies every patch class once, when the module loads, before anyone can host or join, so a player's game
+  is still `local` then. A `Prepare()` gate may ask `NetworkRole.CoopEnabled` (Coop loaded) but never the role
+  (`CoopActive`, `IsCoopServer`, `IsCoopClient`, `IsAuthority`, `HasLocalPlayer`); check the role inside the patch,
+  when it runs. `PatchGateTests` fails otherwise (DECISIONS CO6). Anything else fixed at load follows the same rule,
+  such as the log file's name (`NetworkRole.LogName`, CO7).
 * Models (`GameModel` subclasses) and mission logic run on every machine: they must be deterministic functions of
   synchronised state + settings. No `MBRandom`, `new Random()`, wall clock or machine-local files in them. If you need
   randomness that all machines agree on, hash stable ids with `ArmyTemplates.StableHash(id + day)`.

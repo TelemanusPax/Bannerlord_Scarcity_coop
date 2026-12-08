@@ -32,5 +32,22 @@ namespace ScarcityAndSteel.Tests.Coop
         [Fact]
         public void An_unreadable_session_state_counts_as_a_session()
             => Assert.Equal(SessionRole.Client, SessionRoles.Decide(true, false, null));
+
+        [Fact]
+        public void A_players_game_with_Coop_enabled_logs_as_a_client_before_any_session()
+        {
+            Assert.Equal(SessionRole.Local, SessionRoles.Decide(true, false, false));
+            Assert.Equal(SessionRole.Client, SessionRoles.LogRole(true, false));
+        }
+
+        [Fact]
+        public void Coops_server_process_logs_as_the_server()
+            => Assert.Equal(SessionRole.Server, SessionRoles.LogRole(true, true));
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Without_Coop_the_log_is_local(bool serverProcess)
+            => Assert.Equal(SessionRole.Local, SessionRoles.LogRole(false, serverProcess));
     }
 }

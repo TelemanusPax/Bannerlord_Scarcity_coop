@@ -487,7 +487,8 @@ Every setting, with its console key, default and range (generated from the mod's
 ## Logs and troubleshooting
 
 - The mod's log is `C:\ProgramData\Mount and Blade II Bannerlord\logs\ScarcityAndSteel_<role>.log`, where the role
-  is `local` (single-player), `server` (Coop server) or `client` (Coop client). The previous session's log is kept
+  is `local` (a game without Coop), `server` (Coop's server) or `client` (a player's game with Coop enabled, named
+  when the game starts, so also before you host or join). The previous session's log is kept
   as `.prev.log`. Errors are also written to the game's `rgl_log`.
 - If a feature hits an error, the game shows a red message once per session naming the feature. Switch that
   feature off with its setting; the mod never switches a feature off by itself, because that could make co-op
