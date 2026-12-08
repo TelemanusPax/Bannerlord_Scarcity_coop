@@ -1,0 +1,260 @@
+using System;
+using System.Collections.Generic;
+using ScarcityAndSteel.Core.Ammunition;
+using ScarcityAndSteel.Core.Army;
+using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Infrastructure;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
+using TaleWorlds.CampaignSystem.MapEvents;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
+using TaleWorlds.Library;
+
+namespace ScarcityAndSteel.Features.Ammunition
+{
+    /// <summary>
+    /// Campaign side of arrow logistics. Every state change runs on the authority only (single player, or the Coop
+    /// server); Coop replicates the item roster changes (ItemRoster.AddToCounts) and the trades (gold) to clients.
+    /// - after each battle, spent supplies are removed (measured shots in the player's single-player battles,
+    ///   otherwise an estimate); the winners get ammo.win_recovery_percent of the spent supplies back, losers and
+    ///   retreating parties nothing;
+    /// - towns restock their market every day; AI lords buy supplies in towns;
+    /// - once per campaign, lords get starting supplies and the player a few crates.
+    /// Save data: one bool under a versioned key.
+    /// </summary>
+    internal sealed class AmmunitionCampaignBehavior : CampaignBehaviorBase
+    {
+        private const string StartGivenKey = "sns_ammo_start_v1";
+
+        private bool _startGiven;
+
+        public override void RegisterEvents()
+        {
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, OnHourlyTick);
+            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnMapEventEnded);
+            CampaignEvents.DailyTickTownEvent.AddNonSerializedListener(this, OnDailyTickTown);
+            CampaignEvents.SettlementEntered.AddNonSerializedListener(this, OnSettlementEntered);
+            CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this, OnDailyTickParty);
+        }
+
+        public override void SyncData(IDataStore dataStore)
+        {
+            try
+            {
+                var given = _startGiven;
+                dataStore.SyncData(StartGivenKey, ref given);
+                if (dataStore.IsLoading) _startGiven = given;
+            }
+            catch (Exception ex)
+            {
+                // Unreadable: start fresh (lords may get their starting supplies once more).
+                _startGiven = false;
+                Log.Warn("Ammunition: could not read " + StartGivenKey + " from the save (" + ex.Message + "); starting fresh.");
+            }
+        }
+
+        private static bool Active => NetworkRole.IsAuthority && Settings.On(K.Ammo) && SupplyItem.Item != null;
+
+        private void OnHourlyTick()
+        {
+            if (_startGiven || !Active) return;
+            try
+            {
+                GiveStartingSupplies();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(AmmunitionFeature.FeatureId, ex, "starting supplies");
+            }
+            finally
+            {
+                _startGiven = true;
+            }
+        }
+
+        private static void GiveStartingSupplies()
+        {
+            var perItem = Settings.Double(K.AmmoTroopsPerSupply);
+            var startPercent = Settings.Double(K.AmmoStartPercent);
+            var lords = 0;
+            var crates = 0;
+            foreach (var party in MobileParty.AllLordParties)
+            {
+                if (party == null || party.IsMainParty || !party.IsActive) continue;
+                var need = AmmoSupply.ItemsNeeded(PartySupply.HealthyRangedTroops(party), perItem, startPercent);
+                var add = need - PartySupply.Stock(party);
+                if (add <= 0) continue;
+                PartySupply.Change(party.ItemRoster, add);
+                lords++;
+                crates += add;
+            }
+
+            var main = MobileParty.MainParty;
+            var playerCrates = Settings.Int(K.AmmoPlayerStartSupplies) - PartySupply.Stock(main);
+            if (main != null && playerCrates > 0) PartySupply.Change(main.ItemRoster, playerCrates);
+            Log.Info("Ammunition: starting supplies given to " + lords + " lord parties (" + crates + " crates)" +
+                     (main != null && playerCrates > 0 ? " and " + playerCrates + " crates to the player" : "") + ".");
+        }
+
+        private static void OnMapEventEnded(MapEvent mapEvent)
+        {
+            if (mapEvent == null) return;
+            var measured = AmmoLedger.Take(mapEvent);
+            if (!Active || mapEvent.IsRaid) return;
+            try
+            {
+                if (measured == null && !HadFighting(mapEvent)) return;
+                Consume(mapEvent, mapEvent.AttackerSide, measured);
+                Consume(mapEvent, mapEvent.DefenderSide, measured);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(AmmunitionFeature.FeatureId, ex, "battle end");
+            }
+        }
+
+        private static void Consume(MapEvent mapEvent, MapEventSide side, Dictionary<PartyBase, double> measured)
+        {
+            if (side == null) return;
+            var won = mapEvent.HasWinner && mapEvent.WinningSide == side.MissionSide;
+            var perItem = Settings.Double(K.AmmoTroopsPerSupply);
+            var recovery = Settings.Double(K.AmmoWinRecoveryPercent);
+            foreach (var mapEventParty in side.Parties)
+            {
+                var party = mapEventParty?.Party;
+                var mobile = party?.MobileParty;
+                if (!PartySupply.KeepsStock(mobile)) continue;
+                var stock = PartySupply.Stock(mobile);
+                if (stock <= 0) continue;
+
+                double loads;
+                if (measured != null)
+                {
+                    measured.TryGetValue(party, out loads);
+                }
+                else
+                {
+                    var fought = RangedTroopsInBattle(mapEventParty);
+                    if (fought <= 0) continue;
+                    var carried = AmmoSupply.CarriedFraction(stock, fought, perItem, Settings.Double(K.AmmoMinPercent));
+                    loads = AmmoSupply.EstimateLoadsSpent(fought, carried, Settings.Double(K.AmmoBattleUsePercent));
+                }
+
+                var spent = AmmoSupply.ItemsSpent(loads, perItem);
+                if (spent <= 0) continue;
+                var hash = ArmyTemplates.StableHash(mobile.StringId + "|" + (long)CampaignTime.Now.ToDays + "|" +
+                                                    mapEvent.StringId + "|" + (int)side.MissionSide);
+                var remove = AmmoSupply.ItemsToRemove(stock, spent, won, recovery, hash);
+                if (remove > 0) PartySupply.Change(mobile.ItemRoster, -remove);
+
+                if (mobile.IsMainParty && NetworkRole.HasLocalPlayer && Settings.On(K.AmmoNotify))
+                {
+                    var used = Math.Round(spent, 1);
+                    InformationManager.DisplayMessage(new InformationMessage(
+                        "Ammunition: about " + used + " crate(s) shot" + (measured != null ? "" : " (estimated)") +
+                        (won ? ", part recovered from the field" : ", nothing recovered") + "; " + remove +
+                        " crate(s) used up, " + PartySupply.Stock(mobile) + " left.",
+                        remove > 0 ? Colors.Yellow : Colors.Green));
+                }
+            }
+        }
+
+        private static int RangedTroopsInBattle(MapEventParty mapEventParty)
+        {
+            var troops = mapEventParty?.Troops;
+            if (troops == null) return 0;
+            var count = 0;
+            foreach (var element in troops)
+            {
+                var troop = element.Troop;
+                if (troop != null && !troop.IsHero && troop.IsRanged) count++;
+            }
+
+            return count;
+        }
+
+        /// <summary>True if anyone on either side was killed or wounded (no ammunition is charged for a stand-off).</summary>
+        private static bool HadFighting(MapEvent mapEvent)
+        {
+            return SideHadCasualties(mapEvent.AttackerSide) || SideHadCasualties(mapEvent.DefenderSide);
+        }
+
+        private static bool SideHadCasualties(MapEventSide side)
+        {
+            if (side == null) return false;
+            foreach (var mapEventParty in side.Parties)
+            {
+                var troops = mapEventParty?.Troops;
+                if (troops == null) continue;
+                foreach (var element in troops)
+                {
+                    if (element.IsKilled || element.IsWounded) return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void OnDailyTickTown(Town town)
+        {
+            if (!Active || town == null || !town.IsTown) return;
+            try
+            {
+                var settlement = town.Settlement;
+                if (settlement == null || settlement.IsUnderSiege) return;
+                var add = AmmoSupply.TownRestock(PartySupply.Stock(settlement.ItemRoster), Settings.Int(K.AmmoTownStock),
+                    Settings.Int(K.AmmoTownRestockPerDay));
+                if (add > 0) PartySupply.Change(settlement.ItemRoster, add);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(AmmunitionFeature.FeatureId, ex, "town restock");
+            }
+        }
+
+        private static void OnSettlementEntered(MobileParty party, Settlement settlement, Hero hero)
+        {
+            TryBuy(party, settlement);
+        }
+
+        private static void OnDailyTickParty(MobileParty party)
+        {
+            if (party == null || !party.IsLordParty) return;
+            TryBuy(party, party.CurrentSettlement);
+        }
+
+        /// <summary>An AI lord in a friendly town tops his supplies up to ammo.ai_target_percent.</summary>
+        private static void TryBuy(MobileParty party, Settlement settlement)
+        {
+            if (!Active || party == null || settlement == null || !settlement.IsTown) return;
+            if (!party.IsLordParty || party.IsMainParty || party.IsDisbanding) return;
+            var leader = party.LeaderHero;
+            if (leader == null || leader.IsHumanPlayerCharacter) return;
+            try
+            {
+                var town = settlement.Town;
+                if (town == null || settlement.Party == null || settlement.IsUnderSiege) return;
+                if (FactionManager.IsAtWarAgainstFaction(party.MapFaction, settlement.MapFaction)) return;
+
+                var have = PartySupply.Stock(party);
+                var target = AmmoSupply.ItemsNeeded(PartySupply.HealthyRangedTroops(party),
+                    Settings.Double(K.AmmoTroopsPerSupply), Settings.Double(K.AmmoAiTargetPercent));
+                if (have >= target) return;
+                var available = PartySupply.Stock(settlement.ItemRoster);
+                if (available <= 0) return;
+
+                var item = SupplyItem.Item;
+                var price = town.GetItemPrice(item, party, false);
+                var count = AmmoSupply.ItemsToBuy(have, target, available, leader.Gold, price, Settings.Int(K.AmmoAiKeepGold));
+                if (count <= 0) return;
+                SellItemsAction.Apply(settlement.Party, party.Party, new ItemRosterElement(item, count), count, settlement);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(AmmunitionFeature.FeatureId, ex, "AI purchase");
+            }
+        }
+    }
+}

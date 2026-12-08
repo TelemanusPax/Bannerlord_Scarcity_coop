@@ -1,0 +1,70 @@
+using System;
+using HarmonyLib;
+using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Infrastructure;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.Core;
+using TaleWorlds.MountAndBlade;
+
+namespace ScarcityAndSteel.Features.Ammunition
+{
+    /// <summary>
+    /// Spec 3, arrow logistics. A lord's party (and the player's) carries "Ammunition Supplies" crates; one crate gives
+    /// ammo.troops_per_supply ranged troops a full load, and the resulting percentage sets how much ammunition its
+    /// ranged troops carry into battle. Crates are bought cheaply in towns, spent in battle, partly recovered after a
+    /// won battle and not at all after a lost one.
+    /// </summary>
+    public sealed class AmmunitionFeature : Feature
+    {
+        internal const string FeatureId = "ammo.logistics";
+
+        public override string Id => FeatureId;
+
+        public override string ToggleKey => K.Ammo;
+
+        public override void OnLoad(Harmony harmony)
+        {
+            Settings.Changed += OnSettingsChanged;
+        }
+
+        public override void OnCampaignGameStart(Game game, CampaignGameStarter starter)
+        {
+            starter.AddBehavior(new AmmunitionCampaignBehavior());
+        }
+
+        public override void OnGameInitializationFinished(Game game)
+        {
+            SupplyItem.Attach(game);
+        }
+
+        public override void OnMissionBehaviorInitialize(Mission mission)
+        {
+            mission.AddMissionBehavior(new AmmunitionMissionLogic());
+        }
+
+        public override void OnGameEnd(Game game)
+        {
+            SupplyItem.Detach();
+            AmmoLedger.Clear();
+        }
+
+        public override string Describe()
+        {
+            if (Campaign.Current == null) return "Ammunition: no campaign running";
+            return "Ammunition: " + (Enabled ? "on" : "off") + "; your party " + PartySupply.Summary(MobileParty.MainParty);
+        }
+
+        private static void OnSettingsChanged()
+        {
+            try
+            {
+                SupplyItem.ApplyStats();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(FeatureId, ex, "settings changed");
+            }
+        }
+    }
+}

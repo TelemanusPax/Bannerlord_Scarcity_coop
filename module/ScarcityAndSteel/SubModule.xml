@@ -30,5 +30,17 @@
     </SubModule>
   </SubModules>
   <Xmls>
+    <!-- Arrow logistics: the Ammunition Supplies trade item (campaigns only). -->
+    <XmlNode>
+      <XmlName id="Items" path="sns_items"/>
+      <IncludedGameTypes>
+        <GameType value="Campaign"/>
+        <GameType value="CampaignStoryMode"/>
+      </IncludedGameTypes>
+    </XmlNode>
+    <!-- Battle tactics: text the team AI shows when the template tactic is chosen. -->
+    <XmlNode>
+      <XmlName id="GameText" path="sns_strings"/>
+    </XmlNode>
   </Xmls>
 </Module>
