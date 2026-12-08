@@ -36,6 +36,16 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private int _lastLoggedDay = -1;
         private int _creationSteps;
         private int _inquiriesClosed;
+        private int _escapeMenusClosed;
+        private double _lastProgressDay = -1;
+        private DateTime _lastProgressUtc;
+        private bool _stallReported;
+
+        /// <summary>Campaign time standing still this long (real seconds) is reported once in the log.</summary>
+        private const double StallReportSeconds = 120;
+
+        /// <summary>Campaign time standing still this long (real seconds) ends the run as a failure.</summary>
+        private const double StallFailSeconds = 600;
 
         private enum Phase
         {
@@ -163,6 +173,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.DaysFromNow(TargetDays + 60));
                 Log.Info("[autotest] running " + TargetDays + " days at fast-forward from day " + _startDay.ToString("0.0", CultureInfo.InvariantCulture));
                 LogSnapshot("start");
+                _lastProgressDay = _startDay;
+                _lastProgressUtc = DateTime.UtcNow;
             }
 
             if (InformationManager.IsAnyInquiryActive())
@@ -170,6 +182,19 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 InformationManager.HideInquiry();
                 _inquiriesClosed++;
             }
+
+            // The map screen opens the Esc menu (pausing the campaign) whenever the game window loses focus
+            // (BannerlordConfig.StopGameOnFocusLost). Close it instead of changing the player's option, which the game
+            // saves on exit.
+            var mapScreen = NetworkRole.IsCoopServer ? null : SandBox.View.Map.MapScreen.Instance;
+            if (mapScreen != null && mapScreen.IsEscapeMenuOpened)
+            {
+                mapScreen.CloseEscapeMenu();
+                _escapeMenusClosed++;
+                if (_escapeMenusClosed == 1) Log.Info("[autotest] closed the Esc menu the game opened (window lost focus); later ones are only counted.");
+            }
+
+            if (CheckStall(state)) return;
 
             if (!NetworkRole.IsCoopServer && campaign.TimeControlMode != CampaignTimeControlMode.UnstoppableFastForward)
                 campaign.TimeControlMode = CampaignTimeControlMode.UnstoppableFastForward;
@@ -183,6 +208,56 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
 
             if (elapsed >= TargetDays) Finish(null);
+        }
+
+        /// <summary>
+        /// Reports campaign time that stands still (logged once after <see cref="StallReportSeconds"/>) and ends the run
+        /// after <see cref="StallFailSeconds"/>. Returns true when the run was ended.
+        /// </summary>
+        private bool CheckStall(GameState state)
+        {
+            var now = CampaignTime.Now.ToDays;
+            if (now > _lastProgressDay + 1e-9)
+            {
+                _lastProgressDay = now;
+                _lastProgressUtc = DateTime.UtcNow;
+                if (_stallReported) Log.Info("[autotest] campaign time is moving again.");
+                _stallReported = false;
+                return false;
+            }
+
+            var stalled = (DateTime.UtcNow - _lastProgressUtc).TotalSeconds;
+            if (stalled >= StallReportSeconds && !_stallReported)
+            {
+                _stallReported = true;
+                Log.Warn("[autotest] campaign time has not moved for " + (int)stalled + " real seconds: " + DescribeStall(state));
+            }
+
+            if (stalled < StallFailSeconds) return false;
+            Finish("STALLED: campaign time did not move for " + (int)stalled + " real seconds (" + DescribeStall(state) + ")");
+            return true;
+        }
+
+        private static string DescribeStall(GameState state)
+        {
+            try
+            {
+                var campaign = Campaign.Current;
+                var main = MobileParty.MainParty;
+                var map = NetworkRole.IsCoopServer ? null : SandBox.View.Map.MapScreen.Instance;
+                return "state " + (state?.GetType().Name ?? "none") +
+                       ", top screen " + (TaleWorlds.ScreenSystem.ScreenManager.TopScreen?.GetType().Name ?? "none") +
+                       ", time control " + (campaign != null ? campaign.TimeControlMode.ToString() : "n/a") +
+                       ", Esc menu " + (map != null && map.IsEscapeMenuOpened) +
+                       ", inquiry " + InformationManager.IsAnyInquiryActive() +
+                       ", game menu " + (campaign?.CurrentMenuContext?.GameMenu?.StringId ?? "none") +
+                       ", player in " + (main?.CurrentSettlement?.Name?.ToString() ?? "the field") +
+                       ", player map event " + (main?.MapEvent != null);
+            }
+            catch (Exception ex)
+            {
+                return "description failed: " + ex.Message;
+            }
         }
 
         private static void LogSnapshot(string label)
@@ -224,7 +299,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var verdict = failure == null && Log.ErrorCount == 0 ? "PASS" : "FAIL";
             Log.Info("[autotest] RESULT " + verdict + ": " + days.ToString("0.0", CultureInfo.InvariantCulture) + " in-game days in " +
                      minutes.ToString("0.0", CultureInfo.InvariantCulture) + " real minutes, " + Log.ErrorCount + " errors, " +
-                     _inquiriesClosed + " pop-ups closed, " + _blockedSaves + " save attempts blocked, Harmony " + FeatureHost.PatchClassesApplied + " ok / " +
+                     _inquiriesClosed + " pop-ups closed, " + _escapeMenusClosed + " Esc menus closed, " + _blockedSaves +
+                     " save attempts blocked, Harmony " + FeatureHost.PatchClassesApplied + " ok / " +
                      FeatureHost.PatchClassesFailed + " failed" + (failure != null ? ", " + failure : string.Empty) + ".");
             try
             {
