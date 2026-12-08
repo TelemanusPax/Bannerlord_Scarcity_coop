@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: brushes for the mod's own windows (settings, skill pool, control-group presets).
+     Only the game's built-in sprite BlankWhiteSquare_9 and the game's fonts are used. -->
+<Brushes>
+
+  <!-- Window and section backgrounds -->
+  <Brush Name="Sns.Panel">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="BlankWhiteSquare_9" Color="#1D1915F5" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Section">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="BlankWhiteSquare_9" Color="#2A241DFF" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Frame">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="BlankWhiteSquare_9" Color="#8C6E43FF" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <!-- Alternating table row background -->
+  <Brush Name="Sns.Row">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="BlankWhiteSquare_9" Color="#FFFFFF0A" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <!-- Buttons: plain, list entry (selectable) and on/off switch -->
+  <Brush Name="Sns.Button">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="BlankWhiteSquare_9" Color="#4A3D2DFF" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#4A3D2DFF" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Default" Color="#6A563BFF" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Default" Color="#3A3024FF" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Default" Color="#8A6A36FF" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Default" Color="#2F2922FF" />
+      </Style>
+    </Styles>
+    <SoundProperties>
+      <EventSounds>
+        <EventSound EventName="Click" Audio="default" />
+      </EventSounds>
+    </SoundProperties>
+  </Brush>
+
+  <Brush Name="Sns.ListEntry">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="BlankWhiteSquare_9" Color="#00000000" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#00000000" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Default" Color="#FFFFFF14" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Default" Color="#FFFFFF0A" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Default" Color="#8A6A36C8" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Default" Color="#00000000" />
+      </Style>
+    </Styles>
+    <SoundProperties>
+      <EventSounds>
+        <EventSound EventName="Click" Audio="tab" />
+      </EventSounds>
+    </SoundProperties>
+  </Brush>
+
+  <Brush Name="Sns.Switch">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="BlankWhiteSquare_9" Color="#5A2E26FF" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#5A2E26FF" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Default" Color="#74403AFF" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Default" Color="#46251EFF" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Default" Color="#3E6A33FF" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Default" Color="#2F2922FF" />
+      </Style>
+    </Styles>
+    <SoundProperties>
+      <EventSounds>
+        <EventSound EventName="Click" Audio="checkbox" />
+      </EventSounds>
+    </SoundProperties>
+  </Brush>
+
+  <!-- Texts -->
+  <Brush Name="Sns.Title.Text" Font="Galahad" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#E4C59BFF" TextOutlineColor="#000000FF" TextOutlineAmount="0.01" TextGlowRadius="0" TextBlur="0" FontSize="34" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Heading.Text" Font="Galahad" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#E4C59BFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="26" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Text" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#F1E9DAFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="21" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Text.Center" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#F1E9DAFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="21" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Text.Right" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Right" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#F1E9DAFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="21" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Text.Small" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#C9BBA3FF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="18" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Text.Small.Right" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Right" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#C9BBA3FF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="18" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Text.Note" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#E8C36AFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="19" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Text.Status" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#A9D18EFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="19" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Text.Big" Font="Galahad" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#F3D08AFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="28" />
+    </Styles>
+  </Brush>
+
+  <!-- Text inside buttons: follows the button's state (UpdateChildrenStates on the button) -->
+  <Brush Name="Sns.Button.Text" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#F4E6C8FF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="20" />
+      <Style Name="Hovered" FontColor="#FFF6E0FF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="20" />
+      <Style Name="Pressed" FontColor="#D8C9AAFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="20" />
+      <Style Name="Selected" FontColor="#FFFFFFFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="20" />
+      <Style Name="Disabled" FontColor="#8A7F6EFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="20" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.ListEntry.Text" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#D9CBB0FF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="21" />
+      <Style Name="Hovered" FontColor="#FFF6E0FF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="21" />
+      <Style Name="Pressed" FontColor="#D9CBB0FF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="21" />
+      <Style Name="Selected" FontColor="#FFFFFFFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="21" />
+      <Style Name="Disabled" FontColor="#8A7F6EFF" TextOutlineColor="#000000FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="21" />
+    </Styles>
+  </Brush>
+
+  <!-- Scrollbar -->
+  <Brush Name="Sns.Scrollbar.Bed">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="BlankWhiteSquare_9" Color="#FFFFFF18" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="Sns.Scrollbar.Handle">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="BlankWhiteSquare_9" Color="#B08D57FF" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#B08D57FF" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Default" Color="#D4AE72FF" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Default" Color="#8C6E43FF" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Default" Color="#5A4A35FF" />
+      </Style>
+    </Styles>
+  </Brush>
+
+</Brushes>

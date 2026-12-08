@@ -1,0 +1,35 @@
+namespace ScarcityAndSteel.Core.Settings
+{
+    // Owner: skills & UI work package. The in-game settings screen and the mod's hotkeys.
+    // Everything in this area is personal: the game reads it from this machine's local defaults, never from the
+    // campaign, and the settings screen always saves it there (also inside a campaign and on co-op clients), so co-op
+    // players each keep their own keys. Choice index 0 of every hotkey means "no hotkey"; the other entries are key
+    // names the game resolves by name (InputKey.F5 .. InputKey.F12).
+    public static partial class K
+    {
+        public const string UiSettingsScreen = "ui.settings_screen.enabled";
+        public const string UiHotkeyModifier = "ui.hotkey_modifier";
+        public const string UiHotkeySettings = "ui.hotkey_settings";
+        public const string UiHotkeySkillPool = "ui.hotkey_skill_pool";
+        public const string UiHotkeyControlGroups = "ui.hotkey_control_groups";
+    }
+
+    public static partial class SettingsCatalog
+    {
+        static partial void RegisterInterface()
+        {
+            const string a = AreaNames.Interface;
+            var keys = new[] { "Off", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" };
+            Bool(a, K.UiSettingsScreen, true, "Settings screen and hotkeys",
+                "Shows the Scarcity & Steel entry in the campaign's Esc menu and enables the hotkeys below. The main-menu entry always stays, so this can be switched back on. Personal: saved on this machine only.");
+            Choice(a, K.UiHotkeyModifier, 1, new[] { "None", "Ctrl", "Alt", "Shift" }, "Hotkey modifier",
+                "Key to hold together with the hotkeys below. Personal: saved on this machine only.");
+            Choice(a, K.UiHotkeySettings, 6, keys, "Hotkey: settings screen",
+                "Opens this settings screen on the campaign map. Personal: saved on this machine only.");
+            Choice(a, K.UiHotkeySkillPool, 5, keys, "Hotkey: skill pool",
+                "Opens the Skill pool screen on the campaign map. Personal: saved on this machine only.");
+            Choice(a, K.UiHotkeyControlGroups, 7, keys, "Hotkey: control-group presets",
+                "Opens the control-group preset editor in the party screen or on the campaign map. Personal: saved on this machine only.");
+        }
+    }
+}
