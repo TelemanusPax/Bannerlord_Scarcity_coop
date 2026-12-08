@@ -46,7 +46,7 @@ namespace ScarcityAndSteel.Core.Settings
                 "Between this relation and the free-rights relation, rights are granted for a fee paid to the lord.");
             Float(a, K.RecruitRightsFeePercent, 100, 0, 1000, "Rights fee (% of recruit price)",
                 "Fee paid to the settlement's lord per recruit when rights are bought, as a percentage of the recruit's price.");
-            Choice(a, K.RecruitRightsPartnerPolicy, 0, new[] { "RelationBased", "AlwaysGrant", "NeverGrant" },
+            Choice(a, K.RecruitRightsPartnerPolicy, 0, new[] { "Relation based", "Always grant", "Never grant" },
                 "Rights at the other player's fiefs",
                 "How a human player's fiefs treat the other human player until that player answers in-game (see the next setting), or always when in-game answers are off.");
             Bool(a, K.RecruitRightsPartnerRequests, true, "Ask the other player for rights",

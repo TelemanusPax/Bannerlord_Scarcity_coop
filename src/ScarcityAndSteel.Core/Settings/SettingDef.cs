@@ -116,9 +116,12 @@ namespace ScarcityAndSteel.Core.Settings
                             return false;
                     }
                 case SettingKind.Choice:
+                    // Labels match ignoring case and spaces, so files written with older labels ("RelationBased"
+                    // for "Relation based") still read.
+                    var wanted = WithoutSpaces(text);
                     for (var i = 0; i < _choices.Length; i++)
                     {
-                        if (string.Equals(_choices[i], text, StringComparison.OrdinalIgnoreCase))
+                        if (string.Equals(WithoutSpaces(_choices[i]), wanted, StringComparison.OrdinalIgnoreCase))
                         {
                             value = i;
                             return true;
@@ -132,6 +135,8 @@ namespace ScarcityAndSteel.Core.Settings
             value = Normalize(parsed);
             return true;
         }
+
+        private static string WithoutSpaces(string text) => text.Replace(" ", string.Empty);
 
         public string DescribeRange()
         {

@@ -108,6 +108,32 @@ namespace ScarcityAndSteel.Tests.Settings
         }
 
         [Fact]
+        public void Choice_labels_read_back_ignoring_case_and_spaces_including_older_labels()
+        {
+            var policy = SettingsCatalog.Get(K.RecruitRightsPartnerPolicy);
+            Assert.Equal("Relation based", policy.Format(0));
+            foreach (var (text, index) in new[] { ("Relation based", 0), ("RelationBased", 0), ("always grant", 1), ("NeverGrant", 2), ("2", 2) })
+            {
+                Assert.True(policy.TryParse(text, out var value), text);
+                Assert.Equal(index, value);
+            }
+
+            Assert.False(policy.TryParse("Sometimes", out _));
+            var parsed = SettingsValues.Parse(K.RecruitRightsPartnerPolicy + " = NeverGrant" + System.Environment.NewLine);
+            Assert.Equal(2, parsed.Get(K.RecruitRightsPartnerPolicy));
+        }
+
+        [Fact]
+        public void No_two_labels_of_a_choice_setting_differ_only_by_case_or_spaces()
+        {
+            foreach (var def in SettingsCatalog.All.Where(d => d.Kind == SettingKind.Choice))
+            {
+                var compact = def.Choices.Select(c => c.Replace(" ", string.Empty).ToLowerInvariant()).ToList();
+                Assert.Equal(compact.Count, compact.Distinct().Count());
+            }
+        }
+
+        [Fact]
         public void Interface_settings_are_personal_and_the_rest_are_not()
         {
             Assert.True(SettingsCatalog.IsPersonal(K.UiHotkeySettings));

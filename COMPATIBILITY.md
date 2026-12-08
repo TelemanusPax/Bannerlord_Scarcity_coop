@@ -186,7 +186,7 @@ Each feature has four items:
 - **How state reaches both players:** Coop's own direct chat; the mod sends no network messages of its own. Only
   answers stamped by the server count, and the server and both players record the same entry. A player who joins
   later gets the server's table with the save. Until an answer has arrived, `recruit.rights.partner_policy` (default
-  `RelationBased`) decides, so nobody waits.
+  `Relation based`) decides, so nobody waits.
 - **Save safety:** key `sns_partner_rights_v1`, format `v1;owner|requester|settlement|G or R|day;…` (hero and
   settlement ids, `*` for all fiefs). Single-player saves hold an empty table. Without the mod the string is ignored.
   Unreadable entries are skipped with a log warning, and the policy decides there.

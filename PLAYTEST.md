@@ -116,7 +116,7 @@ Needs: A owns a fief X, and B's clan is at tier 2 or more. B asks, A answers. An
 are connected.
 
 - [ ] **S3** B in X before A has answered. **Expect:** the rules of `recruit.rights.partner_policy` apply (default
-  `RelationBased`: your relation decides, as with an AI lord). The price shown is the price charged. B's town menu
+  `Relation based`: your relation decides, as with an AI lord). The price shown is the price charged. B's town menu
   offers *Ask A for recruiting rights*, with a tooltip that says what applies now.
 - [ ] **S3** B: *Ask A for recruiting rights*. **Expect:** B gets a green "Request sent to A. …" and the option is
   disabled for a minute. Both chat boxes show the direct line "May I have recruiting rights at X?" without any tag.
@@ -141,7 +141,7 @@ are connected.
   - `!grant` followed by the first letters of two of A's fiefs. **Expect:** "Several of your fiefs match…".
   - `!grant` in the global chat. **Expect:** "Type !grant in a direct chat with the player you answer (choose their
     name in the chat)."
-- [ ] **S3** Relation between B and A from −10 to 9, policy `RelationBased`, no answer: B buys recruits in X.
+- [ ] **S3** Relation between B and A from −10 to 9, policy `Relation based`, no answer: B buys recruits in X.
   **Expect:** B pays the doubled price once, and A's gold rises by the fee.
 - [ ] **S3** Save, host again, B rejoins. **Expect:** the answers are kept and B's menus show them.
 - [ ] **S3** A: the server log has a line for each confirmed answer.
