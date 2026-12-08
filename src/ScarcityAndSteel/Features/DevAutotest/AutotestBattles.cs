@@ -1,0 +1,933 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using ScarcityAndSteel.Infrastructure;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
+using TaleWorlds.CampaignSystem.Encounters;
+using TaleWorlds.CampaignSystem.GameMenus;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
+using TaleWorlds.Core;
+using TaleWorlds.MountAndBlade;
+using InventoryState = TaleWorlds.CampaignSystem.GameState.InventoryState;
+using MapState = TaleWorlds.CampaignSystem.GameState.MapState;
+using PartyState = TaleWorlds.CampaignSystem.GameState.PartyState;
+
+namespace ScarcityAndSteel.Features.DevAutotest
+{
+    /// <summary>
+    /// Battle smoke test (/sns_autotest_battles:N): before the day soak, runs N real field battles through the normal
+    /// campaign encounter flow. Each battle: the player's party gets a large mixed army (<see cref="AutotestArmy"/>), a
+    /// hostile party with 75% of it is placed next to it, the encounter menu's "attack" option opens the battle mission,
+    /// deployment is ended the way the "Begin battle" button ends it, the player's formations get a Charge order, the
+    /// player's agent is made invulnerable and handed to the AI, and the mission runs at fast-forward until one side is
+    /// beaten (or a real-time cap). Back on the map the post-battle screens and menus are closed, the opponents are
+    /// removed if they survived and the player's party is put back as it was. Every battle is logged with an
+    /// "[autotest] battle" line. Driven from the feature's application tick (every step is time-capped).
+    /// </summary>
+    internal sealed class AutotestBattles
+    {
+        private const double PrepareCapSeconds = 60;
+        private const double MenuCapSeconds = 20;
+        private const double LoadCapSeconds = 180;
+        private const double DeployCapSeconds = 120;
+        private const double TeamSetupGraceSeconds = 2;
+        private const double DeployRetrySeconds = 10;
+        private const double NoDeploymentSeconds = 15;
+
+        /// <summary>Real seconds a battle mission may run (from the end of loading) before it is ended as a timeout.</summary>
+        private const double FightCapSeconds = 300;
+
+        private const double ExitDelaySeconds = 3;
+        private const double ForceEndSeconds = 20;
+        private const double LeaveCapSeconds = 120;
+        private const double AftermathCapSeconds = 180;
+        private const double ScreenGraceSeconds = 1;
+        private const double SettleSeconds = 8;
+        private const double MenuSettleSeconds = 2;
+        private const double BrokenSideSeconds = 6;
+        private const double RechargeSeconds = 5;
+        private const double BetweenSeconds = 3;
+        private const int MaxStepErrors = 5;
+
+        private readonly int _total;
+        private int _number = 1;
+        private int _run;
+        private int _failed;
+        private Step _step = Step.Prepare;
+        private DateTime _stepSince = DateTime.UtcNow;
+        private int _stepErrors;
+
+        private AutotestArmy _army;
+        private RosterSnapshot _original;
+        private bool _presetsTried;
+
+        // Totals over all battles, for the RESULT line.
+        private int _missions;
+        private int _agentsSpawned;
+        private int _killedTotal;
+        private int _woundedTotal;
+        private int _routedTotal;
+        private int _missionErrors;
+        private int _testExceptions;
+        private readonly SortedSet<string> _modLogics = new SortedSet<string>(StringComparer.Ordinal);
+
+        // The battle in progress.
+        private string _failure;
+        private string _outcome;
+        private MobileParty _enemy;
+        private string _enemyClan;
+        private AutotestBattleLogic _logic;
+        private bool _awaitingMission;
+        private int _playerMen;
+        private int _enemyMen;
+        private int _playerParties;
+        private int _enemyParties;
+        private BattleSideEnum _playerSide = BattleSideEnum.Attacker;
+        private DateTime _missionSince;
+        private bool _missionClosed;
+        private int _errorsAtMission;
+        private int _battleMissionErrors = -1;
+        private DateTime _decidedSince;
+        private DateTime _brokenSince;
+        private DateTime _lastCharge;
+        private DateTime _teamSetupSince;
+        private DateTime _deployRequestedAt;
+        private double _missionRealSeconds = -1;
+        private float _missionTime = -1;
+        private bool _fastForwardSeen;
+        private int _chargeOrders;
+        private bool _endRequested;
+        private bool _endForced;
+        private string _stateName;
+        private DateTime _stateSince;
+        private int _closeAttempts;
+        private int _screensClosed;
+        private string _signature;
+        private DateTime _signatureSince;
+        private bool _finishedEncounter;
+
+        public AutotestBattles(int total)
+        {
+            _total = total;
+            Log.Info("[autotest] battle 1/" + _total + ": preparing.");
+        }
+
+        private enum Step
+        {
+            Prepare,
+            Attack,
+            Loading,
+            Deploying,
+            Fighting,
+            Leaving,
+            Aftermath,
+            Between,
+            Finished
+        }
+
+        public bool IsDone => _step == Step.Finished;
+
+        /// <summary>Set when the game is left in a state the test cannot recover from; the harness then ends the run.</summary>
+        public string Fatal { get; private set; }
+
+        public int Run => _run;
+
+        public int Failed => _failed;
+
+        public string Summary => _run + " run / " + _failed + " failed" + (_run + _failed < _total ? " of " + _total : string.Empty);
+
+        /// <summary>
+        /// Totals over all battles: missions played, agents, casualties, errors logged while a battle mission was open
+        /// (by any part of the mod), exceptions the test itself caught, and the mod's mission logics seen in the battles.
+        /// </summary>
+        public string Totals
+        {
+            get
+            {
+                var openMission = _missionSince != default && !_missionClosed ? Log.ErrorCount - _errorsAtMission : 0;
+                return _missions + " mission(s), " + _agentsSpawned + " agents spawned, " + _killedTotal + " killed, " + _woundedTotal +
+                       " wounded, " + _routedTotal + " routed, " + (_missionErrors + openMission) + " error(s) logged in missions, " +
+                       _testExceptions + " test exception(s), mod mission logics " + (_modLogics.Count == 0 ? "none" : string.Join("+", _modLogics));
+            }
+        }
+
+        private double StepSeconds => (DateTime.UtcNow - _stepSince).TotalSeconds;
+
+        private string Tag => "[autotest] battle " + _number + "/" + _total + ": ";
+
+        public void Tick(GameState state)
+        {
+            if (IsDone || Fatal != null) return;
+            try
+            {
+                switch (_step)
+                {
+                    case Step.Prepare:
+                        TickPrepare(state);
+                        break;
+                    case Step.Attack:
+                        TickAttack(state);
+                        break;
+                    case Step.Loading:
+                        TickLoading(state);
+                        break;
+                    case Step.Deploying:
+                        TickDeploying(state);
+                        break;
+                    case Step.Fighting:
+                        TickFighting(state);
+                        break;
+                    case Step.Leaving:
+                        TickLeaving(state);
+                        break;
+                    case Step.Aftermath:
+                        TickAftermath(state);
+                        break;
+                    case Step.Between:
+                        TickBetween();
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                _testExceptions++;
+                Log.Error("dev.autotest", ex, "battle " + _number + ", step " + _step);
+                if (++_stepErrors >= MaxStepErrors)
+                {
+                    Fatal = "battle " + _number + ": repeated exceptions in step " + _step + " (" + ex.Message + ")";
+                    return;
+                }
+
+                if (_step < Step.Leaving) Fail("exception in step " + _step + ": " + ex.Message);
+            }
+        }
+
+        /// <summary>Adds the statistics logic to the battle mission the "attack" option opens.</summary>
+        public void OnMissionBehaviorInitialize(Mission mission)
+        {
+            if (!_awaitingMission || mission == null) return;
+            _awaitingMission = false;
+            _logic = new AutotestBattleLogic();
+            mission.AddMissionBehavior(_logic);
+        }
+
+        // ------------------------------------------------------------------ map: set up and attack
+
+        private void TickPrepare(GameState state)
+        {
+            if (StepSeconds > PrepareCapSeconds)
+            {
+                Fail("the map never became ready for a battle (" + AutotestFeature.DescribeState(state) + ")");
+                return;
+            }
+
+            var campaign = Campaign.Current;
+            var main = MobileParty.MainParty;
+            var hero = Hero.MainHero;
+            if (!(state is MapState) || campaign == null || main == null || hero == null) return;
+            if (hero.IsPrisoner)
+            {
+                Fatal = "the main hero is a prisoner";
+                return;
+            }
+
+            // Start from the open map: no encounter, no settlement, no menu.
+            if (PlayerEncounter.Current != null)
+            {
+                PlayerEncounter.Finish(true);
+                return;
+            }
+
+            if (main.CurrentSettlement != null)
+            {
+                LeaveSettlementAction.ApplyForParty(main);
+                return;
+            }
+
+            if (campaign.CurrentMenuContext != null)
+            {
+                GameMenu.ExitToLast();
+                return;
+            }
+
+            if (main.MapEvent != null) return;
+            if (main.IsCurrentlyAtSea)
+            {
+                Fail("the player's party is at sea");
+                return;
+            }
+
+            campaign.TimeControlMode = CampaignTimeControlMode.Stop;
+            if (_original == null) _original = RosterSnapshot.Take(main);
+            if (_army == null)
+            {
+                _army = AutotestArmy.Pick();
+                Log.Info("[autotest] battle army (opponents get " + (int)(AutotestArmy.EnemyShare * 100) + "%): " + _army.Describe() + ".");
+                var missing = _army.MissingKinds;
+                if (missing != null) Log.Warn("[autotest] no troops found for: " + missing + "; the battles run without them.");
+            }
+
+            if (_army.IsEmpty)
+            {
+                Fail("no culture troops found for the test army");
+                return;
+            }
+
+            if (!_presetsTried)
+            {
+                _presetsTried = true;
+                SetControlGroupPresets();
+            }
+
+            hero.HitPoints = hero.MaxHitPoints;
+            _army.AddTo(main.MemberRoster, 1f);
+            var opponents = TroopRoster.CreateDummyTroopRoster();
+            _army.AddTo(opponents, AutotestArmy.EnemyShare);
+            _enemy = AutotestArmy.SpawnOpponents(main, opponents, out _enemyClan);
+            if (_enemy == null)
+            {
+                Fail("could not create the opposing party (bandit clan " + _enemyClan + ")");
+                return;
+            }
+
+            // The vanilla quest pattern for a forced battle: a fresh encounter (player attacks), the map event, then the
+            // encounter menu, whose "attack" option opens the mission like the player's click does.
+            PlayerEncounter.RestartPlayerEncounter(_enemy.Party, PartyBase.MainParty, false, false);
+            var battle = PlayerEncounter.StartBattle();
+            _playerSide = PartyBase.MainParty.Side;
+            var enemySide = PartyBase.MainParty.OpponentSide;
+            if (battle != null)
+            {
+                _playerMen = battle.GetNumberOfInvolvedMen(_playerSide);
+                _enemyMen = battle.GetNumberOfInvolvedMen(enemySide);
+                _playerParties = battle.PartiesOnSide(_playerSide).Count;
+                _enemyParties = battle.PartiesOnSide(enemySide).Count;
+            }
+
+            Log.Info(Tag + "player side " + _playerMen + " men in " + _playerParties + " party(ies), opponents (" + _enemyClan + ") " +
+                     _enemyMen + " men in " + _enemyParties + " party(ies), map event " + (battle == null ? "MISSING" : battle.IsFieldBattle ? "field battle" : "not a field battle") +
+                     "; opening the encounter menu.");
+            if (battle == null)
+            {
+                Fail("PlayerEncounter.StartBattle created no map event");
+                return;
+            }
+
+            GameMenu.ActivateGameMenu("encounter");
+            Enter(Step.Attack);
+        }
+
+        private void TickAttack(GameState state)
+        {
+            var context = Campaign.Current?.CurrentMenuContext;
+            var menu = context?.GameMenu;
+            if (!(state is MapState) || menu == null || menu.StringId != "encounter")
+            {
+                if (StepSeconds > MenuCapSeconds) Fail("the encounter menu did not open (" + AutotestFeature.DescribeState(state) + ")");
+                return;
+            }
+
+            var attack = menu.MenuOptions.FirstOrDefault(o => o.IdString == "attack");
+            if (attack == null)
+            {
+                Fail("the encounter menu has no attack option (options: " + string.Join(", ", menu.MenuOptions.Select(o => o.IdString)) + ")");
+                return;
+            }
+
+            if (!attack.GetConditionsHold(Game.Current, context) || !attack.IsEnabled)
+            {
+                Fail("the attack option is not available (" + (attack.Tooltip?.ToString() ?? "no reason given") + ")");
+                return;
+            }
+
+            _awaitingMission = true;
+            attack.RunConsequence(context);
+            Log.Info(Tag + "chose \"attack\" in the encounter menu.");
+            Enter(Step.Loading);
+        }
+
+        // ------------------------------------------------------------------ mission
+
+        private void TickLoading(GameState state)
+        {
+            var mission = Mission.Current;
+            if (state is MissionState missionState && mission != null && mission.CurrentState == Mission.State.Continuing)
+            {
+                _missionSince = DateTime.UtcNow;
+                _missions++;
+                _errorsAtMission = Log.ErrorCount;
+                _playerSide = mission.PlayerTeam?.Side ?? _playerSide;
+                var modLogics = ModMissionLogics(mission);
+                foreach (var name in modLogics) _modLogics.Add(name);
+                if (_logic == null) Log.Warn(Tag + "the statistics logic was not added to the mission; casualties will be missing.");
+                Log.Info(Tag + "mission \"" + missionState.MissionName + "\" running after " + Seconds(StepSeconds) + " s (field battle " +
+                         mission.IsFieldBattle + ", player side " + _playerSide + "; mod mission logics " +
+                         (modLogics.Count == 0 ? "none" : string.Join(", ", modLogics)) + ").");
+                Enter(Step.Deploying);
+                return;
+            }
+
+            if (StepSeconds > LoadCapSeconds)
+                Fail("the battle mission was not running " + LoadCapSeconds + " s after the attack (" + AutotestFeature.DescribeState(state) + ")");
+        }
+
+        private void TickDeploying(GameState state)
+        {
+            var mission = Mission.Current;
+            if (!(state is MissionState) || mission == null)
+            {
+                Fail("the mission closed during deployment");
+                return;
+            }
+
+            if (mission.IsDeploymentFinished)
+            {
+                StartFight(mission);
+                return;
+            }
+
+            if (StepSeconds > DeployCapSeconds)
+            {
+                Fail("deployment did not finish within " + DeployCapSeconds + " s");
+                return;
+            }
+
+            var handler = mission.GetMissionBehavior<DeploymentHandler>();
+            var controller = mission.GetMissionBehavior<DeploymentMissionController>();
+            if (handler == null || controller == null)
+            {
+                if (StepSeconds < NoDeploymentSeconds) return;
+                Log.Warn(Tag + "the mission has no deployment phase; starting the fight without it.");
+                StartFight(mission);
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            if (!controller.TeamSetupOver)
+            {
+                _teamSetupSince = default;
+                return;
+            }
+
+            if (_teamSetupSince == default) _teamSetupSince = now;
+            if ((now - _teamSetupSince).TotalSeconds < TeamSetupGraceSeconds) return;
+            if (_deployRequestedAt != default && (now - _deployRequestedAt).TotalSeconds < DeployRetrySeconds) return;
+            if (_deployRequestedAt == default) Log.Info(Tag + "troops deployed; ending deployment as the \"Begin battle\" button does.");
+            _deployRequestedAt = now;
+            handler.FinishDeployment();
+        }
+
+        private void StartFight(Mission mission)
+        {
+            var team = mission.PlayerTeam;
+            _playerSide = team?.Side ?? _playerSide;
+            var charged = Charge(team, false);
+            var main = mission.MainAgent;
+            var mainNote = "no player agent";
+            if (main != null && main.IsActive())
+            {
+                main.SetMortalityState(Agent.MortalityState.Invulnerable);
+                main.Controller = AgentControllerType.AI;
+                mainNote = "player agent invulnerable and AI-controlled";
+            }
+
+            mission.SetFastForwardingFromUI(true);
+            _fastForwardSeen |= mission.IsFastForward;
+            _lastCharge = DateTime.UtcNow;
+            Log.Info(Tag + "deployment over " + Seconds((DateTime.UtcNow - _missionSince).TotalSeconds) + " s into the mission; player " +
+                     (team != null && team.IsPlayerGeneral ? "is" : "is NOT") + " the general; formations " + DescribeFormations(team) + "; " +
+                     CountLancers(team) + " riders with couchable lances; Charge ordered to " + charged + " formation(s); " + mainNote +
+                     "; fast-forward " + (mission.IsFastForward ? "on" : "OFF") + ".");
+            Enter(Step.Fighting);
+        }
+
+        private void TickFighting(GameState state)
+        {
+            var mission = Mission.Current;
+            var now = DateTime.UtcNow;
+            if (!(state is MissionState) || mission == null)
+            {
+                if (_outcome == null)
+                {
+                    var result = _logic?.Result;
+                    if (result != null && (result.PlayerVictory || result.PlayerDefeated))
+                    {
+                        _outcome = (result.PlayerVictory ? "VICTORY" : "DEFEAT") + " (the mission closed by itself)";
+                        Log.Info(Tag + "battle decided: " + _outcome + ".");
+                    }
+                    else
+                    {
+                        _outcome = "ENDED";
+                        _failure = "the battle mission closed before the battle was decided";
+                        Log.Warn(Tag + _failure + ".");
+                    }
+                }
+
+                NoteMissionClosed();
+                Enter(Step.Aftermath);
+                return;
+            }
+
+            if (mission.MissionEnded)
+            {
+                if (_outcome == null)
+                {
+                    RecordMission(mission);
+                    _outcome = Outcome(mission);
+                    _decidedSince = now;
+                    Log.Info(Tag + "battle decided: " + _outcome + " after " + Seconds(_missionRealSeconds) + " s real, mission time " +
+                             Seconds(_missionTime) + " s.");
+                }
+
+                if (mission.CurrentState != Mission.State.Continuing)
+                {
+                    _endRequested = true;
+                    Enter(Step.Leaving);
+                }
+                else if ((now - _decidedSince).TotalSeconds >= ExitDelaySeconds)
+                {
+                    _endRequested = true;
+                    RequestExit(mission);
+                    Enter(Step.Leaving);
+                }
+
+                return;
+            }
+
+            if ((now - _missionSince).TotalSeconds > FightCapSeconds)
+            {
+                RecordMission(mission);
+                _outcome = "TIMEOUT";
+                _failure = "no side was beaten within " + FightCapSeconds + " real seconds";
+                Log.Warn(Tag + _failure + "; retreating from the battle.");
+                _endRequested = true;
+                mission.RetreatMission();
+                Enter(Step.Leaving);
+                return;
+            }
+
+            if (!mission.IsFastForward) mission.SetFastForwardingFromUI(true);
+            _fastForwardSeen |= mission.IsFastForward;
+            KeepPlayerAgentSafe(mission);
+            if ((now - _lastCharge).TotalSeconds >= RechargeSeconds)
+            {
+                _lastCharge = now;
+                Charge(mission.PlayerTeam, true);
+            }
+
+            // The invulnerable player agent alone would keep a lost battle open forever.
+            if (!PlayerSideBroken(mission))
+            {
+                _brokenSince = default;
+                return;
+            }
+
+            if (_brokenSince == default) _brokenSince = now;
+            if ((now - _brokenSince).TotalSeconds < BrokenSideSeconds) return;
+            RecordMission(mission);
+            _outcome = "DEFEAT (no fighting troops left on the player's side)";
+            Log.Info(Tag + "battle decided: " + _outcome + " after " + Seconds(_missionRealSeconds) + " s real; retreating with the player agent.");
+            _endRequested = true;
+            mission.RetreatMission();
+            Enter(Step.Leaving);
+        }
+
+        private void TickLeaving(GameState state)
+        {
+            if (!(state is MissionState))
+            {
+                NoteMissionClosed();
+                Enter(Step.Aftermath);
+                return;
+            }
+
+            var mission = Mission.Current;
+            if (mission != null)
+            {
+                if (!_endRequested)
+                {
+                    // A failed battle: leave the mission the way the player would.
+                    _endRequested = true;
+                    RecordMission(mission);
+                    if (mission.CurrentState == Mission.State.Continuing)
+                    {
+                        if (mission.MissionEnded) RequestExit(mission);
+                        else mission.RetreatMission();
+                    }
+                }
+                else if (!_endForced && StepSeconds > ForceEndSeconds && mission.CurrentState == Mission.State.Continuing)
+                {
+                    _endForced = true;
+                    Log.Warn(Tag + "the mission was still open " + ForceEndSeconds + " s after the battle ended; ending it.");
+                    mission.EndMission();
+                }
+            }
+
+            if (StepSeconds > LeaveCapSeconds)
+                Fatal = "battle " + _number + ": the battle mission did not close (" + AutotestFeature.DescribeState(state) + ")";
+        }
+
+        // ------------------------------------------------------------------ map: after the battle
+
+        private void TickAftermath(GameState state)
+        {
+            if (StepSeconds > AftermathCapSeconds)
+            {
+                Fatal = "battle " + _number + ": the post-battle screens and menus did not close (" + AutotestFeature.DescribeState(state) + ")";
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            var name = state?.GetType().Name ?? "none";
+            if (name != _stateName)
+            {
+                _stateName = name;
+                _stateSince = now;
+                _closeAttempts = 0;
+                return;
+            }
+
+            var inState = (now - _stateSince).TotalSeconds;
+            if (state is MissionState)
+            {
+                _endRequested = false;
+                _endForced = false;
+                Enter(Step.Leaving);
+                return;
+            }
+
+            if (state is PartyState)
+            {
+                if (inState < ScreenGraceSeconds) return;
+                if (_closeAttempts++ < 3) global::Helpers.PartyScreenHelper.CloseScreen(true, true);
+                else Game.Current.GameStateManager.PopState(0);
+                _screensClosed++;
+                return;
+            }
+
+            if (state is InventoryState)
+            {
+                if (inState < ScreenGraceSeconds) return;
+                if (_closeAttempts++ < 3) global::Helpers.InventoryScreenHelper.CloseScreen(true);
+                else Game.Current.GameStateManager.PopState(0);
+                _screensClosed++;
+                return;
+            }
+
+            if (!(state is MapState)) return;
+
+            var encounter = PlayerEncounter.Current;
+            var menu = Campaign.Current?.CurrentMenuContext?.GameMenu?.StringId;
+            var signature = (encounter != null ? encounter.EncounterState.ToString() : "-") + "|" + (menu ?? "-");
+            if (signature != _signature)
+            {
+                _signature = signature;
+                _signatureSince = now;
+                return;
+            }
+
+            var still = (now - _signatureSince).TotalSeconds;
+            if (encounter != null)
+            {
+                // The post-battle flow stopped where the player would have to choose (or the battle was not decided).
+                if (still < SettleSeconds) return;
+                Log.Info(Tag + "ending the encounter (state " + encounter.EncounterState + ", menu " + (menu ?? "none") + ") as \"Leave\" does.");
+                _finishedEncounter = true;
+                PlayerEncounter.Finish(true);
+                _signature = null;
+                return;
+            }
+
+            if (menu != null)
+            {
+                if (still < MenuSettleSeconds) return;
+                GameMenu.ExitToLast();
+                _signature = null;
+                return;
+            }
+
+            if (Hero.MainHero != null && Hero.MainHero.IsPrisoner)
+            {
+                Fatal = "battle " + _number + ": the main hero was taken prisoner";
+                return;
+            }
+
+            Complete();
+        }
+
+        private void Complete()
+        {
+            var notes = new List<string>();
+            if (_screensClosed > 0) notes.Add(_screensClosed + " post-battle screen(s) closed");
+            if (_finishedEncounter) notes.Add("encounter ended by the test");
+            try
+            {
+                if (_enemy != null && _enemy.IsActive)
+                {
+                    DestroyPartyAction.Apply(null, _enemy);
+                    notes.Add("surviving opponents removed");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "removing the opposing party");
+            }
+
+            try
+            {
+                var main = MobileParty.MainParty;
+                if (_original != null && main != null) notes.Add("player party restored (" + _original.Restore(main) + " test men taken away)");
+                var hero = Hero.MainHero;
+                if (hero != null) hero.HitPoints = hero.MaxHitPoints;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "restoring the player's party");
+            }
+
+            if (_logic != null)
+            {
+                foreach (var side in new[] { _logic.Attackers, _logic.Defenders })
+                {
+                    _agentsSpawned += side.Spawned;
+                    _killedTotal += side.Killed;
+                    _woundedTotal += side.Wounded;
+                    _routedTotal += side.Routed;
+                }
+            }
+
+            if (_failure == null) _run++;
+            else _failed++;
+            LogBattle(notes);
+            ResetBattle();
+            Enter(Step.Between);
+        }
+
+        private void TickBetween()
+        {
+            if (StepSeconds < BetweenSeconds) return;
+            if (_number >= _total)
+            {
+                Log.Info("[autotest] battles finished: " + Summary + " (" + Totals + "), errors so far " + Log.ErrorCount + ".");
+                Enter(Step.Finished);
+                return;
+            }
+
+            _number++;
+            Log.Info(Tag + "preparing.");
+            Enter(Step.Prepare);
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        private void Enter(Step step)
+        {
+            _step = step;
+            _stepSince = DateTime.UtcNow;
+            _stepErrors = 0;
+        }
+
+        private void Fail(string reason)
+        {
+            if (_failure == null) _failure = reason;
+            _awaitingMission = false;
+            Log.Warn(Tag + reason + "; cleaning up.");
+            _endRequested = false;
+            Enter(Step.Leaving);
+        }
+
+        private void ResetBattle()
+        {
+            _failure = null;
+            _outcome = null;
+            _enemy = null;
+            _enemyClan = null;
+            _logic = null;
+            _awaitingMission = false;
+            _playerMen = _enemyMen = _playerParties = _enemyParties = 0;
+            _missionSince = _decidedSince = _brokenSince = _lastCharge = _teamSetupSince = _deployRequestedAt = default;
+            _missionClosed = false;
+            _errorsAtMission = 0;
+            _battleMissionErrors = -1;
+            _missionRealSeconds = -1;
+            _missionTime = -1;
+            _fastForwardSeen = false;
+            _chargeOrders = 0;
+            _endRequested = _endForced = false;
+            _stateName = null;
+            _closeAttempts = 0;
+            _screensClosed = 0;
+            _signature = null;
+            _finishedEncounter = false;
+        }
+
+        /// <summary>Notes the mission time and real duration of the battle (once per battle).</summary>
+        private void RecordMission(Mission mission)
+        {
+            if (mission == null || _missionSince == default || _missionTime >= 0) return;
+            _missionTime = mission.CurrentTime;
+            _missionRealSeconds = (DateTime.UtcNow - _missionSince).TotalSeconds;
+        }
+
+        /// <summary>The battle mission has closed: notes its real duration and the errors logged while it was open.</summary>
+        private void NoteMissionClosed()
+        {
+            if (_missionSince == default || _missionClosed) return;
+            _missionClosed = true;
+            if (_missionRealSeconds < 0) _missionRealSeconds = (DateTime.UtcNow - _missionSince).TotalSeconds;
+            _battleMissionErrors = Log.ErrorCount - _errorsAtMission;
+            _missionErrors += _battleMissionErrors;
+        }
+
+        /// <summary>The mod's mission behaviours in the mission (the test's own statistics logic left out).</summary>
+        private static List<string> ModMissionLogics(Mission mission)
+        {
+            var assembly = typeof(AutotestBattles).Assembly;
+            return mission.MissionBehaviors.Where(b => b != null && b.GetType().Assembly == assembly && !(b is AutotestBattleLogic))
+                .Select(b => b.GetType().Name).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
+        }
+
+        private string Outcome(Mission mission)
+        {
+            var result = mission.MissionResult ?? _logic?.Result;
+            if (result != null && result.PlayerVictory) return result.EnemyRetreated ? "VICTORY (enemy routed)" : "VICTORY";
+            if (result != null && result.PlayerDefeated) return "DEFEAT";
+            var end = mission.GetMissionBehavior<BattleEndLogic>();
+            if (end != null && end.PlayerVictory) return "VICTORY";
+            if (end != null && end.EnemyVictory) return "DEFEAT";
+            return "ENDED (no result)";
+        }
+
+        /// <summary>Leaves a decided battle as the end-of-battle prompt does; ends the mission directly if that is refused.</summary>
+        private static void RequestExit(Mission mission)
+        {
+            var end = mission.GetMissionBehavior<BattleEndLogic>();
+            var result = end != null ? end.TryExit() : BattleEndLogic.ExitResult.False;
+            if (result != BattleEndLogic.ExitResult.True) mission.EndMission();
+        }
+
+        /// <summary>Charge for the player's formations (only those not charging already when <paramref name="idleOnly"/>).</summary>
+        private int Charge(Team team, bool idleOnly)
+        {
+            var orders = team?.PlayerOrderController;
+            if (orders == null) return 0;
+            var targets = team.FormationsIncludingEmpty.Where(f => f.CountOfUnits > 0 && (!idleOnly || !IsCharging(f))).ToList();
+            if (targets.Count == 0) return 0;
+            orders.ClearSelectedFormations();
+            foreach (var formation in targets) orders.SelectFormation(formation);
+            orders.SetOrder(OrderType.Charge);
+            orders.ClearSelectedFormations();
+            _chargeOrders++;
+            return targets.Count;
+        }
+
+        private static bool IsCharging(Formation formation)
+        {
+            var kind = formation.GetReadonlyMovementOrderReference().OrderEnum;
+            return kind == MovementOrder.MovementOrderEnum.Charge || kind == MovementOrder.MovementOrderEnum.ChargeToTarget;
+        }
+
+        private static void KeepPlayerAgentSafe(Mission mission)
+        {
+            var main = mission.MainAgent;
+            if (main == null || !main.IsActive()) return;
+            if (main.CurrentMortalityState != Agent.MortalityState.Invulnerable) main.SetMortalityState(Agent.MortalityState.Invulnerable);
+            if (main.Controller == AgentControllerType.Player) main.Controller = AgentControllerType.AI;
+        }
+
+        /// <summary>No active, non-fleeing man left on the player's side except the player agent, and no reinforcements.</summary>
+        private static bool PlayerSideBroken(Mission mission)
+        {
+            var side = mission.PlayerTeam?.Side ?? BattleSideEnum.None;
+            if (side == BattleSideEnum.None) return false;
+            var main = mission.MainAgent;
+            foreach (var team in mission.Teams)
+            {
+                if (team.Side != side) continue;
+                foreach (var agent in team.ActiveAgents)
+                {
+                    if (agent != main && agent.IsHuman && agent.IsActive() && !agent.IsRunningAway) return false;
+                }
+            }
+
+            var spawn = mission.GetMissionBehavior<DefaultBattleMissionAgentSpawnLogic>();
+            if (spawn == null) return true;
+            var remaining = side == BattleSideEnum.Attacker ? spawn.NumberOfRemainingAttackerTroops : spawn.NumberOfRemainingDefenderTroops;
+            return remaining <= 0;
+        }
+
+        private static string DescribeFormations(Team team)
+        {
+            if (team == null) return "none (no player team)";
+            var parts = team.FormationsIncludingEmpty.Where(f => f.CountOfUnits > 0)
+                .Select(f => ((int)f.FormationIndex + 1) + " " + f.FormationIndex + " " + f.CountOfUnits).ToList();
+            return parts.Count == 0 ? "none" : string.Join(", ", parts);
+        }
+
+        private static int CountLancers(Team team)
+        {
+            if (team == null) return 0;
+            var count = 0;
+            foreach (var agent in team.ActiveAgents)
+            {
+                if (agent.IsHuman && agent.HasMount && AutotestArmy.HasCouchableLance(agent)) count++;
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// Exercises the control-group presets: crossbowmen into group 5 and lancers into group 8 (both would otherwise
+        /// share a group with archers and other cavalry). Only in memory, for this throw-away campaign: the presets are
+        /// saved only from their own screen, which the test never opens.
+        /// </summary>
+        private void SetControlGroupPresets()
+        {
+            try
+            {
+                var preset = ScarcityAndSteel.Features.ControlGroups.PresetStore.Current;
+                if (preset == null || preset.Count > 0)
+                {
+                    Log.Info("[autotest] control-group presets left alone (" + (preset == null ? "no preset store" : preset.Count + " already set") + ").");
+                    return;
+                }
+
+                var crossbowmen = _army.Troops(TestTroopKind.Crossbowman).ToList();
+                var lancers = _army.Troops(TestTroopKind.Lancer).ToList();
+                foreach (var troop in crossbowmen) preset.Set(troop.StringId, 5);
+                foreach (var troop in lancers) preset.Set(troop.StringId, 8);
+                Log.Info("[autotest] control-group presets for this test campaign (in memory only): " + crossbowmen.Count +
+                         " crossbowman type(s) to group 5, " + lancers.Count + " lancer type(s) to group 8.");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "setting control-group presets");
+            }
+        }
+
+        private void LogBattle(List<string> notes)
+        {
+            var player = _logic?.For(_playerSide);
+            var enemy = _logic?.For(_playerSide == BattleSideEnum.Attacker ? BattleSideEnum.Defender : BattleSideEnum.Attacker);
+            var line = new StringBuilder(Tag);
+            line.Append(_failure == null ? _outcome ?? "ENDED" : "FAILED (" + (_outcome != null ? _outcome + ": " : string.Empty) + _failure + ")");
+            if (_missionRealSeconds >= 0) line.Append(" after " + Seconds(_missionRealSeconds) + " s real");
+            if (_missionTime >= 0) line.Append(" (mission time " + Seconds(_missionTime) + " s" + (_fastForwardSeen ? ", fast-forward" : ", no fast-forward") + ")");
+            line.Append("; player side " + _playerMen + " men" + (player != null ? " (" + player + ")" : string.Empty));
+            line.Append("; opponents " + _enemyMen + " men" + (enemy != null ? " (" + enemy + ")" : string.Empty));
+            if (_logic != null) line.Append("; horses " + _logic.Horses + " (" + _logic.HorsesKilled + " killed)");
+            line.Append("; " + _chargeOrders + " charge order(s)");
+            if (_battleMissionErrors >= 0) line.Append("; " + _battleMissionErrors + " error(s) logged in the mission");
+            if (notes.Count > 0) line.Append("; " + string.Join(", ", notes));
+            line.Append("; errors so far " + Log.ErrorCount + ".");
+            Log.Info(line.ToString());
+        }
+
+        private static string Seconds(double value) =>
+            value < 0 ? "?" : value.ToString("0", CultureInfo.InvariantCulture);
+    }
+}

@@ -4,6 +4,7 @@ using System.Linq;
 using HarmonyLib;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CharacterCreationContent;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -18,16 +19,27 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// (optionally /sns_autotest_days:N, default 30). It starts a fresh sandbox campaign, steps through character
     /// creation with default choices, keeps the player's party out of fights, runs the campaign at fast-forward for N
     /// in-game days, logs a daily summary and a final verdict to the Scarcity & Steel log, and quits the game.
-    /// It never saves. In a Coop server process it only observes (Coop creates the campaign) and quits after N days.
+    /// With /sns_autotest_battles:N (default 0) it first runs N real field battles (<see cref="AutotestBattles"/>).
+    /// It never saves. In a Coop server process it only observes (Coop creates the campaign, no battles) and quits after
+    /// N days.
     /// </summary>
     public sealed class AutotestFeature : Feature
     {
         private const float StepInterval = 0.4f;
         private const double MaxRealMinutes = 60;
 
+        /// <summary>Extra real minutes the whole run may take for each requested battle.</summary>
+        private const double MinutesPerBattle = 12;
+
         private static readonly bool IsActive = HasFlag("/sns_autotest");
         private static readonly int TargetDays = ReadIntArg("/sns_autotest_days:", 30);
+        private static readonly int TargetBattles = ReadIntArg("/sns_autotest_battles:", 0);
 
+        private static double MaxRunMinutes => MaxRealMinutes + TargetBattles * MinutesPerBattle;
+
+        private AutotestBattles _battles;
+        private string _battlesSkipped;
+        private bool _startLogged;
         private Phase _phase = Phase.WaitForMenu;
         private float _cooldown;
         private float _phaseSeconds;
@@ -40,6 +52,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private double _lastProgressDay = -1;
         private DateTime _lastProgressUtc;
         private bool _stallReported;
+        private bool _mapEscapeLogged;
+        private bool _battleEscapeLogged;
+        private bool _watchingFiefs;
+        private int _fiefChanges;
+        private int _fiefCaptures;
 
         /// <summary>Campaign time standing still this long (real seconds) is reported once in the log.</summary>
         private const double StallReportSeconds = 120;
@@ -51,13 +68,29 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             WaitForMenu,
             StartingGame,
+            Battles,
             Running,
             Done
         }
 
         public override string Id => "dev.autotest";
 
-        public override string Describe() => IsActive ? "soak test active, phase " + _phase : null;
+        public override string Describe() =>
+            IsActive ? "soak test active, phase " + _phase + (_battles != null ? ", battles " + _battles.Summary : string.Empty) : null;
+
+        /// <summary>Adds the battle statistics logic to the missions the battle smoke test opens (and to no other).</summary>
+        public override void OnMissionBehaviorInitialize(Mission mission)
+        {
+            if (!IsActive || _battles == null) return;
+            try
+            {
+                _battles.OnMissionBehaviorInitialize(mission);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "adding the battle statistics logic");
+            }
+        }
 
         public override void OnApplicationTick(float dt)
         {
@@ -68,9 +101,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (_cooldown > 0) return;
             _cooldown = StepInterval;
 
-            if ((DateTime.UtcNow - _startedUtc).TotalMinutes > MaxRealMinutes)
+            if ((DateTime.UtcNow - _startedUtc).TotalMinutes > MaxRunMinutes)
             {
-                Finish("TIMEOUT after " + MaxRealMinutes + " real minutes in phase " + _phase);
+                Finish("TIMEOUT after " + MaxRunMinutes + " real minutes in phase " + _phase);
                 return;
             }
 
@@ -113,10 +146,43 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     if (_phaseSeconds > 600) Finish("STUCK starting the campaign (state " + state?.GetType().Name + ")");
                     break;
 
+                case Phase.Battles:
+                    TickBattles(state);
+                    break;
+
                 case Phase.Running:
                     TickRunning(state);
                     break;
             }
+        }
+
+        /// <summary>Hands over to the battle smoke test when battles were requested; false when there are none to run.</summary>
+        private bool StartBattles()
+        {
+            if (TargetBattles <= 0) return false;
+            if (NetworkRole.CoopActive)
+            {
+                _battlesSkipped = "Coop " + NetworkRole.Name + " process";
+                Log.Info("[autotest] battles skipped: this is a " + _battlesSkipped + " (Coop only observes).");
+                return false;
+            }
+
+            Enter(Phase.Battles, "running " + TargetBattles + " field battle(s) before the day soak");
+            _battles = new AutotestBattles(TargetBattles);
+            return true;
+        }
+
+        private void TickBattles(GameState state)
+        {
+            CloseInterruptions();
+            _battles.Tick(state);
+            if (_battles.Fatal != null)
+            {
+                Finish("battle smoke test: " + _battles.Fatal);
+                return;
+            }
+
+            if (_battles.IsDone) Enter(Phase.Running, "battles done (" + _battles.Summary + "); continuing with the day soak");
         }
 
         private void StepCharacterCreation(CharacterCreationState creation)
@@ -167,33 +233,27 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
             if (_startDay < 0)
             {
+                if (!_startLogged)
+                {
+                    _startLogged = true;
+                    if (MobileParty.MainParty != null && !NetworkRole.IsCoopServer)
+                        MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.DaysFromNow(TargetDays + 60));
+                    WatchFiefOwners();
+                    LogSnapshot("start");
+                    if (StartBattles()) return;
+                }
+
+                // The days are counted from here, after any test battles.
                 _startDay = CampaignTime.Now.ToDays;
                 _phaseSeconds = 0;
                 if (MobileParty.MainParty != null && !NetworkRole.IsCoopServer)
                     MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.DaysFromNow(TargetDays + 60));
                 Log.Info("[autotest] running " + TargetDays + " days at fast-forward from day " + _startDay.ToString("0.0", CultureInfo.InvariantCulture));
-                LogSnapshot("start");
                 _lastProgressDay = _startDay;
                 _lastProgressUtc = DateTime.UtcNow;
             }
 
-            if (InformationManager.IsAnyInquiryActive())
-            {
-                InformationManager.HideInquiry();
-                _inquiriesClosed++;
-            }
-
-            // The map screen opens the Esc menu (pausing the campaign) whenever the game window loses focus
-            // (BannerlordConfig.StopGameOnFocusLost). Close it instead of changing the player's option, which the game
-            // saves on exit.
-            var mapScreen = NetworkRole.IsCoopServer ? null : SandBox.View.Map.MapScreen.Instance;
-            if (mapScreen != null && mapScreen.IsEscapeMenuOpened)
-            {
-                mapScreen.CloseEscapeMenu();
-                _escapeMenusClosed++;
-                if (_escapeMenusClosed == 1) Log.Info("[autotest] closed the Esc menu the game opened (window lost focus); later ones are only counted.");
-            }
-
+            CloseInterruptions();
             if (CheckStall(state)) return;
 
             if (!NetworkRole.IsCoopServer && campaign.TimeControlMode != CampaignTimeControlMode.UnstoppableFastForward)
@@ -208,6 +268,45 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
 
             if (elapsed >= TargetDays) Finish(null);
+        }
+
+        /// <summary>
+        /// Closes pop-ups, and the Esc menu that the map screen and the battle screen open (pausing the game) whenever the
+        /// game window loses focus (BannerlordConfig.StopGameOnFocusLost). Closing it is better than changing the
+        /// player's option, which the game saves on exit.
+        /// </summary>
+        private void CloseInterruptions()
+        {
+            if (InformationManager.IsAnyInquiryActive())
+            {
+                InformationManager.HideInquiry();
+                _inquiriesClosed++;
+            }
+
+            if (NetworkRole.IsCoopServer) return;
+            var mapScreen = SandBox.View.Map.MapScreen.Instance;
+            if (mapScreen != null && mapScreen.IsEscapeMenuOpened)
+            {
+                mapScreen.CloseEscapeMenu();
+                CountEscapeMenu(false);
+            }
+
+            var battleMenu = Mission.Current?.GetMissionBehavior<TaleWorlds.MountAndBlade.View.MissionViews.MissionEscapeMenuView>();
+            if (battleMenu != null && battleMenu.IsActive)
+            {
+                battleMenu.OnEscape();
+                CountEscapeMenu(true);
+            }
+        }
+
+        private void CountEscapeMenu(bool inBattle)
+        {
+            _escapeMenusClosed++;
+            if (inBattle ? _battleEscapeLogged : _mapEscapeLogged) return;
+            if (inBattle) _battleEscapeLogged = true;
+            else _mapEscapeLogged = true;
+            Log.Info("[autotest] closed the Esc menu the game opened " + (inBattle ? "in a battle" : "on the map") +
+                     " (window lost focus); later ones are only counted.");
         }
 
         /// <summary>
@@ -230,29 +329,40 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (stalled >= StallReportSeconds && !_stallReported)
             {
                 _stallReported = true;
-                Log.Warn("[autotest] campaign time has not moved for " + (int)stalled + " real seconds: " + DescribeStall(state));
+                Log.Warn("[autotest] campaign time has not moved for " + (int)stalled + " real seconds: " + DescribeState(state));
             }
 
             if (stalled < StallFailSeconds) return false;
-            Finish("STALLED: campaign time did not move for " + (int)stalled + " real seconds (" + DescribeStall(state) + ")");
+            Finish("STALLED: campaign time did not move for " + (int)stalled + " real seconds (" + DescribeState(state) + ")");
             return true;
         }
 
-        private static string DescribeStall(GameState state)
+        /// <summary>What the game is showing and doing, for stall and failure reports.</summary>
+        internal static string DescribeState(GameState state)
         {
             try
             {
                 var campaign = Campaign.Current;
                 var main = MobileParty.MainParty;
                 var map = NetworkRole.IsCoopServer ? null : SandBox.View.Map.MapScreen.Instance;
-                return "state " + (state?.GetType().Name ?? "none") +
-                       ", top screen " + (TaleWorlds.ScreenSystem.ScreenManager.TopScreen?.GetType().Name ?? "none") +
-                       ", time control " + (campaign != null ? campaign.TimeControlMode.ToString() : "n/a") +
-                       ", Esc menu " + (map != null && map.IsEscapeMenuOpened) +
-                       ", inquiry " + InformationManager.IsAnyInquiryActive() +
-                       ", game menu " + (campaign?.CurrentMenuContext?.GameMenu?.StringId ?? "none") +
-                       ", player in " + (main?.CurrentSettlement?.Name?.ToString() ?? "the field") +
-                       ", player map event " + (main?.MapEvent != null);
+                var text = "state " + (state?.GetType().Name ?? "none") +
+                           ", top screen " + (TaleWorlds.ScreenSystem.ScreenManager.TopScreen?.GetType().Name ?? "none") +
+                           ", time control " + (campaign != null ? campaign.TimeControlMode.ToString() : "n/a") +
+                           ", Esc menu " + (map != null && map.IsEscapeMenuOpened) +
+                           ", inquiry " + InformationManager.IsAnyInquiryActive() +
+                           ", game menu " + (campaign?.CurrentMenuContext?.GameMenu?.StringId ?? "none") +
+                           ", player in " + (main?.CurrentSettlement?.Name?.ToString() ?? "the field") +
+                           ", player map event " + (main?.MapEvent != null) +
+                           ", encounter " + (TaleWorlds.CampaignSystem.Encounters.PlayerEncounter.Current?.EncounterState.ToString() ?? "none");
+                var mission = Mission.Current;
+                if (mission != null)
+                {
+                    text += ", mission " + mission.CurrentState + (mission.MissionEnded ? " (ended)" : string.Empty) +
+                            ", deployment finished " + mission.IsDeploymentFinished + ", fast-forward " + mission.IsFastForward +
+                            ", agents " + mission.Agents.Count;
+                }
+
+                return text;
             }
             catch (Exception ex)
             {
@@ -260,7 +370,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
         }
 
-        private static void LogSnapshot(string label)
+        private void LogSnapshot(string label)
         {
             try
             {
@@ -275,12 +385,69 @@ namespace ScarcityAndSteel.Features.DevAutotest
                          " under 10), garrisons " + garrisonTroops + ", bandits " + MobileParty.AllBanditParties.Count +
                          ", caravans " + MobileParty.AllCaravanParties.Count + ", villagers " + MobileParty.AllVillagerParties.Count +
                          ", volunteers " + volunteers + ", player party " + (player?.MemberRoster.TotalManCount ?? 0) +
-                         " (limit " + (player?.Party.PartySizeLimit ?? 0) + "), errors so far " + Log.ErrorCount + ".");
+                         " (limit " + (player?.Party.PartySizeLimit ?? 0) + "); " + DescribeCampaignAi() + "; errors so far " + Log.ErrorCount + ".");
             }
             catch (Exception ex)
             {
                 Log.Error("dev.autotest", ex, "snapshot");
             }
+        }
+
+        /// <summary>
+        /// Campaign-AI health for the snapshot line, to show whether lords campaign: armies and the lord parties in them,
+        /// settlements under siege, wars between kingdoms, fief owner changes since the run started, and the average
+        /// PartySizeRatio of the AI lord parties.
+        /// </summary>
+        private string DescribeCampaignAi()
+        {
+            try
+            {
+                var kingdoms = Kingdom.All.Where(k => k != null && !k.IsEliminated).ToList();
+                var armies = Kingdom.All.Sum(k => k?.Armies?.Count ?? 0);
+                var lords = MobileParty.AllLordParties;
+                var inArmies = lords.Count(p => p.Army != null);
+                var sieges = Settlement.All.Count(s => s.IsUnderSiege);
+                var wars = 0;
+                for (var i = 0; i < kingdoms.Count; i++)
+                {
+                    for (var j = i + 1; j < kingdoms.Count; j++)
+                    {
+                        if (kingdoms[i].IsAtWarWith(kingdoms[j])) wars++;
+                    }
+                }
+
+                var aiLords = lords.Where(p => p != MobileParty.MainParty).ToList();
+                var sizeRatio = aiLords.Count == 0 ? 0f : aiLords.Average(p => p.PartySizeRatio);
+                return "campaign AI: " + armies + " armies (" + inArmies + " lord parties in armies), " + sieges + " settlements under siege, " +
+                       wars + " wars, " + (_watchingFiefs ? _fiefChanges + " fief owner changes (" + _fiefCaptures + " by siege)" : "fief owner changes n/a") +
+                       ", AI lord party size ratio " + sizeRatio.ToString("0.00", CultureInfo.InvariantCulture);
+            }
+            catch (Exception ex)
+            {
+                return "campaign AI n/a (" + ex.GetType().Name + ": " + ex.Message + ")";
+            }
+        }
+
+        /// <summary>Counts town and castle owner changes from the start of the run (for the snapshot line).</summary>
+        private void WatchFiefOwners()
+        {
+            try
+            {
+                CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OnSettlementOwnerChanged);
+                _watchingFiefs = true;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "watching settlement owner changes");
+            }
+        }
+
+        private void OnSettlementOwnerChanged(Settlement settlement, bool openToClaim, Hero newOwner, Hero oldOwner, Hero capturerHero,
+            ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail detail)
+        {
+            if (settlement == null || !settlement.IsFortification) return;
+            _fiefChanges++;
+            if (detail == ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail.BySiege) _fiefCaptures++;
         }
 
         private void Enter(Phase phase, string why)
@@ -296,10 +463,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var days = _startDay >= 0 ? CampaignTime.Now.ToDays - _startDay : 0;
             var minutes = (DateTime.UtcNow - _startedUtc).TotalMinutes;
             if (_startDay >= 0) LogSnapshot("end");
-            var verdict = failure == null && Log.ErrorCount == 0 ? "PASS" : "FAIL";
+            var battlesFailed = _battles != null && _battles.Failed > 0;
+            var verdict = failure == null && Log.ErrorCount == 0 && !battlesFailed ? "PASS" : "FAIL";
             Log.Info("[autotest] RESULT " + verdict + ": " + days.ToString("0.0", CultureInfo.InvariantCulture) + " in-game days in " +
                      minutes.ToString("0.0", CultureInfo.InvariantCulture) + " real minutes, " + Log.ErrorCount + " errors, " +
-                     _inquiriesClosed + " pop-ups closed, " + _escapeMenusClosed + " Esc menus closed, " + _blockedSaves +
+                     DescribeBattles() + _inquiriesClosed + " pop-ups closed, " + _escapeMenusClosed + " Esc menus closed, " + _blockedSaves +
                      " save attempts blocked, Harmony " + FeatureHost.PatchClassesApplied + " ok / " +
                      FeatureHost.PatchClassesFailed + " failed" + (failure != null ? ", " + failure : string.Empty) + ".");
             try
@@ -310,6 +478,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 Log.Error("dev.autotest", ex, "quit");
             }
+        }
+
+        /// <summary>The battles part of the RESULT line ("" when no battles were requested).</summary>
+        private string DescribeBattles()
+        {
+            if (TargetBattles <= 0) return string.Empty;
+            if (_battles != null) return "battles " + _battles.Summary + " (" + _battles.Totals + "), ";
+            return "battles " + (_battlesSkipped != null ? "skipped (" + _battlesSkipped + ")" : "not started (0 run / 0 failed of " + TargetBattles + ")") + ", ";
         }
 
         private static bool HasFlag(string flag)
@@ -350,7 +526,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
         public override void OnLoad(Harmony harmony)
         {
             if (!IsActive) return;
-            Log.Info("[autotest] enabled: " + TargetDays + " days. All saving is blocked in this session.");
+            Log.Info("[autotest] enabled: " + TargetDays + " days" + (TargetBattles > 0 ? " after " + TargetBattles + " field battle(s)" : string.Empty) +
+                     ". All saving is blocked in this session.");
             var block = new HarmonyMethod(AccessTools.Method(typeof(AutotestFeature), nameof(BlockSave)));
             foreach (var name in new[] { "TryAutoSave", "ForceAutoSave", "SignalAutoSave", "QuickSaveCurrentGame", "SaveAs" })
             {

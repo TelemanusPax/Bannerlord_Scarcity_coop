@@ -55,6 +55,26 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/dump-api.ps1 -Type
 * Never copy into the game folder, never launch the game, never touch saves. The lead deploys and runs launch tests.
 * The build stages the full module in `artifacts\module\ScarcityAndSteel`.
 
+### Battle smoke test
+
+`tools\autotest.ps1 -Days 1 -Battles 2` (lead only: it deploys and starts the game) passes `/sns_autotest_battles:N`
+(default 0 = off) to the autotest harness (`Features/DevAutotest`), which then fights N real field battles before the
+day soak; the days are counted after them.
+
+* Each battle: the player's party gets a 340-man army from the regular troop trees of every main culture (infantry,
+  archers, crossbowmen, lancers with couchable lances, horse archers; tier 3+ where possible), and a looters-clan party
+  with 75% of it is placed next to the player. The encounter menu's "attack" opens the mission. The test ends
+  deployment the way "Begin battle" does, orders Charge (repeated every 5 s for formations that stopped charging), makes
+  the player agent invulnerable and AI-controlled, and runs at fast-forward until one side is beaten (5 real minutes at
+  most; then it retreats and the battle counts as failed). Back on the map it closes the post-battle screens and menus,
+  removes surviving opponents and restores the player's party. Crossbowmen and lancers get control-group presets 5 and 8
+  (in memory only).
+* Log: `[autotest] battle i/N:` lines (men per side, the mod's mission logics present, formations, lancers, outcome,
+  real and mission time, agents spawned / killed / wounded / routed per side, horses, errors logged in the mission) and
+  `battles X run / Y failed (totals)` in the RESULT line. A failed battle makes the verdict FAIL; a state the test cannot
+  recover from ends the run with a FAIL reason.
+* Never runs in a Coop process (reported as skipped) and never saves, like the rest of the autotest.
+
 ## 4. Infrastructure API (src/ScarcityAndSteel/Infrastructure)
 
 ### Settings
