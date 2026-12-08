@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+	<!-- Scarcity & Steel, arrow logistics: one crate gives ammo.troops_per_supply ranged troops a full load.
+	     Value and weight are overwritten at run time from ammo.crate_value / ammo.crate_weight. -->
+	<Item
+		id="sns_ammunition_supplies"
+		name="{=sns_ammo_supplies}Ammunition Supplies{@Plural}crates of ammunition supplies{\@}"
+		mesh="crate_a"
+		item_category="arrows"
+		value="20"
+		weight="4"
+		Type="Goods">
+		<Flags
+			Civilian="true" />
+	</Item>
+</Items>

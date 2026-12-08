@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<strings>
+	<!-- Shown by the vanilla team AI to a player who leads a formation when the template tactic takes over. -->
+	<string
+		id="str_team_ai_tactic_text.TemplateTactic"
+		text="{=sns_tactic_plan}Our plan is to fight the way our commander's army is trained to fight." />
+</strings>
