@@ -224,7 +224,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var verdict = failure == null && Log.ErrorCount == 0 ? "PASS" : "FAIL";
             Log.Info("[autotest] RESULT " + verdict + ": " + days.ToString("0.0", CultureInfo.InvariantCulture) + " in-game days in " +
                      minutes.ToString("0.0", CultureInfo.InvariantCulture) + " real minutes, " + Log.ErrorCount + " errors, " +
-                     _inquiriesClosed + " pop-ups closed, Harmony " + FeatureHost.PatchClassesApplied + " ok / " +
+                     _inquiriesClosed + " pop-ups closed, " + _blockedSaves + " save attempts blocked, Harmony " + FeatureHost.PatchClassesApplied + " ok / " +
                      FeatureHost.PatchClassesFailed + " failed" + (failure != null ? ", " + failure : string.Empty) + ".");
             try
             {
@@ -292,9 +292,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private static bool _saveBlockFailed;
 
+        private static int _blockedSaves;
+
         private static bool BlockSave()
         {
-            Log.Info("[autotest] blocked a save attempt.");
+            if (System.Threading.Interlocked.Increment(ref _blockedSaves) == 1)
+                Log.Info("[autotest] blocked the first save attempt (later ones are only counted).");
             return false;
         }
     }
