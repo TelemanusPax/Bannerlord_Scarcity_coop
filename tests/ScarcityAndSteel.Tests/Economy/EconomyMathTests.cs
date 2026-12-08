@@ -1,4 +1,5 @@
 using ScarcityAndSteel.Core.Economy;
+using ScarcityAndSteel.Core.Settings;
 using Xunit;
 
 namespace ScarcityAndSteel.Tests.Economy
@@ -66,6 +67,40 @@ namespace ScarcityAndSteel.Tests.Economy
             Assert.Equal(1.0, EscapeMath.PassProbability(1));
             Assert.Equal(1.0, EscapeMath.PassProbability(0.5));
             Assert.True(double.IsPositiveInfinity(EscapeMath.ExpectedDays(0)));
+        }
+
+        // The spec multipliers, end to end: catalogue default -> the maths the game models apply.
+        private static double Default(string key) => SettingsValues.Defaults().Get(key);
+
+        [Fact]
+        public void Lord_ransom_is_five_times_vanilla_by_default()
+        {
+            Assert.Equal(5 * 1234, EconomyMath.ScaleInt(1234, Default(K.CaptivityRansomMult)));
+        }
+
+        [Fact]
+        public void Wages_are_a_fifth_and_upgrades_seven_times_vanilla_by_default()
+        {
+            // Wage and upgrade models add ScaleAddend(base, mult) to the game's ExplainedNumber.
+            var wage = 250f;
+            Assert.Equal(50f, wage + EconomyMath.ScaleAddend(wage, (float)Default(K.EconomyWageMult)), 3);
+            var upgrade = 120f;
+            Assert.Equal(840f, upgrade + EconomyMath.ScaleAddend(upgrade, (float)Default(K.EconomyUpgradeMult)), 3);
+        }
+
+        [Fact]
+        public void Workshop_revenue_is_fifteen_times_vanilla_by_default()
+        {
+            Assert.Equal(15 * 80, 80 + EconomyMath.WorkshopBonus(80, Default(K.EconomyWorkshopMult)));
+        }
+
+        [Fact]
+        public void Escape_takes_three_times_longer_in_a_party_and_ten_times_in_a_dungeon_by_default()
+        {
+            const double vanillaDaily = 0.04;
+            var vanillaDays = EscapeMath.ExpectedDays(vanillaDaily);
+            Assert.Equal(3 * vanillaDays, EscapeMath.ExpectedDays(EscapeMath.ScaledDailyChance(vanillaDaily, Default(K.CaptivityEscapePartyMult))), 6);
+            Assert.Equal(10 * vanillaDays, EscapeMath.ExpectedDays(EscapeMath.ScaledDailyChance(vanillaDaily, Default(K.CaptivityEscapeDungeonMult))), 6);
         }
     }
 }
