@@ -18,7 +18,10 @@ namespace ScarcityAndSteel.Core.Recruitment
         AtWar = 2,
         /// <summary>The settlement's lord doesn't like the requester enough, even for a fee.</summary>
         Relation = 3,
-        /// <summary>The settlement belongs to the other human player and the partner policy is "never grant".</summary>
+        /// <summary>
+        /// The settlement belongs to the other human player, who refused in-game (or, while they haven't decided,
+        /// the partner policy is "never grant").
+        /// </summary>
         PartnerRefuses = 4
     }
 
@@ -43,6 +46,11 @@ namespace ScarcityAndSteel.Core.Recruitment
         public bool AtWar;
         /// <summary>The settlement's lord is the other human player.</summary>
         public bool OwnerIsOtherPlayer;
+        /// <summary>
+        /// What the other human player decided in-game for this requester and settlement (settlement-specific
+        /// answer, else their "all my fiefs" answer); <c>None</c> if they haven't.
+        /// </summary>
+        public PartnerDecision PartnerDecision;
         /// <summary>The settlement lord's relation with the requester.</summary>
         public int Relation;
     }
@@ -55,7 +63,10 @@ namespace ScarcityAndSteel.Core.Recruitment
         public int PaidRelation;
         /// <summary>Fee per recruit in percent of the recruit's price.</summary>
         public double FeePercent;
+        /// <summary>What applies at the other human player's fiefs while they haven't decided in-game.</summary>
         public PartnerPolicy Partner;
+        /// <summary>The other human player's in-game answers count (recruit.rights.partner_requests).</summary>
+        public bool PartnerRequests;
 
         /// <summary>The spec defaults (DECISIONS F2).</summary>
         public static RightsRules Defaults => new RightsRules
@@ -64,7 +75,8 @@ namespace ScarcityAndSteel.Core.Recruitment
             FreeRelation = 10,
             PaidRelation = -10,
             FeePercent = 100,
-            Partner = PartnerPolicy.RelationBased
+            Partner = PartnerPolicy.RelationBased,
+            PartnerRequests = true
         };
     }
 
@@ -100,7 +112,8 @@ namespace ScarcityAndSteel.Core.Recruitment
     /// <item>human players below the minimum clan tier can't recruit from towns or villages at all;</item>
     /// <item>a settlement without an owner has nobody to refuse;</item>
     /// <item>at war: refused;</item>
-    /// <item>the other human player's settlement: the partner policy, unless it is "relation based";</item>
+    /// <item>the other human player's settlement: their in-game answer (granted: free; refused: refused) when
+    ///   answers count; with no answer, the partner policy, unless it is "relation based";</item>
     /// <item>relation at least the free threshold: free; at least the paid threshold: paid (fee to the lord);
     ///   otherwise refused.</item>
     /// </list>
@@ -117,6 +130,12 @@ namespace ScarcityAndSteel.Core.Recruitment
 
             if (request.RequesterIsPlayer && request.OwnerIsOtherPlayer)
             {
+                if (rules.PartnerRequests)
+                {
+                    if (request.PartnerDecision == PartnerDecision.Granted) return RightsDecision.Free();
+                    if (request.PartnerDecision == PartnerDecision.Refused) return RightsDecision.Refused(RightsRefusal.PartnerRefuses);
+                }
+
                 if (rules.Partner == PartnerPolicy.AlwaysGrant) return RightsDecision.Free();
                 if (rules.Partner == PartnerPolicy.NeverGrant) return RightsDecision.Refused(RightsRefusal.PartnerRefuses);
             }

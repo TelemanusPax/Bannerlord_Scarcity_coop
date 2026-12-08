@@ -105,6 +105,107 @@ namespace ScarcityAndSteel.Tests.Recruitment
             Assert.Equal(RightsRefusal.ClanTier, RecruitingRights.Decide(lowTier, rules).Refusal);
         }
 
+        private static RightsRequest Partner(int relation, PartnerDecision decision, int tier = 3)
+        {
+            var request = Player(relation, tier);
+            request.OwnerIsOtherPlayer = true;
+            request.PartnerDecision = decision;
+            return request;
+        }
+
+        [Theory]
+        [InlineData(PartnerPolicy.RelationBased)]
+        [InlineData(PartnerPolicy.AlwaysGrant)]
+        [InlineData(PartnerPolicy.NeverGrant)]
+        public void The_owners_answer_beats_policy_and_relation(PartnerPolicy policy)
+        {
+            var rules = RightsRules.Defaults;
+            rules.Partner = policy;
+
+            Assert.Equal(RightsOutcome.Free, RecruitingRights.Decide(Partner(-100, PartnerDecision.Granted), rules).Outcome);
+            Assert.Equal(RightsOutcome.Free, RecruitingRights.Decide(Partner(0, PartnerDecision.Granted), rules).Outcome);
+            var refused = RecruitingRights.Decide(Partner(100, PartnerDecision.Refused), rules);
+            Assert.False(refused.CanRecruit);
+            Assert.Equal(RightsRefusal.PartnerRefuses, refused.Refusal);
+        }
+
+        [Fact]
+        public void Without_an_answer_the_policy_still_decides()
+        {
+            var rules = RightsRules.Defaults;
+            rules.Partner = PartnerPolicy.RelationBased;
+            Assert.Equal(RightsOutcome.Paid, RecruitingRights.Decide(Partner(0, PartnerDecision.None), rules).Outcome);
+            Assert.Equal(RightsRefusal.Relation, RecruitingRights.Decide(Partner(-50, PartnerDecision.None), rules).Refusal);
+            rules.Partner = PartnerPolicy.AlwaysGrant;
+            Assert.Equal(RightsOutcome.Free, RecruitingRights.Decide(Partner(-50, PartnerDecision.None), rules).Outcome);
+            rules.Partner = PartnerPolicy.NeverGrant;
+            Assert.Equal(RightsRefusal.PartnerRefuses, RecruitingRights.Decide(Partner(50, PartnerDecision.None), rules).Refusal);
+        }
+
+        [Fact]
+        public void Answers_are_ignored_when_in_game_answers_are_off()
+        {
+            var rules = RightsRules.Defaults;
+            Assert.True(rules.PartnerRequests);
+            rules.PartnerRequests = false;
+            rules.Partner = PartnerPolicy.NeverGrant;
+            Assert.Equal(RightsRefusal.PartnerRefuses, RecruitingRights.Decide(Partner(50, PartnerDecision.Granted), rules).Refusal);
+            rules.Partner = PartnerPolicy.AlwaysGrant;
+            Assert.Equal(RightsOutcome.Free, RecruitingRights.Decide(Partner(-50, PartnerDecision.Refused), rules).Outcome);
+            rules.Partner = PartnerPolicy.RelationBased;
+            Assert.Equal(RightsOutcome.Paid, RecruitingRights.Decide(Partner(0, PartnerDecision.Granted), rules).Outcome);
+        }
+
+        [Fact]
+        public void Answers_apply_between_players_only()
+        {
+            var rules = RightsRules.Defaults;
+
+            // An AI requester at a player's fief: relation rule.
+            var ai = Ai(-50);
+            ai.OwnerIsOtherPlayer = true;
+            ai.PartnerDecision = PartnerDecision.Granted;
+            Assert.Equal(RightsRefusal.Relation, RecruitingRights.Decide(ai, rules).Refusal);
+
+            // A player at an AI lord's fief: a stray answer means nothing.
+            var player = Player(-50);
+            player.PartnerDecision = PartnerDecision.Granted;
+            Assert.Equal(RightsRefusal.Relation, RecruitingRights.Decide(player, rules).Refusal);
+        }
+
+        [Fact]
+        public void Own_clan_tier_and_war_come_before_the_answer()
+        {
+            var rules = RightsRules.Defaults;
+
+            var ownClan = Partner(-100, PartnerDecision.Refused, tier: 0);
+            ownClan.RequesterClanOwnsSettlement = true;
+            Assert.Equal(RightsOutcome.Free, RecruitingRights.Decide(ownClan, rules).Outcome);
+
+            Assert.Equal(RightsRefusal.ClanTier, RecruitingRights.Decide(Partner(100, PartnerDecision.Granted, tier: 1), rules).Refusal);
+
+            var war = Partner(100, PartnerDecision.Granted);
+            war.AtWar = true;
+            Assert.Equal(RightsRefusal.AtWar, RecruitingRights.Decide(war, rules).Refusal);
+        }
+
+        [Fact]
+        public void A_fief_answer_beats_the_all_fiefs_answer_in_the_rules()
+        {
+            var table = new PartnerRightsTable();
+            table.Set("owner", "player", PartnerRightsTable.AllFiefs, PartnerDecision.Refused, 1);
+            table.Set("owner", "player", "town_A", PartnerDecision.Granted, 2);
+            var rules = RightsRules.Defaults;
+            rules.Partner = PartnerPolicy.AlwaysGrant;
+
+            var atTown = Partner(0, table.Get("owner", "player", "town_A"));
+            var atVillage = Partner(0, table.Get("owner", "player", "village_B"));
+            var elsewhere = Partner(0, table.Get("another_owner", "player", "town_C"));
+            Assert.Equal(RightsOutcome.Free, RecruitingRights.Decide(atTown, rules).Outcome);
+            Assert.Equal(RightsRefusal.PartnerRefuses, RecruitingRights.Decide(atVillage, rules).Refusal);
+            Assert.Equal(RightsOutcome.Free, RecruitingRights.Decide(elsewhere, rules).Outcome);
+        }
+
         [Fact]
         public void Policy_setting_maps_to_choice_order()
         {
