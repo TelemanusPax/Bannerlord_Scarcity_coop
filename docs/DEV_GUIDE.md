@@ -1,0 +1,223 @@
+# Scarcity & Steel – developer guide
+
+Everything a contributor (human or agent) needs to add or change a feature without re-researching the game or
+Coop. Read it fully before writing code.
+
+## 1. Targets
+
+| Thing | Value |
+|---|---|
+| Game | Mount & Blade II: Bannerlord **v1.5.7** (changeset 125802), Steam, `C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord` |
+| Coop | Bannerlord Coop **v0.1.8** (module Id `Coop`, Workshop item 3770450698). Targets game v1.5.7. |
+| DLC | War Sails (NavalDLC) disabled; Coop refuses DLC, BirthAndDeath and FastMode. |
+| Runtime | Client: .NET Framework 4.7.2+ (`bin\Win64_Shipping_Client`). TaleWorlds assemblies are netstandard2.0. |
+| Harmony | 0Harmony 2.4.2.0 (net472), same build Coop ships. Tested: with Coop loaded first our reference binds to Coop's copy, so only one copy is ever loaded. |
+
+## 2. Layout and ownership
+
+```
+src/ScarcityAndSteel.Core/        netstandard2.0, NO game references. Pure maths, data, settings catalogue.
+  Settings/                       SettingDef, SettingsCatalog, SettingsValues (owner: lead)
+  Settings/Areas/*.cs             one settings file per feature area (owner: that area)
+  Army/ArmyTemplates.cs           culture templates from the spec (shared; add members, never change existing ones)
+  <Area>/                         pure logic per area
+src/ScarcityAndSteel/             net472 game assembly
+  SubModule.cs, Infrastructure/   lead only: Feature, FeatureHost, Settings, SettingsService, NetworkRole, Log,
+                                  MissionAgents, SnsCampaignBehavior, ConsoleCommands
+  Features/<Area>/                game-facing code per area
+tests/ScarcityAndSteel.Tests/<Area>/   xunit tests (net8.0) for Core
+module/ScarcityAndSteel/          static module content (SubModule.xml, ModuleData, GUI)
+docs/features/<area>.md           per-area notes that feed README, COMPATIBILITY, PLAYTEST, DECISIONS
+tools/dev/dump-api.ps1            reflection dump of the installed game's API
+```
+
+Rules: only edit files in your own area. Do not edit Infrastructure, SubModule.cs, csproj files,
+Directory.Build.props or another area's files. Projects use SDK globbing, so new .cs files are picked up
+automatically and need no csproj change. No new package references (the mod may depend only on official modules).
+If you need an infrastructure change, implement a local helper in your area and mention it in your report.
+
+## 3. Build, test, look up APIs
+
+```
+dotnet build ScarcityAndSteel.sln -c Release        # must end with 0 errors; keep warnings at 0
+dotnet test tests/ScarcityAndSteel.Tests -c Release
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/dump-api.ps1 -TypePatterns "*.DefaultPartyWageModel;*.PartyWageModel" -NonPublic
+```
+
+* dump-api patterns are PowerShell `-like` wildcards on full type names, `;`-separated in ONE string. `-ListOnly`
+  lists matching types. Output: `F` fields, `P` properties, `C` constructors, `M` methods.
+* Method bodies (to learn vanilla formulas): ildasm is installed:
+  `& "C:\Program Files (x86)\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8 Tools\x64\ildasm.exe" /text /nobar /item="TaleWorlds.CampaignSystem.GameComponents.DefaultPartyWageModel::GetTroopRecruitmentCost" "<game>\bin\Win64_Shipping_Client\TaleWorlds.CampaignSystem.dll"`
+  (SandBox types live in `Modules\SandBox\bin\Win64_Shipping_Client\SandBox.dll`.)
+* Coop source (v0.1.8, read-only reference, licence forbids copying code into this mod):
+  `C:\Users\USER\AppData\Local\Temp\claude\s\868678640743\scratchpad\coop-src\v0.1.8\source`. Read it only to
+  check whether something is synchronised; never copy code from it or from any other mod.
+* Never copy into the game folder, never launch the game, never touch saves. The lead deploys and runs launch tests.
+* The build stages the full module in `artifacts\module\ScarcityAndSteel`.
+
+## 4. Infrastructure API (src/ScarcityAndSteel/Infrastructure)
+
+### Settings
+* Keys are `const string` in `ScarcityAndSteel.Core.Settings.K`; definitions in `Settings/Areas/<yours>.cs` inside
+  `static partial void RegisterXxx()` using `Bool/Int/Float/Choice(area, key, default, [min, max,] label, help)`.
+  Add every number you use as a setting whose default is the spec value. Labels/help are shown to players.
+* Read with `Settings.On(K.X)`, `Settings.Float(K.X)`, `Settings.Int(K.X)`, `Settings.Double(K.X)`. Cheap and
+  thread-safe; read at use time (never cache values across calls) so changes apply immediately.
+* Settings in force = the campaign's copy (stored in the save; in co-op the server's), else local defaults from
+  `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini`. `Settings.Changed` fires on change.
+* Console: `sns.status`, `sns.settings [filter]`, `sns.set key value`, `sns.reset key|all`, `sns.save_defaults`,
+  `sns.reload_defaults`.
+
+### Features
+```csharp
+public sealed class WageFeature : Feature
+{
+    public override string Id => "economy.wages";
+    public override string ToggleKey => K.EconomyWages;
+    public override void OnCampaignGameStart(Game game, CampaignGameStarter starter)
+        => starter.AddModel(new SnsPartyWageModel());          // register unconditionally; check toggle inside
+}
+```
+Concrete `Feature` subclasses are discovered by reflection (public parameterless constructor). Hooks:
+`OnLoad(Harmony)`, `OnBeforeInitialModuleScreenSetAsRoot()`, `OnGameStart(game, starter)`,
+`OnCampaignGameStart(game, CampaignGameStarter)` (sandbox and story mode, new and loaded, every machine),
+`OnNewGameCreated`, `OnGameLoaded`, `OnGameInitializationFinished`, `OnMissionBehaviorInitialize(Mission)`,
+`OnGameEnd`, `OnApplicationTick(dt)`, `Describe()` (status line). Each hook runs in try/catch.
+`Order` decides decorator order when two features wrap the same model (lower = added first = inner).
+
+### Harmony
+* Any class with `[HarmonyPatch]` in the assembly is applied at module load (one class at a time, failures logged,
+  others continue). Use `[HarmonyPatch]` + `static MethodBase TargetMethod()` when overloads are ambiguous.
+  For conditional/manual patches use a class WITHOUT `[HarmonyPatch]` and patch in `Feature.OnLoad(harmony)`.
+* Patch bodies: check the toggle first, wrap the body in `try { } catch (Exception ex) { Log.Error("<feature id>", ex); }`,
+  never let an exception escape into the game. Prefer Postfix (adjust `__result`) over Prefix-with-skip.
+  A Prefix that returns false skips Coop's own transpiled sync code in that method; only do it where the method's
+  effect must not happen at all (and say so in your area doc).
+* Cache reflection (`AccessTools.FieldRefAccess`, `AccessTools.Method`) in static fields.
+
+### Roles (NetworkRole) and the authority rule
+* `NetworkRole.IsAuthority`: single-player, or the Coop server process. Only the authority changes campaign state
+  (gold, rosters, relations, ownership, item stocks, hero XP, parties).
+* `NetworkRole.IsCoopClient`: a player's game in co-op. Treat campaign state as read-only; UI may run here.
+* `NetworkRole.IsCoopServer`: Coop's server (host's `/server` process or dedicated server). No player hero, no UI.
+* `NetworkRole.HasLocalPlayer`: a human is at this machine (UI allowed).
+* Models (`GameModel` subclasses) and mission logic run on every machine: they must be deterministic functions of
+  synchronised state + settings. No `MBRandom`, `new Random()`, wall clock or machine-local files in them. If you need
+  randomness that all machines agree on, hash stable ids with `ArmyTemplates.StableHash(id + day)`.
+
+### Missions (MissionAgents)
+* `MissionAgents.IsLocalAi(agent)`: this machine runs the agent's AI; only steer those agents.
+* Coop puppets (agents simulated elsewhere) have `Controller == None`; never order or move them.
+
+### Logging
+`Log.Info/Warn/Debug/Error(featureId, ex)`. File: `C:\ProgramData\Mount and Blade II Bannerlord\logs\ScarcityAndSteel_<local|client|server>.log`
+(falls back to Documents\...\Logs). Errors are also printed to the rgl log and shown once per feature on screen.
+
+### Save data
+Each area that needs persistent state adds its own `CampaignBehaviorBase` (registered in `OnCampaignGameStart`) and
+stores only strings/primitives with versioned keys, e.g. `dataStore.SyncData("sns_culture_v1", ref text)`.
+No `SaveableTypeDefiner`, no custom saveable classes, no new saveable fields on game objects: saves must still load
+if the mod is removed. Treat missing/garbled data as "start fresh" and log a warning.
+
+## 5. How Bannerlord Coop works (facts from its v0.1.8 source)
+
+### Processes
+* "Host Co-op Sandbox" starts `Bannerlord.exe /server` with the host's full module list. That server process creates or
+  loads the campaign and runs the simulation; it has no player hero. Every human, the host included, plays in a client
+  process that connects to it. A standalone dedicated server (`BannerlordCoopServer.exe`) also exists; it uses its own
+  engine copy with modules in `DedicatedServer\engine\Modules` and a module list in `server-config.json`.
+* Clients receive the server's save when they join and load it normally (so our SyncData data, including settings,
+  reaches every client on join).
+* Module lists must match exactly (ids and versions) between client and server. Coop's role flag is
+  `Common.ModInformation.IsServer` (static); with Coop loaded and no `/server` the process is a client, even before
+  connecting.
+* Coop logs: `Coop_client.log` / `Coop_server.log` in the game's `bin\Win64_Shipping_Client`.
+
+### What runs where
+* On clients Coop removes most simulation behaviours, including RecruitmentCampaignBehavior,
+  GarrisonTroopsCampaignBehavior, militia behaviours, PrisonerRelease/PrisonerRecruit/Capture behaviours,
+  desertion, PartyUpgrader, PartiesBuyFood/Horse, trade AI and tournaments. They run only on the server.
+* Coop adds a few campaign behaviours of its own and **no game models**, so model decorators work everywhere.
+
+### How server changes reach clients (AutoSync)
+* Coop transpiles vanilla methods and patches vanilla property setters and replicates what they change. A change
+  made by calling a vanilla API on the server (an Action class, a property setter, `ItemRoster.AddToCounts`,
+  `TroopRoster.AddToCounts`, `GiveGoldAction`, `ChangeRelationAction`, ...) generally replicates.
+* A direct field write made from OUR assembly is not intercepted and will NOT replicate. Known synchronised members
+  include `Settlement.Culture` (field), `Hero.Culture` (field), `Clan.Culture`, `Kingdom.Culture`,
+  `BasicCharacterObject.Culture`, `Town.Loyalty` (property), HeroDeveloper `_skillXps`, `_newFocuses`, `_totalXp`,
+  `UnspentFocusPoints`, `UnspentAttributePoints`.
+* `GiveGoldAction.ApplyInternal` and `ChangeRelationAction.ApplyInternal` run only on the server; client calls are
+  dropped. Clients are blocked from `HeroDeveloper.ChangeSkillLevelFromXpChange`, `GainRawXp`, `SetSkillXp`.
+* `ItemRoster.AddToCounts` publishes from the server; on a client it is a local-only change.
+* If you need custom state on every machine, either (a) derive it deterministically from synchronised state, or
+  (b) have the server apply the change through a synchronised vanilla API, or (c) apply the identical deterministic
+  change on every machine from the same inputs ("replay") and document it.
+
+### Client -> server
+There is **no generic channel**. Only specific player flows reach the server: recruitment screen, tavern mercenary
+hiring, party screen (transfers, upgrades), inventory/trade, character developer ApplyChanges (perks, attribute
+increases and absolute focus levels only), governor change, workshops, some conversations, barters, kingdom
+decisions and chat. A client-side menu or button of ours cannot change server state unless it goes through one of
+those flows. Design player-facing choices around this and document the gap where it bites.
+
+### Battles
+* Battles are real shared missions. The campaign server elects a "mission host" (a player client) which is
+  authoritative for the mission and runs all NPC parties' agents; each player's client runs that player's own troops.
+  On other machines those agents are puppets (`Controller == None`). Host authority can migrate mid-battle.
+* Only the campaign server finalises results (casualties, loot, prisoners, XP). There is no hook for our own mission
+  data to reach the server, so per-battle measurements (e.g. arrows shot) can't be reported in co-op; estimate on
+  the server from the result instead.
+* Item stats and damage models must be identical on every machine (they are inputs to hits computed on whichever
+  machine owns the agent). Coop's battle size option is 200–1000 (default 1000); the engine limit is 2000 agents.
+
+## 6. Game API notes (v1.5.7, verified with dump-api unless marked)
+
+* `CampaignGameStarter.AddModel<T>(MBGameModel<T> model)` calls `model.Initialize(GetModel<T>())`: the previous model
+  becomes your protected `BaseModel`. So write decorators: subclass the ABSTRACT model (e.g. `PartyWageModel`),
+  override every abstract member, delegate to `BaseModel`, adjust. Multiple decorators of one model chain.
+  ```csharp
+  public sealed class SnsPartyWageModel : PartyWageModel
+  {
+      public override ExplainedNumber GetTotalWage(MobileParty party, TroopRoster troopRoster, bool includeDescriptions = false)
+      {
+          var result = BaseModel.GetTotalWage(party, troopRoster, includeDescriptions);
+          if (!Settings.On(K.EconomyWages)) return result;
+          result.AddFactor(Settings.Float(K.EconomyWageMult) - 1f, new TextObject("{=sns_wages}Scarcity & Steel"));
+          return result;
+      }
+      // ... every other abstract member delegates to BaseModel
+  }
+  ```
+  (Check exact signatures with dump-api; the snippet is illustrative.)
+* Models already known to exist (abstract bases in `TaleWorlds.CampaignSystem.ComponentInterfaces`): VolunteerModel,
+  PartySizeLimitModel (`GetPartyMemberSizeLimit(PartyBase, bool isCurrentlyAtSea, bool includeDescriptions)`),
+  PartyWageModel (incl. `GetTroopRecruitmentCost`), PartyTroopUpgradeModel (`GetGoldCostForUpgrade` returns
+  ExplainedNumber), CharacterDevelopmentModel (`CalculateLearningRate`, `CalculateLearningLimit`,
+  `GetXpRequiredForSkillLevel`, `GetMaxSkillPoint`), GenericXpModel, CombatXpModel, RansomValueCalculationModel,
+  WorkshopModel, TavernMercenaryTroopsModel (`RegularMercenariesSpawnChance`), SettlementGarrisonModel
+  (`CalculateBaseGarrisonChange`, `GetMaximumDailyAutoRecruitmentCount`), ClanTierModel, SettlementLoyaltyModel.
+  Mission models live in `TaleWorlds.MountAndBlade` / `TaleWorlds.Core` (AgentApplyDamageModel, StrikeMagnitudeModel, ...).
+* `RecruitmentCampaignBehavior` (TaleWorlds.CampaignSystem.CampaignBehaviors): DailyTickTown,
+  UpdateVolunteersOfNotablesInSettlement, CheckRecruiting, RecruitVolunteersFromNotable,
+  `ApplyInternal(MobileParty, Settlement, Hero, CharacterObject, int number, int bitCode, RecruitingDetail)`,
+  UpdateCurrentMercenaryTroopAndCount.
+* `Helpers.MobilePartyHelper`: SpawnLordParty overloads, SpawnLordPartyAux, CreateNewClanMobileParty,
+  `FillPartyManuallyAfterCreation(MobileParty, PartyTemplateObject, int)`.
+* `PrisonerReleaseCampaignBehavior`: DailyHeroTick, HourlyPartyTick, ApplyEscapeChanceToExceededPrisoners.
+* `DefaultPartyWageModel.GetTroopRecruitmentCost` base cost by troop level: <=1 → 10, <=6 → 20, <=11 → 50,
+  <=16 → 100, then higher.
+* A Bannerlord year is 84 days (4 seasons × 21 days). `CampaignTime.Now`, `CampaignTime.Days(n)`.
+* `MBSubModuleBase` hooks are handled by SubModule.cs; features get them through `Feature`.
+* Culture StringIds: empire, khuzait, vlandia, sturgia, battania, aserai (Nord culture belongs to the disabled DLC).
+
+## 7. Definition of done for an area
+
+1. Every spec item of the area implemented (or built as close as the engine/Coop allow, with the gap documented).
+2. Every feature has a toggle; every number is a setting with the spec default.
+3. Pure calculations in Core with xunit tests; `dotnet build` 0 errors and `dotnet test` green.
+4. `docs/features/<area>.md` with: features and settings; where each runs (authority/server only or every machine);
+   how its state reaches both players; save safety; co-op risks and limits; playtest checklist (what to do, what to
+   expect); decisions taken (one line each with the reason).
+5. Committed on your branch: `git add -A && git commit -m "<area>: <summary>"` with the trailer
+   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push.

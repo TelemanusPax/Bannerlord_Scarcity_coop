@@ -1,0 +1,55 @@
+namespace ScarcityAndSteel.Core.Settings
+{
+    // Owner: recruitment & economy work package. Spec section 1.
+    public static partial class K
+    {
+        public const string RecruitSlowRefill = "recruit.slow_refill.enabled";
+        public const string RecruitDaysPerRecruit = "recruit.slow_refill.days_per_recruit";
+        public const string RecruitNoSpawn = "recruit.no_spawn.enabled";
+        public const string RecruitMercenaries = "recruit.mercenaries.enabled";
+        public const string RecruitMercenaryChanceMult = "recruit.mercenaries.chance_mult";
+        public const string RecruitMercenaryCountMult = "recruit.mercenaries.count_mult";
+        public const string RecruitRights = "recruit.rights.enabled";
+        public const string RecruitRightsPlayerMinTier = "recruit.rights.player_min_tier";
+        public const string RecruitRightsFreeRelation = "recruit.rights.free_relation";
+        public const string RecruitRightsPaidRelation = "recruit.rights.paid_relation";
+        public const string RecruitRightsFeePercent = "recruit.rights.fee_percent";
+        public const string RecruitRightsPartnerPolicy = "recruit.rights.partner_policy";
+        public const string RecruitRightsAiRespects = "recruit.rights.ai_respects";
+    }
+
+    public static partial class SettingsCatalog
+    {
+        static partial void RegisterRecruitment()
+        {
+            const string a = AreaNames.Recruitment;
+            Bool(a, K.RecruitSlowRefill, true, "Slow recruit replenishment",
+                "Town and village recruits refill over months instead of days.");
+            Float(a, K.RecruitDaysPerRecruit, 63, 1, 400, "Days to refill one recruit slot",
+                "Average in-game days for one empty volunteer slot of a notable to refill. An in-game year is 84 days.");
+            Bool(a, K.RecruitNoSpawn, true, "AI can't spawn troops",
+                "After the starting armies, lords, clans, kingdoms and their garrisons only gain troops by recruiting volunteers, hiring mercenaries, taking garrison troops or recruiting prisoners. Bandits, caravans, villagers and militia spawn as usual.");
+            Bool(a, K.RecruitMercenaries, true, "Rare tavern mercenaries",
+                "Tavern mercenaries appear less often and in smaller groups.");
+            Float(a, K.RecruitMercenaryChanceMult, 0.25, 0, 1, "Mercenary appearance chance multiplier",
+                "Multiplies the chance that a tavern has mercenaries for hire.");
+            Float(a, K.RecruitMercenaryCountMult, 0.5, 0, 1, "Mercenary group size multiplier",
+                "Multiplies how many mercenaries a tavern offers.");
+            Bool(a, K.RecruitRights, true, "Recruiting rights",
+                "Recruiting in a town or village needs the rights granted by the settlement's own lord.");
+            Int(a, K.RecruitRightsPlayerMinTier, 2, 0, 6, "Clan tier before players can recruit",
+                "Players can't recruit from towns or villages at all below this clan tier.");
+            Int(a, K.RecruitRightsFreeRelation, 10, -100, 100, "Relation for free rights",
+                "A lord grants free recruiting rights to anyone with at least this relation.");
+            Int(a, K.RecruitRightsPaidRelation, -10, -100, 100, "Lowest relation for paid rights",
+                "Between this relation and the free-rights relation, rights are granted for a fee paid to the lord.");
+            Float(a, K.RecruitRightsFeePercent, 100, 0, 1000, "Rights fee (% of recruit price)",
+                "Fee paid to the settlement's lord per recruit when rights are bought, as a percentage of the recruit's price.");
+            Choice(a, K.RecruitRightsPartnerPolicy, 0, new[] { "RelationBased", "AlwaysGrant", "NeverGrant" },
+                "Rights at the other player's fiefs",
+                "How a human player's fiefs treat the other human player when no in-game decision has been made.");
+            Bool(a, K.RecruitRightsAiRespects, true, "AI respects recruiting rights",
+                "AI lords only recruit where they hold rights and don't travel to settlements where they have none.");
+        }
+    }
+}

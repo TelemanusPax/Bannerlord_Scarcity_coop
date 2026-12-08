@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+
+namespace ScarcityAndSteel.Core.Settings
+{
+    /// <summary>
+    /// Every adjustable value in the mod. Each feature area registers its settings in its own file under
+    /// Settings/Areas (a partial class), so areas never edit each other's files.
+    ///
+    /// Rules for area files:
+    ///  * Only implement the matching <c>static partial void RegisterXxx()</c> method and add <c>const string</c>
+    ///    keys to <see cref="K"/>. Never add static fields with initialisers here (initialisation order).
+    ///  * Every feature has a Bool toggle; every number the spec mentions is a setting whose default is the
+    ///    spec value.
+    ///  * Keys are lower-case, dot separated, prefixed with the area prefix (e.g. "recruit.").
+    /// </summary>
+    public static partial class SettingsCatalog
+    {
+        private static readonly List<SettingDef> Defs = new List<SettingDef>();
+        private static readonly Dictionary<string, SettingDef> ByKey = new Dictionary<string, SettingDef>(StringComparer.Ordinal);
+        private static readonly List<string> AreaOrder = new List<string>();
+
+        static SettingsCatalog()
+        {
+            RegisterGeneral();
+            RegisterRecruitment();
+            RegisterCaptivity();
+            RegisterEconomy();
+            RegisterCampaignAi();
+            RegisterAmmunition();
+            RegisterArmour();
+            RegisterArmy();
+            RegisterTactics();
+            RegisterCavalry();
+            RegisterSkills();
+            RegisterControlGroups();
+            RegisterCulture();
+            RegisterInterface();
+        }
+
+        static partial void RegisterRecruitment();
+        static partial void RegisterCaptivity();
+        static partial void RegisterEconomy();
+        static partial void RegisterCampaignAi();
+        static partial void RegisterAmmunition();
+        static partial void RegisterArmour();
+        static partial void RegisterArmy();
+        static partial void RegisterTactics();
+        static partial void RegisterCavalry();
+        static partial void RegisterSkills();
+        static partial void RegisterControlGroups();
+        static partial void RegisterCulture();
+        static partial void RegisterInterface();
+
+        public static IReadOnlyList<SettingDef> All => Defs;
+
+        /// <summary>Area names in display order.</summary>
+        public static IReadOnlyList<string> Areas => AreaOrder;
+
+        public static SettingDef Find(string key)
+        {
+            if (key == null) return null;
+            ByKey.TryGetValue(key, out var def);
+            return def;
+        }
+
+        public static SettingDef Get(string key)
+        {
+            var def = Find(key);
+            if (def == null) throw new KeyNotFoundException("Unknown Scarcity & Steel setting '" + key + "'.");
+            return def;
+        }
+
+        private static SettingDef Add(SettingDef def)
+        {
+            if (ByKey.ContainsKey(def.Key)) throw new InvalidOperationException("Duplicate setting key " + def.Key);
+            ByKey.Add(def.Key, def);
+            Defs.Add(def);
+            if (!AreaOrder.Contains(def.Area)) AreaOrder.Add(def.Area);
+            return def;
+        }
+
+        internal static SettingDef Bool(string area, string key, bool defaultValue, string label, string help)
+            => Add(new SettingDef(area, key, SettingKind.Bool, defaultValue ? 1 : 0, 0, 1, label, help, null));
+
+        internal static SettingDef Int(string area, string key, int defaultValue, int min, int max, string label, string help)
+            => Add(new SettingDef(area, key, SettingKind.Int, defaultValue, min, max, label, help, null));
+
+        internal static SettingDef Float(string area, string key, double defaultValue, double min, double max, string label, string help)
+            => Add(new SettingDef(area, key, SettingKind.Float, defaultValue, min, max, label, help, null));
+
+        internal static SettingDef Choice(string area, string key, int defaultIndex, string[] choices, string label, string help)
+            => Add(new SettingDef(area, key, SettingKind.Choice, defaultIndex, 0, choices.Length - 1, label, help, choices));
+
+        /// <summary>Display names of the areas.</summary>
+        public static class AreaNames
+        {
+            public const string General = "General";
+            public const string Recruitment = "Recruitment";
+            public const string Captivity = "Captivity and ransom";
+            public const string Economy = "Party, clan and economy";
+            public const string CampaignAi = "Campaign AI";
+            public const string Ammunition = "Arrow logistics";
+            public const string Armour = "Armour";
+            public const string Army = "Culture armies";
+            public const string Tactics = "Battle tactics";
+            public const string Cavalry = "Cavalry and horses";
+            public const string Skills = "Skills";
+            public const string ControlGroups = "Control groups";
+            public const string Culture = "Settlement culture";
+            public const string Interface = "Interface";
+        }
+
+        private static void RegisterGeneral()
+        {
+            const string a = AreaNames.General;
+            Bool(a, K.GeneralDebugLog, false, "Verbose logging",
+                "Writes detailed diagnostics to the Scarcity & Steel log file. Leave off for normal play.");
+            Bool(a, K.GeneralErrorPopups, true, "Show feature errors in game",
+                "Shows a red message the first time a feature hits an error in a session, so a misbehaving feature can be switched off.");
+        }
+    }
+
+    /// <summary>
+    /// Setting keys. Each area adds its own constants in its own file (partial class).
+    /// </summary>
+    public static partial class K
+    {
+        public const string GeneralDebugLog = "general.debug_log";
+        public const string GeneralErrorPopups = "general.error_popups";
+    }
+}

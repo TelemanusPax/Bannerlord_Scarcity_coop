@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Pure calculations and the settings catalogue. No game references, so everything here is unit-testable
+    and behaves identically on every machine in a co-op session.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>ScarcityAndSteel.Core</RootNamespace>
+    <AssemblyName>ScarcityAndSteel.Core</AssemblyName>
+    <Version>$(ModuleVersion)</Version>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

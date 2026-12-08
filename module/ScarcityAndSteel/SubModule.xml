@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Module>
+  <Name value="Scarcity &amp; Steel"/>
+  <Id value="ScarcityAndSteel"/>
+  <Version value="v1.0.0"/>
+  <DefaultModule value="false"/>
+  <ModuleCategory value="Singleplayer"/>
+  <ModuleType value="Community"/>
+  <DependedModules>
+    <DependedModule Id="Native" DependentVersion="v1.5.7" Optional="false"/>
+    <DependedModule Id="SandBoxCore" DependentVersion="v1.5.7" Optional="false"/>
+    <DependedModule Id="Sandbox" DependentVersion="v1.5.7" Optional="false"/>
+    <DependedModule Id="StoryMode" DependentVersion="v1.5.7" Optional="true"/>
+    <DependedModule Id="CustomBattle" DependentVersion="v1.5.7" Optional="true"/>
+    <!-- Optional: never required, but when Bannerlord Coop is enabled this module loads after it. -->
+    <DependedModule Id="Coop" Optional="true"/>
+  </DependedModules>
+  <SubModules>
+    <SubModule>
+      <Name value="ScarcityAndSteel"/>
+      <DLLName value="ScarcityAndSteel.dll"/>
+      <SubModuleClassType value="ScarcityAndSteel.SubModule"/>
+      <Assemblies>
+        <Assembly value="ScarcityAndSteel.Core.dll"/>
+      </Assemblies>
+      <Tags>
+        <Tag key="DedicatedServerType" value="none"/>
+        <Tag key="IsNoRenderModeElement" value="false"/>
+      </Tags>
+    </SubModule>
+  </SubModules>
+  <Xmls>
+  </Xmls>
+</Module>

@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    Shared build settings. Paths point at the local Steam install; override on the command line with
+    -p:GameFolder=... / -p:CoopFolder=... if the game lives elsewhere.
+  -->
+  <PropertyGroup>
+    <GameFolder Condition="'$(GameFolder)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Mount &amp; Blade II Bannerlord</GameFolder>
+    <CoopFolder Condition="'$(CoopFolder)' == ''">C:\Program Files (x86)\Steam\steamapps\workshop\content\261550\3770450698</CoopFolder>
+    <GameBin>$(GameFolder)\bin\Win64_Shipping_Client</GameBin>
+    <ModuleId>ScarcityAndSteel</ModuleId>
+    <ModuleVersion>1.0.0</ModuleVersion>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
+    <ArtifactsRoot>$(MSBuildThisFileDirectory)artifacts</ArtifactsRoot>
+  </PropertyGroup>
+</Project>

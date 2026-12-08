@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The game-facing mod assembly. Built against the assemblies of the INSTALLED game (GameFolder in
+    Directory.Build.props), never against copies, and never copied into the output (Private=false).
+    After every build the complete module folder is staged in artifacts\module\ScarcityAndSteel.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <RootNamespace>ScarcityAndSteel</RootNamespace>
+    <AssemblyName>ScarcityAndSteel</AssemblyName>
+    <Version>$(ModuleVersion)</Version>
+    <PlatformTarget>x64</PlatformTarget>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>portable</DebugType>
+    <ModuleSource>$(MSBuildThisFileDirectory)..\..\module\$(ModuleId)</ModuleSource>
+    <ModuleStage>$(ArtifactsRoot)\module\$(ModuleId)</ModuleStage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScarcityAndSteel.Core\ScarcityAndSteel.Core.csproj" />
+    <!-- Same Harmony build Coop v0.1.7/v0.1.8 ships (0Harmony 2.4.2.0, net472), so the two never conflict. -->
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <GameAssembly Include="TaleWorlds.CampaignSystem;TaleWorlds.CampaignSystem.ViewModelCollection;TaleWorlds.Core;TaleWorlds.Core.ViewModelCollection;TaleWorlds.Diamond;TaleWorlds.DotNet;TaleWorlds.Engine;TaleWorlds.Engine.GauntletUI;TaleWorlds.GauntletUI;TaleWorlds.GauntletUI.Data;TaleWorlds.GauntletUI.ExtraWidgets;TaleWorlds.GauntletUI.PrefabSystem;TaleWorlds.InputSystem;TaleWorlds.Library;TaleWorlds.LinQuick;TaleWorlds.Localization;TaleWorlds.ModuleManager;TaleWorlds.MountAndBlade;TaleWorlds.MountAndBlade.Diamond;TaleWorlds.MountAndBlade.GauntletUI.Widgets;TaleWorlds.MountAndBlade.Helpers;TaleWorlds.MountAndBlade.ViewModelCollection;TaleWorlds.NavigationSystem;TaleWorlds.Network;TaleWorlds.ObjectSystem;TaleWorlds.PlatformService;TaleWorlds.PlayerServices;TaleWorlds.SaveSystem;TaleWorlds.ScreenSystem;TaleWorlds.TwoDimension" />
+    <NativeModuleAssembly Include="TaleWorlds.MountAndBlade.View;TaleWorlds.MountAndBlade.GauntletUI" />
+    <SandBoxAssembly Include="SandBox;SandBox.View;SandBox.ViewModelCollection;SandBox.GauntletUI" />
+
+    <Reference Include="@(GameAssembly->'$(GameBin)\%(Identity).dll')" Private="false" />
+    <Reference Include="@(NativeModuleAssembly->'$(GameFolder)\Modules\Native\bin\Win64_Shipping_Client\%(Identity).dll')" Private="false" />
+    <Reference Include="@(SandBoxAssembly->'$(GameFolder)\Modules\SandBox\bin\Win64_Shipping_Client\%(Identity).dll')" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameFolder" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameBin)\TaleWorlds.CampaignSystem.dll')"
+           Text="Bannerlord not found at '$(GameFolder)'. Pass -p:GameFolder=&quot;...&quot; to dotnet build." />
+  </Target>
+
+  <!-- Assemble the complete module folder (static content + binaries for client and server builds). -->
+  <Target Name="StageModule" AfterTargets="Build">
+    <ItemGroup>
+      <_ModuleContent Include="$(ModuleSource)\**\*" />
+      <_ModuleBinaries Include="$(TargetDir)$(AssemblyName).dll;$(TargetDir)$(AssemblyName).pdb;$(TargetDir)ScarcityAndSteel.Core.dll;$(TargetDir)ScarcityAndSteel.Core.pdb;$(TargetDir)0Harmony.dll" />
+    </ItemGroup>
+    <RemoveDir Directories="$(ModuleStage)" />
+    <Copy SourceFiles="@(_ModuleContent)" DestinationFiles="@(_ModuleContent->'$(ModuleStage)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_ModuleBinaries)" DestinationFolder="$(ModuleStage)\bin\Win64_Shipping_Client" Condition="Exists('%(FullPath)')" />
+    <Copy SourceFiles="@(_ModuleBinaries)" DestinationFolder="$(ModuleStage)\bin\Win64_Shipping_Server" Condition="Exists('%(FullPath)')" />
+    <Message Importance="high" Text="Module staged: $(ModuleStage)" />
+  </Target>
+</Project>

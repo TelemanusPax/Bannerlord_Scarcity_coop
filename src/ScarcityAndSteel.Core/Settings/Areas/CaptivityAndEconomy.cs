@@ -1,0 +1,51 @@
+namespace ScarcityAndSteel.Core.Settings
+{
+    // Owner: recruitment & economy work package. Spec sections 2 (ransom, escape) and 8 (party size, economy).
+    public static partial class K
+    {
+        public const string CaptivityRansom = "captivity.ransom.enabled";
+        public const string CaptivityRansomMult = "captivity.ransom.mult";
+        public const string CaptivityEscape = "captivity.escape.enabled";
+        public const string CaptivityEscapePartyMult = "captivity.escape.party_mult";
+        public const string CaptivityEscapeDungeonMult = "captivity.escape.dungeon_mult";
+
+        public const string EconomyWages = "economy.wages.enabled";
+        public const string EconomyWageMult = "economy.wages.mult";
+        public const string EconomyUpgrade = "economy.upgrade.enabled";
+        public const string EconomyUpgradeMult = "economy.upgrade.mult";
+        public const string EconomyWorkshop = "economy.workshop.enabled";
+        public const string EconomyWorkshopMult = "economy.workshop.mult";
+        public const string PartySize = "party.size.enabled";
+        public const string PartySizeTopTier = "party.size.top_tier_limit";
+    }
+
+    public static partial class SettingsCatalog
+    {
+        static partial void RegisterCaptivity()
+        {
+            const string a = AreaNames.Captivity;
+            Bool(a, K.CaptivityRansom, true, "Higher lord ransoms", "Ransom for captured lords is multiplied.");
+            Float(a, K.CaptivityRansomMult, 5, 0, 50, "Ransom multiplier", "Multiplier on vanilla lord ransom.");
+            Bool(a, K.CaptivityEscape, true, "Slower lord escapes", "Captured lords take longer to escape.");
+            Float(a, K.CaptivityEscapePartyMult, 3, 1, 50, "Escape time held in a party",
+                "Multiplier on the time a lord needs to escape while held in a party.");
+            Float(a, K.CaptivityEscapeDungeonMult, 10, 1, 100, "Escape time in a dungeon",
+                "Multiplier on the time a lord needs to escape a castle or town dungeon.");
+        }
+
+        static partial void RegisterEconomy()
+        {
+            const string a = AreaNames.Economy;
+            Bool(a, K.PartySize, true, "Party size grows with clan tier",
+                "Party size limits grow at every clan tier, reaching the top-tier limit at the highest tier.");
+            Int(a, K.PartySizeTopTier, 3250, 100, 10000, "Party size at top clan tier",
+                "Party size limit at the highest clan tier. Battles still use the game's battle size and reinforcements.");
+            Bool(a, K.EconomyWages, true, "Cheaper troop wages", "Troop wages are multiplied, for players and AI.");
+            Float(a, K.EconomyWageMult, 0.2, 0, 5, "Wage multiplier", "Multiplier on daily troop wages.");
+            Bool(a, K.EconomyUpgrade, true, "Expensive troop upgrades", "Troop upgrade costs are multiplied.");
+            Float(a, K.EconomyUpgradeMult, 7, 0, 50, "Upgrade cost multiplier", "Multiplier on troop upgrade gold cost.");
+            Bool(a, K.EconomyWorkshop, true, "Richer workshops", "Workshop revenue is multiplied.");
+            Float(a, K.EconomyWorkshopMult, 15, 0, 100, "Workshop revenue multiplier", "Multiplier on workshop profit.");
+        }
+    }
+}
