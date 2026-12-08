@@ -8,7 +8,8 @@ the save, and how much co-op risk each part carries. The features themselves are
 
 **Co-op has not been tested.** Steam still serves Coop v0.1.7, the build for game v1.4.8, to the development PC's
 v1.5.7 install, so no co-op game could be started. Every co-op statement on this page comes from reading Coop
-v0.1.8's source; the mod's hooks into Coop were also checked outside the game against Coop v0.1.7's DLLs (table
+v0.1.8's source. The mod's hooks into Coop were also checked outside the game against the DLLs of Coop v0.1.8, the
+build for v1.5.7 (its GitHub release, unpacked into a scratch folder, not installed), and of Steam's v0.1.7 (table
 below). The co-op checks move to the first two-player playtest: [PLAYTEST.md](PLAYTEST.md).
 
 | Check | Status |
@@ -17,8 +18,9 @@ below). The co-op checks move to the first two-player playtest: [PLAYTEST.md](PL
 | Single-player soak: 30 in-game days at fast speed plus 3 field battles, automated, without Coop (code as of commit aae68ed, before co-op skill-pool spending by hand was added) | Passed: 0 mod errors, all 35 Harmony patch classes applied, no exceptions in the game's log |
 | A shorter soak on build 0ea74b4 (7 days, 1 battle, after the co-op skill-pool change) | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log; all 30 features loaded |
 | Soak on build 8df7189, with the fixes made after that soak (Coop session detection, template fill against the vanilla limit, players' ransom, the settings notes, the partner-rights withdraw message): 30 in-game days plus 1 field battle, without Coop | Passed: 0 mod errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log |
-| The Coop session check on its own | Needs Coop, so it can't run in a game here. Checked outside the game against Coop v0.1.7's GameInterface.dll: the check is found; with no session it reads false, with a session container set it reads true, and after Coop clears the container false again. v0.1.8 has the same method (source). |
+| The Coop session check on its own | Needs Coop, so it can't run in a game here. Checked outside the game against the GameInterface.dll of Coop v0.1.7 and v0.1.8: the check is found; with no session it reads false, with a session container set it reads true, and after Coop clears the container false again. |
 | The mod's hooks into Coop's own code, outside the game (`tools/dev/check-patches.ps1 -CoopBin`, Coop v0.1.7 loaded with no session, as a player's game stands when the mod loads) | Passed after a fix: all 35 Harmony patch classes applied. The 5 Coop-only ones bind to `ServerChatHandler.RouteMessage`, `ChatService.Initialize` and `Receive`, `ChatVM.ActionSend` and `TroopRosterInterface.HandleOnRecruitmentDone`. This check found that since 8df7189 these hooks waited for a running session when the mod loads, before anyone can host or join, so both players' games would have skipped them; fixed in the final build. |
+| Coop v0.1.8, the build for game v1.5.7, outside the game (`tools/dev/check-coop.ps1`; the GitHub release, checksum-verified and unpacked into a scratch folder, not installed) | Passed, and the same against Steam's v0.1.7. Coop's 0Harmony is the same 2.4.2 build as ours. Every Coop member the mod looks up by reflection is found, the session check reads false / true / false, and all 35 Harmony patch classes apply. Coop patches 3,122 game methods. This mod patches 9 of them too (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu), and no prefix of ours on them can skip the original method, which would also skip Coop's changes inside it. |
 | Build 8eed75e (readable partner-policy labels): 3 in-game days plus 1 field battle | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won, no exceptions in the game's log; a settings.ini written with the old label (`RelationBased`) was read without a warning |
 | Final build, staged for the Workshop (71fab18: Coop hooks patched whenever Coop is loaded, log name from Coop being enabled): 3 in-game days plus 1 field battle, without Coop | Passed: 0 errors and 0 warnings in the mod's log, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log |
 | Battles in a live mission | The soak's 3 battles against looters (341 men against 256, lancers included) were all won, with 0 errors in the missions; the ammunition, cavalry, control-group and tactics mission logics were attached. How armour, charges, cavalry AI and battle plans look in play is still to be checked by eye. |
@@ -53,7 +55,7 @@ by design, because AI lords get no free troops. Whether it is too steep for a lo
   renames the session state the mod looks for, it falls back to the old rule: with Coop enabled, every game except
   Coop's server counts as a co-op client, so a single-player campaign would have the *authority* rules below off,
   its skill pools unspent and its settings read-only. The check was verified outside the game against Coop v0.1.7's
-  GameInterface.dll (no session reads false, an active session true) but hasn't run in a live co-op session yet. For pure
+  and v0.1.8's GameInterface.dll (no session reads false, an active session true) but hasn't run in a live co-op session yet. For pure
   single-player play, switching Coop off is still recommended, because Coop's own patches are active whenever it
   is enabled.
 
@@ -197,7 +199,7 @@ Each feature has four items:
   settlement ids, `*` for all fiefs). Single-player saves hold an empty table. Without the mod the string is ignored.
   Unreadable entries are skipped with a log warning, and the policy decides there.
 - **Co-op risk: High, but it fails safe.** It depends on several Coop chat internals found by reflection (written
-  against v0.1.8; not yet run in a co-op game, but outside the game every hook binds to Coop v0.1.7's methods). The
+  against v0.1.8; not yet run in a co-op game, but outside the game every hook binds to the methods of Coop v0.1.7 and v0.1.8). The
   hooks are patched when the mod loads, in every game with Coop enabled, and act only inside a session. A missing
   member is logged once and that part stays off; the policy then decides. If the host lacks the server hook, nothing is recorded anywhere, so the two machines can't disagree.
   Limits: answers count only while both players are connected; a request doesn't survive a restart of the owner's
@@ -517,7 +519,7 @@ If you copied the module from a download rather than the Workshop, Windows may b
 - A side shared by players and AI fights with the game's own tactics; control-group presets apply only for the
   player who commands the battle.
 - The Coop session check hasn't run in a live co-op session (it was verified outside the game against Coop v0.1.7's
-  GameInterface.dll). If Coop renames its session state, a single-player campaign with
+  and v0.1.8's GameInterface.dll). If Coop renames its session state, a single-player campaign with
   Coop enabled falls back to running this mod as a client (see [Requirements](#requirements)).
 - Changing a co-op campaign's settings through a single-player load and save is untested.
 

@@ -2,7 +2,7 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Where things stand (2026-12-08 11:15)
+## Where things stand (2026-12-08 11:25)
 
 - **Done, except the co-op checks and the upload.** Every Done-when item that can run on this PC passes. Co-op
   can't be tested until Steam serves Coop v0.1.8 (blocker below), so the Workshop upload is staged, not uploaded.
@@ -11,6 +11,9 @@ Live status so a later session can pick up where this one stopped. Newest entrie
   - With `-CoopBin` set to Coop v0.1.7's Workshop folder (Coop loaded, no session, as a player's game stands when
     the mod loads), all 35 apply. The 5 Coop-only classes bind to Coop's chat router, chat service, chat box and
     recruitment purchase.
+  - `tools/dev/check-coop.ps1` (new) against Coop v0.1.8, the 1.5.7 build, and against v0.1.7: RESULT PASS on both.
+    The same 0Harmony build as ours, every Coop lookup found, the session check right, 35 patch classes applied.
+    9 game methods are patched by both mods; no prefix of ours on them can skip the original.
 - **Merged:**
   - all Phase B packages (table below) and the A2 follow-up;
   - harness H (battle smoke test) b4c629b;
@@ -60,13 +63,16 @@ Live status so a later session can pick up where this one stopped. Newest entrie
   - Every battle was won with 0 mission errors, and the game logs had no exceptions.
   - Attrition: after 30 days lords hold 42–51% of their starting troops, because there is no AI spawning by design.
     Watch it in the playtest (PLAYTEST.md). The levers are the recruit refill days and the no-spawn toggle.
-- **The Coop session check (8df7189)** was verified outside the game against Coop v0.1.7's GameInterface.dll: the
-  method is found; no session reads false, `SetContainer` true, `Clear` false. It has not run in a live session.
-  The script is in the session scratchpad and is easy to redo.
+- **Coop v0.1.8 checked outside the game (2026-12-08, downloaded with the user's OK).** The GitHub release
+  `BannerlordCoop-v0.1.8.zip` (13,351,745 bytes, sha256 `e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8`) is unpacked in
+  the session scratchpad (`coop-v0.1.8\extracted\Coop`). It was not installed into the game or the Workshop folder.
+  `check-coop.ps1` shows the Coop session check (8df7189) works against v0.1.7 and v0.1.8: the method is found; no
+  session reads false, `SetContainer` true, `Clear` false. It has not run in a live session.
 - **Not done; needs the user:**
   - **Co-op tests:** blocked, because Steam serves Coop v0.1.7 (the 1.4.8 build) to this install. Either wait for
-    Steam to serve v0.1.8, or install the v0.1.8 GitHub release by hand (downloading it needs the user's OK).
-    Running the game with v0.1.7 loaded was left out on purpose: it requires the 1.4.8 modules, so it would mostly
+    Steam to serve v0.1.8, or install the v0.1.8 release by hand. Installing it means writing into the game's
+    Modules folder or over the Workshop copy, which the brief rules out unless the user says so; the release is
+    already downloaded and checked (above). Running the game with v0.1.7 loaded was left out on purpose: it requires the 1.4.8 modules, so it would mostly
     test Coop itself, and Coop ships a crash reporter.
   - **Launcher:** not opened. It needs the screen, and it would rewrite the user's launcher selection, which still
     lists many 1.4.8-era mods. Static checks: our dependencies match the installed v1.5.7 modules exactly, and the

@@ -30,6 +30,7 @@ module/ScarcityAndSteel/          static module content (SubModule.xml, ModuleDa
 docs/features/<area>.md           per-area notes that feed README, COMPATIBILITY, PLAYTEST, DECISIONS
 tools/dev/dump-api.ps1            reflection dump of the installed game's API
 tools/dev/check-patches.ps1       applies every Harmony patch class to the installed game, without launching it
+tools/dev/check-coop.ps1          checks the module against a Coop build's DLLs (lookups, session check, shared methods)
 ```
 
 Rules: only edit files in your own area. Do not edit Infrastructure, SubModule.cs, csproj files,
@@ -63,6 +64,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/dump-api.ps1 -Type
   Workshop copy, `steamapps\workshop\content\261550\3770450698`) to load Coop's assemblies as well, with no session
   running, which is how a player's game stands when the mod loads. The Coop-only classes are then applied to Coop's
   real methods, and it expects all 35 applied and no "Coop part not found" lines.
+* When a new Coop version comes out, unpack its release into a scratch folder (never into the game's Modules folder
+  or over the Workshop copy), build, and run
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/check-coop.ps1 -CoopBin '<Coop>\bin\Win64_Shipping_Client'`.
+  It prints Coop's version and dependencies, whether its 0Harmony is our build, every Coop member the mod looks up by
+  reflection, the session check (false / true / false), how many of our patch classes applied, and the game methods
+  both mods patch, flagging any where a prefix of ours could skip the original (and with it Coop's changes). It ends
+  with RESULT PASS, or RESULT FAIL and exit code 1. Coop v0.1.7 (Steam) and v0.1.8 (GitHub release
+  `BannerlordCoop-v0.1.8.zip`, sha256 `e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8`) both pass with 9 shared methods.
+  v0.1.8's DLLs are in `C:\Users\USER\AppData\Local\Temp\claude\s\868678640743\scratchpad\coop-v0.1.8\extracted\Coop\bin\Win64_Shipping_Client`
+  while that scratchpad lasts.
 
 ### Battle smoke test
 
