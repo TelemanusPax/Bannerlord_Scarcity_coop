@@ -2,44 +2,31 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Where things stand (2026-12-07)
+## Where things stand (2026-12-08 01:30)
 
-- **Phase A – skeleton: done.**
-  - Solution builds against the installed v1.5.7 assemblies with 0 warnings and 0 errors.
-  - Core settings catalogue is in place with every spec default; 25 unit tests pass.
-  - Infrastructure is written: features, Harmony host, roles, logging, settings persistence and console commands.
-  - The module is staged to `artifacts\module\ScarcityAndSteel`.
-- **Phase B – features: in progress.** Six parallel work packages, each in its own git worktree and branch (see below).
-  - B campaign-ai: merged (f4dcc99). Build 0/0, 53 tests.
-  - A recruitment-economy: merged (a345b50). Build 0/0, 99 tests.
-  - Unmerged packages: the usage limit stopped them around 00:10 on 2026-12-08, and they were resumed at 00:41.
-    Agent ids:
-    - C cavalry: `a44a32d4fda152d1b`.
-    - D armour-ammo-tactics: `ae0a0d5d9e2e12047`. It terminated while about to write the Core unit tests; its
-      work is uncommitted in its worktree.
-    - E culture: `a4a68b905378ef18d`.
-    - A2 partner rights over Coop chat plus the co-op fee payout: `a33d83baa4e5c2091`.
-    Worktrees are in `.claude\worktrees\agent-<id>`, on branches `worktree-agent-<id>`.
-  - **To resume:**
-    1. Message each stopped agent (SendMessage to its id) to continue and commit.
-    2. If an agent can't be resumed, finish its worktree by hand or start a fresh agent on that branch.
-    3. Merge each one: only owned paths changed; `git merge --no-ff` with the trailer; then build and test.
-  - Follow-up package A2 (partner rights in-game over Coop chat, and paying the rights fee to the lord for co-op
-    purchases): running in its own worktree, based on a345b50.
+- **Phase A – skeleton: done.** Builds against the installed v1.5.7 assemblies with 0 warnings and 0 errors.
+- **Phase B – features: done.** All six packages and the A2 follow-up are merged into main:
+  B campaign-ai f4dcc99, A recruitment-economy a345b50, F skills-ui ad59123, C cavalry 9fa470e, E culture b4b997c,
+  D armour-ammo-tactics 8dfbb3a, A2 partner rights over Coop chat plus co-op rights fee f304826.
+  Build 0/0; **472 tests pass**; 202 settings in 14 areas (`docs/SETTINGS.md`, regenerated 66ef390).
+- **Lead fixes after the merges:**
+  - 4d8ab80: the ammunition loot-sale skip uses the Coop-aware player check.
+  - 8aeab84: AI lords judge their strength against the vanilla party limit (DECISIONS F5,
+    `party.size.ai_vanilla_judgement`). Without it, the 1,391 / 3,250 limits make every AI lord read 5–10% full,
+    so no armies form, and full lords strip their garrisons.
+- **Running now:**
   - Harness package H, a battle smoke test (`/sns_autotest_battles:N`, `autotest.ps1 -Battles N`): agent
-    `aa31256f2a07e7161`, based on f3360ea. The day soak never runs a battle mission, because AI battles are
-    simulated, so mission code (armour, horse damage, cavalry, ammunition, tactics, control groups) needs this test.
-    It can't run until Steam is back.
-  - F skills-ui: merged (ad59123). Build 0/0, 155 tests.
-  - C cavalry: merged (9fa470e). Build 0/0, 268 tests.
-  - E culture: merged (b4b997c). Build 0/0, 320 tests.
-  - Soak test with A+B (2026-12-07 23:38) didn't complete, for two reasons:
-    - Campaign time stood still at day 0. The game window lost focus, and 1.5.7's map screen then opens the Esc menu,
-      which pauses the campaign (`BannerlordConfig.StopGameOnFocusLost`). Fixed in 938e6f8: the harness closes that
-      menu and fails with a diagnostic if time stands still for 10 minutes.
-    - At 23:57 Steam was shut down (user-initiated log-off in Steam's connection log), which closed the game.
-      No crash and no mod errors were logged (0 errors; 11 Harmony patch classes applied).
-  - The rerun waits for Steam: `tools/autotest.ps1` needs Steam running and signed in, and it isn't (checked 00:00).
+    `aa31256f2a07e7161`, worktree `.claude\worktreesgent-aa31256f2a07e7161`, based on f3360ea. The day soak never
+    runs a battle mission (AI battles are simulated), so mission code (armour, horse damage, cavalry, ammunition,
+    tactics, control groups) needs this test. Merge when it reports, then build and test.
+  - Docs agent `ae833399dcc6d0f8d`, working in the main checkout (no commits): COMPATIBILITY.md, PLAYTEST.md, README
+    features block, `workshop/description.template.bbcode`, per-feature rows in DECISIONS.md. Review its output
+    against `docs/features/*.md`, then commit.
+- **Blocked on Steam:** Steam has been off since the user logged off at 23:57 (still off at 01:22). In-game runs
+  (`tools/autotest.ps1 -Days 30`, later `-Battles N`) need Steam running and signed in. The first soak (A+B only)
+  stalled at day 0 because the window lost focus; fixed in 938e6f8 (the harness closes the Esc menu and reports a
+  stall after 10 minutes). Day-0 baseline from that run: 200 lord parties, ~23,348 troops, garrisons 21,014,
+  volunteers ~1,823.
 - **Coop version blocker (outside this PC's control).** Findings on 2026-12-07:
   - The game updated from 1.4.8 to 1.5.7 today; game files are dated 19:45 and `Version.xml` says v1.5.7. The brief's
     "v1.4.8, last updated November 11" matches what was installed until then.
@@ -50,12 +37,13 @@ Live status so a later session can pick up where this one stopped. Newest entrie
   - Most likely explanation: Steam serves Workshop versions per game branch, and v0.1.8 isn't yet marked for this
     install's branch ("public"), so Steam keeps serving v0.1.7. It can't be fixed from here. Co-op launch tests wait
     until Steam serves v0.1.8; the user may need to check Steam or wait for the Coop team.
-- **Phase C – integration:** pending.
-  - Merge, build and test.
-  - Deploy a test copy to the game's Modules folder.
-  - Launch tests.
-  - Docs: README, COMPATIBILITY, PLAYTEST, UPLOAD.
-  - Workshop staging and upload (Friends Only).
+- **Phase C – integration: in progress.**
+  - Merge, build and test: done (above).
+  - Docs: README draft, UPLOAD.md, `tools/gen-docs.ps1` and `tools/stage-workshop.ps1` done; COMPATIBILITY,
+    PLAYTEST, README features and the Workshop description in progress (docs agent).
+  - Launch tests: waiting for Steam (single-player soak) and for Coop v0.1.8 (co-op).
+  - Workshop: stage only (`tools/stage-workshop.ps1`). The brief says upload only after every Done-when item passes,
+    and the co-op checks can't pass until Steam serves Coop v0.1.8, so leave the upload to the user (UPLOAD.md).
 
 ## Phase B work packages
 
