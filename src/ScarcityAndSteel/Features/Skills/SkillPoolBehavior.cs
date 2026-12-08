@@ -11,8 +11,9 @@ using TaleWorlds.Library;
 namespace ScarcityAndSteel.Features.Skills
 {
     /// <summary>
-    /// Spends pools automatically (authority only, hourly) and reminds the single-player player of unspent XP (daily).
-    /// Stores nothing: the pool is derived from the game's own synchronised skill XP and levels.
+    /// Spends pools automatically (authority only, hourly) and reminds the player of unspent XP (daily; single-player,
+    /// and co-op clients that spend by hand). Stores nothing: the pool is derived from the game's own synchronised
+    /// skill XP and levels.
     /// </summary>
     internal sealed class SkillPoolBehavior : CampaignBehaviorBase
     {
@@ -26,10 +27,14 @@ namespace ScarcityAndSteel.Features.Skills
         {
         }
 
-        /// <summary>Who gets automatic spending. In co-op everyone does: clients cannot send manual spending to the host.</summary>
+        /// <summary>
+        /// Who gets automatic spending: skills.pool.auto_invest ("Companions and family" leaves each player's own
+        /// character to that player). In co-op only while players can spend by hand
+        /// (<see cref="CoopSkillSpending.ManualAllowed"/>); otherwise everyone, so no pool piles up unspendable.
+        /// </summary>
         public static bool IsAutoInvested(Hero hero)
         {
-            if (NetworkRole.CoopActive) return true;
+            if (NetworkRole.CoopActive && !CoopSkillSpending.ManualAllowed) return true;
             switch (Settings.Int(K.SkillsPoolAutoInvest))
             {
                 case 1:
@@ -37,7 +42,7 @@ namespace ScarcityAndSteel.Features.Skills
                 case 2:
                     return false;
                 default:
-                    return hero != Hero.MainHero;
+                    return !PlayerHeroes.IsPlayerCharacter(hero);
             }
         }
 
@@ -54,9 +59,11 @@ namespace ScarcityAndSteel.Features.Skills
 
         private static void OnHourlyTick()
         {
-            if (!NetworkRole.IsAuthority || !Settings.On(K.SkillsPool)) return;
+            if (!Settings.On(K.SkillsPool)) return;
             try
             {
+                CoopSkillSpending.LogMode();
+                if (!NetworkRole.IsAuthority) return;
                 foreach (var hero in PooledHeroes())
                 {
                     if (IsAutoInvested(hero)) SkillPoolService.AutoInvest(hero, true);
@@ -70,8 +77,10 @@ namespace ScarcityAndSteel.Features.Skills
 
         private static void OnDailyTick()
         {
-            if (NetworkRole.CoopActive || !NetworkRole.HasLocalPlayer) return;
+            if (!NetworkRole.HasLocalPlayer) return;
             if (!Settings.On(K.SkillsPool) || !Settings.On(K.SkillsPoolReminder)) return;
+            // Co-op: only a client that spends by hand (otherwise the host spends every pool automatically).
+            if (NetworkRole.CoopActive && !SkillRequestClient.Active) return;
             try
             {
                 var hero = Hero.MainHero;

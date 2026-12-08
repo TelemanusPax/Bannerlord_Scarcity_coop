@@ -14,13 +14,30 @@ namespace ScarcityAndSteel.Features.Skills
 {
     /// <summary>
     /// The Skill pool screen: unspent XP of one hero of the player's clan and one row per skill with what the next
-    /// level costs. Spending (single-player) goes through <see cref="SkillPoolService"/>; on co-op clients the screen
-    /// is read-only (the host spends pools automatically, steered by focus points).
+    /// level costs. Single-player spends through <see cref="SkillPoolService"/>. A co-op client that can send requests
+    /// (<see cref="SkillRequestClient.Active"/>) sends each click to the host instead, shows the host's answer and
+    /// refreshes when the synced levels and XP change; otherwise the co-op screen is read-only (the host spends pools
+    /// automatically, steered by focus points).
     /// </summary>
     internal sealed class SkillPoolVM : ViewModel
     {
+        private const string LocalNote =
+            "XP earned in any skill can buy levels in any skill (a level costs what it costs in vanilla). Shift: +5 levels.";
+
+        private const string RequestNote =
+            "XP earned in any skill can buy levels in any skill (a level costs what it costs in vanilla). Shift: +5 levels. "
+            + "The host checks and spends each request; its answer shows here and in the chat.";
+
+        private const string NoAnswerText =
+            "No answer from the host yet; the window updates when the new levels arrive (the answer also shows in the chat).";
+
+        private static readonly TimeSpan ChangeCheckInterval = TimeSpan.FromSeconds(0.5);
+
         private readonly List<Hero> _heroes;
         private int _index;
+        private bool _requests;
+        private long _signature;
+        private DateTime _nextChangeCheck;
         private string _titleText;
         private string _heroText;
         private string _heroInfoText;
@@ -33,6 +50,7 @@ namespace ScarcityAndSteel.Features.Skills
 
         public SkillPoolVM()
         {
+            CoopSkillSpending.LogMode();
             _heroes = ClanHeroes();
             TitleText = "Skill pool";
             StatusText = string.Empty;
@@ -63,6 +81,7 @@ namespace ScarcityAndSteel.Features.Skills
         internal void Refresh()
         {
             var hero = CurrentHero;
+            _requests = SkillRequestClient.Active;
             if (hero == null || hero.HeroDeveloper == null)
             {
                 HeroText = "No hero";
@@ -71,10 +90,29 @@ namespace ScarcityAndSteel.Features.Skills
                 NoteText = "There is no hero to show.";
                 CanSpend = false;
                 foreach (var row in Skills) row.Clear();
+                _signature = 0;
                 return;
             }
 
-            CanSpend = SkillPoolService.CanSpend(hero, out var reason);
+            string reason;
+            bool allowed;
+            if (_requests)
+            {
+                allowed = SkillRequestClient.CanRequest(hero, out reason);
+            }
+            else
+            {
+                allowed = SkillPoolService.CanSpend(hero, out reason);
+                if (!allowed && NetworkRole.IsCoopClient && hero.IsAlive && Settings.On(K.SkillsPool))
+                {
+                    // Read-only co-op window: say why when it isn't the usual "the host spends automatically".
+                    if (SkillRequestClient.HostRefused) reason = Sentence(SkillRequests.WithoutPrefix(SkillRequestClient.Refusal));
+                    else if (CoopSkillSpending.ManualAllowed) reason = SkillRequestClient.CannotSendText;
+                }
+            }
+
+            // While a request is on its way the buttons wait for the host's answer.
+            CanSpend = allowed && !(_requests && SkillRequestClient.Waiting);
             HeroText = hero.Name?.ToString() ?? hero.StringId;
             HeroInfoText = hero == Hero.MainHero ? "You" : hero.IsPlayerCompanion ? "Companion" : "Family";
             if (Settings.On(K.SkillsPool))
@@ -88,9 +126,7 @@ namespace ScarcityAndSteel.Features.Skills
             var max = SnsCharacterDevelopmentModel.CurrentMaxLevel();
             var pool = SkillPool.Total(slots, curve);
             PoolText = "Unspent XP: " + pool.ToString("N0", CultureInfo.InvariantCulture);
-            NoteText = CanSpend
-                ? "XP earned in any skill can buy levels in any skill (a level costs what it costs in vanilla). Shift: +5 levels."
-                : reason;
+            NoteText = allowed ? (_requests ? RequestNote : LocalNote) : reason;
             for (var i = 0; i < Skills.Count && i < slots.Length; i++)
             {
                 var slot = slots[i];
@@ -98,12 +134,88 @@ namespace ScarcityAndSteel.Features.Skills
                 Skills[i].Update(slot.Level, slot.Focus, SkillPool.Excess(slot, curve),
                     atMax ? -1 : SkillPool.CostOfNextLevel(slot, curve), CanSpend && SkillPool.CanRaise(slots, i, curve, max));
             }
+
+            _signature = Signature(hero);
         }
+
+        // ---------------------------------------------------------------- co-op requests
+
+        private static SkillPoolVM OpenWindow => OverlayHost.Current as SkillPoolVM;
+
+        /// <summary>Co-op client: the host's answer (null: none within the timeout) goes to the open window's status line.</summary>
+        internal static void ShowHostAnswer(string note)
+        {
+            var window = OpenWindow;
+            if (window == null) return;
+            window.StatusText = note == null ? NoAnswerText : Sentence(SkillRequests.WithoutPrefix(note));
+            window.Refresh();
+        }
+
+        /// <summary>Co-op client: refreshes the open window when the shown hero's synced levels, XP or focus, or its mode, change.</summary>
+        internal static void RefreshOpenIfChanged() => OpenWindow?.RefreshIfChanged();
+
+        private void RefreshIfChanged()
+        {
+            var now = DateTime.UtcNow;
+            if (now < _nextChangeCheck) return;
+            _nextChangeCheck = now + ChangeCheckInterval;
+            var hero = CurrentHero;
+            if (SkillRequestClient.Active != _requests || (hero != null && Signature(hero) != _signature)) Refresh();
+        }
+
+        /// <summary>A cheap fingerprint of what the window shows for a hero (levels, XP, focus).</summary>
+        private static long Signature(Hero hero)
+        {
+            var developer = hero?.HeroDeveloper;
+            if (developer == null) return 0;
+            unchecked
+            {
+                long hash = 17;
+                foreach (var skill in SkillPoolService.AllSkills())
+                {
+                    hash = hash * 31 + hero.GetSkillValue(skill);
+                    hash = hash * 31 + (long)Math.Floor(developer.GetSkillXp(skill));
+                    hash = hash * 31 + developer.GetFocus(skill);
+                }
+
+                return hash;
+            }
+        }
+
+        /// <summary>Co-op client: asks the host to spend; its answer and the new values arrive later.</summary>
+        private void Request(SkillSpendRequest request, string what)
+        {
+            try
+            {
+                StatusText = SkillRequestClient.Send(request, out var problem)
+                    ? "Request sent to the host: " + what + ". Waiting for its answer..."
+                    : problem;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("skills", ex, "sending a skill pool request");
+                StatusText = "Failed: " + ex.Message;
+            }
+
+            Refresh();
+        }
+
+        private static string Sentence(string text)
+            => string.IsNullOrEmpty(text) ? string.Empty : char.ToUpperInvariant(text[0]) + text.Substring(1);
+
+        // ---------------------------------------------------------------- commands
 
         internal void Raise(SkillObject skill, int levels)
         {
             var hero = CurrentHero;
             if (hero == null || skill == null) return;
+            if (SkillRequestClient.Active)
+            {
+                Request(SkillSpendRequest.Raise(hero.StringId, skill.StringId, levels),
+                    skill.Name + " +" + levels.ToString(CultureInfo.InvariantCulture));
+                return;
+            }
+
             try
             {
                 var raised = SkillPoolService.TryRaise(hero, skill, levels, out var reason);
@@ -136,6 +248,12 @@ namespace ScarcityAndSteel.Features.Skills
         {
             var hero = CurrentHero;
             if (hero == null) return;
+            if (SkillRequestClient.Active)
+            {
+                Request(SkillSpendRequest.Auto(hero.StringId), "spend automatically");
+                return;
+            }
+
             try
             {
                 var raised = SkillPoolService.AutoInvest(hero, true);
