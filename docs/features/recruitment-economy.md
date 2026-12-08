@@ -12,7 +12,8 @@ Code: `src/ScarcityAndSteel/Features/Recruitment/`, `src/ScarcityAndSteel/Featur
 | Slow refill (`recruit.slow_refill`) | Scales only the daily *fill* roll of an empty volunteer slot so the mean expected refill time over a notable's 6 slots equals the setting. Vanilla: `p(i) = 0.75 * num^(i+1)` with `num` 0.7 (large realm) to 0.9 (one-town realm), i.e. about 5.6 days (large realm) or 2 days (tiny realm) on average. The factor is computed per realm with vanilla's own realm score, so every realm gets the setting. Upgrade rolls, the Cantons policy, the Cavalry Tactics perk and the campaign recruitment-rate option still apply relatively. Vanilla while a new campaign is created (initial volunteers). | `recruit.slow_refill.enabled` (true), `recruit.slow_refill.days_per_recruit` (63) |
 | No spawning (`recruit.no_spawn`) | After the campaign has started: lord parties (AI, minor-faction and rebel clans; respawned or new) start with only their lord instead of their clan's template troops; garrisons get no free daily troops (rebel +2/day, issue effects; capped at 0, losses stay); the 50 + 25 troops vanilla adds to a garrison taken by rebels are removed; minor-faction parties no longer hire "from the map"; a completed smithing order no longer gives the noble a troop; kingdoms give new vassals no troops (equipment stays). Unchanged: starting armies, bandits, looters, deserters, caravans, villagers, militia, patrol parties, quest parties, prisoner recruitment, garrison auto-recruitment from notables (paid), lords taking troops from their own garrisons (vanilla already does this, keeping 75 / 125 men in castles / towns). | `recruit.no_spawn.enabled` (true) |
 | Rare mercenaries (`recruit.mercenaries`) | Vanilla always has one tavern group per town and rolls a fresh one when the group is gone and every second day. A fresh group now appears only with the chance setting (else the town has none until the next roll, the next day), and fresh groups and their daily growth are multiplied by the size setting (randomised rounding). Long-run stock is about 1/8 of vanilla. `TavernMercenaryTroopsModel.RegularMercenariesSpawnChance` only chooses between the regular-mercenary and caravan-guard lines, so it is left alone. | `recruit.mercenaries.enabled` (true), `.chance_mult` (0.25), `.count_mult` (0.5) |
-| Recruiting rights (`recruit.rights`) | The settlement's own lord (owner clan leader) decides, never the faction leader unless that is the owner. Order: own clan → always; player below clan tier → refused; no owner → free; at war → refused; other human player's fief → partner policy (unless relation based); relation ≥ 10 → free; ≥ −10 → paid (fee = 100% of the recruit price, added to the price, passed to the lord); else refused. Player: the town/village *Recruit troops* option is disabled with "Lord/Lady X has not granted you the rights to recruit from this fief/village." or "Your clan must reach tier 2 before you can recruit from towns and villages." and the notables' slots are locked. AI: no slot without rights, fees in the price, and settlements without rights score no volunteers when AI parties choose where to go. | `recruit.rights.enabled` (true), `.player_min_tier` (2), `.free_relation` (10), `.paid_relation` (−10), `.fee_percent` (100), `.partner_policy` (RelationBased / AlwaysGrant / NeverGrant), `.ai_respects` (true) |
+| Recruiting rights (`recruit.rights`) | The settlement's own lord (owner clan leader) decides, never the faction leader unless that is the owner. Order: own clan → always; player below clan tier → refused; no owner → free; at war → refused; other human player's fief → their in-game answer (granted → free, refused → refused), with no answer the partner policy (unless relation based); relation ≥ 10 → free; ≥ −10 → paid (fee = 100% of the recruit price, added to the price, passed to the lord, also for co-op player purchases); else refused. Player: the town/village *Recruit troops* option is disabled with "Lord/Lady X has not granted you the rights to recruit from this fief/village." or "Your clan must reach tier 2 before you can recruit from towns and villages." and the notables' slots are locked. AI: no slot without rights, fees in the price, and settlements without rights score no volunteers when AI parties choose where to go. | `recruit.rights.enabled` (true), `.player_min_tier` (2), `.free_relation` (10), `.paid_relation` (−10), `.fee_percent` (100), `.partner_policy` (RelationBased / AlwaysGrant / NeverGrant; the fallback until the owner answers), `.partner_requests` (true, new), `.ai_respects` (true) |
+| In-game partner rights (`recruit.rights.partner`, co-op) | The other human player grants or refuses rights in-game. Requester: town/village menu option *Ask {LORD} for recruiting rights* sends a direct chat message to the lord's player (natural text plus a short tag such as `[sns:ask:town_V1:lord_1:Created_17]`, hidden in the chat box). Owner: a pop-up offers *Grant rights at {fief}* / *Grant rights at all my fiefs* / *Refuse rights at {fief}*; closing it (*Later*) changes nothing. Later changes: owner's fief menu option *Recruiting rights for other players* (grant / refuse here or at all fiefs, withdraw one or all answers) or typing `!grant`, `!refuse` or `!withdraw` with an optional fief name (unique prefix is enough) or `all` in a direct chat with that player. A fief answer beats the all-fiefs answer; a new all-fiefs answer replaces the earlier fief answers to that player. Nobody waits: until an answer is confirmed, `partner_policy` applies, and the requester's menu tooltip says what applies now. | `recruit.rights.partner_requests` (true) |
 | Ransom (`captivity.ransom`) | Lords' ransom value ×5 (`RansomValueCalculationModel`): ransom barters, selling lords, AI "let them go" scoring, prison-break prices. Companions and regular troops unchanged. | `captivity.ransom.enabled` (true), `.mult` (5) |
 | Escape (`captivity.escape`) | Vanilla rolls a captured hero's escape once a day (base 4%, party size and perk modifiers). For captured lords the roll now happens only with probability 1/mult: daily chance p/mult, expected captivity ×mult (×3 in a party, ×10 in a town or castle dungeon). Human players' own captivity and the over-capacity escape of excess prisoners stay vanilla. | `captivity.escape.enabled` (true), `.party_mult` (3), `.dungeon_mult` (10) |
 | Party size (`party.size`) | Replaces vanilla's clan-tier bonus (25/tier for the clan leader, 15/tier for members). Leader base size (20 + tier bonus) follows a geometric curve 20, 47, 109, 255, 596, 1391, **3250** at tiers 0–6 (exactly the setting at `ClanTierModel.MaxClanTier`); other clan members get the member share of the leader's bonus. Steward skill, perks and the faction-leader bonus stay additive on top. Players and AI; garrisons, caravans, villagers, prisoners, battle size and reinforcements unchanged. Vanilla during new-campaign creation so starting armies keep vanilla size. | `party.size.enabled` (true), `.top_tier_limit` (3250), `.member_share` (0.6, new) |
@@ -32,6 +33,12 @@ sit in captivity ×3 / ×10 longer and cost ×5 to ransom.
 | Mercenary count postfix, escape prefix, rebellion postfix, map-recruit and smithing-troop prefixes, rights fee to the lord (troop-recruited event) | Authority only (the vanilla code they patch runs only on the server in co-op). They use MBRandom only where vanilla does, on the authority. |
 | AI visit scoring postfix, recruiting context around `RecruitVolunteersFromNotable`, "no fee" scopes around upgrade cost / ransom / garrison auto-recruitment | Wherever vanilla runs them (server in co-op); no state changes of their own. |
 | Single-player player fee to the lord (`RecruitmentVM.OnDone`) | Single-player only (Coop replaces OnDone with a server request). |
+| Co-op player fee to the lord: prefix/postfix on Coop's `TroopRosterInterface.HandleOnRecruitmentDone` (reflection) | Server only. The prefix replays Coop's checks read-only before the purchase (party, seller, troop and slot, each slot once; ids through Coop's object manager) and adds up `FeeFor` per settlement; the postfix pays each lord (`PayOwner`) only if the buyer's gold dropped. |
+| Partner rights, requester client: *Ask {LORD}* menu option, sends a tagged direct chat message (Coop's `ChatService` network, by reflection) | Co-op client of the player who asks. Changes nothing itself. |
+| Partner rights, server: prefix on Coop's `ServerChatHandler.RouteMessage` | Coop server. Checks every tagged message (sender plays the hero who may send it, recipient plays the other hero, the fief exists and the owner still holds it, or holds at least one fief for "all"; a client-made confirmation stamp is forged); records answers in the server's table and stamps the message (`:d{day}`) before Coop routes it to both players; drops anything else and tells the sender why in a system chat line (only logged if Coop's `SendSystemMessage` is missing). Tagged messages outside direct chat are dropped too. Messages without a tag pass untouched. |
+| Partner rights, both clients: prefix on Coop's `ChatService.Receive` | Co-op clients. Hides the tag, records stamped answers in the local table (same entry as the server), queues stamped requests for the owner's pop-up. Unstamped tags never count. |
+| Partner rights, owner client: pop-up, fief menu option, typed `!grant` / `!refuse` / `!withdraw` (prefix on Coop's `ChatVM.ActionSend`) | Co-op client of the fief's lord. Sends the answer as a tagged direct message; it counts when the stamped copy comes back. |
+| Partner rights in the rules (`RightsService.Decide`) | Every machine, from its copy of the answers table; the server's copy decides the price Coop charges. |
 | Who is a human player | Single-player: the main hero. Co-op: Coop's player registry (`HeroExtensions.IsPlayerHero`, by reflection). |
 
 ## How state reaches both players
@@ -42,23 +49,48 @@ sit in captivity ×3 / ×10 longer and cost ×5 to ransom.
   changes, plus a snapshot on join; our postfix runs inside those calls.
 * Prices, limits, wages, ransom values, menu state and tooltips: computed by the decorators on each machine from the
   same synchronised state and the campaign's settings (stored in the save, the server's copy in co-op).
-* No custom save data and no custom network messages.
+* Partner-rights answers: Coop's own direct chat (no custom network messages). The server records an answer when it
+  confirms the message and Coop delivers the confirmed copy to both players, whose machines record the same entry;
+  a player who joins later gets the server's table with the save. The table is the only custom save data.
+* Co-op rights fees: the lord's gold is changed on the server with `GiveGoldAction`, which Coop replicates.
 
 ## Save safety
 
-Nothing is saved by this package (no behaviour data, no saveable types). Removing the mod leaves a normal save;
-values already applied (smaller mercenary stock, emptier garrisons and parties, paid fees) simply stay as they are.
-Turning a toggle off takes effect immediately.
+One string is saved: the partner-rights answers table, key `sns_partner_rights_v1` in a campaign behaviour
+(`v1;owner|requester|settlement|G or R|day;...`, hero and settlement StringIds, `*` for all fiefs). Single-player
+saves hold an empty table. Without the mod the string is simply ignored, so the save stays loadable; an unknown
+format or unreadable entries are skipped with a log warning (the partner policy decides there). Nothing else is
+saved (no saveable types); values already applied (smaller mercenary stock, emptier garrisons and parties, paid
+fees) simply stay as they are. Turning a toggle off takes effect immediately (`partner_requests` off ignores the
+recorded answers without deleting them).
 
 ## Co-op risks and limits
 
-* **Partner rights are a setting, not an in-game decision.** Coop has no generic client→server channel, so the
-  other player cannot be asked; `recruit.rights.partner_policy` decides immediately (relation based by default).
-  Detection of "the other player" depends on Coop's player registry being readable by reflection on both
-  machines; if not, the relation rule applies (logged once).
-* **Fee to the lord for co-op player purchases:** the fee is part of the price Coop's server charges (it recomputes
-  the price through the same model), but Coop's server-side purchase fires no troop-recruited event, so the fee is
-  not passed on to the lord. AI recruits and single-player purchases pass it on.
+* **In-game partner rights depend on Coop's chat internals (written against v0.1.8):** `ServerChatHandler.RouteMessage`
+  (+ its `playerManager`, `SendSystemMessage`), `ChatService.Receive` / `Initialize` (+ `network`,
+  `controllerIdProvider`), `ChatVM.ActionSend` / `WrittenText` / `selectedChannel`, the `NetworkSendChatMessage` /
+  `NetworkChatMessage` structs and `PlayerManager.TryGetControlledObjectInfo`, all found by reflection. A missing
+  member is logged once and that part stays off; the partner policy then decides, as before. A hook that throws is
+  logged once and Coop's chat carries on. If the host lacks the server hook, a client's tagged message comes back
+  unconfirmed: nothing is recorded anywhere and the sender is told once. If only typed commands are missing, the
+  pop-up and the fief menu still work. All machines should run the same mod and Coop versions; a client whose own
+  hooks are missing doesn't see answers and keeps the policy view in its menus.
+* Answers are recorded only when Coop can deliver them (both players connected); otherwise Coop's "That player is
+  not currently connected." note appears and the policy keeps deciding. A request arriving while the owner is in a
+  battle, scene or conversation waits for the map; requests don't survive a restart of the owner's game (ask again).
+  Muting a player in Coop's chat hides their chat lines but not their requests (note and pop-up still appear; the
+  requester's one-minute cooldown per fief limits repeats).
+* Stale window: an answer applies from the moment its confirmed copy is processed on each machine; a purchase
+  already on its way to the server is priced with the server's table at that moment.
+* Answers belong to the owner hero: when a fief changes hands, the new lord's answers (or the policy) apply.
+  Refusals are enforced like every rights refusal, in the client UI (see the client-UI bullet below).
+* Detection of "the other player" depends on Coop's player registry being readable by reflection on both machines;
+  if not, the relation rule applies (logged once).
+* **Fee to the lord for co-op player purchases** depends on Coop's `TroopRosterInterface.HandleOnRecruitmentDone`
+  (v0.1.8; ids resolved through its `objectManager`, else by StringId with or without a `MobileParty_` / `Hero_` /
+  `CharacterObject_` prefix). If it isn't found (logged once) the fee is still charged but stays a gold sink. Fees
+  are passed on only for slots Coop's own checks accept and only if the buyer's gold dropped (a purchase refused for
+  lack of gold pays nobody).
 * Player recruiting is blocked in the client UI (menu option and locked slots). Coop's server validates slots and
   gold but not relation-based slot limits, so a modified client could bypass it (same as vanilla relation limits).
 * The rights fee is recognised for a player only while standing in the settlement whose notable offers that troop
@@ -89,7 +121,16 @@ Turning a toggle off takes effect immediately.
 | Clan finance with a workshop. | Daily income shows "Workshop revenue bonus" = 14 × the workshop's payout. |
 | Daily wages tooltip; upgrade a troop. | Wages show a "Scarcity & Steel wage rate" line (×0.2); upgrade costs ×7. |
 | Capture a lord; offer ransom / check prisoner value. | Lord ransom ×5; companions and soldiers unchanged. Captured lords escape much later. |
-| Co-op: player B tries to recruit in player A's fief. | Behaviour follows `recruit.rights.partner_policy`; price shown = price charged. |
+| Co-op: player B tries to recruit in player A's fief before A answers. | Behaviour follows `recruit.rights.partner_policy`; price shown = price charged; B's menu has *Ask {A} for recruiting rights* with a tooltip saying what applies now. |
+| Co-op: B chooses *Ask {A} for recruiting rights*. | B: green "Request sent to A…", the option is disabled for a minute; both chat boxes show the direct line "May I have recruiting rights at X?" without the tag. A: a yellow note, then (on the map) the pop-up *Grant rights at X / Grant rights at all my fiefs / Refuse rights at X*. |
+| A picks *Grant rights at X*. | Both get a green note; B's *Recruit troops* option at X is enabled at once (menu refreshes), vanilla price, the *Ask* option disappears. |
+| A picks *Refuse rights at X* (or `!refuse X` in a direct chat with B). | B: red note; *Recruit troops* at X disabled with "Lord/Lady A has not granted you the rights to recruit from this fief/village."; B can ask again. |
+| A picks *Grant rights at all my fiefs*, then refuses one village in the fief menu. | Free at every fief of A except that village (refused). |
+| A closes the pop-up with *Later*. | Nothing changes; the policy keeps deciding; A can still answer from the fief menu or by typing. |
+| In a direct chat with B, A types `!grant all`, `!withdraw X`, `!grant` (standing in own fief), `!grant` plus a start of name two of A's fiefs share; then `!grant` in the global chat. | Granted at all fiefs / withdrawn (policy again) / granted at the current fief / "Several of your fiefs match…" / "Type !grant in a direct chat…". The typed command never appears in the chat; a sent answer shows as a readable line ("I grant you recruiting rights at all my fiefs."). |
+| Save on the host, reload; or B leaves and rejoins. | Answers kept (from the save); B's menus show them. |
+| Co-op: B (relation between −10 and 9 with an AI lord, or with A under `RelationBased`) buys paid recruits in that lord's town. | B pays the doubled price once; the lord's gold rises by the fee (A sees it in their own gold when A is the lord). A purchase refused for lack of gold pays nobody. |
+| Co-op host log (`ScarcityAndSteel_server.log`). | No "was not found" warnings for Coop's chat, player registry or recruitment purchase; each confirmed answer is logged. |
 
 ## Decisions
 
@@ -103,7 +144,15 @@ Turning a toggle off takes effect immediately.
 | Mercenary rarity via the count (fresh-group chance + size), not `RegularMercenariesSpawnChance`. | That model value only selects the troop line, not whether a group exists. |
 | Ownership beats the clan-tier gate. | The user settled that the owner's clan always has rights at its own settlements. |
 | Partner policy only between human players; AI lords asking a player use the relation rule. | The spec's partner rule is about the other human player. |
-| Fee charged through the recruit price; AI fees passed on via the troop-recruited event, single-player via the recruit screen. | Shows the real price everywhere and lets Coop's server charge it without new messages. |
+| Fee charged through the recruit price; AI fees passed on via the troop-recruited event, single-player via the recruit screen, co-op player purchases around Coop's server-side purchase. | Shows the real price everywhere and lets Coop's server charge it without new messages. |
+| Co-op fee pass-through replays Coop's checks before the purchase and pays only if the buyer's gold dropped. | Slots are emptied by the purchase, so the sellers and fees must be read before it; the gold drop is the only sign that Coop committed. |
+| Partner answers travel over Coop's direct chat with a short machine tag after readable text. | Coop has no generic client→server channel for mods; chat is server-routed, reaches exactly the two players and stays readable for them. |
+| The server validates, records and stamps; clients record only stamped answers. | One authority; a modified client can't forge an answer, and without the server hook nothing is recorded anywhere (all machines keep the policy, no divergence). |
+| A fief answer beats the all-fiefs answer; a new all-fiefs answer replaces earlier fief answers to that player. | "Latest answer wins" without the owner having to clean up old answers. |
+| The owner's answer beats relation and policy, but not own clan, clan tier or war. | The answer replaces the partner policy, nothing else; keeps the rule order. |
+| The pop-up offers grant here / grant all / refuse here; refuse-all and withdraw only in the fief menu and typed commands. | Matches the requested three choices; less risk of a misclick refusing everything. |
+| Answers are recorded only when Coop delivers the message (recipient connected). | The two players' tables never disagree; the policy covers the offline case. |
+| Requests wait for the map before the pop-up opens; closing it changes nothing. | Never interrupts a battle or conversation and never leaves the requester waiting (the policy applies meanwhile). |
 | No fee inside upgrade costs, ransom values and garrison auto-recruitment. | Vanilla uses recruit prices as a yardstick there; a fee would distort them. |
 | Ransom and escape changes for lords only; players' own captivity vanilla. | The spec names lords; a player stuck ×10 longer would stall a two-player campaign. |
 | Party size curve geometric from 20 to the setting; perks/steward additive; members 0.6 share. | Grows at every tier, exact at the top, close to vanilla early, vanilla member ratio. |

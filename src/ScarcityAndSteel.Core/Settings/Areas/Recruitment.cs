@@ -15,6 +15,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string RecruitRightsPaidRelation = "recruit.rights.paid_relation";
         public const string RecruitRightsFeePercent = "recruit.rights.fee_percent";
         public const string RecruitRightsPartnerPolicy = "recruit.rights.partner_policy";
+        public const string RecruitRightsPartnerRequests = "recruit.rights.partner_requests";
         public const string RecruitRightsAiRespects = "recruit.rights.ai_respects";
     }
 
@@ -47,7 +48,9 @@ namespace ScarcityAndSteel.Core.Settings
                 "Fee paid to the settlement's lord per recruit when rights are bought, as a percentage of the recruit's price.");
             Choice(a, K.RecruitRightsPartnerPolicy, 0, new[] { "RelationBased", "AlwaysGrant", "NeverGrant" },
                 "Rights at the other player's fiefs",
-                "How a human player's fiefs treat the other human player. Co-op has no way to ask the owner in-game, so this decides immediately.");
+                "How a human player's fiefs treat the other human player until that player answers in-game (see the next setting), or always when in-game answers are off.");
+            Bool(a, K.RecruitRightsPartnerRequests, true, "Ask the other player for rights",
+                "Co-op: ask the other human player for recruiting rights at their town or village from its menu. They grant (here or at all their fiefs) or refuse in a pop-up, a fief menu or by typing !grant / !refuse in a direct chat; their answer replaces the setting above for you, and nobody waits: until they answer the setting above applies.");
             Bool(a, K.RecruitRightsAiRespects, true, "AI respects recruiting rights",
                 "AI lords only recruit where they hold rights and don't travel to settlements where they have none.");
         }

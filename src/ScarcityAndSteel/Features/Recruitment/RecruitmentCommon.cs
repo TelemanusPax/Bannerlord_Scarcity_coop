@@ -86,14 +86,18 @@ namespace ScarcityAndSteel.Features.Recruitment
             FreeRelation = Settings.Int(K.RecruitRightsFreeRelation),
             PaidRelation = Settings.Int(K.RecruitRightsPaidRelation),
             FeePercent = Settings.Double(K.RecruitRightsFeePercent),
-            Partner = RecruitingRights.PolicyFromSetting(Settings.Int(K.RecruitRightsPartnerPolicy))
+            Partner = RecruitingRights.PolicyFromSetting(Settings.Int(K.RecruitRightsPartnerPolicy)),
+            PartnerRequests = Settings.On(K.RecruitRightsPartnerRequests)
         };
 
         /// <summary>True when rights apply to this requester at all (feature on; AI only if AI respects rights).</summary>
         public static bool Applies(bool requesterIsPlayer)
             => Settings.On(K.RecruitRights) && (requesterIsPlayer || Settings.On(K.RecruitRightsAiRespects));
 
-        /// <summary>Recruiting rights of <paramref name="requester"/> at a town, castle or village.</summary>
+        /// <summary>
+        /// Recruiting rights of <paramref name="requester"/> at a town, castle or village. At the other human player's
+        /// fief their in-game answer (this machine's copy of the answers table) comes before the partner policy.
+        /// </summary>
         public static RightsDecision Decide(Hero requester, Settlement settlement, bool requesterIsPlayer)
         {
             if (requester == null || settlement == null) return RightsDecision.Free();
@@ -102,6 +106,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             var owner = ownerClan?.Leader;
             var requesterFaction = requester.MapFaction;
             var settlementFaction = settlement.MapFaction;
+            var ownerIsOtherPlayer = owner != null && owner != requester && PlayerHeroes.IsHumanPlayer(owner);
             var request = new RightsRequest
             {
                 RequesterIsPlayer = requesterIsPlayer,
@@ -110,7 +115,10 @@ namespace ScarcityAndSteel.Features.Recruitment
                 HasOwner = owner != null && owner.IsAlive && owner != requester,
                 AtWar = requesterFaction != null && settlementFaction != null && requesterFaction != settlementFaction
                         && FactionManager.IsAtWarAgainstFaction(requesterFaction, settlementFaction),
-                OwnerIsOtherPlayer = owner != null && owner != requester && PlayerHeroes.IsHumanPlayer(owner),
+                OwnerIsOtherPlayer = ownerIsOtherPlayer,
+                PartnerDecision = requesterIsPlayer && ownerIsOtherPlayer && Settings.On(K.RecruitRightsPartnerRequests)
+                    ? PartnerRights.Lookup(owner, requester, settlement)
+                    : PartnerDecision.None,
                 Relation = owner != null && owner != requester ? owner.GetRelation(requester) : 0
             };
             return RecruitingRights.Decide(request, CurrentRules());

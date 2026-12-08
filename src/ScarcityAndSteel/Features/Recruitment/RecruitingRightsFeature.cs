@@ -31,8 +31,9 @@ namespace ScarcityAndSteel.Features.Recruitment
     /// <item>Price: the fee is added to the recruit price (PartyWageModel decorator), so the recruitment screen, the
     ///   single-player purchase and Coop's server-side purchase all charge it.</item>
     /// <item>Owner payment (authority): AI recruits via the troop-recruited event, single-player player recruits via
-    ///   RecruitmentVM.OnDone. Coop's server-side player purchase fires no event, so there the fee is charged but not
-    ///   passed on to the lord (documented gap).</item>
+    ///   RecruitmentVM.OnDone, co-op player recruits around Coop's server-side purchase (<see cref="CoopRecruitFeePatch"/>,
+    ///   which fires no event).</item>
+    /// <item>The other human player's fiefs: their in-game answer, else the partner policy (<see cref="PartnerRightsFeature"/>).</item>
     /// <item>AI (authority): no recruiting without rights (VolunteerModel decorator) and settlements without rights
     ///   score no volunteers when AI parties choose where to go (AiVisitSettlementBehavior postfix).</item>
     /// </list>
@@ -57,6 +58,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             var rules = RightsService.CurrentRules();
             return "free at relation " + rules.FreeRelation + ", paid from " + rules.PaidRelation + " (" + rules.FeePercent.ToString("0")
                    + "%), players from clan tier " + rules.PlayerMinTier + ", partner " + rules.Partner
+                   + (rules.PartnerRequests ? " until they answer" : string.Empty)
                    + (Settings.On(K.RecruitRightsAiRespects) ? ", AI respects" : ", AI ignores");
         }
     }
@@ -307,7 +309,7 @@ namespace ScarcityAndSteel.Features.Recruitment
 
     /// <summary>
     /// Single-player: after the player buys recruits, the lords whose rights were paid for receive the fees.
-    /// (In co-op Coop replaces OnDone with a request to the server, where no hook is available; see the area doc.)
+    /// (In co-op Coop replaces OnDone with a request to the server; <see cref="CoopRecruitFeePatch"/> pays the lords there.)
     /// </summary>
     [HarmonyPatch(typeof(RecruitmentVM), "OnDone")]
     internal static class PlayerRecruitFeePatch
