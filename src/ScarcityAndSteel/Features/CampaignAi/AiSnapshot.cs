@@ -1,0 +1,256 @@
+using System;
+using System.Collections.Generic;
+using ScarcityAndSteel.Core.CampaignAi;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
+
+namespace ScarcityAndSteel.Features.CampaignAi
+{
+    /// <summary>
+    /// What the campaign AI rules need to know about the whole map, captured once per in-game hour on the authority
+    /// (main thread) and read by every party's AI think during that hour:
+    ///  * factions (index = "group") and which are at war with which;
+    ///  * anchors: every active lord party outside an army plus every army leader (weighing the whole army), with
+    ///    position, destination and healthy troops;
+    ///  * towns, castles and villages with their owner faction, and each one's distance to the nearest settlement
+    ///    of a faction at war with its owner (front line).
+    /// The receiver keeps two instances and swaps them after a rebuild, so readers always see a complete snapshot.
+    /// Nothing here is saved.
+    /// </summary>
+    internal sealed class AiSnapshot
+    {
+        private readonly List<IFaction> _factions = new List<IFaction>(32);
+        private readonly Dictionary<MobileParty, int> _anchorIndex = new Dictionary<MobileParty, int>(256);
+        private readonly Dictionary<Settlement, int> _settlementIndex = new Dictionary<Settlement, int>(512);
+        private MobileParty[] _anchorParties = new MobileParty[256];
+        private float[] _frontDistance = new float[512];
+        private bool[] _war = new bool[0];
+        private bool[] _atWarWithKingdom = new bool[0];
+
+        public readonly PointSet Anchors = new PointSet(256);
+        public readonly PointSet Settlements = new PointSet(512);
+
+        /// <summary>CampaignTime.Now.ToHours when built.</summary>
+        public double Hour { get; private set; }
+
+        /// <summary>Map distance an average lord party covers in a day.</summary>
+        public float DayDistance { get; private set; }
+
+        public bool Valid { get; private set; }
+
+        public int GroupCount => _factions.Count;
+
+        public bool[] War => _war;
+
+        public int KingdomsAtWar { get; private set; }
+
+        public int GroupOf(IFaction faction)
+        {
+            if (faction == null) return -1;
+            for (var i = 0; i < _factions.Count; i++)
+            {
+                if (ReferenceEquals(_factions[i], faction)) return i;
+            }
+
+            return -1;
+        }
+
+        public bool AtWarWithKingdom(int group) => group >= 0 && group < _atWarWithKingdom.Length && _atWarWithKingdom[group];
+
+        public int AnchorIndexOf(MobileParty party)
+        {
+            if (party != null && _anchorIndex.TryGetValue(party, out var i)) return i;
+            return -1;
+        }
+
+        public MobileParty AnchorParty(int index) => index >= 0 && index < Anchors.Count ? _anchorParties[index] : null;
+
+        public int SettlementIndexOf(Settlement settlement)
+        {
+            if (settlement != null && _settlementIndex.TryGetValue(settlement, out var i)) return i;
+            return -1;
+        }
+
+        public float FrontDistance(int settlementIndex) =>
+            settlementIndex >= 0 && settlementIndex < Settlements.Count ? _frontDistance[settlementIndex] : float.PositiveInfinity;
+
+        /// <summary>Drops every reference to game objects (campaign ended).</summary>
+        public void Clear()
+        {
+            Valid = false;
+            _factions.Clear();
+            _anchorIndex.Clear();
+            _settlementIndex.Clear();
+            Anchors.Clear();
+            Settlements.Clear();
+            System.Array.Clear(_anchorParties, 0, _anchorParties.Length);
+        }
+
+        /// <param name="campaign">The running campaign.</param>
+        /// <param name="isAiDriven">Whether a party's own AI think runs (only such parties may be followed).</param>
+        public void Build(Campaign campaign, Func<MobileParty, bool> isAiDriven)
+        {
+            Clear();
+            Hour = CampaignTime.Now.ToHours;
+            DayDistance = campaign.EstimatedAverageLordPartySpeed * CampaignTime.HoursInDay;
+
+            CollectFactions();
+            BuildWarMatrix();
+            CollectAnchors(isAiDriven);
+            CollectSettlements();
+
+            Valid = DayDistance > 0f && Settlements.Count > 0;
+        }
+
+        private void CollectFactions()
+        {
+            // Kingdoms first so their indices are small and stable within a build.
+            foreach (var kingdom in Kingdom.All)
+            {
+                if (kingdom != null && !kingdom.IsEliminated) AddFaction(kingdom);
+            }
+
+            foreach (var party in MobileParty.AllLordParties)
+            {
+                if (party != null && party.IsActive) AddFaction(party.MapFaction);
+            }
+
+            foreach (var settlement in Settlement.All)
+            {
+                if (IsMapSettlement(settlement)) AddFaction(settlement.MapFaction);
+            }
+        }
+
+        private void AddFaction(IFaction faction)
+        {
+            if (faction != null && GroupOf(faction) < 0) _factions.Add(faction);
+        }
+
+        private void BuildWarMatrix()
+        {
+            var n = _factions.Count;
+            if (_war.Length < n * n) _war = new bool[n * n];
+            if (_atWarWithKingdom.Length < n) _atWarWithKingdom = new bool[n];
+            System.Array.Clear(_war, 0, _war.Length);
+            System.Array.Clear(_atWarWithKingdom, 0, _atWarWithKingdom.Length);
+
+            KingdomsAtWar = 0;
+            for (var a = 0; a < n; a++)
+            {
+                var fa = _factions[a];
+                for (var b = 0; b < n; b++)
+                {
+                    if (a == b) continue;
+                    var fb = _factions[b];
+                    if (!fa.IsAtWarWith(fb)) continue;
+                    _war[a * n + b] = true;
+                    if (fb.IsKingdomFaction && !fb.IsEliminated) _atWarWithKingdom[a] = true;
+                }
+
+                if (fa.IsKingdomFaction && _atWarWithKingdom[a]) KingdomsAtWar++;
+            }
+        }
+
+        private void CollectAnchors(Func<MobileParty, bool> isAiDriven)
+        {
+            foreach (var party in MobileParty.AllLordParties)
+            {
+                if (party == null || !party.IsActive || party.IsDisbanding) continue;
+
+                var army = party.Army;
+                var isArmyLeader = army != null && army.LeaderParty == party;
+                // Attached army members travel inside their leader's anchor (which carries the whole army's weight).
+                if (army != null && !isArmyLeader && party.AttachedTo != null) continue;
+
+                var group = GroupOf(party.MapFaction);
+                if (group < 0) continue;
+
+                var weight = party.Party.NumberOfHealthyMembers;
+                if (isArmyLeader)
+                {
+                    var attached = party.AttachedParties;
+                    for (var i = 0; i < attached.Count; i++)
+                    {
+                        var member = attached[i];
+                        if (member != null && member != party) weight += member.Party.NumberOfHealthyMembers;
+                    }
+                }
+
+                var pos = party.Position;
+                var dest = Destination(party);
+                var flags = 0;
+                if (isArmyLeader) flags |= PointSet.FlagArmy;
+                if (IsFollowable(party) && (isAiDriven == null || isAiDriven(party))) flags |= PointSet.FlagFollowable;
+
+                var index = Anchors.Add(pos.X, pos.Y, dest.X, dest.Y, weight, group, flags);
+                if (index >= _anchorParties.Length) System.Array.Resize(ref _anchorParties, _anchorParties.Length * 2);
+                _anchorParties[index] = party;
+                _anchorIndex[party] = index;
+            }
+        }
+
+        private void CollectSettlements()
+        {
+            foreach (var settlement in Settlement.All)
+            {
+                if (!IsMapSettlement(settlement)) continue;
+                var group = GroupOf(settlement.MapFaction);
+                var pos = settlement.Position;
+                var index = Settlements.Add(pos.X, pos.Y, 0, group, settlement.IsFortification ? 1 : 0);
+                _settlementIndex[settlement] = index;
+            }
+
+            if (_frontDistance.Length < Settlements.Count) _frontDistance = new float[Settlements.Count * 2];
+            var n = _factions.Count;
+            for (var i = 0; i < Settlements.Count; i++)
+            {
+                _frontDistance[i] = Proximity.NearestRelatedDistance(Settlements, _war, n, i);
+            }
+        }
+
+        private static bool IsMapSettlement(Settlement settlement) =>
+            settlement != null && settlement.IsActive && (settlement.IsTown || settlement.IsCastle || settlement.IsVillage);
+
+        /// <summary>Where the party is heading, so a party on its way somewhere counts as company there too.</summary>
+        private static CampaignVec2 Destination(MobileParty party)
+        {
+            switch (party.DefaultBehavior)
+            {
+                case AiBehavior.GoToSettlement:
+                case AiBehavior.PatrolAroundPoint:
+                case AiBehavior.DefendSettlement:
+                case AiBehavior.RaidSettlement:
+                case AiBehavior.BesiegeSettlement:
+                case AiBehavior.AssaultSettlement:
+                    var settlement = party.TargetSettlement;
+                    if (settlement != null) return settlement.Position;
+                    break;
+                case AiBehavior.EscortParty:
+                    var target = party.TargetParty;
+                    if (target != null && target.IsActive) return target.Position;
+                    break;
+            }
+
+            return party.Position;
+        }
+
+        /// <summary>
+        /// Whether another AI party may be sent to follow this one: an independent AI lord or the leader of an army
+        /// that is not breaking up, not fighting, not at sea and not shut in a besieged settlement. The local player's
+        /// party is never followed; Coop players' parties are excluded by the receiver's "AI think seen" check.
+        /// </summary>
+        internal static bool IsFollowable(MobileParty party)
+        {
+            if (party == null || !party.IsActive || party.IsDisbanding || party.IsMainParty) return false;
+            var hero = party.LeaderHero;
+            if (hero == null || hero.IsHumanPlayerCharacter) return false;
+            if (party.MapEvent != null || party.IsCurrentlyAtSea) return false;
+            var settlement = party.CurrentSettlement;
+            if (settlement != null && settlement.SiegeEvent != null) return false;
+            var army = party.Army;
+            if (army != null && (army.LeaderParty != party || army.IsDispersing)) return false;
+            return true;
+        }
+    }
+}
