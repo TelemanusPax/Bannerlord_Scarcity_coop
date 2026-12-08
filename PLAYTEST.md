@@ -49,9 +49,10 @@ A only, before creating the campaign:
   right, a tooltip on hover. Set General → Verbose logging (`general.debug_log`) on, then Save. **Expect:** the status
   line shows the path of `settings.ini`. Close and reopen: the value is kept. Leave everything else at its default.
 - [ ] **S1** Main menu → Sandbox → create a character → wait for the campaign map. Coop stays enabled. On the map,
-  Alt + ~ and `sns.status`. **Expect:** `authority: True` (no Coop session runs yet, so the mod runs as
-  single-player), and Esc → *Scarcity & Steel* lets you change the campaign's settings. If it says `authority:
-  False`, the mod didn't find Coop's session state: note it and carry on. Then save and exit to the main menu.
+  Alt + ~ and `sns.status`. **Expect:** "Role: local (Coop enabled, no co-op session); authority: True" (no Coop
+  session runs yet, so the mod runs as single-player), and Esc → *Scarcity & Steel* lets you change the campaign's
+  settings. If it says `client` and `authority: False`, the mod didn't find Coop's session state: note it and carry
+  on. Then save and exit to the main menu.
 - [ ] **S1** *Host Co-op Sandbox* → pick that save → Steam Lobbies: Friends Only → optional password → Host.
 - [ ] Optional, from S2: Coop applies its own difficulty from `Documents\Mount and Blade II
   Bannerlord\CoopData\mod-config.json`, which appears the first time you host. Its `recruitmentDifficulty` defaults to
@@ -66,7 +67,7 @@ A only, before creating the campaign:
 - [ ] **S1** Both, on reaching the map. **Expect:** a message "Scarcity & Steel 1.0.0: settings from the host's
   campaign (fingerprint …)". A's is green. B's is yellow and adds "; 1 value(s) differ from your local defaults and
   the host's apply" (verbose logging). Both show the same fingerprint.
-- [ ] **S1** Both: Alt + ~, `sns.status`. **Expect:** the role `client` with `authority: False`, "Settings: the
+- [ ] **S1** Both: Alt + ~, `sns.status`. **Expect:** "Role: client (Coop session); authority: False", "Settings: the
   host's campaign, fingerprint …" with the same fingerprint as the other player, "Harmony patch classes: … applied, 0
   failed", and every feature `[on]`.
 - [ ] **S1** Both: Esc → *Scarcity & Steel* (second entry), then Ctrl+F10 on the map. **Expect:** the campaign's
@@ -134,7 +135,7 @@ are connected.
     recruiting rights at all my fiefs.", never the typed command.
   - `!refuse X`. **Expect:** refused at X only.
   - `!withdraw X`. **Expect:** X is granted again: withdrawing removes only X's own answer, so the all-fiefs answer
-    applies there, and the withdraw message says so.
+    applies there. B's note ends "the answer for all fiefs applies there again: rights granted".
   - `!withdraw all`. **Expect:** `recruit.rights.partner_policy` decides at every fief again.
   - `!grant` while standing in one of A's fiefs. **Expect:** granted at that fief.
   - `!grant` followed by the first letters of two of A's fiefs. **Expect:** "Several of your fiefs match…".
