@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Tasks>
+    <GetItem>
+        <ItemId Value="PUT-THE-ITEM-ID-HERE"/>
+    </GetItem>
+    <UpdateItem>
+        <ModuleFolder Value="C:\Users\USER\Projects\BannerlordOverhaulMod\artifacts\module\ScarcityAndSteel"/>
+        <ChangeNotes Value="Update."/>
+        <Tags>
+            <Tag Value="Partial Conversion"/>
+            <Tag Value="Native"/>
+            <Tag Value="Singleplayer"/>
+            <Tag Value="v1.5.7"/>
+        </Tags>
+    </UpdateItem>
+</Tasks>
