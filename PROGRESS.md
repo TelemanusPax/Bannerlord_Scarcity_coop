@@ -2,14 +2,17 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Where things stand (2026-12-08 10:45)
+## Where things stand (2026-12-08 11:15)
 
 - **Done, except the co-op checks and the upload.** Every Done-when item that can run on this PC passes. Co-op
   can't be tested until Steam serves Coop v0.1.8 (blocker below), so the Workshop upload is staged, not uploaded.
-- **Build:** 0 warnings and 0 errors against the installed v1.5.7. **605 tests pass.** `tools/dev/check-patches.ps1`:
-  35 patch classes, 30 applied, 5 Coop-only skipped, 0 failed.
+- **Build:** 0 warnings and 0 errors against the installed v1.5.7. **611 tests pass.**
+  - `tools/dev/check-patches.ps1`: 35 patch classes, 30 applied, 5 Coop-only skipped, 0 failed.
+  - With `-CoopBin` set to Coop v0.1.7's Workshop folder (Coop loaded, no session, as a player's game stands when
+    the mod loads), all 35 apply. The 5 Coop-only classes bind to Coop's chat router, chat service, chat box and
+    recruitment purchase.
 - **Merged:**
-  - all Phase B packages and the A2 follow-up (list in the previous section of git history);
+  - all Phase B packages (table below) and the A2 follow-up;
   - harness H (battle smoke test) b4c629b;
   - co-op manual skill-pool spending 042fb79 (`skills.pool.coop_requests`).
 - **Lead fixes after the merges:**
@@ -23,16 +26,24 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     - settings difference count and client message;
     - the partner-rights withdraw message.
   - 8eed75e: readable partner-policy labels ("Relation based"); older labels still parse.
-- **Docs** (docs agent f97a610, 750648a, 46801f6; lead 8eed75e):
+  - 71fab18: CO3 had tied two things that are set once, at module load, to a running Coop session, which can't exist
+    yet then:
+    - the five Coop hooks: requests between the players, skill spending by hand, the recruit fee pass-through.
+      Both players' games would have run without them;
+    - the log file's name: `_local.log` instead of the documented `_client.log`.
+
+    Now the hooks are patched whenever Coop is loaded (CO6), and the log name follows Coop being enabled (CO7).
+    Found with the new `check-patches.ps1 -CoopBin`; `PatchGateTests` guards the rule.
+- **Docs** (docs agent f97a610, 750648a, 46801f6; lead 8eed75e, 71fab18):
   - COMPATIBILITY, PLAYTEST, README (features and settings), DECISIONS per-feature rows, area docs;
   - docs/SETTINGS.md (203 settings in 14 areas);
   - Workshop description (7,591 of 8,000 characters).
 - **Workshop staged (2f486cd):**
   - `workshop/WorkshopCreate.xml` (first upload, Friends Only);
   - `workshop/WorkshopUpdate.xml` (needs the item id after the first upload);
-  - `preview.png`, `description.bbcode`;
-  - module at `artifacts\module\ScarcityAndSteel`: run `dotnet build ScarcityAndSteel.sln -c Release` before
-    uploading, because the folder is rebuilt from source;
+  - `preview.png`, `description.bbcode` (unchanged by 71fab18);
+  - module at `artifacts\module\ScarcityAndSteel`, which a build rebuilds from source: it holds 71fab18 now. Run
+    `dotnet build ScarcityAndSteel.sln -c Release` again before uploading if anything changed since;
   - steps in UPLOAD.md.
 - **In-game soaks.** All single-player, without Coop, with every save blocked.
 
@@ -43,6 +54,8 @@ Live status so a later session can pick up where this one stopped. Newest entrie
   | 3 | 0ea74b4 | 7 days + 1 battle | Passed, 0 errors. |
   | 4 | 8df7189 | 30 days + 1 battle | Passed, 0 errors. Lord troops 23,237 → 9,820, garrisons 17,841, 10 fief owner changes, 3,914 volunteers recruited. |
   | 5 | 8eed75e | 3 days + 1 battle | Passed, 0 errors. A settings.ini with the old label was read without a warning. |
+  | 6 | 71fab18's hook fix alone | 3 days + 1 battle | Passed, 0 errors, 0 warnings. |
+  | 7 | 71fab18 | 3 days + 1 battle | Passed, 0 errors, 0 warnings. The same files as the staged Workshop module. |
 
   - Every battle was won with 0 mission errors, and the game logs had no exceptions.
   - Attrition: after 30 days lords hold 42–51% of their starting troops, because there is no AI spawning by design.
@@ -53,13 +66,14 @@ Live status so a later session can pick up where this one stopped. Newest entrie
 - **Not done; needs the user:**
   - **Co-op tests:** blocked, because Steam serves Coop v0.1.7 (the 1.4.8 build) to this install. Either wait for
     Steam to serve v0.1.8, or install the v0.1.8 GitHub release by hand (downloading it needs the user's OK).
+    Running the game with v0.1.7 loaded was left out on purpose: it requires the 1.4.8 modules, so it would mostly
+    test Coop itself, and Coop ships a crash reporter.
   - **Launcher:** not opened. It needs the screen, and it would rewrite the user's launcher selection, which still
     lists many 1.4.8-era mods. Static checks: our dependencies match the installed v1.5.7 modules exactly, and the
     DLLs carry no download block.
   - **Upload:** the user runs TaleWorlds' uploader with WorkshopCreate.xml (UPLOAD.md), once co-op passes.
   - **Dedicated server:** untested.
-- **Agents:** all finished. The docs agent's work is committed. The skills agent's branch
-  `worktree-agent-a6f7a6f4d43d80917` is merged; its worktree under `.claude/worktrees/` can be removed.
+- **Agents:** all finished and merged. Their worktrees and branches were removed on 2026-12-08.
 - **Coop version blocker (outside this PC's control).** Findings on 2026-12-07:
   - The game updated from 1.4.8 to 1.5.7 on 2026-12-07; `Version.xml` says v1.5.7.
   - Steam then rewrote the Coop Workshop copy with v0.1.7 (content manifest 6678324671166718460; its SubModule.xml
@@ -84,7 +98,7 @@ Each package writes `docs/features/<package>.md`. Those notes feed COMPATIBILITY
 
 ## How to resume
 
-1. Run `git log --oneline --all` and `git worktree list` to see which package branches exist and what has been merged.
+1. Run `git log --oneline` to see what has been done. Every package branch is merged and deleted, so `main` holds everything.
 2. Build with `dotnet build ScarcityAndSteel.sln -c Release`, then test with `dotnet test tests/ScarcityAndSteel.Tests -c Release`.
 3. Read `docs/DEV_GUIDE.md` for the architecture and the Coop facts.
 4. Commits are local only and have never been pushed. The user hasn't asked for a remote.
