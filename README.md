@@ -71,6 +71,277 @@ Every setting, with its console key, default and range (generated from the mod's
 [docs/SETTINGS.md](docs/SETTINGS.md)):
 
 <!-- SETTINGS:BEGIN -->
+### General
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Verbose logging | `general.debug_log` | off | on / off | Writes detailed diagnostics to the Scarcity & Steel log file. Leave off for normal play. |
+| Show feature errors in game | `general.error_popups` | on | on / off | Shows a red message the first time a feature hits an error in a session, so a misbehaving feature can be switched off. |
+
+### Recruitment
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Slow recruit replenishment | `recruit.slow_refill.enabled` | on | on / off | Town and village recruits refill over months instead of days. |
+| Days to refill one recruit slot | `recruit.slow_refill.days_per_recruit` | 63 | 1 to 400 | Average in-game days for one empty volunteer slot of a notable to refill. An in-game year is 84 days. |
+| AI can't spawn troops | `recruit.no_spawn.enabled` | on | on / off | After the starting armies, lords, clans, kingdoms and their garrisons only gain troops by recruiting volunteers, hiring mercenaries, taking garrison troops or recruiting prisoners. Bandits, caravans, villagers and militia spawn as usual. |
+| Rare tavern mercenaries | `recruit.mercenaries.enabled` | on | on / off | Tavern mercenaries appear less often and in smaller groups. |
+| Mercenary appearance chance multiplier | `recruit.mercenaries.chance_mult` | 0.25 | 0 to 1 | Chance that a fresh tavern mercenary group appears when the game rolls a new one (vanilla: always). Towns without one roll again the next day. |
+| Mercenary group size multiplier | `recruit.mercenaries.count_mult` | 0.5 | 0 to 1 | Multiplies the size of new mercenary groups and their daily growth. |
+| Recruiting rights | `recruit.rights.enabled` | on | on / off | Recruiting in a town or village needs the rights granted by the settlement's own lord. |
+| Clan tier before players can recruit | `recruit.rights.player_min_tier` | 2 | 0 to 6 | Players can't recruit from towns or villages at all below this clan tier. |
+| Relation for free rights | `recruit.rights.free_relation` | 10 | -100 to 100 | A lord grants free recruiting rights to anyone with at least this relation. |
+| Lowest relation for paid rights | `recruit.rights.paid_relation` | -10 | -100 to 100 | Between this relation and the free-rights relation, rights are granted for a fee paid to the lord. |
+| Rights fee (% of recruit price) | `recruit.rights.fee_percent` | 100 | 0 to 1000 | Fee paid to the settlement's lord per recruit when rights are bought, as a percentage of the recruit's price. |
+| Rights at the other player's fiefs | `recruit.rights.partner_policy` | RelationBased | RelationBased \| AlwaysGrant \| NeverGrant | How a human player's fiefs treat the other human player until that player answers in-game (see the next setting), or always when in-game answers are off. |
+| Ask the other player for rights | `recruit.rights.partner_requests` | on | on / off | Co-op: ask the other human player for recruiting rights at their town or village from its menu. They grant (here or at all their fiefs) or refuse in a pop-up, a fief menu or by typing !grant / !refuse in a direct chat; their answer replaces the setting above for you, and nobody waits: until they answer the setting above applies. |
+| AI respects recruiting rights | `recruit.rights.ai_respects` | on | on / off | AI lords only recruit where they hold rights and don't travel to settlements where they have none. |
+
+### Captivity and ransom
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Higher lord ransoms | `captivity.ransom.enabled` | on | on / off | Ransom for captured lords is multiplied (companions and regular troops are unchanged). |
+| Ransom multiplier | `captivity.ransom.mult` | 5 | 0 to 50 | Multiplier on vanilla lord ransom. |
+| Slower lord escapes | `captivity.escape.enabled` | on | on / off | Captured lords take longer to escape. |
+| Escape time held in a party | `captivity.escape.party_mult` | 3 | 1 to 50 | Multiplier on the time a lord needs to escape while held in a party. |
+| Escape time in a dungeon | `captivity.escape.dungeon_mult` | 10 | 1 to 100 | Multiplier on the time a lord needs to escape a castle or town dungeon. |
+
+### Party, clan and economy
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Party size grows with clan tier | `party.size.enabled` | on | on / off | Party size limits grow at every clan tier, reaching the top-tier limit at the highest tier. |
+| Party size at top clan tier | `party.size.top_tier_limit` | 3250 | 100 to 10000 | Base party size of a clan leader at the highest clan tier (before steward skill and perks). Battles still use the game's battle size and reinforcements. |
+| Clan member share of the tier bonus | `party.size.member_share` | 0.6 | 0 to 1 | Parties led by clan members other than the leader get this share of the leader's clan-tier bonus (vanilla 15/25 = 0.6). |
+| AI lords judge strength by vanilla size | `party.size.ai_vanilla_judgement` | on | on / off | AI lords decide whether they are strong enough to form or join armies, engage, or take troops from their garrisons by comparing their party with the size the game would normally allow them, not with the much larger limit. They can still recruit up to the larger limit. Off: AI lords read as nearly empty and rarely form armies. |
+| Cheaper troop wages | `economy.wages.enabled` | on | on / off | Troop wages are multiplied, for players and AI. |
+| Wage multiplier | `economy.wages.mult` | 0.2 | 0 to 5 | Multiplier on daily troop wages. |
+| Expensive troop upgrades | `economy.upgrade.enabled` | on | on / off | Troop upgrade costs are multiplied. |
+| Upgrade cost multiplier | `economy.upgrade.mult` | 7 | 0 to 50 | Multiplier on troop upgrade gold cost. |
+| Richer workshops | `economy.workshop.enabled` | on | on / off | Workshop revenue is multiplied. |
+| Workshop revenue multiplier | `economy.workshop.mult` | 15 | 0 to 100 | Multiplier on the daily income a workshop pays its owner. The workshop's own capital is unaffected. |
+
+### Campaign AI
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Vassals stay together in war | `ai.cohesion.enabled` | on | on / off | In wartime, lords keep near each other and split up only deep in safe, friendly territory to resupply and recruit. |
+| Company radius (days) | `ai.cohesion.radius_days` | 0.5 | 0.05 to 5 | Friendly lords or armies within this many days of travel of a place (or heading there) count as company. |
+| Safe depth (days) | `ai.cohesion.safe_depth_days` | 1 | 0.1 to 5 | A place is safe when it is not enemy land and no enemy lord or army is within this many days of travel. Lords split up freely only in safe places. |
+| Outnumbered ratio | `ai.cohesion.danger_ratio` | 1 | 0.25 to 4 | A lord counts as outnumbered at a place when nearby enemy troops exceed this multiple of his own troops plus friendly troops there. |
+| Alone or outnumbered penalty | `ai.cohesion.alone_penalty` | 0.5 | 0 to 1 | Score multiplier for going somewhere contested while outnumbered, or into enemy land without company. Lower = more careful; 0 = never. |
+| Company bonus | `ai.cohesion.together_bonus` | 1.25 | 1 to 3 | Score multiplier for going somewhere contested where friendly lords are (or are heading). |
+| Regroup priority | `ai.cohesion.regroup_weight` | 0.9 | 0 to 3 | When a lord is outnumbered, or alone in enemy land, he may ride to join a nearby friendly lord or army (larger and closer groups preferred). Score relative to his best field action; 0 = never. |
+| Regroup range (days) | `ai.cohesion.regroup_max_days` | 2 | 0.1 to 10 | Furthest friendly group (in days of travel) a lord will ride to when regrouping. |
+| Lords defend villages | `ai.frontline.enabled` | on | on / off | Lords prioritise defending villages from raids, roughly forming a front line, unless gathering into an army. |
+| Village defence priority | `ai.frontline.defend_village_mult` | 1.5 | 0.1 to 5 | Score multiplier for riding to the aid of a raided village. Never outweighs gathering an army. |
+| Border patrol priority | `ai.frontline.border_patrol_mult` | 1.3 | 0.1 to 5 | Score multiplier for patrolling around own settlements near the enemy border (the front line). Never outweighs gathering an army. |
+| Front line depth (days) | `ai.frontline.border_depth_days` | 0.75 | 0.1 to 5 | Own settlements within this many days of travel of an enemy settlement count as the front line. |
+| Small parties avoid enemy land | `ai.small_party.enabled` | on | on / off | AI commanders with small parties avoid entering enemy territory alone and prefer to follow an army. |
+| Small party size | `ai.small_party.threshold` | 50 | 0 to 1000 | Parties with fewer healthy troops than this count as small. 0 = no party is small. |
+| Escort radius (days) | `ai.small_party.support_radius_days` | 0.5 | 0.05 to 5 | A small party is not alone in enemy land when a friendly army or non-small party is (or is heading) within this many days of travel of the place. |
+| Enemy land penalty | `ai.small_party.enemy_land_penalty` | 0.2 | 0 to 1 | Score multiplier for a small party going into enemy land alone. 0 = never. |
+| Follow army priority | `ai.small_party.follow_weight` | 1.2 | 0 to 3 | Score for a small party following a nearby friendly army without joining it, relative to its best field action; 0 = never. |
+| Follow range (days) | `ai.small_party.follow_max_days` | 1.5 | 0.1 to 10 | Furthest friendly army (in days of travel) a small party will ride to follow. |
+
+### Arrow logistics
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Arrow logistics | `ammo.enabled` | on | on / off | Ranged troops carry ammunition according to their party's ammunition supply. |
+| Ammunition recovered after a win (%) | `ammo.win_recovery_percent` | 50 | 0 to 100 | Share of the ammunition spent in a won battle that the winning side's parties get back. |
+| Ranged troops per crate | `ammo.troops_per_supply` | 5 | 1 to 100 | One crate of Ammunition Supplies gives this many ranged troops a full load. |
+| Minimum ammunition carried (%) | `ammo.min_percent` | 0 | 0 to 100 | Ranged troops of a lord's party always carry at least this share of a full load, even with no supplies. |
+| Ammunition of other parties (%) | `ammo.unsupplied_percent` | 100 | 0 to 100 | Bandits, caravans, garrisons, militia, villagers and custom battles have no supply stock; their ranged troops carry this share of a full load. |
+| Supplies also limit throwing weapons | `ammo.thrown` | off | on / off | Also scale javelins, throwing axes, knives and stones (normally only arrows and bolts). |
+| Ammunition used in unobserved battles (%) | `ammo.battle_use_percent` | 60 | 0 to 100 | Share of the carried ammunition assumed fired in auto-resolved battles and in co-op battles, where shots cannot be counted. |
+| Count shots in your own battles | `ammo.measure_player_battles` | on | on / off | Single-player: the ammunition actually fired in battles you fight decides how many crates are used. |
+| Town stock of supplies | `ammo.town_stock` | 25 | 0 to 1000 | Towns restock Ammunition Supplies up to this many crates. |
+| Town restock per day | `ammo.town_restock_per_day` | 5 | 0 to 1000 | Crates of Ammunition Supplies each town adds per day until it reaches its stock. |
+| AI lords' supply target (%) | `ammo.ai_target_percent` | 100 | 0 to 200 | AI lords buy crates in towns until this share of their ranged troops is supplied. 0 = they never buy. |
+| Gold AI lords keep | `ammo.ai_keep_gold` | 1000 | 0 to 1000000 | AI lords only spend gold above this amount on Ammunition Supplies. |
+| Starting supplies of AI lords (%) | `ammo.start_percent` | 100 | 0 to 200 | At a new campaign (or when the mod is added to a running one) every AI lord party gets crates for this share of its ranged troops. |
+| Starting supplies of the player | `ammo.player_start_supplies` | 4 | 0 to 1000 | Crates of Ammunition Supplies the player's party starts with. |
+| Price of a crate | `ammo.crate_value` | 20 | 1 to 10000 | Base value of one crate of Ammunition Supplies in denars (town prices vary around it). |
+| Weight of a crate | `ammo.crate_weight` | 4 | 0 to 100 | Inventory weight of one crate of Ammunition Supplies. |
+| Ammunition messages | `ammo.notify` | on | on / off | Shows your party's ammunition supply when a battle starts and the crates used after a battle. |
+
+### Armour
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Expensive armour buffs | `armour.enabled` | on | on / off | Armour values rise along a gently exponential curve: clothing unchanged, low-tier armour a little, top-tier a lot. |
+| Curve strength | `armour.strength` | 1 | 0 to 3 | 0 = vanilla values, 1 = the anchors below, above 1 exaggerates. |
+| Armour 14 becomes | `armour.anchor_14` | 17 | 0 to 300 | Vanilla 14 (Patched Gambeson) maps to this value. |
+| Armour 18 becomes | `armour.anchor_18` | 22 | 0 to 300 | Vanilla 18 (Cured Studded Leather Armor) maps to this value. |
+| Armour 25 becomes | `armour.anchor_25` | 35 | 0 to 300 | Vanilla 25 (Mail Shirt) maps to this value. |
+| Armour 36 becomes | `armour.anchor_36` | 56 | 0 to 300 | Vanilla 36 (Mirrored Brigandine Armor) maps to this value. |
+| Armour 57 becomes | `armour.anchor_57` | 87 | 0 to 300 | Vanilla 57 (Heavy Scale Armor over Mail Hauberk) maps to this value. |
+| Apply the curve to horse armour | `armour.horse` | off | on / off | Also raises horse barding values. |
+
+### Culture armies
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Culture army templates | `army.templates.enabled` | on | on / off | AI commanders recruit toward their culture's army template when the right recruits are available. |
+| At war, take anything below this strength | `army.templates.war_free_fill` | 0.5 | 0 to 1 | At war, a commander whose party holds less than this fraction of its size limit recruits whatever he finds. Above it he prefers recruits that fill his template's gaps, but still takes others when none are on offer. |
+| In peace, take anything below this strength | `army.templates.peace_free_fill` | 0.25 | 0 to 1 | In peace, a commander whose party holds less than this fraction of its size limit recruits whatever he finds. Above it he only takes recruits that fill his template's gaps. |
+| Share of a recruit's line that must fit | `army.templates.fit_share` | 0.5 | 0 to 1 | A recruit fits the template when at least this share of the troops it can become (its upgrade line) are roles the party is short of. |
+| Upgrade toward the template | `army.templates.upgrades.enabled` | on | on / off | When a troop can upgrade along several branches, AI commanders pick the branch that best fills their template's gaps. |
+| Template recruit rarities | `army.rarity.enabled` | on | on / off | Templates adjust which recruit types appear, and how often, in each culture's towns and villages, without loosening scarcity. |
+| Lowest noble recruit share | `army.rarity.min_elite_share` | 0.1 | 0 to 1 | A culture's share of noble (elite line) recruits never falls below this, whatever its templates ask for. |
+| Highest noble recruit share | `army.rarity.max_elite_share` | 0.7 | 0 to 1 | A culture's share of noble (elite line) recruits never rises above this, whatever its templates ask for. |
+| Rarity adjustment strength | `army.rarity.strength` | 1 | 0 to 1 | 0 keeps vanilla's recruit types (noble recruits only in castle villages); 1 gives the shares the templates ask for. |
+
+### Battle tactics
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Culture battle tactics | `tactics.enabled` | on | on / off | AI commanders fight using the battle tactics of their culture's army template. |
+| Also on your side | `tactics.player_team` | on | on / off | AI-controlled formations on your own side follow your side's commander's plan (when an AI lord commands or you delegate command). |
+| Borrow templates for other cultures | `tactics.other_cultures` | off | on / off | Commanders whose culture has no army template (bandits, minor factions) use the closest template of any culture instead of the game's tactics. |
+| Commit when the enemy has lost (%) | `tactics.commit_enemy_loss` | 30 | 0 to 100 | A plan moves from its opening to its commit phase once the enemy has lost this share of its troops (scaled per plan). |
+| Commit at the latest after (seconds) | `tactics.commit_seconds` | 150 | 0 to 3600 | A plan commits after this many seconds even if the enemy is not weakened yet (scaled per plan). |
+| All-out attack when the enemy has lost (%) | `tactics.assault_enemy_loss` | 60 | 0 to 100 | Everybody charges once the enemy has lost this share of its troops (scaled per plan). |
+| All-out attack at the latest after (seconds) | `tactics.assault_seconds` | 300 | 0 to 3600 | Everybody charges after this many seconds, so two defensive plans never stall a battle (scaled per plan). |
+| Give up the plan below this strength ratio | `tactics.fallback_ratio` | 0.35 | 0 to 2 | When a side's active troops fall below this fraction of the enemy's and keep falling, its commander drops the plan and the game's own battle AI takes over (it may retreat). |
+| Announce battle plans | `tactics.announce` | on | on / off | Shows which army template each AI commander fights with when a battle starts. |
+
+### Cavalry and horses
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Cavalry AI update interval (s) | `cav.ai.tick_interval` | 0.1 | 0.05 to 0.5 | How often the cavalry behaviours re-evaluate riders. Smaller reacts faster but costs more. |
+| Full gallop | `cav.gallop.enabled` | on | on / off | Charging AI cavalry breaks into a full gallop near the enemy. |
+| Gallop distance (m) | `cav.gallop.distance` | 70 | 10 to 300 | Distance to the enemy at which charging cavalry gallops. |
+| Gallop hysteresis (m) | `cav.gallop.hysteresis` | 10 | 0 to 50 | Once galloping, riders only rein in again when the enemy is this much further than the gallop distance. |
+| Lance switch | `cav.lance.enabled` | on | on / off | AI riders switch to a couchable lance once the horse is fast enough. |
+| Lance switch speed (m/s) | `cav.lance.speed` | 6 | 0 to 20 | Horse speed above which AI riders switch to a couchable lance. |
+| Lance switch pause (s) | `cav.lance.cooldown` | 4 | 0.5 to 30 | Shortest time between two lance switches of the same rider, so riders do not keep swapping weapons. |
+| Cycle charge | `cav.cycle.enabled` | on | on / off | After the clash, cavalry rides through, re-forms and charges again. |
+| Re-form distance (m) | `cav.cycle.reform_distance` | 80 | 20 to 300 | How far beyond the enemy cavalry re-forms before charging again. |
+| Cycle charge: minimum lancers | `cav.cycle.min_lancers` | 3 | 1 to 100 | A formation cycles only with at least this many riders carrying a couchable lance. |
+| Cycle charge: clash distance (m) | `cav.cycle.clash_radius` | 5 | 1 to 20 | A rider counts as having clashed when an enemy is this close; he then rides through. |
+| Cycle charge: clear distance (m) | `cav.cycle.clear_margin` | 10 | 0 to 60 | How far past the enemy's rear a rider rides straight on before turning to his re-form place. |
+| Cycle charge: arrival distance (m) | `cav.cycle.arrive_radius` | 8 | 2 to 30 | A rider within this distance of his re-form place counts as re-formed. |
+| Cycle charge: rein-in distance (m) | `cav.cycle.slow_radius` | 20 | 5 to 80 | Riders stop spurring their horses when this close to their re-form place. |
+| Cycle charge: share re-formed | `cav.cycle.ready_fraction` | 0.6 | 0.1 to 1 | Share of cycling riders that must have re-formed before the next charge. |
+| Cycle charge: longest wait (s) | `cav.cycle.regroup_timeout` | 15 | 3 to 60 | After the first rider has gone through, charge again after this long even if fewer have re-formed. |
+| Cycle charge: spacing across (m) | `cav.cycle.file_spacing` | 3 | 1 to 10 | Side-by-side spacing in the re-form line. |
+| Cycle charge: rank spacing (m) | `cav.cycle.rank_spacing` | 5 | 2 to 15 | Front-to-back spacing between ranks in the re-form line. |
+| Cycle charge: line width (riders) | `cav.cycle.max_files` | 15 | 1 to 60 | Most riders side by side in the re-form line. |
+| Cycle charge: map edge margin (m) | `cav.cycle.boundary_margin` | 15 | 0 to 60 | Re-form places outside the battle area are pulled this far back inside it. |
+| Cycle charge: cavalry threat distance (m) | `cav.cycle.threat_radius` | 35 | 5 to 150 | Enemy cavalry this close counts as attacking the formation. |
+| Cycle charge: cavalry threat size | `cav.cycle.threat_count` | 8 | 1 to 200 | With at least this many enemy riders close by, no new cycle starts and the riders fight back. |
+| Cycle charge: threat clear time (s) | `cav.cycle.threat_clear_time` | 3 | 0 to 30 | The enemy cavalry must have been gone this long before a new cycle starts. |
+| Spread targets | `cav.spread.enabled` | on | on / off | Each rider charges the enemy in front of him instead of piling onto one man. |
+| Spread targets: riders per enemy | `cav.spread.per_target` | 1 | 1 to 10 | Most riders sent at the same enemy in one charge. |
+| Spread targets: sideways reach (m) | `cav.spread.max_lateral` | 12 | 1 to 50 | A rider only picks enemies at most this far to the side of his line of charge. |
+| Spread targets: depth weight | `cav.spread.depth_weight` | 0.25 | 0 to 2 | How much an enemy deeper in the formation counts against him compared with one off to the side. |
+| Push through crowds | `cav.push.enabled` | on | on / off | Riders hemmed in by foot soldiers during a cycle charge spur their horses on. |
+| Push through: crowd distance (m) | `cav.push.radius` | 4 | 1 to 15 | Foot soldiers this close count towards a crowd. |
+| Push through: crowd size | `cav.push.count` | 3 | 1 to 30 | This many foot soldiers close by hem a rider in. |
+| Push through: stuck speed (m/s) | `cav.push.speed` | 3 | 0 to 15 | A rider slower than this counts as stuck. |
+| Push through: spur time (s) | `cav.push.duration` | 1.5 | 0.2 to 10 | How long a stuck rider spurs straight on. |
+| Push through: spur distance (m) | `cav.push.distance` | 12 | 2 to 50 | How far ahead a stuck rider aims while spurring on. |
+| Follow Me | `cav.follow.enabled` | on | on / off | Cavalry keeps up with the player's gallop and halts right behind him. |
+| Follow Me: distance behind (m) | `cav.follow.back_offset` | 6 | 1 to 40 | Gap between the player and the first rank following him. |
+| Follow Me: spacing across (m) | `cav.follow.file_spacing` | 2.5 | 1 to 10 | Side-by-side spacing of riders following the player. |
+| Follow Me: rank spacing (m) | `cav.follow.rank_spacing` | 4 | 1 to 15 | Front-to-back spacing of riders following the player. |
+| Follow Me: column width (riders) | `cav.follow.max_files` | 5 | 1 to 40 | Most riders side by side behind the player. |
+| Follow Me: lead time (s) | `cav.follow.lead_time` | 0.6 | 0 to 3 | Riders aim this far ahead of the moving player so they keep pace instead of trailing. |
+| Follow Me: rein-in distance (m) | `cav.follow.slow_radius` | 12 | 2 to 60 | Riders further than this from their place behind the player ride at full speed. |
+| Follow Me: moving speed (m/s) | `cav.follow.moving_speed` | 1 | 0.1 to 5 | The player counts as moving above this speed. |
+| Charge impact | `cav.impact.enabled` | on | on / off | Galloping horses hit harder. |
+| Charge speed factor | `cav.impact.speed_factor` | 1.08 | 1 to 2 | 1.08 gives about 17% more impact at a gallop. |
+| Charge impact: no-bonus speed (m/s) | `cav.impact.min_speed` | 4 | 0 to 20 | Horses at or below this speed get no extra impact. |
+| Charge impact: gallop speed (m/s) | `cav.impact.gallop_speed` | 7 | 0.5 to 25 | Horses at or above this speed get the full speed factor; between the two speeds it ramps up. |
+| Knockdown and push-back | `cav.knockdown.enabled` | on | on / off | Charging horses knock infantry down and push them aside more easily. |
+| Knockdown strength | `cav.knockdown.strength` | 1.5 | 0.5 to 5 | How easily a charging horse knocks a man down (1 = vanilla). |
+| Push-back angle (deg) | `cav.knockdown.push_angle` | 60 | 10 to 89 | A man hit within this angle of the horse's heading is pushed aside (vanilla about 46). |
+| Weight and speed | `cav.weight.enabled` | on | on / off | Horse, horse armour and rider armour weight, and speed, decide how men are knocked aside. |
+| Weight and speed: reference weight (kg) | `cav.weight.ref_weight` | 450 | 100 to 1500 | Horse plus horse armour plus rider armour of an ordinary rider. |
+| Weight and speed: reference speed (m/s) | `cav.weight.ref_speed` | 8 | 1 to 20 | Speed of an ordinary charge. |
+| Weight and speed: glancing push (deg) | `cav.weight.angle_gain` | 40 | 0 to 120 | Extra push-back angle per unit of momentum above an ordinary rider's. |
+| Weight and speed: widest push-back (deg) | `cav.weight.max_angle` | 85 | 10 to 89 | Widest push-back angle the heaviest riders reach. |
+| Weight and speed: knockdown momentum | `cav.weight.knockdown_momentum` | 1 | 0.1 to 5 | Momentum, relative to an ordinary rider at the reference speed, needed to bowl a man over. |
+| Charge fear (experimental) | `cav.fear.enabled` | off | on / off | Foot soldiers bowled over by a charge may panic briefly and run. |
+| Charge fear: recruit chance | `cav.fear.chance_recruit` | 0.5 | 0 to 1 | Chance that a recruit knocked down from the front panics. |
+| Charge fear: veteran chance | `cav.fear.chance_veteran` | 0.05 | 0 to 1 | Chance that a veteran (tier 6) knocked down from the front panics. |
+| Charge fear: side hit factor | `cav.fear.side_mult` | 1.5 | 0 to 5 | Chance multiplier for hits from the side. |
+| Charge fear: rear hit factor | `cav.fear.rear_mult` | 2 | 0 to 5 | Chance multiplier for hits from behind. |
+| Charge fear: shield wall and square factor | `cav.fear.formation_mult` | 0.4 | 0 to 1 | Chance multiplier for men standing in a shield wall or a square. |
+| Charge fear: pushed-only factor | `cav.fear.push_mult` | 0.6 | 0 to 1 | Chance multiplier for men pushed aside but not knocked down. |
+| Charge fear: shortest panic (s) | `cav.fear.min_duration` | 2 | 0.5 to 30 | Shortest time a panicked man runs before returning to ranks. |
+| Charge fear: longest panic (s) | `cav.fear.max_duration` | 5 | 0.5 to 30 | Longest time a panicked man runs before returning to ranks. |
+| Charge fear: run distance (m) | `cav.fear.flee_distance` | 12 | 2 to 50 | How far away from the horse a panicked man runs. |
+| Charge fear: get-up time (s) | `cav.fear.knockdown_delay` | 2 | 0 to 6 | A man knocked down starts running only after this long. |
+| Horse vulnerability | `cav.horse_damage.enabled` | on | on / off | Horses take extra damage from polearms and missiles. |
+| Horse damage from spears, pikes and lances | `cav.horse_damage.polearm_mult` | 6 | 0 to 20 | Multiplier on damage horses take from spears, pikes and lances. |
+| Horse damage from arrows and bolts | `cav.horse_damage.missile_mult` | 3.5 | 0 to 20 | Multiplier on damage horses take from arrows and bolts. |
+
+### Skills
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Skill XP pool | `skills.pool.enabled` | on | on / off | Player, companions and family put all skill XP into one pool that can be spent on any skill (XP earned riding can buy Trade and the other way round). Their skills no longer level up by themselves. |
+| Who spends the pool automatically | `skills.pool.auto_invest` | Companions and family | Companions and family \| Everyone \| Nobody | Heroes listed here have their pool spent automatically every hour; the rest spend it by hand in the Skill pool screen. In co-op the host always spends it automatically for everyone (players steer it with focus points). |
+| How the pool is spent automatically | `skills.pool.auto_mode` | By focus points | By focus points \| Skill that earned it | By focus points: skills with more focus get more levels (heroes without focus fall back to the skill that earned the XP). Skill that earned it: like vanilla, each skill levels from its own XP. |
+| Daily reminder of unspent XP | `skills.pool.reminder` | on | on / off | Single-player: once a day, tells you when your own pool can buy a level and how to open the Skill pool screen. |
+| Faster skill XP for your clan | `skills.xp_boost.enabled` | on | on / off | Multiplies skill XP for the player, companions and family by the value below. |
+| XP multiplier | `skills.xp_mult` | 4 | 1 to 50 | Multiplier on skill XP for the player, companions and family. |
+| No learning-rate decay | `skills.no_learning_decay` | on | on / off | The learning rate no longer falls as skills level up past the learning limit (player, companions and family). |
+| Raise the skill level cap | `skills.max_level.enabled` | on | on / off | Skills can rise up to the maximum below; the XP curve continues the vanilla curve smoothly past level 1024. |
+| Maximum skill level | `skills.max_level` | 2332 | 300 to 2334 | Highest level any skill can reach (2334 is the most the game's XP numbers can hold). |
+
+### Control groups
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Control-group presets | `control_groups.enabled` | on | on / off | Assign a battle control group to each troop type and tier in the party screen; troops deploy in their group. |
+| Re-apply after deployment | `control_groups.reapply_after_deployment` | on | on / off | When deployment ends, moves troops that the order-of-battle screen sorted elsewhere back into their preset group. |
+
+### Settlement culture
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Culture is a mixture | `culture.mixture.enabled` | on | on / off | Every settlement holds a share of each culture that drifts with neighbours, governor and the realm that holds it. |
+| Neighbour radius | `culture.mixture.radius` | 50 | 0 to 300 | Settlements closer than this (campaign map units) pull on each other's culture; the pull fades to nothing at this distance. |
+| Neighbour pull | `culture.mixture.neighbour_pull` | 0.025 | 0 to 0.5 | Daily pull of a neighbouring town standing right next to a village, relative to the village's own inertia of 1. |
+| Bound village pull | `culture.mixture.bound_pull` | 0.02 | 0 to 0.5 | Daily pull between a village and the town or castle it belongs to, in both directions (times the puller's weight). |
+| Town pull weight | `culture.mixture.town_source` | 1 | 0 to 5 | How hard a town pulls its neighbours toward its culture. |
+| Castle pull weight | `culture.mixture.castle_source` | 0.6 | 0 to 5 | How hard a castle pulls its neighbours toward its culture. |
+| Village pull weight | `culture.mixture.village_source` | 0.3 | 0 to 5 | How hard a village pulls its neighbours toward its culture. |
+| Town inertia | `culture.mixture.town_inertia` | 2 | 0.1 to 20 | How strongly a town keeps its own mixture; higher means slower drift. |
+| Castle inertia | `culture.mixture.castle_inertia` | 1.5 | 0.1 to 20 | How strongly a castle keeps its own mixture; higher means slower drift. |
+| Village inertia | `culture.mixture.village_inertia` | 1 | 0.1 to 20 | How strongly a village keeps its own mixture; higher means slower drift. |
+| Governor pull | `culture.mixture.governor_pull` | 0.006 | 0 to 0.5 | Daily pull of a town's or castle's governor toward the governor's own culture. |
+| Governor pull on villages | `culture.mixture.village_governor_factor` | 0.5 | 0 to 1 | Villages feel their town's or castle's governor at this fraction of the governor pull. |
+| Realm pull on the first day | `culture.mixture.realm_base` | 0.002 | 0 to 0.5 | Daily pull toward the culture of the realm (kingdom, or a clan without one) that holds the settlement, on its first day. |
+| Realm pull growth per day | `culture.mixture.realm_growth` | 0.00012 | 0 to 0.01 | Added to the realm's pull for every uninterrupted day of tenure. It never stops growing, so the realm always wins in the end. The clock restarts when the land passes to a realm of another culture. |
+| Tenure already served at the start | `culture.mixture.initial_tenure_days` | 840 | 0 to 100000 | When the mixture starts (new campaign or first load of an existing save), a realm holding land of its own culture counts this many days of tenure already (840 days = 10 years). Land held by a realm of another culture starts from day 0, like a fresh conquest. |
+| Fading conquest penalty | `culture.loyalty.enabled` | on | on / off | The culture loyalty penalty follows the realm's share of the settlement and fades day by day. |
+| Conquest penalty multiplier | `culture.loyalty.penalty_mult` | 1 | 0 to 5 | Multiplies the game's owner-culture loyalty penalty before it is scaled by the part of the settlement not yet of the realm's culture. |
+| Notables come over | `culture.notables.enabled` | on | on / off | Notables adopt the new culture one by one, least powerful first. |
+| Notable conversion threshold | `culture.notables.threshold` | 0.75 | 0.55 to 0.99 | A notable adopts a culture once that culture is short of its fair number of notables (its share times the number of notables) by at least this much. Above 0.5 it gives hysteresis, so notables don't flip back and forth. |
+| Recruits change with their notable | `culture.notables.recruits.enabled` | on | on / off | When a notable adopts a new culture, the recruits he already offers become the matching troops of the new culture. |
+| The people change | `culture.population.enabled` | on | on / off | Militia, shopkeepers, tavern crowds and villagers follow the settlement's current culture. |
+| The stones stay | `culture.stones.enabled` | on | on / off | Menu backgrounds, meeting and conversation scenes and the settlement's weather keep the builders' culture when the people change. |
+| Culture on the nameplate | `culture.nameplate.enabled` | on | on / off | Settlement nameplates show the culture mixture and how much it moved today. |
+| Show the mixture below this leading share | `culture.nameplate.mixed_below` | 0.995 | 0.5 to 1 | The nameplate lists the mixture when the leading culture holds less than this share of the settlement. |
+| Show the day's movement from (%) | `culture.nameplate.moved_from_percent` | 0.05 | 0 to 10 | The nameplate shows how much the mixture moved today when it moved at least this many percent. |
+| Cultures listed on the nameplate | `culture.nameplate.max_cultures` | 3 | 1 to 6 | At most this many cultures are listed on a nameplate, largest first. |
+
+### Interface
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Settings screen and hotkeys | `ui.settings_screen.enabled` | on | on / off | Shows the Scarcity & Steel entry in the campaign's Esc menu and enables the hotkeys below. The main-menu entry always stays, so this can be switched back on. Personal: saved on this machine only. |
+| Hotkey modifier | `ui.hotkey_modifier` | Ctrl | None \| Ctrl \| Alt \| Shift | Key to hold together with the hotkeys below. Personal: saved on this machine only. |
+| Hotkey: settings screen | `ui.hotkey_settings` | F10 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens this settings screen on the campaign map. Personal: saved on this machine only. |
+| Hotkey: skill pool | `ui.hotkey_skill_pool` | F9 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the Skill pool screen on the campaign map. Personal: saved on this machine only. |
+| Hotkey: control-group presets | `ui.hotkey_control_groups` | F11 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the control-group preset editor in the party screen or on the campaign map. Personal: saved on this machine only. |
 <!-- SETTINGS:END -->
 
 ## Logs and troubleshooting
