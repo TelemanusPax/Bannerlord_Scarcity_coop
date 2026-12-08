@@ -30,7 +30,10 @@ namespace ScarcityAndSteel.Features.Economy
         public override string ToggleKey => K.PartySize;
 
         public override void OnCampaignGameStart(Game game, CampaignGameStarter starter)
-            => starter.AddModel(new SnsPartySizeModel());
+        {
+            starter.AddModel(new SnsPartySizeModel());
+            starter.AddModel(new SnsAiGarrisonTakeModel());
+        }
 
         public override string Describe()
         {
@@ -38,12 +41,35 @@ namespace ScarcityAndSteel.Features.Economy
             var top = Settings.Int(K.PartySizeTopTier);
             var sizes = new List<string>();
             for (var tier = 0; tier <= maxTier; tier++) sizes.Add(PartySizeCurve.LeaderBaseSize(tier, maxTier, top).ToString());
-            return "leader base size by tier: " + string.Join(", ", sizes);
+            return "leader base size by tier: " + string.Join(", ", sizes) + "; AI lords judge strength by vanilla size: "
+                   + (Settings.On(K.PartySizeAiVanillaJudgement) ? "on" : "off");
         }
     }
 
     public sealed class SnsPartySizeModel : PartySizeLimitModel
     {
+        /// <summary>The model added for the running campaign (each campaign start adds a new one).</summary>
+        private static SnsPartySizeModel _active;
+
+        public SnsPartySizeModel()
+        {
+            _active = this;
+        }
+
+        /// <summary>
+        /// How much the mod's clan-tier curve adds to <paramref name="hero"/>'s party limit over the model below it
+        /// (vanilla): the effective model chain's tier effect minus the base model's. 0 when the feature is off, the
+        /// campaign is still being created, or the hero has no clan.
+        /// </summary>
+        internal static int ExtraOverVanilla(Hero hero)
+        {
+            var model = _active;
+            if (model == null || !Applies(hero)) return 0;
+            var effective = Campaign.Current?.Models?.PartySizeLimitModel;
+            var withMod = effective != null ? effective.GetClanTierPartySizeEffectForHero(hero) : Effect(hero, hero.Clan.Tier);
+            return withMod - model.BaseModel.GetClanTierPartySizeEffectForHero(hero);
+        }
+
         public override int MinimumNumberOfVillagersAtVillagerParty => BaseModel.MinimumNumberOfVillagersAtVillagerParty;
 
         public override ExplainedNumber GetPartyMemberSizeLimit(PartyBase party, bool isCurrentlyAtSea, bool includeDescriptions = false)

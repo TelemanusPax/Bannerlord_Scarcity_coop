@@ -18,6 +18,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string PartySize = "party.size.enabled";
         public const string PartySizeTopTier = "party.size.top_tier_limit";
         public const string PartySizeMemberShare = "party.size.member_share";
+        public const string PartySizeAiVanillaJudgement = "party.size.ai_vanilla_judgement";
     }
 
     public static partial class SettingsCatalog
@@ -44,6 +45,8 @@ namespace ScarcityAndSteel.Core.Settings
                 "Base party size of a clan leader at the highest clan tier (before steward skill and perks). Battles still use the game's battle size and reinforcements.");
             Float(a, K.PartySizeMemberShare, 0.6, 0, 1, "Clan member share of the tier bonus",
                 "Parties led by clan members other than the leader get this share of the leader's clan-tier bonus (vanilla 15/25 = 0.6).");
+            Bool(a, K.PartySizeAiVanillaJudgement, true, "AI lords judge strength by vanilla size",
+                "AI lords decide whether they are strong enough to form or join armies, engage, or take troops from their garrisons by comparing their party with the size the game would normally allow them, not with the much larger limit. They can still recruit up to the larger limit. Off: AI lords read as nearly empty and rarely form armies.");
             Bool(a, K.EconomyWages, true, "Cheaper troop wages", "Troop wages are multiplied, for players and AI.");
             Float(a, K.EconomyWageMult, 0.2, 0, 5, "Wage multiplier", "Multiplier on daily troop wages.");
             Bool(a, K.EconomyUpgrade, true, "Expensive troop upgrades", "Troop upgrade costs are multiplied.");
