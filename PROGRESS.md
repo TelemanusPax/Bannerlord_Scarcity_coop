@@ -12,8 +12,8 @@ Live status so a later session can pick up where this one stopped. Newest entrie
 - **Phase B – features: in progress.** Six parallel work packages, each in its own git worktree and branch (see below).
   - B campaign-ai: merged (f4dcc99). Build 0/0, 53 tests.
   - A recruitment-economy: merged (a345b50). Build 0/0, 99 tests.
-  - **Stopped by the usage limit (2026-12-08 ~00:10; resets 00:40 America/New_York).** Unmerged packages and their
-    agent ids:
+  - Unmerged packages: the usage limit stopped them around 00:10 on 2026-12-08, and they were resumed at 00:41.
+    Agent ids:
     - C cavalry: `a44a32d4fda152d1b`.
     - D armour-ammo-tactics: `ae0a0d5d9e2e12047`. It terminated while about to write the Core unit tests; its
       work is uncommitted in its worktree.
@@ -26,6 +26,10 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     3. Merge each one: only owned paths changed; `git merge --no-ff` with the trailer; then build and test.
   - Follow-up package A2 (partner rights in-game over Coop chat, and paying the rights fee to the lord for co-op
     purchases): running in its own worktree, based on a345b50.
+  - Harness package H, a battle smoke test (`/sns_autotest_battles:N`, `autotest.ps1 -Battles N`): agent
+    `aa31256f2a07e7161`, based on f3360ea. The day soak never runs a battle mission, because AI battles are
+    simulated, so mission code (armour, horse damage, cavalry, ammunition, tactics, control groups) needs this test.
+    It can't run until Steam is back.
   - F skills-ui: merged (ad59123). Build 0/0, 155 tests.
   - Soak test with A+B (2026-12-07 23:38) didn't complete, for two reasons:
     - Campaign time stood still at day 0. The game window lost focus, and 1.5.7's map screen then opens the Esc menu,
