@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using ScarcityAndSteel.Core.Economy;
+using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Features.Recruitment;
+using ScarcityAndSteel.Infrastructure;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
+using TaleWorlds.CampaignSystem.Naval;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
+
+namespace ScarcityAndSteel.Features.Economy
+{
+    /// <summary>
+    /// Spec 8, party size by clan tier up to 3,250 (see <see cref="PartySizeCurve"/>). Decorates the clan-tier effect
+    /// of PartySizeLimitModel, which vanilla adds to every lord party's limit (players and AI) through the model chain,
+    /// so the party screen tooltip, AI recruiting limits and the assumed lord-party size all follow. Garrisons,
+    /// caravans and villagers have their own limits and are unchanged; so are battle size and reinforcements.
+    /// Vanilla values are kept while a new campaign is created, so starting armies stay vanilla-sized.
+    /// Model: every machine, deterministic.
+    /// </summary>
+    public sealed class PartySizeFeature : Feature
+    {
+        internal const string FeatureId = "party.size";
+
+        public override string Id => FeatureId;
+        public override string ToggleKey => K.PartySize;
+
+        public override void OnCampaignGameStart(Game game, CampaignGameStarter starter)
+            => starter.AddModel(new SnsPartySizeModel());
+
+        public override string Describe()
+        {
+            var maxTier = SnsPartySizeModel.MaxClanTier();
+            var top = Settings.Int(K.PartySizeTopTier);
+            var sizes = new List<string>();
+            for (var tier = 0; tier <= maxTier; tier++) sizes.Add(PartySizeCurve.LeaderBaseSize(tier, maxTier, top).ToString());
+            return "leader base size by tier: " + string.Join(", ", sizes);
+        }
+    }
+
+    public sealed class SnsPartySizeModel : PartySizeLimitModel
+    {
+        public override int MinimumNumberOfVillagersAtVillagerParty => BaseModel.MinimumNumberOfVillagersAtVillagerParty;
+
+        public override ExplainedNumber GetPartyMemberSizeLimit(PartyBase party, bool isCurrentlyAtSea, bool includeDescriptions = false)
+            => BaseModel.GetPartyMemberSizeLimit(party, isCurrentlyAtSea, includeDescriptions);
+
+        public override ExplainedNumber GetPartyPrisonerSizeLimit(PartyBase party, bool includeDescriptions = false)
+            => BaseModel.GetPartyPrisonerSizeLimit(party, includeDescriptions);
+
+        public override ExplainedNumber CalculateGarrisonPartySizeLimit(Settlement settlement, bool includeDescriptions = false)
+            => BaseModel.CalculateGarrisonPartySizeLimit(settlement, includeDescriptions);
+
+        public override int GetAssumedPartySizeForLordParty(Hero leaderHero, IFaction partyMapFaction, Clan actualClan)
+            => BaseModel.GetAssumedPartySizeForLordParty(leaderHero, partyMapFaction, actualClan);
+
+        public override int GetIdealVillagerPartySize(Village village) => BaseModel.GetIdealVillagerPartySize(village);
+
+        public override TroopRoster FindAppropriateInitialRosterForMobileParty(MobileParty party, PartyTemplateObject partyTemplate)
+            => BaseModel.FindAppropriateInitialRosterForMobileParty(party, partyTemplate);
+
+        public override List<Ship> FindAppropriateInitialShipsForMobileParty(MobileParty party, PartyTemplateObject partyTemplate)
+            => BaseModel.FindAppropriateInitialShipsForMobileParty(party, partyTemplate);
+
+        public override int GetClanTierPartySizeEffectForHero(Hero hero)
+        {
+            var vanilla = BaseModel.GetClanTierPartySizeEffectForHero(hero);
+            try
+            {
+                if (Applies(hero)) return Effect(hero, hero.Clan.Tier);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(PartySizeFeature.FeatureId, ex, "GetClanTierPartySizeEffectForHero");
+            }
+            return vanilla;
+        }
+
+        public override int GetNextClanTierPartySizeEffectChangeForHero(Hero hero)
+        {
+            var vanilla = BaseModel.GetNextClanTierPartySizeEffectChangeForHero(hero);
+            try
+            {
+                if (Applies(hero)) return Effect(hero, hero.Clan.Tier + 1) - Effect(hero, hero.Clan.Tier);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(PartySizeFeature.FeatureId, ex, "GetNextClanTierPartySizeEffectChangeForHero");
+            }
+            return vanilla;
+        }
+
+        internal static int MaxClanTier()
+        {
+            var model = Campaign.Current?.Models?.ClanTierModel;
+            return model != null ? model.MaxClanTier : 6;
+        }
+
+        private static bool Applies(Hero hero) => hero?.Clan != null && Settings.On(K.PartySize) && CampaignState.Started;
+
+        private static int Effect(Hero hero, int tier)
+            => PartySizeCurve.TierEffect(tier, MaxClanTier(), Settings.Int(K.PartySizeTopTier), hero.Clan.Leader == hero,
+                Settings.Double(K.PartySizeMemberShare));
+    }
+}

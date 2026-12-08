@@ -17,6 +17,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string EconomyWorkshopMult = "economy.workshop.mult";
         public const string PartySize = "party.size.enabled";
         public const string PartySizeTopTier = "party.size.top_tier_limit";
+        public const string PartySizeMemberShare = "party.size.member_share";
     }
 
     public static partial class SettingsCatalog
@@ -24,7 +25,8 @@ namespace ScarcityAndSteel.Core.Settings
         static partial void RegisterCaptivity()
         {
             const string a = AreaNames.Captivity;
-            Bool(a, K.CaptivityRansom, true, "Higher lord ransoms", "Ransom for captured lords is multiplied.");
+            Bool(a, K.CaptivityRansom, true, "Higher lord ransoms",
+                "Ransom for captured lords is multiplied (companions and regular troops are unchanged).");
             Float(a, K.CaptivityRansomMult, 5, 0, 50, "Ransom multiplier", "Multiplier on vanilla lord ransom.");
             Bool(a, K.CaptivityEscape, true, "Slower lord escapes", "Captured lords take longer to escape.");
             Float(a, K.CaptivityEscapePartyMult, 3, 1, 50, "Escape time held in a party",
@@ -39,13 +41,15 @@ namespace ScarcityAndSteel.Core.Settings
             Bool(a, K.PartySize, true, "Party size grows with clan tier",
                 "Party size limits grow at every clan tier, reaching the top-tier limit at the highest tier.");
             Int(a, K.PartySizeTopTier, 3250, 100, 10000, "Party size at top clan tier",
-                "Party size limit at the highest clan tier. Battles still use the game's battle size and reinforcements.");
+                "Base party size of a clan leader at the highest clan tier (before steward skill and perks). Battles still use the game's battle size and reinforcements.");
+            Float(a, K.PartySizeMemberShare, 0.6, 0, 1, "Clan member share of the tier bonus",
+                "Parties led by clan members other than the leader get this share of the leader's clan-tier bonus (vanilla 15/25 = 0.6).");
             Bool(a, K.EconomyWages, true, "Cheaper troop wages", "Troop wages are multiplied, for players and AI.");
             Float(a, K.EconomyWageMult, 0.2, 0, 5, "Wage multiplier", "Multiplier on daily troop wages.");
             Bool(a, K.EconomyUpgrade, true, "Expensive troop upgrades", "Troop upgrade costs are multiplied.");
             Float(a, K.EconomyUpgradeMult, 7, 0, 50, "Upgrade cost multiplier", "Multiplier on troop upgrade gold cost.");
             Bool(a, K.EconomyWorkshop, true, "Richer workshops", "Workshop revenue is multiplied.");
-            Float(a, K.EconomyWorkshopMult, 15, 0, 100, "Workshop revenue multiplier", "Multiplier on workshop profit.");
+            Float(a, K.EconomyWorkshopMult, 15, 0, 100, "Workshop revenue multiplier", "Multiplier on the daily income a workshop pays its owner. The workshop's own capital is unaffected.");
         }
     }
 }
