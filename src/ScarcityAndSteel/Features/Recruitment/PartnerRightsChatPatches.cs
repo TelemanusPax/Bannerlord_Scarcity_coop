@@ -3,6 +3,7 @@ using System.Reflection;
 using HarmonyLib;
 using ScarcityAndSteel.Core.Recruitment;
 using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Features.Skills;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -94,7 +95,11 @@ namespace ScarcityAndSteel.Features.Recruitment
         }
     }
 
-    /// <summary>Server: validates, records and confirms recruiting-rights messages before Coop routes them.</summary>
+    /// <summary>
+    /// Server: the one prefix on Coop's chat router. Skill pool requests first (handled and always dropped, see
+    /// <see cref="SkillRequestServer"/>); then recruiting-rights messages are validated, recorded and confirmed
+    /// before Coop routes them. Ordinary chat passes untouched.
+    /// </summary>
     [HarmonyPatch]
     internal static class ServerChatRoutePatch
     {
@@ -109,6 +114,10 @@ namespace ScarcityAndSteel.Features.Recruitment
 
         private static bool Prefix(object __instance, object[] __args)
         {
+            // Catches its own exceptions; a message with a skill request tag is never routed.
+            var skillRequest = SkillRequestServer.Route(__instance, __args);
+            if (skillRequest.HasValue) return skillRequest.Value;
+
             try
             {
                 return PartnerRightsServer.Route(__instance, __args);
@@ -121,7 +130,10 @@ namespace ScarcityAndSteel.Features.Recruitment
         }
     }
 
-    /// <summary>Clients: hide the tag, record confirmed answers, queue requests for the owner's pop-up.</summary>
+    /// <summary>
+    /// Clients: the host's answers to skill pool requests reach the Skill pool window (<see cref="SkillRequestClient"/>);
+    /// recruiting-rights tags are hidden, confirmed answers recorded and requests queued for the owner's pop-up.
+    /// </summary>
     [HarmonyPatch]
     internal static class ClientChatReceivePatch
     {
@@ -139,6 +151,15 @@ namespace ScarcityAndSteel.Features.Recruitment
             try
             {
                 CoopChat.Capture(__instance);
+                SkillRequestClient.OnReceive(__args);
+            }
+            catch (Exception ex)
+            {
+                CoopChat.ErrorOnce("ChatService.Receive (skill pool answers)", ex, SkillRequestServer.FeatureId);
+            }
+
+            try
+            {
                 PartnerRightsUi.OnReceive(__args);
             }
             catch (Exception ex)

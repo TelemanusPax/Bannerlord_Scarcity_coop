@@ -20,6 +20,8 @@ namespace ScarcityAndSteel.Features.Recruitment
     /// </list>
     /// Each group resolves once. A missing group is reported once in the log and the parts that need it stay off; the
     /// partner policy setting then keeps deciding, exactly as without this feature.
+    /// The skill pool's co-op requests (Features/Skills, SkillRequestServer / SkillRequestClient) use the same channel:
+    /// the same router and receive hooks, the player registry and the server's system notes.
     /// </summary>
     internal static class CoopChat
     {
@@ -351,10 +353,18 @@ namespace ScarcityAndSteel.Features.Recruitment
         // ---------------------------------------------------------------- players
 
         /// <summary>The Coop controller id of the player controlling <paramref name="hero"/>, or null (AI or unknown).</summary>
-        internal static string ControllerOf(Hero hero)
+        internal static string ControllerOf(Hero hero) => ControllerOfObject(hero);
+
+        /// <summary>
+        /// The Coop controller id of the player whose clan this is (the player controlling its leader, else the player
+        /// Coop registered the clan to), or null.
+        /// </summary>
+        internal static string ControllerOfClan(Clan clan) => ControllerOfObject(clan);
+
+        private static string ControllerOfObject(object obj)
         {
-            if (hero == null || !Players()) return null;
-            var args = new object[] { hero, null };
+            if (obj == null || !Players()) return null;
+            var args = new[] { obj, null };
             if (!(bool)_controlInfo.Invoke(null, args) || args[1] == null) return null;
             return _controlId.GetValue(args[1]) as string;
         }
@@ -402,6 +412,13 @@ namespace ScarcityAndSteel.Features.Recruitment
 
         internal static int ChatChannel(object message) => Convert.ToInt32(_chatChannel.GetValue(message));
 
+        /// <summary>A server-authored line (Coop's ChatChannel.System, matched by name; only the server sends those).</summary>
+        internal static bool IsSystemMessage(object message)
+        {
+            var value = message == null ? null : _chatChannel?.GetValue(message);
+            return value != null && value.GetType().IsEnum && Enum.GetName(value.GetType(), value) == "System";
+        }
+
         /// <summary>A copy of a received chat line with another text (what the player reads).</summary>
         internal static object WithChatText(object message, string text)
             => _chatCtor.Invoke(new[]
@@ -433,12 +450,15 @@ namespace ScarcityAndSteel.Features.Recruitment
             return (bool)_peerByController.Invoke(players, peer) && peer[1] != null;
         }
 
-        /// <summary>Coop's own "[Chat] ..." system line to the sender of a message the server dropped.</summary>
-        internal static void SendSystemNote(object handler, object peer, string recipientControllerId, string text)
+        /// <summary>
+        /// Coop's own "[Chat] ..." system line to the sender of a message the server dropped. Without Coop's
+        /// SendSystemMessage the text is only logged (tagged with <paramref name="feature"/>).
+        /// </summary>
+        internal static void SendSystemNote(object handler, object peer, string recipientControllerId, string text, string feature = FeatureId)
         {
             if (_systemMessage == null || handler == null || peer == null)
             {
-                Log.Info("[" + FeatureId + "] " + text);
+                Log.Info("[" + feature + "] " + text);
                 return;
             }
 
@@ -479,13 +499,23 @@ namespace ScarcityAndSteel.Features.Recruitment
 
         /// <summary>Sends a direct chat message through the server, like the chat box does. False if it couldn't be sent.</summary>
         internal static bool TrySendDirect(string recipientControllerId, string text)
+            => !string.IsNullOrEmpty(recipientControllerId) && TrySend(recipientControllerId, text);
+
+        /// <summary>
+        /// Sends a message meant only for the server's own hook (a skill pool request): direct channel, no recipient.
+        /// The hook handles and drops it; a server without the hook answers "Choose a player before sending a direct
+        /// message." and delivers it to nobody. False if it couldn't be sent.
+        /// </summary>
+        internal static bool TrySendToServer(string text) => TrySend(string.Empty, text);
+
+        private static bool TrySend(string recipientControllerId, string text)
         {
-            if (string.IsNullOrEmpty(recipientControllerId) || string.IsNullOrEmpty(text) || _sendCtor == null) return false;
+            if (string.IsNullOrEmpty(text) || _sendCtor == null) return false;
             object service;
             lock (Gate) service = _chatService;
             var network = service == null ? null : _clientNetwork?.GetValue(service);
             if (network == null || _sendAll == null) return false;
-            var message = _sendCtor.Invoke(new object[] { Enum.ToObject(_channelType, DirectChannel), recipientControllerId, text });
+            var message = _sendCtor.Invoke(new object[] { Enum.ToObject(_channelType, DirectChannel), recipientControllerId ?? string.Empty, text });
             _sendAll.Invoke(network, new[] { message });
             return true;
         }

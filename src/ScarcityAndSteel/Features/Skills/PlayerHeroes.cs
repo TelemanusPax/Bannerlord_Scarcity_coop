@@ -53,6 +53,29 @@ namespace ScarcityAndSteel.Features.Skills
             return false;
         }
 
+        /// <summary>
+        /// The character a human player plays (not their companions or family): single-player the main hero; co-op a
+        /// hero in Coop's player registry (a client also knows its own main hero). "Companions and family" automatic
+        /// spending leaves exactly these heroes to their players.
+        /// </summary>
+        public static bool IsPlayerCharacter(Hero hero)
+        {
+            if (hero == null) return false;
+            if (!NetworkRole.CoopActive) return hero == Hero.MainHero;
+            if (NetworkRole.IsCoopClient && hero == Hero.MainHero) return true;
+            var lookup = CoopLookup();
+            if (lookup == null) return false;
+            try
+            {
+                return lookup(hero);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("skills", ex, "Coop player lookup");
+                return false;
+            }
+        }
+
         private static Func<object, bool> CoopLookup()
         {
             if (_coopLookupSearched) return _coopLookup;

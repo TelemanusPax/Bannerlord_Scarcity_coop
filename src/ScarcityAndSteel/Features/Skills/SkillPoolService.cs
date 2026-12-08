@@ -16,7 +16,9 @@ namespace ScarcityAndSteel.Features.Skills
     /// HeroDeveloper.SetSkillXp (writes the synchronised _skillXps) and HeroDeveloper.ChangeSkillLevelFromXpChange
     /// (vanilla's level-up path: sets the skill and raises HeroGainedSkill). Both are what vanilla calls when a skill
     /// levels from XP, so Coop replicates the result from the server exactly like a normal level-up. Writes happen
-    /// only where <see cref="NetworkRole.IsAuthority"/> (single-player or the Coop server).
+    /// only where <see cref="NetworkRole.IsAuthority"/> (single-player or the Coop server). The Skill pool window
+    /// calls <see cref="TryRaise"/> / <see cref="AutoInvest"/> in single-player; in co-op the server calls the same two
+    /// for a player's request (<see cref="SkillRequestServer"/>).
     /// </summary>
     internal static class SkillPoolService
     {
@@ -109,6 +111,10 @@ namespace ScarcityAndSteel.Features.Skills
             return raised;
         }
 
+        /// <summary>How automatic spending picks skills (skills.pool.auto_mode).</summary>
+        public static AutoInvestMode CurrentAutoMode()
+            => Settings.Int(K.SkillsPoolAutoMode) == 1 ? AutoInvestMode.EarningSkill : AutoInvestMode.ByFocus;
+
         /// <summary>Spends the hero's pool automatically. Authority only; returns the number of levels raised.</summary>
         public static int AutoInvest(Hero hero, bool notify)
         {
@@ -116,8 +122,7 @@ namespace ScarcityAndSteel.Features.Skills
             var skills = AllSkills();
             var slots = ReadSlots(hero, skills);
             var before = Clone(slots);
-            var mode = Settings.Int(K.SkillsPoolAutoMode) == 1 ? AutoInvestMode.EarningSkill : AutoInvestMode.ByFocus;
-            var raised = SkillPool.AutoInvest(slots, Curve(), SnsCharacterDevelopmentModel.CurrentMaxLevel(), mode);
+            var raised = SkillPool.AutoInvest(slots, Curve(), SnsCharacterDevelopmentModel.CurrentMaxLevel(), CurrentAutoMode());
             if (raised > 0)
             {
                 Apply(hero, skills, before, slots, notify);
