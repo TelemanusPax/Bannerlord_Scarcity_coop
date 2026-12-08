@@ -12,10 +12,28 @@ Live status so a later session can pick up where this one stopped. Newest entrie
 - **Phase B – features: in progress.** Six parallel work packages, each in its own git worktree and branch (see below).
   - B campaign-ai: merged (f4dcc99). Build 0/0, 53 tests.
   - A recruitment-economy: merged (a345b50). Build 0/0, 99 tests.
-  - C cavalry, D armour-ammo-tactics, E culture, F skills-ui: still running.
+  - **Stopped by the usage limit (2026-12-08 ~00:10; resets 00:40 America/New_York).** Unmerged packages and their
+    agent ids:
+    - C cavalry: `a44a32d4fda152d1b`.
+    - D armour-ammo-tactics: `ae0a0d5d9e2e12047`. It terminated while about to write the Core unit tests; its
+      work is uncommitted in its worktree.
+    - E culture: `a4a68b905378ef18d`.
+    - A2 partner rights over Coop chat plus the co-op fee payout: `a33d83baa4e5c2091`.
+    Worktrees are in `.claude\worktrees\agent-<id>`, on branches `worktree-agent-<id>`.
+  - **To resume:**
+    1. Message each stopped agent (SendMessage to its id) to continue and commit.
+    2. If an agent can't be resumed, finish its worktree by hand or start a fresh agent on that branch.
+    3. Merge each one: only owned paths changed; `git merge --no-ff` with the trailer; then build and test.
   - Follow-up package A2 (partner rights in-game over Coop chat, and paying the rights fee to the lord for co-op
     purchases): running in its own worktree, based on a345b50.
-  - A 30-day single-player soak test with A+B merged is running (`tools/autotest.ps1 -Days 30`).
+  - F skills-ui: merged (ad59123). Build 0/0, 155 tests.
+  - Soak test with A+B (2026-12-07 23:38) didn't complete, for two reasons:
+    - Campaign time stood still at day 0. The game window lost focus, and 1.5.7's map screen then opens the Esc menu,
+      which pauses the campaign (`BannerlordConfig.StopGameOnFocusLost`). Fixed in 938e6f8: the harness closes that
+      menu and fails with a diagnostic if time stands still for 10 minutes.
+    - At 23:57 Steam was shut down (user-initiated log-off in Steam's connection log), which closed the game.
+      No crash and no mod errors were logged (0 errors; 11 Harmony patch classes applied).
+  - The rerun waits for Steam: `tools/autotest.ps1` needs Steam running and signed in, and it isn't (checked 00:00).
 - **Coop version blocker (outside this PC's control).** Findings on 2026-12-07:
   - The game updated from 1.4.8 to 1.5.7 today; game files are dated 19:45 and `Version.xml` says v1.5.7. The brief's
     "v1.4.8, last updated November 11" matches what was installed until then.
