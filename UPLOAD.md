@@ -62,7 +62,9 @@ Set-Location "C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Ban
 
    It only removes a folder carrying the `.sns-dev-deploy` marker that `deploy.ps1` writes.
 4. Hosting: the normal way is **Host Co-op Sandbox** from the game's main menu. Coop then starts its server process
-   with the host's own module list, so there's nothing extra to install. Coop's standalone dedicated server is a
+   with the host's own module list, so there's nothing extra to install. Its host screen lists existing Sandbox
+   saves, so create the campaign in single-player first: Coop can stay enabled, and Scarcity & Steel runs as
+   single-player until a Coop session starts. Coop's standalone dedicated server is a
    separate program; its port to game v1.5.x is still in progress, and from v1.5.6 it runs on .NET 8. Scarcity &
    Steel is **untested** there. If you try it anyway: copy the module folder into the server's
    `DedicatedServer\engine\Modules` and add `ScarcityAndSteel` after `Coop` in its module list

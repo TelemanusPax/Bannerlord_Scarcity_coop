@@ -84,7 +84,9 @@ horse-archer swarm, combined arms) with orders per formation for three phases:
 * **Commit** once the enemy has lost `tactics.commit_enemy_loss` (30 %) or after `tactics.commit_seconds` (150 s),
   both scaled by the plan (shock armies x0.6-0.8, Fians x1.3): e.g. Battanian infantry advances, knights make repeated
   flank charges, Khuzait melee cavalry charges.
-* **Assault** at `tactics.assault_enemy_loss` (60 %) or `tactics.assault_seconds` (300 s): everybody charges.
+* **Assault** at `tactics.assault_enemy_loss` (60 %) or `tactics.assault_seconds` (300 s), scaled by the plan like
+  the commit thresholds (`TacticBrain`): infantry, cavalry and horse archers charge; foot archers and crossbowmen
+  skirmish, shooting while they have ammunition.
 * **Fallback**: when the own/enemy strength ratio is below `tactics.fallback_ratio` (0.35) and falling, the plan gives
   the team back to the vanilla tactics (including retreat) for the rest of the battle.
 

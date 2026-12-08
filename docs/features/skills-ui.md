@@ -51,12 +51,13 @@ group to cycle 1..8/usual, `<`/`>` cycle, `x` clears. Saved immediately. Group n
 | `ui.hotkey_control_groups` | F11 | Control-group presets in the party screen or on the map. |
 
 Ways in (all native Gauntlet, no MCM/UIExtenderEx/ButterLib): main menu entry "Scarcity & Steel" (edits this
-machine's defaults, `SettingsService.SaveLocalDefaults`); campaign Esc menu entry "Scarcity & Steel" and Ctrl+F10 (edit
-the campaign's settings, `SettingsService.TrySetCampaign`). One area per tab on the left, every setting of the
-catalogue on the right: switch for toggles, -/+ for numbers and choices (Shift x10, Ctrl /10), "Default" per row,
-tooltip with help, range and default. Save / Save as defaults (campaign) / Undo changes / Area to defaults / Close
-(warns once about unsaved changes; Esc closes without saving). Read-only with SettingsService's reason on co-op
-clients, except the personal Interface area.
+machine's defaults, `SettingsService.SaveLocalDefaults`); campaign Esc menu entry "Scarcity & Steel" and Ctrl+F10 on
+the campaign map (edit the campaign's settings, `SettingsService.TrySetCampaign`). The hotkeys work on the campaign
+map only (Ctrl+F11 also in the party screen); on the main menu, use the "Scarcity & Steel" entry. One area per tab on
+the left, every setting of the catalogue on the right: switch for toggles, -/+ for numbers and choices (Shift x10,
+Ctrl /10), "Default" per row, tooltip with help, range and default. Save / Save as defaults (campaign) / Undo
+changes / Area to defaults / Close (warns once about unsaved changes; Esc closes without saving). Read-only with
+SettingsService's reason on co-op clients, except the personal Interface area.
 
 ## Where it runs
 

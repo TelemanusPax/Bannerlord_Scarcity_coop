@@ -104,8 +104,9 @@ polearm thrusts/pierce/passive hits (spears, pikes, lances, couched or braced) a
   attacker). Deterministic: only the hit's own data, spawn equipment and settings; no randomness.
 * Cavalry AI: every machine, each steering only the agents it simulates (`MissionAgents.IsLocalAi`): single player
   steers all AI; in Coop the mission host steers NPC parties' riders and each player's client its own riders. Puppets
-  are never touched. Active in field battles and sally-outs; in siege assaults only gallop, lance switch and spread
-  targets (no scripted movement next to walls). Nothing runs during deployment.
+  are never touched. Active in field battles and sally-outs; in siege assaults only gallop, lance switch, spread
+  targets and, if switched on, charge fear (its short panic run is the only scripted movement there: no cycle charge,
+  push or Follow Me next to walls). Nothing runs during deployment.
 * Full-speed flags are read by the game's parallel AI update (byte array, no locks, no allocations).
 * Fear: rolled with `MBRandom` only on the machine that simulates the victim (Coop routes the blow there, so
   `OnAgentHit` fires there).
@@ -159,7 +160,8 @@ behaviour and is dropped at mission end. Removing the mod leaves saves untouched
 7. AI-only battle (both sides AI cavalry vs infantry): AI cavalry also gallops in, rides through, re-forms, re-charges.
 8. Horse archers with bows during a charge do not swap to lances; give them hold-fire and charge: they take lances.
 9. Charge infantry at full gallop: noticeably more men knocked down and pushed aside than vanilla, including glancing
-   hits by heavy knights; light riders at a trot knock few down. Charge damage numbers look as before.
+   hits by heavy knights; light riders at a trot knock few down. Charge damage rises with speed, up to ×1.1664
+   (about 17 % more) at full gallop (`cav.impact`); the knockdown and weight rules themselves don't change damage.
 10. Shoot horses with arrows and hit them with spears: they go down far faster (×3.5, ×6); swords unchanged.
 11. `sns.set cav.fear.enabled 1`, charge recruits from the flank: some knocked-over recruits run a dozen metres and come
     back within ~2–5 s; veterans almost never; shield wall/square fewer; lords/companions/player never.

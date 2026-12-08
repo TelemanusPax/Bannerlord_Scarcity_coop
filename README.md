@@ -5,9 +5,9 @@ precious and defeat is costly; logistics and armour matter; the AI campaigns lik
 its own on/off switch, and every number can be changed (the defaults are the design values).
 
 - **Game:** Bannerlord **v1.5.7** (Steam). The War Sails DLC must be disabled (Coop doesn't support it).
-- **Co-op:** Bannerlord Coop **v0.1.8** (optional: the mod also works in single-player). For single-player, switch
-  Coop off in the launcher: while Coop is enabled, the mod treats every game except the Coop server as a co-op client
-  and leaves the campaign rules to the server.
+- **Co-op:** Bannerlord Coop **v0.1.8** (optional: the mod also works in single-player, with Coop enabled or not).
+  The mod counts a game as co-op only while a Coop session runs. For pure single-player play, switching Coop off is
+  still recommended, because Coop's own patches are active whenever it is enabled.
 - **No other mods needed.** Harmony is bundled; it doesn't use ButterLib, UIExtenderEx or MCM. Only official
   TaleWorlds modules are dependencies.
 
@@ -41,7 +41,9 @@ requires the **same module list in the same order** on every machine.
 - **The host's settings apply to everyone.** Each campaign carries its own copy of the settings in the save. The
   host's server creates or loads the campaign, and every player who joins gets the server's save. When you join,
   the mod shows the settings' fingerprint; if your own local defaults differ, a yellow note says how many values
-  differ. Clients can't change campaign settings.
+  differ (your personal Interface settings don't count). Clients can't change campaign settings. To change them, the
+  host loads the campaign in single-player (Coop can stay enabled), changes them and saves, then hosts that save
+  again (untested so far). New campaigns take the main menu's *Scarcity & Steel* settings (or `settings.ini`).
 - **Hosting:** the normal way is **Host Co-op Sandbox** from the game's main menu (Steam). Coop then starts its
   server process with the host's own module list, so there is nothing extra to install.
   [COMPATIBILITY.md](COMPATIBILITY.md#hosting) has the steps.
@@ -57,9 +59,10 @@ requires the **same module list in the same order** on every machine.
 
 <!-- FEATURES:BEGIN -->
 Every feature can be switched off and every number changed. On the campaign map, Ctrl+F10 opens the settings screen
-(also in the Esc menu as *Scarcity & Steel*); the main menu's *Scarcity & Steel* entry edits your defaults for new
-campaigns. Setting keys are shown in `code`; the full list is under [Settings](#settings). Nothing has been tested in
-a real co-op session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
+(also in the Esc menu as *Scarcity & Steel*). The hotkeys work on the campaign map only (Ctrl+F11 also in the party
+screen); on the main menu, use the *Scarcity & Steel* entry, which edits your defaults for new campaigns. Setting
+keys are shown in `code`; the full list is under [Settings](#settings). Nothing has been tested in a real co-op
+session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
 
 ### 1. Recruitment scarcity
 
@@ -91,7 +94,7 @@ a real co-op session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
 - Gathering armies, peacetime and players' parties are left to the game.
 - **Captivity:** lords' ransoms ×5 (`captivity.ransom.mult`). Captured lords escape 3 times more slowly when held in a
   party and 10 times more slowly in a dungeon (`captivity.escape.party_mult`, `captivity.escape.dungeon_mult`).
-  Captured players escape as usual.
+  Players' own characters keep the usual ransom and escape as usual.
 
 Together with no free troops, slow refills and expensive upgrades, a defeat is crippling.
 
@@ -116,9 +119,9 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
 ### 5. Culture army templates and battle tactics
 
 - **Templates** (`army.templates.*`): each AI clan follows one of its culture's two army templates. Its lords recruit
-  whatever they find while their party is small (under half of its size limit at war, a quarter in peace). Above
-  that, they prefer recruits that fill the template's gaps, and they upgrade toward the template. Players' parties
-  are never steered.
+  whatever they find while their party is small (under half of its vanilla size limit at war, a quarter in peace).
+  Above that, they prefer recruits that fill the template's gaps, and they upgrade toward the template. Players'
+  parties are never steered.
 - **Recruit rarities** (`army.rarity.*`): each culture's noble line is offered at a share that suits its templates,
   for example about 60% Khuzait Noble's Sons but 10% Sturgian nobles. Castle villages still offer nobles first. The
   number of recruits is unchanged.
@@ -163,7 +166,8 @@ For every hero of a player's clan (player, companions, family):
 
 - **Party size** grows steeply with clan tier (`party.size.*`): a clan leader's base size is 20, 47, 109, 255, 596,
   1,391 and 3,250 at tiers 0 to 6; other clan members get 60% of the leader's bonus. AI lords still judge their
-  strength by the vanilla size, so they still form armies (`party.size.ai_vanilla_judgement`).
+  strength, their share of garrison troops and their army-template fill by the vanilla size, so they still form
+  armies (`party.size.ai_vanilla_judgement`).
 - **Economy:** wages ×0.2 (`economy.wages.mult`), troop upgrades ×7 (`economy.upgrade.mult`), workshop income ×15
   (`economy.workshop.mult`).
 - **Control-group presets** (`control_groups.*`): give each troop type and tier its own control group, 1 to 8 (Ctrl+F11

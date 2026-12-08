@@ -14,7 +14,8 @@ v0.1.8's source. The co-op checks move to the first two-player playtest: [PLAYTE
 |---|---|
 | Builds against the installed v1.5.7 game; unit tests of the pure maths | Done |
 | Single-player soak: 30 in-game days at fast speed plus 3 field battles, automated, without Coop (code as of commit aae68ed, before co-op skill-pool spending by hand was added) | Passed: 0 mod errors, all 35 Harmony patch classes applied, no exceptions in the game's log |
-| A shorter soak on the final build (7 days, 1 battle, after the co-op skill-pool change) | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log; all 30 features loaded |
+| A shorter soak on build 0ea74b4 (7 days, 1 battle, after the co-op skill-pool change) | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log; all 30 features loaded |
+| The fixes made after that soak: Coop session detection, template fill against the vanilla limit, players' ransom, the settings notes, the partner-rights withdraw message | Not yet run in game |
 | Battles in a live mission | The soak's 3 battles against looters (341 men against 256, lancers included) were all won, with 0 errors in the missions; the ammunition, cavalry, control-group and tactics mission logics were attached. How armour, charges, cavalry AI and battle plans look in play is still to be checked by eye. |
 | Saving and loading a campaign with the mod, and removing it from a save | Not tested in game (the automated test never saves) |
 | Settings screen, Skill pool screen and control-group editor | Not tested in game (the automated test doesn't open them) |
@@ -40,12 +41,15 @@ by design, because AI lords get no free troops. Whether it is too steep for a lo
   modules or module versions differ from the host's.
 - **One Harmony:** the module ships one `0Harmony.dll` (2.4.2.0, net472), the same build Coop ships. When Coop is
   loaded first, our assembly binds to Coop's copy, so only one Harmony runs in the game. Without Coop, ours is used.
-- **Single-player: switch Coop off.** Coop marks a game as its server only when it hosts. With Coop enabled, every
-  other game counts as a co-op client, and this mod then leaves campaign changes to a server. So in a plain
-  single-player campaign with Coop on, the rules marked *authority* below don't run, skill pools are never spent
-  (skills stop levelling) and the campaign settings are read-only. The short single-player session in which the host
-  creates a co-op campaign (see [Hosting](#hosting)) is not affected in any way that matters: the settings are stored
-  in the save, and the Coop server applies every rule once it loads that save.
+- **Single-player works with Coop enabled or not.** The mod counts a game as co-op only while a Coop session is
+  running (a hosted or joined game), or in Coop's server process. With Coop enabled but no session, such as a plain
+  single-player campaign or the one the host creates for hosting (see [Hosting](#hosting)), the mod runs as
+  ordinary single-player: every rule is on and the campaign settings can be edited. If a future Coop version
+  renames the session state the mod looks for, it falls back to the old rule: with Coop enabled, every game except
+  Coop's server counts as a co-op client, so a single-player campaign would have the *authority* rules below off,
+  its skill pools unspent and its settings read-only. This check is new and not yet run in game. For pure
+  single-player play, switching Coop off is still recommended, because Coop's own patches are active whenever it
+  is enabled.
 
 ## How to read the feature sections
 
@@ -105,14 +109,17 @@ Each feature has four items:
   loads the campaign, and every client receives the server's save when it joins, so **the host's settings apply to
   everyone**. Keys missing from a save take the catalogue default, never a local value, so every machine reads the
   same text the same way. On joining, every player sees the settings' fingerprint; a co-op client whose own local
-  defaults differ also sees a yellow note with how many values differ.
+  defaults differ also sees a yellow note with how many values differ. The personal Interface settings don't count
+  there.
 - **Save safety:** key `sns_settings_v1` (`key = value` lines). Without the mod the string is ignored. A save made
   before the mod was added uses the local defaults and stores them on the next save.
 - **Co-op risk: Low.** Clients can't edit the campaign's settings (the settings screen is read-only there, except
-  the personal Interface tab). A change made on the server during a session (`sns.set` in the server process) reaches
-  clients only when they rejoin, and this is untested; until then clients compute tooltips and replays with the old
-  values. Settle the settings before hosting. The yellow note's count also includes the personal Interface settings,
-  so a different hotkey counts as a difference.
+  the personal Interface tab); its note tells the host how to change them. To change a co-op campaign's settings,
+  the host loads the save in single-player (Coop can stay enabled), changes them (Esc → *Scarcity & Steel*, or
+  Ctrl+F10 on the map), saves and hosts that save again; players get the new settings when they join. New campaigns
+  take the local defaults (main menu → *Scarcity & Steel*, or `settings.ini`). Neither has been tried with a co-op
+  save yet. A change made on the server during a session (`sns.set` in the server process) would reach clients only
+  when they rejoin, and is untested; until then clients would compute tooltips and replays with the old values.
 
 ## 1. Recruitment scarcity
 
@@ -211,6 +218,7 @@ Each feature has four items:
 ### Ransom ×5 (`captivity.ransom.*`)
 
 - **Where it runs:** every machine (the ransom value model). Ransom deals and prisoner sales happen on the server.
+  Human players' own characters keep the vanilla ransom; companions and soldiers are unchanged too.
 - **How state reaches both players:** the same model everywhere; gold moves through vanilla actions that Coop
   replicates.
 - **Save safety:** nothing saved.
@@ -267,7 +275,8 @@ Each feature has four items:
 ### Templates on the campaign map (`army.templates.*`)
 
 - **Where it runs:** authority: around the game's AI recruiting from notables, and the troop-upgrade decorator, which
-  the game calls only on the server in co-op. Player parties are never steered.
+  the game calls only on the server in co-op. Player parties are never steered. How full a lord's party is gets
+  measured against his vanilla party limit while `party.size.ai_vanilla_judgement` is on, as for his strength.
 - **How state reaches both players:** rosters and volunteer slots change on the server, and Coop replicates them.
   Recruits that don't fit a template are hidden only during one recruiting call and are put back before Coop takes
   its snapshot, so clients never see a hidden slot.
@@ -361,7 +370,7 @@ Each feature has four items:
   Coop's own army code reads the same property). The troops an AI lord shares with its own garrison also follow the
   vanilla size: the game splits a lord's and a garrison's troops in proportion to their ideal sizes, and the
   AI lord's ideal is capped at its vanilla limit. That split, and how much a lord wants to visit its fief for troops,
-  run on the authority only.
+  run on the authority only. So does the army-template fill (section 5), which uses the vanilla limit too.
 - **How state reaches both players:** the same model everywhere; troops move through the game's own code, which Coop
   replicates.
 - **Save safety:** nothing saved. Without the mod the vanilla limits apply again.
@@ -422,11 +431,12 @@ Each feature has four items:
 
 1. Both players: game v1.5.7, Coop v0.1.8, the same Scarcity & Steel version, the same module list in the same
    order, and War Sails, Birth and Aging Options and Fast Mode turned off.
-2. The host sets Scarcity & Steel's settings **before creating the campaign**: main menu → *Scarcity & Steel* (or
-   edit `settings.ini`) → Save. A new campaign copies these local defaults; after that the campaign keeps its own
-   copy in the save. Ctrl+F10 only works on the campaign map, and in the next step's single-player session (Coop
-   enabled) the campaign settings are read-only.
-3. Main menu → Sandbox → create a character → load the campaign map → save → exit to the main menu.
+2. The host sets Scarcity & Steel's settings **before creating the campaign** (main menu → *Scarcity & Steel*, or
+   `settings.ini`), or during the next step's single-player session (Esc → *Scarcity & Steel*, or Ctrl+F10 on the
+   campaign map) before saving. A new campaign copies the local defaults; after that the campaign keeps its own copy
+   in the save. The hotkeys work on the campaign map only; on the main menu, use the *Scarcity & Steel* entry.
+3. Main menu → Sandbox → create a character → load the campaign map → save → exit to the main menu. Coop can stay
+   enabled: no Coop session runs yet, so the mod runs as single-player here.
 4. *Host Co-op Sandbox* → pick the save → choose who can find it in Steam Lobbies (Public, Friends Only or None) →
    optional password → Host.
 5. Coop starts a server process (`Bannerlord.exe /server`) on the host's PC with the host's module list. It loads the
@@ -492,8 +502,6 @@ If you copied the module from a download rather than the Workshop, Windows may b
 - Rights between the two players: depends on Coop chat internals (reflection, v0.1.8); answers count only while both
   players are connected; a request is lost if the owner restarts the game; the pop-up waits for the campaign map;
   muting doesn't hide requests; answers belong to the owner, not the fief.
-- After `!grant all`, withdrawing the answer for one fief brings back the all-fiefs grant there (the fief menu says
-  so), but the asking player's chat note says the campaign default applies.
 - The rights fee for co-op purchases reaches the lord only if Coop's purchase method is found; otherwise it is a gold
   sink. A rights refusal is enforced in the player's own UI.
 - Shots can't be counted in co-op battles; ammunition use is estimated.
@@ -501,7 +509,9 @@ If you copied the module from a download rather than the Workshop, Windows may b
 - A setting changed on the server mid-session reaches clients only when they rejoin.
 - A side shared by players and AI fights with the game's own tactics; control-group presets apply only for the
   player who commands the battle.
-- A single-player campaign with Coop enabled runs this mod as a client (see [Requirements](#requirements)).
+- The Coop session check is not yet run in game. If Coop renames its session state, a single-player campaign with
+  Coop enabled falls back to running this mod as a client (see [Requirements](#requirements)).
+- Changing a co-op campaign's settings through a single-player load and save is untested.
 
 **Saves**
 

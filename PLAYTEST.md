@@ -21,7 +21,9 @@ Good to know:
 - The developer console opens with Alt + ~. The `sns.*` commands work without cheats. Coop switches the game's own
   cheat commands off for players, so the checks below use ordinary play.
 - Both A and B play in a Coop client. The campaign itself runs in a separate server process on A's PC, which has no
-  window to play in. So A sees what B sees: campaign settings are read-only for both of you.
+  window to play in. So A sees what B sees: campaign settings are read-only for both of you. To change them between
+  sessions, A loads the save in single-player, changes them and saves (see
+  [Save, host again, rejoin](#save-host-again-rejoin)).
 - Logs are in `C:\ProgramData\Mount and Blade II Bannerlord\logs`: `ScarcityAndSteel_client.log` on both PCs, and
   `ScarcityAndSteel_server.log` on A's PC. Each game start keeps only the previous run (as `.prev.log`), so copy the
   logs before you start the game a second time.
@@ -46,8 +48,10 @@ A only, before creating the campaign:
 - [ ] **S1** Main menu → *Scarcity & Steel*. **Expect:** the settings window: areas on the left, settings on the
   right, a tooltip on hover. Set General → Verbose logging (`general.debug_log`) on, then Save. **Expect:** the status
   line shows the path of `settings.ini`. Close and reopen: the value is kept. Leave everything else at its default.
-- [ ] **S1** Main menu → Sandbox → create a character → wait for the campaign map → save → exit to the main menu.
-  Coop is on, so the rules wait for the server in this short session. That is expected.
+- [ ] **S1** Main menu → Sandbox → create a character → wait for the campaign map. Coop stays enabled. On the map,
+  Alt + ~ and `sns.status`. **Expect:** `authority: True` (no Coop session runs yet, so the mod runs as
+  single-player), and Esc → *Scarcity & Steel* lets you change the campaign's settings. If it says `authority:
+  False`, the mod didn't find Coop's session state: note it and carry on. Then save and exit to the main menu.
 - [ ] **S1** *Host Co-op Sandbox* → pick that save → Steam Lobbies: Friends Only → optional password → Host.
 - [ ] Optional, from S2: Coop applies its own difficulty from `Documents\Mount and Blade II
   Bannerlord\CoopData\mod-config.json`, which appears the first time you host. Its `recruitmentDifficulty` defaults to
@@ -62,12 +66,14 @@ A only, before creating the campaign:
 - [ ] **S1** Both, on reaching the map. **Expect:** a message "Scarcity & Steel 1.0.0: settings from the host's
   campaign (fingerprint …)". A's is green. B's is yellow and adds "; 1 value(s) differ from your local defaults and
   the host's apply" (verbose logging). Both show the same fingerprint.
-- [ ] **S1** Both: Alt + ~, `sns.status`. **Expect:** "Role: client (Coop active); authority: False", "Settings: the
+- [ ] **S1** Both: Alt + ~, `sns.status`. **Expect:** the role `client` with `authority: False`, "Settings: the
   host's campaign, fingerprint …" with the same fingerprint as the other player, "Harmony patch classes: … applied, 0
   failed", and every feature `[on]`.
 - [ ] **S1** Both: Esc → *Scarcity & Steel* (second entry), then Ctrl+F10 on the map. **Expect:** the campaign's
-  settings, read-only, with the note "In co-op the host's settings apply to everyone. …". The Interface tab can still
-  be changed. The same key closes the window.
+  settings, read-only, with a note that the host's settings apply and how the host changes them. The Interface tab
+  can still be changed. The same key closes the window.
+- [ ] **S2** B changes a hotkey in the Interface tab, then leaves and rejoins. **Expect:** the yellow note's count
+  stays the same: personal Interface settings don't count as differences.
 - [ ] **S1** Both on the map: Ctrl+F9 opens the Skill pool and Ctrl+F11 the control-group presets; the same key
   closes them.
 
@@ -127,8 +133,8 @@ are connected.
   - `!grant all`. **Expect:** granted at all A's fiefs. The chat shows a readable line such as "I grant you
     recruiting rights at all my fiefs.", never the typed command.
   - `!refuse X`. **Expect:** refused at X only.
-  - `!withdraw X`. **Expect:** X is granted again, because the all-fiefs answer still applies there. Known issue: B's
-    note may say the default rule applies; report what B's recruit menu actually does.
+  - `!withdraw X`. **Expect:** X is granted again: withdrawing removes only X's own answer, so the all-fiefs answer
+    applies there, and the withdraw message says so.
   - `!withdraw all`. **Expect:** `recruit.rights.partner_policy` decides at every fief again.
   - `!grant` while standing in one of A's fiefs. **Expect:** granted at that fief.
   - `!grant` followed by the first letters of two of A's fiefs. **Expect:** "Several of your fiefs match…".
@@ -151,11 +157,17 @@ are connected.
   army within about 1.5 days without joining it. The server log says "may follow army of".
 - [ ] **S3** A player leads a small party, or an army, during a war. **Expect:** no NPC lord starts following it.
 
+## Army templates
+
+- [ ] **S3** Follow a few AI lords at war for some weeks. **Expect:** while a lord's party is under half its vanilla
+  size, he takes any recruits; above that, his party drifts toward his clan's template (for example, Khuzait lords
+  toward horse archers). In peace this starts at a quarter of the vanilla size.
+
 ## Captivity
 
 - [ ] **S3** Capture a lord. **Expect:** his ransom is about five times the usual; companions and soldiers are
   unchanged. Captured lords stay prisoners much longer (about ×3 in a party, ×10 in a dungeon). A captured player
-  escapes as usual.
+  keeps the usual ransom value and escapes as usual.
 
 ## Arrow logistics
 
@@ -225,8 +237,8 @@ are connected.
 - [ ] **S2** With a companion: the companion's pool is spent automatically each hour (levels rise in their focus
   skills). The Skill pool spends a companion's levels by request too. Your own character is not spent automatically
   (default `skills.pool.auto_invest` = Companions and family).
-- [ ] **S3** A switches `skills.pool.coop_requests` off before hosting (main menu → *Scarcity & Steel* → Skills, then
-  a new campaign; or `sns.set` in single-player). **Expect:** the Skill pool is read-only with the note "In co-op the
+- [ ] **S3** A switches `skills.pool.coop_requests` off between sessions (load the save in single-player, Esc →
+  *Scarcity & Steel* → Skills, save, host again). **Expect:** the Skill pool is read-only with the note "In co-op the
   host spends the pool automatically; put focus points into the skills you want to train.", and the server spends
   every pool each hour by focus points.
 
@@ -263,6 +275,10 @@ are connected.
 - [ ] **S1** At the end of the session: A saves, both exit, A hosts the same save again, B rejoins. **Expect:** the
   same settings fingerprint as before, equal `sns.culture` fingerprints, no second "starting supplies" line in the
   server log, and skill levels and pools as they were. Keep the save's `.sav` and `.json` files together.
+- [ ] **S3** Change a setting between sessions. A backs up the save's `.sav` and `.json`, loads the co-op save in
+  single-player (Coop can stay enabled), changes a setting (Esc → *Scarcity & Steel*, or Ctrl+F10 on the map), saves
+  under the same name and hosts that save again; B rejoins. **Expect:** the new value applies for both (`sns.settings <key>`), both see the same new
+  fingerprint, and both players' characters are still there.
 
 ## What to send back
 

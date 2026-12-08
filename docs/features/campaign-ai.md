@@ -188,7 +188,7 @@ regroup options. On a Coop client the counters stay 0. That is expected: the ser
 | 4 | Find a lord with fewer than 50 troops during a war (encyclopedia or map). | He stays in friendly land or near a friendly army or large party. If an army is within about 1.5 days, he trails it without joining: he moves with the army leader but is not listed as an army member. The log shows "may follow army of". |
 | 5 | Watch a lord left alone in enemy land (for example after his army disperses there), or caught near a larger enemy force. | He heads for a friendly group or a town instead of carrying on alone. The log shows "may regroup with". |
 | 6 | Let a kingdom gather an army. | Lords still gather; members and leader are never judged. |
-| 7 | `sns.set ai.small_party.threshold 0`, then `sns.set ai.cohesion.enabled false` and `ai.frontline.enabled false`. | Counters stop growing. Behaviour returns to vanilla within a few in-game hours. |
+| 7 | `sns.set ai.small_party.enabled false`, `sns.set ai.cohesion.enabled false` and `sns.set ai.frontline.enabled false`. (A threshold of 0 isn't enough: with the toggle on, thinks are still judged and counted.) | Counters stop growing. Behaviour returns to vanilla within a few in-game hours. |
 | 8 | Save during a war, reload. | No errors. Counters restart from 0. Follow options reappear within about 6 hours. |
 | 9 | Co-op: one player leads a small party or an army in a war. | No NPC lord starts following the player's party or army. NPC moves look identical on both clients. No new errors in either log. |
 | 10 | Co-op: change a setting with `sns.set` where it applies (server). | Both players see the changed behaviour. Client-side settings have no effect. |

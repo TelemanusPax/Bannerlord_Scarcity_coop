@@ -124,7 +124,9 @@ Concrete `Feature` subclasses are discovered by reflection (public parameterless
 ### Roles (NetworkRole) and the authority rule
 * `NetworkRole.IsAuthority`: single-player, or the Coop server process. Only the authority changes campaign state
   (gold, rosters, relations, ownership, item stocks, hero XP, parties).
-* `NetworkRole.IsCoopClient`: a player's game in co-op. Treat campaign state as read-only; UI may run here.
+* `NetworkRole.IsCoopClient`: a player's game while a Coop session runs. Treat campaign state as read-only; UI may
+  run here. With Coop enabled but no session (a plain single-player campaign), the game is single-player and the
+  authority; only if Coop's session state can't be found does the old rule apply (Coop enabled = client).
 * `NetworkRole.IsCoopServer`: Coop's server (host's `/server` process or dedicated server). No player hero, no UI.
 * `NetworkRole.HasLocalPlayer`: a human is at this machine (UI allowed).
 * Models (`GameModel` subclasses) and mission logic run on every machine: they must be deterministic functions of
