@@ -94,6 +94,9 @@ day soak; the days are counted after them.
   `battles X run / Y failed (totals)` in the RESULT line. A failed battle makes the verdict FAIL; a state the test cannot
   recover from ends the run with a FAIL reason.
 * Never runs in a Coop process (reported as skipped) and never saves, like the rest of the autotest.
+* `tools\autotest.ps1 -Days 3 -Battles 1 -WithCoop` loads Coop with no session, as each player's game stands before
+  hosting or joining (log `ScarcityAndSteel_client.log`). Coop v0.1.8 applies its game patches only when a session
+  starts, so the days and battles run as in single-player, with Coop's assemblies and start-up patches loaded.
 
 ## 4. Infrastructure API (src/ScarcityAndSteel/Infrastructure)
 
@@ -190,6 +193,10 @@ if the mod is removed. Treat missing/garbled data as "start fresh" and log a war
 * Coop transpiles vanilla methods and patches vanilla property setters and replicates what they change. A change
   made by calling a vanilla API on the server (an Action class, a property setter, `ItemRoster.AddToCounts`,
   `TroopRoster.AddToCounts`, `GiveGoldAction`, `ChangeRelationAction`, ...) generally replicates.
+* Coop applies these game patches (`GameInterface.PatchAll`) only when a session starts: in the server when hosting,
+  in a player's game after connecting. Before that only its start-up patches are in place, so with Coop enabled and
+  no session the game plays as single-player (the `-WithCoop` autotest confirms it). v0.1.8 never unpatches
+  (`UnpatchAll` is switched off), so the patches stay until the game closes.
 * A direct field write made from OUR assembly is not intercepted and will NOT replicate. Known synchronised members
   include `Settlement.Culture` (field), `Hero.Culture` (field), `Clan.Culture`, `Kingdom.Culture`,
   `BasicCharacterObject.Culture`, `Town.Loyalty` (property), HeroDeveloper `_skillXps`, `_newFocuses`, `_totalXp`,

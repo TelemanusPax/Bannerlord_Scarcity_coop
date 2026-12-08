@@ -10,17 +10,23 @@
   against a hostile party next to the player, started through the encounter menu's "attack", Charge ordered, run at
   fast-forward until one side is beaten (5 real minutes at most), then the post-battle screens are closed and the day
   soak follows. Battles never run in a Coop process.
+  With -WithCoop, Coop is loaded but no Coop session runs, as in each player's game before hosting or joining; the
+  mod's log is then ScarcityAndSteel_client.log. Coop v0.1.8 applies its game patches only when a session starts
+  (hosting or joining) and keeps them until the game closes, so this run plays like single-player with Coop's
+  assemblies and start-up patches loaded.
   Requires Steam to be running. Refuses to start if Bannerlord is already running.
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 30
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 2   # battle smoke test
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 30 -CoopServer   # Coop server process
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -Battles 1 -WithCoop   # Coop loaded, no session
 #>
 param(
     [int]$Days = 30,
     [int]$Battles = 0,
     [switch]$CoopServer,
+    [switch]$WithCoop,
     [int]$TimeoutMinutes = 75,
     [string]$GameFolder = 'C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord'
 )
@@ -29,13 +35,14 @@ $bin = Join-Path $GameFolder 'bin\Win64_Shipping_Client'
 $exe = Join-Path $bin 'Bannerlord.exe'
 $logDir = Join-Path $env:ProgramData 'Mount and Blade II Bannerlord\logs'
 
+if ($CoopServer -and $WithCoop) { throw 'Use -CoopServer or -WithCoop, not both.' }
 if (Get-Process -Name 'Bannerlord*' -ErrorAction SilentlyContinue) { throw 'Bannerlord is already running; close it first.' }
 if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { throw 'Steam is not running; start Steam and sign in first.' }
 
 & (Join-Path $PSScriptRoot 'deploy.ps1') -GameFolder $GameFolder
 
 $modules = @('Native', 'SandBoxCore', 'Sandbox', 'StoryMode', 'CustomBattle')
-if ($CoopServer) { $modules += 'Coop' }
+if ($CoopServer -or $WithCoop) { $modules += 'Coop' }
 $modules += 'ScarcityAndSteel'
 $gameArgs = @('/singleplayer')
 if ($CoopServer) { $gameArgs += '/server' }
@@ -55,7 +62,7 @@ if (-not $p.WaitForExit($waitMinutes * 60 * 1000)) {
 }
 "Game exited after $([int]((Get-Date) - $started).TotalMinutes) minutes with code $($p.ExitCode)."
 
-$role = if ($CoopServer) { 'server' } else { 'local' }
+$role = if ($CoopServer) { 'server' } elseif ($WithCoop) { 'client' } else { 'local' }
 $ourLog = Join-Path $logDir "ScarcityAndSteel_$role.log"
 if (Test-Path $ourLog) {
     "--- $ourLog (autotest lines, warnings, errors)"

@@ -2,11 +2,11 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Where things stand (2026-12-08 17:50)
+## Where things stand (2026-12-08 18:10)
 
 - **Done, except the co-op checks and the upload.** Every Done-when item that can run on this PC passes. Coop
-  v0.1.8 is now installed by hand on this PC (below), but no co-op game has been played yet, so the Workshop upload
-  is staged, not uploaded.
+  v0.1.8 is now installed by hand on this PC, and the mod passed the in-game test with it loaded (soaks 8 and 9),
+  but no co-op game has been played yet, so the Workshop upload is staged, not uploaded.
 - **Build:** 0 warnings and 0 errors against the installed v1.5.7. **611 tests pass.**
   - `tools/dev/check-patches.ps1`: 35 patch classes, 30 applied, 5 Coop-only skipped, 0 failed.
   - With `-CoopBin` set to Coop v0.1.7's Workshop folder (Coop loaded, no session, as a player's game stands when
@@ -49,7 +49,8 @@ Live status so a later session can pick up where this one stopped. Newest entrie
   - module at `artifacts\module\ScarcityAndSteel`, which a build rebuilds from source: it holds 71fab18 now. Run
     `dotnet build ScarcityAndSteel.sln -c Release` again before uploading if anything changed since;
   - steps in UPLOAD.md.
-- **In-game soaks.** All single-player, without Coop, with every save blocked.
+- **In-game soaks.** All single-player with every save blocked: 1 to 7 without Coop, 8 and 9 with Coop v0.1.8
+  loaded and no session (`tools\autotest.ps1 -WithCoop`), as each player's game stands before hosting or joining.
 
   | Soak | Build | Run | Result |
   |---|---|---|---|
@@ -60,10 +61,15 @@ Live status so a later session can pick up where this one stopped. Newest entrie
   | 5 | 8eed75e | 3 days + 1 battle | Passed, 0 errors. A settings.ini with the old label was read without a warning. |
   | 6 | 71fab18's hook fix alone | 3 days + 1 battle | Passed, 0 errors, 0 warnings. |
   | 7 | 71fab18 | 3 days + 1 battle | Passed, 0 errors, 0 warnings. The same files as the staged Workshop module. |
+  | 8 | 71fab18 with Coop v0.1.8 | 1 day | Passed, 0 errors, 0 warnings. Role local with Coop enabled, log `ScarcityAndSteel_client.log`, 35 patch classes applied through Coop's copy of 0Harmony. |
+  | 9 | 71fab18 with Coop v0.1.8 | 3 days + 1 battle | Passed, 0 errors, 0 warnings. The battle won (341 men against 256) with 0 mission errors. |
 
   - Every battle was won with 0 mission errors, and the game logs had no exceptions.
   - Attrition: after 30 days lords hold 42–51% of their starting troops, because there is no AI spawning by design.
     Watch it in the playtest (PLAYTEST.md). The levers are the recruit refill days and the no-spawn toggle.
+  - Soaks 8 and 9 cover loading and playing alongside Coop, not Coop's game patches: Coop v0.1.8 applies those
+    only when a session starts (DECISIONS CO9). `check-coop.ps1` covers them outside the game. Coop's first start-up
+    pop-up was closed without an answer (the harness closes pop-ups), so no Coop consent was saved.
 - **Coop v0.1.8 checked outside the game (2026-12-08, downloaded with the user's OK).** The GitHub release
   `BannerlordCoop-v0.1.8.zip` (13,351,745 bytes, sha256 `e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8`) is unpacked in
   the session scratchpad (`coop-v0.1.8\extracted\Coop`). The user then asked for it to be installed (next item).
@@ -77,10 +83,10 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     selection: 35 mods, including NavalDLC, BirthAndDeath and FastMode, which Coop refuses. It doesn't list Coop or
     Scarcity & Steel yet. The user sets it as PLAYTEST S1 says; the launcher was not opened here.
 - **Not done; needs the user:**
-  - **Co-op tests:** no longer blocked on this PC, now that Coop v0.1.8 is installed (above). Still to do: an
-    in-game run with Coop loaded (`tools\autotest.ps1 -CoopServer` was written to soak Coop's server process but has
-    never run), then the two-player playtest (PLAYTEST.md). The friend's PC needs the same Coop copy; PLAYTEST S1
-    says how.
+  - **Co-op tests:** no longer blocked on this PC, now that Coop v0.1.8 is installed (above), and the mod passed the
+    in-game test with it loaded (soaks 8 and 9). Still to do: the two-player playtest (PLAYTEST.md); the friend's PC
+    needs the same Coop copy, and PLAYTEST S1 says how. `tools\autotest.ps1 -CoopServer` (Coop's server process) has
+    never run: that server hosts only when given a save, and hosting opens a Steam lobby.
   - **Launcher:** not opened. It needs the screen, and it would rewrite the user's launcher selection, which still
     lists many 1.4.8-era mods. Static checks: our dependencies match the installed v1.5.7 modules exactly, and the
     DLLs carry no download block.

@@ -7,7 +7,7 @@ its own on/off switch, and every number can be changed (the defaults are the des
 - **Game:** Bannerlord **v1.5.7** (Steam). The War Sails DLC must be disabled (Coop doesn't support it).
 - **Co-op:** Bannerlord Coop **v0.1.8** (optional: the mod also works in single-player, with Coop enabled or not).
   The mod counts a game as co-op only while a Coop session runs. For pure single-player play, switching Coop off is
-  still recommended, because Coop's own patches are active whenever it is enabled.
+  still recommended: once you host or join, Coop's own patches stay active until the game closes.
 - **No other mods needed.** Harmony is bundled; it doesn't use ButterLib, UIExtenderEx or MCM. Only official
   TaleWorlds modules are dependencies.
 

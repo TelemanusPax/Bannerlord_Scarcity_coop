@@ -7,8 +7,8 @@ the save, and how much co-op risk each part carries. The features themselves are
 ## Testing status
 
 **Co-op has not been tested.** Steam serves Coop v0.1.7, the build for game v1.4.8, to the development PC's v1.5.7
-install. Coop v0.1.8 was installed there by hand from its GitHub release on 2026-12-08, but no co-op game has been
-played yet. Every co-op statement on this page comes from reading Coop v0.1.8's source. The mod's hooks into Coop
+install. Coop v0.1.8 was installed there by hand from its GitHub release on 2026-12-08. With it loaded, the mod
+passed the automated in-game test, but no co-op game has been played yet. Every co-op statement on this page comes from reading Coop v0.1.8's source. The mod's hooks into Coop
 were also checked outside the game against the DLLs of Coop v0.1.8, the build for v1.5.7, and of Steam's v0.1.7
 (table below). The co-op checks move to the first two-player playtest: [PLAYTEST.md](PLAYTEST.md).
 
@@ -23,6 +23,7 @@ were also checked outside the game against the DLLs of Coop v0.1.8, the build fo
 | Coop v0.1.8, the build for game v1.5.7, outside the game (`tools/dev/check-coop.ps1`; the GitHub release, checksum-verified, checked unpacked in a scratch folder and again as installed in the game's Modules folder) | Passed, and the same against Steam's v0.1.7. Coop's 0Harmony is the same 2.4.2 build as ours. Every Coop member the mod looks up by reflection is found, the session check reads false / true / false, and all 35 Harmony patch classes apply. Coop patches 3,122 game methods. This mod patches 9 of them too (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu), and no prefix of ours on them can skip the original method, which would also skip Coop's changes inside it. |
 | Build 8eed75e (readable partner-policy labels): 3 in-game days plus 1 field battle | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won, no exceptions in the game's log; a settings.ini written with the old label (`RelationBased`) was read without a warning |
 | Final build, staged for the Workshop (71fab18: Coop hooks patched whenever Coop is loaded, log name from Coop being enabled): 3 in-game days plus 1 field battle, without Coop | Passed: 0 errors and 0 warnings in the mod's log, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log |
+| The same build with Coop v0.1.8 loaded and no session, as each player's game stands before hosting or joining (`tools\autotest.ps1 -WithCoop`): 1 in-game day, then 3 days plus 1 field battle | Passed both: 0 errors and 0 warnings in `ScarcityAndSteel_client.log`, role local with Coop enabled, all 35 Harmony patch classes applied through Coop's copy of 0Harmony, the battle won with 0 mission errors and all four mission logics attached, no exceptions in the game's log. Coop applies its game patches only when a session starts, so this covers running alongside Coop, not Coop's patches (checked outside the game, rows above). |
 | Battles in a live mission | The soak's 3 battles against looters (341 men against 256, lancers included) were all won, with 0 errors in the missions; the ammunition, cavalry, control-group and tactics mission logics were attached. How armour, charges, cavalry AI and battle plans look in play is still to be checked by eye. |
 | Saving and loading a campaign with the mod, and removing it from a save | Not tested in game (the automated test never saves) |
 | Settings screen, Skill pool screen and control-group editor | Not tested in game (the automated test doesn't open them) |
@@ -57,8 +58,10 @@ by design, because AI lords get no free troops. Whether it is too steep for a lo
   Coop's server counts as a co-op client, so a single-player campaign would have the *authority* rules below off,
   its skill pools unspent and its settings read-only. The check was verified outside the game against Coop v0.1.7's
   and v0.1.8's GameInterface.dll (no session reads false, an active session true) but hasn't run in a live co-op session yet. For pure
-  single-player play, switching Coop off is still recommended, because Coop's own patches are active whenever it
-  is enabled.
+  single-player play, switching Coop off is still recommended. Coop v0.1.8 applies its game patches only when you
+  host or join, and keeps them until the game closes. A campaign started before that plays normally (the automated
+  test with Coop loaded passed), but one started after a co-op session runs under Coop's patches, so restart the
+  game first.
 
 ## How to read the feature sections
 

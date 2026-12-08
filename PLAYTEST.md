@@ -44,8 +44,9 @@ Both players:
   `Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, Scarcity & Steel`. War Sails, Birth and Aging Options
   and Fast Mode are off.
 - [ ] **S1** Start the game. **Expect:** the launcher asks you to confirm "unverified code" (normal for every mod with
-  code; confirm). Coop shows a one-time "Additional Modules Detected" prompt that lists Scarcity & Steel: choose
-  Continue.
+  code; confirm). On the main menu Coop asks "Automatic Crash Reports" and "Share Co-op Diagnostic Logs?" until you
+  answer them; the answers are each player's own choice. Then, at every start, it shows "Additional Modules
+  Detected", which lists Scarcity & Steel: choose Continue, or Don't Show Again to stop it.
 - [ ] **S1** B: don't change any Scarcity & Steel setting before session 1. This tests the warning about different
   settings.
 
