@@ -1,0 +1,402 @@
+using System;
+using System.Collections.Generic;
+using ScarcityAndSteel.Core.CampaignAi;
+using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Infrastructure;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
+
+namespace ScarcityAndSteel.Features.CampaignAi
+{
+    /// <summary>
+    /// Adjusts AI lords' option scores after every vanilla AI behaviour has scored them and before the party picks
+    /// one.
+    ///
+    /// Why a <see cref="CampaignEventReceiver"/>: <c>AiPartyThinkBehavior.PartyHourlyAiTick</c> resets the party's
+    /// <see cref="PartyThinkParams"/>, calls <c>CampaignEventDispatcher.AiHourlyTick</c> and then picks the best
+    /// option. The dispatcher calls its receivers in array order and the first receiver is CampaignEvents, which runs
+    /// every behaviour's AiHourlyTick listener. Listeners added through CampaignEvents run newest-first, so a
+    /// behaviour of ours would score before vanilla and see nothing; a receiver appended with
+    /// <see cref="Campaign.AddCampaignEventReceiver"/> runs after all of them.
+    ///
+    /// Only scores are changed (and follow options added); the party's own vanilla code then applies the choice
+    /// through SetPartyAiAction, which Coop replicates. Everything runs on the main thread, on the authority only
+    /// (single-player or the Coop server; on Coop clients the AI think behaviour does not run at all).
+    /// </summary>
+    internal sealed class CampaignAiReceiver : CampaignEventReceiver
+    {
+        /// <summary>Snapshots older than this are rebuilt before use (cache refresh bound, not a gameplay value).</summary>
+        private const double MaxSnapshotAgeHours = 2.0;
+
+        /// <summary>
+        /// A lord party counts as AI-driven while its AI think ran within this many hours. Vanilla lords think at
+        /// least every 6 hours unless their AI is held, so this is a technical bound, not a gameplay value.
+        /// </summary>
+        private const double ThinkSeenHours = 24.0;
+
+        private const int MaxLoggedErrors = 5;
+
+        private readonly string _featureId;
+        private AiSnapshot _current = new AiSnapshot();
+        private AiSnapshot _spare = new AiSnapshot();
+        private AiTuning _tuning;
+
+        /// <summary>
+        /// Lord parties whose AI think we saw, with the hour. Only these may be followed: on the Coop server a
+        /// player's party looks like any AI lord party (it is not the main party), but Coop never runs its AI think.
+        /// </summary>
+        private readonly Dictionary<MobileParty, double> _lastThink = new Dictionary<MobileParty, double>(512);
+        private readonly List<MobileParty> _stale = new List<MobileParty>(64);
+        private readonly Func<MobileParty, bool> _isAiDriven;
+
+        private long _lastSummaryDay = -1;
+        private int _errors;
+        private long _thinks;
+        private long _scoresChanged;
+        private long _followsAdded;
+        private long _regroupsAdded;
+
+        public CampaignAiReceiver(string featureId)
+        {
+            _featureId = featureId;
+            _isAiDriven = IsAiDriven;
+        }
+
+        public override void HourlyTick()
+        {
+            if (!NetworkRole.IsAuthority) return;
+            try
+            {
+                PruneThinkers();
+                if (!Tuning().AnyEnabled) return;
+                Rebuild();
+
+                // Daily status line in the log (verbose logging only), so the Coop server's work can be checked.
+                var day = (long)(CampaignTime.Now.ToHours / CampaignTime.HoursInDay);
+                if (day != _lastSummaryDay)
+                {
+                    _lastSummaryDay = day;
+                    if (Settings.On(K.GeneralDebugLog)) Log.Debug("[" + _featureId + "] " + Describe());
+                }
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex, "HourlyTick");
+            }
+        }
+
+        public override void AiHourlyTick(MobileParty party, PartyThinkParams partyThinkParams)
+        {
+            if (!NetworkRole.IsAuthority) return;
+            try
+            {
+                if (party != null && party.IsLordParty) _lastThink[party] = CampaignTime.Now.ToHours;
+                Think(party, partyThinkParams);
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex, "AiHourlyTick");
+            }
+        }
+
+        /// <summary>Campaign ended: drop references to game objects.</summary>
+        public void Release()
+        {
+            _current.Clear();
+            _spare.Clear();
+            _lastThink.Clear();
+            _stale.Clear();
+        }
+
+        public string Describe()
+        {
+            var t = Tuning();
+            var snap = _current;
+            return "cohesion " + OnOff(t.Cohesion) + ", front line " + OnOff(t.Frontline) + ", small parties " +
+                   OnOff(t.SmallParty) + " (under " + t.SmallThreshold + "); role " + NetworkRole.Name +
+                   (snap.Valid
+                       ? "; map snapshot at hour " + snap.Hour.ToString("0") + ": " + snap.Anchors.Count + " lord groups, " +
+                         snap.KingdomsAtWar + " kingdoms at war"
+                       : "; no map snapshot yet") +
+                   "; AI lords seen thinking " + _lastThink.Count +
+                   "; thinks judged " + _thinks + ", scores changed " + _scoresChanged + ", follow-army options " +
+                   _followsAdded + ", regroup options " + _regroupsAdded + ", errors " + _errors;
+        }
+
+        private static string OnOff(bool on) => on ? "on" : "off";
+
+        private AiTuning Tuning()
+        {
+            var values = Settings.Current;
+            var t = _tuning;
+            if (t == null || !ReferenceEquals(t.Source, values))
+            {
+                t = AiTuning.From(values);
+                _tuning = t;
+            }
+
+            return t;
+        }
+
+        private void Rebuild()
+        {
+            var campaign = Campaign.Current;
+            if (campaign == null) return;
+            var next = _spare;
+            next.Build(campaign, _isAiDriven);
+            _spare = _current;
+            _current = next;
+        }
+
+        /// <summary>Whether the party's own AI think ran recently (players' parties never qualify).</summary>
+        private bool IsAiDriven(MobileParty party) =>
+            party != null && _lastThink.TryGetValue(party, out var hour) && CampaignTime.Now.ToHours - hour <= ThinkSeenHours;
+
+        /// <summary>Forgets parties that stopped thinking or left the map, so no reference outlives its party.</summary>
+        private void PruneThinkers()
+        {
+            if (_lastThink.Count == 0) return;
+            var now = CampaignTime.Now.ToHours;
+            _stale.Clear();
+            foreach (var pair in _lastThink)
+            {
+                if (pair.Key == null || !pair.Key.IsActive || now - pair.Value > ThinkSeenHours) _stale.Add(pair.Key);
+            }
+
+            for (var i = 0; i < _stale.Count; i++) _lastThink.Remove(_stale[i]);
+            _stale.Clear();
+        }
+
+        private AiSnapshot Snapshot()
+        {
+            var snap = _current;
+            if (!snap.Valid || CampaignTime.Now.ToHours - snap.Hour > MaxSnapshotAgeHours)
+            {
+                Rebuild();
+                snap = _current;
+            }
+
+            return snap.Valid ? snap : null;
+        }
+
+        private void Think(MobileParty party, PartyThinkParams p)
+        {
+            if (party == null || p == null || !party.IsLordParty) return;
+            var t = Tuning();
+            if (!t.AnyEnabled || p.DoNotChangeBehavior) return;
+
+            // Independent AI lords only: armies are steered by the army logic, players by players, quest parties by
+            // their quest.
+            if (party.IsMainParty || party.Army != null || party.MapEvent != null || party.IsDisbanding ||
+                party.IsCurrentlyAtSea || !party.HasLandNavigationCapability || party.IsCurrentlyUsedByAQuest) return;
+            var hero = party.LeaderHero;
+            if (hero == null || hero.IsHumanPlayerCharacter) return;
+            var faction = party.MapFaction;
+            if (faction == null || !faction.IsKingdomFaction) return;
+            var here = party.CurrentSettlement;
+            if (here != null && here.SiegeEvent != null) return;
+
+            var snap = Snapshot();
+            if (snap == null) return;
+            var group = snap.GroupOf(faction);
+            // Every rule is a wartime rule.
+            if (!snap.AtWarWithKingdom(group)) return;
+
+            _thinks++;
+            List<(AIBehaviorData, float)> scores = p.AIBehaviorScores;
+            var count = scores.Count;
+
+            // Pass 1: best original scores. Field = anything but a settlement visit (visits are resupply/recruit).
+            float bestField = 0f, bestNonGather = 0f, bestGather = 0f;
+            for (var i = 0; i < count; i++)
+            {
+                var entry = scores[i];
+                var score = entry.Item2;
+                if (entry.Item1.WillGatherArmy)
+                {
+                    if (score > bestGather) bestGather = score;
+                    continue;
+                }
+
+                if (score > bestNonGather) bestNonGather = score;
+                if (KindOf(entry.Item1.AiBehavior) != AiOptionKind.Visit && score > bestField) bestField = score;
+            }
+
+            var baseScore = bestField > 0f ? bestField : bestNonGather;
+            var own = party.Party.NumberOfHealthyMembers;
+            var small = t.SmallParty && AiRules.IsSmall(own, t.SmallThreshold);
+            var ranges = new AiRanges(t, snap.DayDistance);
+            var self = snap.AnchorIndexOf(party);
+            var n = snap.GroupCount;
+            var debug = Settings.On(K.GeneralDebugLog);
+
+            // Pass 2: reweight the existing options. Army-gathering options are never touched.
+            var changed = 0;
+            for (var i = 0; i < count; i++)
+            {
+                var entry = scores[i];
+                var data = entry.Item1;
+                if (data.WillGatherArmy || entry.Item2 <= 0f) continue;
+                var kind = KindOf(data.AiBehavior);
+                if (kind == AiOptionKind.Other || kind == AiOptionKind.Escort) continue;
+                if (!TryGetTarget(data, out var x, out var y, out var settlement)) continue;
+
+                bool enemyLand, ownBorder = false, village = false;
+                if (settlement != null)
+                {
+                    village = settlement.IsVillage;
+                    var si = snap.SettlementIndexOf(settlement);
+                    var sg = si >= 0 ? snap.Settlements.Group[si] : snap.GroupOf(settlement.MapFaction);
+                    enemyLand = AiRules.IsAtWar(snap.War, n, group, sg);
+                    ownBorder = sg == group && snap.FrontDistance(si) <= ranges.Border;
+                }
+                else
+                {
+                    enemyLand = AiRules.IsEnemyLand(snap.Settlements, snap.War, n, group, x, y);
+                }
+
+                // Measuring company and enemies is the costly part; skip it when no rule that needs it applies.
+                var needSurvey = (t.Cohesion && AiRules.CohesionApplies(kind, village)) || (small && enemyLand);
+                var facts = needSurvey
+                    ? AiRules.Survey(snap.Anchors, snap.War, n, group, self, x, y, ranges, t.SmallThreshold, enemyLand,
+                        ownBorder, village)
+                    : new PlaceFacts { EnemyLand = enemyLand, OwnBorder = ownBorder, IsVillage = village };
+                var multiplier = AiRules.OptionMultiplier(kind, facts, own, small, true, t);
+                var newScore = AiRules.Apply(entry.Item2, multiplier, bestGather);
+                if (Math.Abs(newScore - entry.Item2) < 1e-6f) continue;
+                scores[i] = (data, newScore);
+                changed++;
+            }
+
+            _scoresChanged += changed;
+
+            // Pass 3: small parties follow a nearby army without joining it.
+            var px = party.Position.X;
+            var py = party.Position.Y;
+            if (small && t.FollowWeight > 0f)
+            {
+                var a = Proximity.BestToFollow(snap.Anchors, group, PointSet.FlagArmy | PointSet.FlagFollowable, 1, px, py,
+                    ranges.Follow, ranges.Company, self);
+                var target = snap.AnchorParty(a);
+                if (target != null && CanFollow(party, target, true))
+                {
+                    var score = AiRules.AddedScore(baseScore, t.FollowWeight, bestGather);
+                    if (AddEscort(p, target, score))
+                    {
+                        _followsAdded++;
+                        if (debug)
+                            Log.Debug("[" + _featureId + "] " + party.StringId + " (" + own + " men) may follow army of " +
+                                      target.StringId + " (score " + score.ToString("0.00") + ")");
+                    }
+                }
+            }
+
+            // Pass 4: a lord outnumbered where he stands, or alone in enemy land, may ride to the best friendly group.
+            // Not from inside a town or castle: behind walls he is safer than on the road.
+            if (t.Cohesion && t.RegroupWeight > 0f && (here == null || !here.IsFortification))
+            {
+                var hereEnemyLand = AiRules.IsEnemyLand(snap.Settlements, snap.War, n, group, px, py);
+                var facts = AiRules.Survey(snap.Anchors, snap.War, n, group, self, px, py, ranges, t.SmallThreshold,
+                    hereEnemyLand, false, false);
+                if (AiRules.NeedsRegroup(facts, own, t))
+                {
+                    var f = Proximity.BestToFollow(snap.Anchors, group, PointSet.FlagFollowable, 1, px, py, ranges.Regroup,
+                        ranges.Company, self);
+                    var target = snap.AnchorParty(f);
+                    if (target != null && CanFollow(party, target, false))
+                    {
+                        var score = AiRules.AddedScore(baseScore, t.RegroupWeight, bestGather);
+                        if (AddEscort(p, target, score))
+                        {
+                            _regroupsAdded++;
+                            if (debug)
+                                Log.Debug("[" + _featureId + "] " + party.StringId + " (" + own + " men, " + facts.EnemyTroops +
+                                          " enemies near) may regroup with " + target.StringId + " (score " +
+                                          score.ToString("0.00") + ")");
+                        }
+                    }
+                }
+            }
+        }
+
+        private static AiOptionKind KindOf(AiBehavior behavior)
+        {
+            switch (behavior)
+            {
+                case AiBehavior.GoToSettlement:
+                    return AiOptionKind.Visit;
+                case AiBehavior.PatrolAroundPoint:
+                    return AiOptionKind.Patrol;
+                case AiBehavior.RaidSettlement:
+                    return AiOptionKind.Raid;
+                case AiBehavior.BesiegeSettlement:
+                case AiBehavior.AssaultSettlement:
+                    return AiOptionKind.Besiege;
+                case AiBehavior.DefendSettlement:
+                    return AiOptionKind.Defend;
+                case AiBehavior.GoAroundParty:
+                case AiBehavior.EngageParty:
+                    return AiOptionKind.Engage;
+                case AiBehavior.EscortParty:
+                case AiBehavior.JoinParty:
+                    return AiOptionKind.Escort;
+                default:
+                    return AiOptionKind.Other;
+            }
+        }
+
+        private static bool TryGetTarget(in AIBehaviorData data, out float x, out float y, out Settlement settlement)
+        {
+            settlement = null;
+            CampaignVec2 pos;
+            var point = data.Party;
+            if (point is Settlement s)
+            {
+                settlement = s;
+                pos = s.Position;
+            }
+            else if (point != null)
+            {
+                pos = point.Position;
+            }
+            else
+            {
+                pos = data.Position;
+            }
+
+            x = pos.X;
+            y = pos.Y;
+            return pos.IsValid();
+        }
+
+        /// <summary>Live check (the snapshot may be up to an hour old) that <paramref name="target"/> may be followed now.</summary>
+        private bool CanFollow(MobileParty party, MobileParty target, bool armyOnly)
+        {
+            if (target == party || !AiSnapshot.IsFollowable(target) || !IsAiDriven(target)) return false;
+            if (!ReferenceEquals(target.MapFaction, party.MapFaction)) return false;
+            if (!target.HasLandNavigationCapability) return false;
+            if (armyOnly && (target.Army == null || target.Army.LeaderParty != target)) return false;
+            return true;
+        }
+
+        private static bool AddEscort(PartyThinkParams p, MobileParty target, float score)
+        {
+            if (score <= 0f) return false;
+            var data = new AIBehaviorData(target, AiBehavior.EscortParty, MobileParty.NavigationType.Default, false, false, false);
+            var entry = (data, score);
+            p.AddBehaviorScore(in entry);
+            return true;
+        }
+
+        private void ReportError(Exception ex, string where)
+        {
+            _errors++;
+            if (_errors <= MaxLoggedErrors)
+            {
+                Log.Error(_featureId, ex, where);
+                if (_errors == MaxLoggedErrors) Log.Warn("[" + _featureId + "] further errors are counted but not logged.");
+            }
+        }
+    }
+}
