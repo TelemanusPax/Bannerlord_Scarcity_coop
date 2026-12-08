@@ -1,0 +1,61 @@
+<#
+.SYNOPSIS
+  Automated soak test: deploys the staged module, starts Bannerlord directly with /sns_autotest, waits until the mod's
+  harness has run the requested number of in-game days at fast-forward and quit, then prints the verdict, any errors
+  from the Scarcity & Steel log and any exceptions in the game's rgl log that mention the mod.
+
+.DESCRIPTION
+  The harness starts a fresh sandbox campaign, never saves (all save paths are blocked) and quits by itself.
+  Requires Steam to be running. Refuses to start if Bannerlord is already running.
+
+.EXAMPLE
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 30
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 30 -CoopServer   # Coop server process
+#>
+param(
+    [int]$Days = 30,
+    [switch]$CoopServer,
+    [int]$TimeoutMinutes = 75,
+    [string]$GameFolder = 'C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord'
+)
+$ErrorActionPreference = 'Stop'
+$bin = Join-Path $GameFolder 'bin\Win64_Shipping_Client'
+$exe = Join-Path $bin 'Bannerlord.exe'
+$logDir = Join-Path $env:ProgramData 'Mount and Blade II Bannerlord\logs'
+
+if (Get-Process -Name 'Bannerlord*' -ErrorAction SilentlyContinue) { throw 'Bannerlord is already running; close it first.' }
+if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { throw 'Steam is not running; start Steam and sign in first.' }
+
+& (Join-Path $PSScriptRoot 'deploy.ps1') -GameFolder $GameFolder
+
+$modules = @('Native', 'SandBoxCore', 'Sandbox', 'StoryMode', 'CustomBattle')
+if ($CoopServer) { $modules += 'Coop' }
+$modules += 'ScarcityAndSteel'
+$gameArgs = @('/singleplayer')
+if ($CoopServer) { $gameArgs += '/server' }
+$gameArgs += @('/sns_autotest', "/sns_autotest_days:$Days", ('_MODULES_*' + ($modules -join '*') + '*_MODULES_'))
+
+$started = Get-Date
+"Launching: Bannerlord.exe $($gameArgs -join ' ')"
+$p = Start-Process -FilePath $exe -ArgumentList $gameArgs -WorkingDirectory $bin -PassThru
+if (-not $p.WaitForExit($TimeoutMinutes * 60 * 1000)) {
+    "TIMEOUT after $TimeoutMinutes minutes; stopping the game."
+    Stop-Process -Id $p.Id -Force
+}
+"Game exited after $([int]((Get-Date) - $started).TotalMinutes) minutes with code $($p.ExitCode)."
+
+$role = if ($CoopServer) { 'server' } else { 'local' }
+$ourLog = Join-Path $logDir "ScarcityAndSteel_$role.log"
+if (Test-Path $ourLog) {
+    "--- $ourLog (autotest lines, warnings, errors)"
+    Select-String -Path $ourLog -Pattern '\[autotest\]|\[ERROR\]|\[WARN \]|Harmony |Features:' | ForEach-Object { $_.Line }
+} else {
+    "No Scarcity & Steel log at $ourLog (the module may not have loaded)."
+}
+
+$rgl = Get-ChildItem $logDir -Filter 'rgl_log_*.txt' -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTime -ge $started -and $_.Name -notmatch 'errors' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($rgl) {
+    "--- $($rgl.FullName) (lines mentioning the mod or exceptions)"
+    Select-String -Path $rgl.FullName -Pattern 'ScarcityAndSteel|Exception' | Select-Object -First 60 | ForEach-Object { $_.Line }
+}

@@ -19,8 +19,12 @@ namespace ScarcityAndSteel.Infrastructure
         private static readonly ConcurrentQueue<string> ScreenQueue = new ConcurrentQueue<string>();
         private static readonly HashSet<string> ReportedFeatures = new HashSet<string>(StringComparer.Ordinal);
         private static string _path;
+        private static int _errorCount;
 
         public static string FilePath => _path;
+
+        /// <summary>Errors logged this session (used by the automated soak test).</summary>
+        public static int ErrorCount => _errorCount;
 
         public static void Init()
         {
@@ -81,6 +85,7 @@ namespace ScarcityAndSteel.Infrastructure
         /// </summary>
         public static void Error(string feature, Exception ex, string where = null)
         {
+            System.Threading.Interlocked.Increment(ref _errorCount);
             var text = "[" + feature + "]" + (where != null ? " " + where : string.Empty) + ": " + ex;
             Write("ERROR", text);
             try
@@ -104,6 +109,7 @@ namespace ScarcityAndSteel.Infrastructure
 
         public static void Error(string feature, string message)
         {
+            System.Threading.Interlocked.Increment(ref _errorCount);
             Write("ERROR", "[" + feature + "] " + message);
         }
 
