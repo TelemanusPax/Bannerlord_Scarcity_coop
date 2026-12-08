@@ -2,31 +2,36 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Where things stand (2026-12-08 01:30)
+## Where things stand (2026-12-08 09:50)
 
 - **Phase A – skeleton: done.** Builds against the installed v1.5.7 assemblies with 0 warnings and 0 errors.
 - **Phase B – features: done.** All six packages and the A2 follow-up are merged into main:
   B campaign-ai f4dcc99, A recruitment-economy a345b50, F skills-ui ad59123, C cavalry 9fa470e, E culture b4b997c,
   D armour-ammo-tactics 8dfbb3a, A2 partner rights over Coop chat plus co-op rights fee f304826.
-  Build 0/0; **472 tests pass**; 202 settings in 14 areas (`docs/SETTINGS.md`, regenerated 66ef390).
+  Harness H (battle smoke test, campaign-AI counts in the soak snapshot) merged b4c629b.
+  Build 0/0; **476 tests pass**; 35 Harmony patch classes bind to the installed game
+  (`tools/dev/check-patches.ps1`: 30 applied, 5 Coop-only skipped, 0 failed).
 - **Lead fixes after the merges:**
   - 4d8ab80: the ammunition loot-sale skip uses the Coop-aware player check.
-  - 8aeab84: AI lords judge their strength against the vanilla party limit (DECISIONS F5,
-    `party.size.ai_vanilla_judgement`). Without it, the 1,391 / 3,250 limits make every AI lord read 5–10% full,
-    so no armies form, and full lords strip their garrisons.
-- **Running now:**
-  - Harness package H, a battle smoke test (`/sns_autotest_battles:N`, `autotest.ps1 -Battles N`): agent
-    `aa31256f2a07e7161`, worktree `.claude\worktreesgent-aa31256f2a07e7161`, based on f3360ea. The day soak never
-    runs a battle mission (AI battles are simulated), so mission code (armour, horse damage, cavalry, ammunition,
-    tactics, control groups) needs this test. Merge when it reports, then build and test.
-  - Docs agent `ae833399dcc6d0f8d`, working in the main checkout (no commits): COMPATIBILITY.md, PLAYTEST.md, README
-    features block, `workshop/description.template.bbcode`, per-feature rows in DECISIONS.md. Review its output
-    against `docs/features/*.md`, then commit.
-- **Blocked on Steam:** Steam has been off since the user logged off at 23:57 (still off at 01:22). In-game runs
-  (`tools/autotest.ps1 -Days 30`, later `-Battles N`) need Steam running and signed in. The first soak (A+B only)
-  stalled at day 0 because the window lost focus; fixed in 938e6f8 (the harness closes the Esc menu and reports a
-  stall after 10 minutes). Day-0 baseline from that run: 200 lord parties, ~23,348 troops, garrisons 21,014,
-  volunteers ~1,823.
+  - 8aeab84 + a7e5a00: AI lords judge their strength against the vanilla party limit (DECISIONS F5,
+    `party.size.ai_vanilla_judgement`). Without it, the 1,391 / 3,250 limits make every AI lord read 5–10% full, so
+    no armies form. a7e5a00 also caps the lord's ideal size in v1.5.7's garrison split
+    (GarrisonTroopsCampaignBehavior.CalculateMobilePartySizeLimitWithFoodAndWage). Soak 1 showed why: garrisons lost
+    23% on day 1.
+  - aae68ed: the soak snapshot also counts troop flows (map events and killed, prisoners taken and sold, deserted,
+    recruited).
+- **In-game soak 1 (2026-12-08 09:38, build 8aeab84, single-player, 30 days):** mod loaded (29 features, 34 patch
+  classes, 0 failed), 0 errors through day 22, ~20 real seconds per in-game day. Lord troops 23,247 → 27,623 (day 1,
+  taken from garrisons; fixed since) → ~13,550 (days 18–22, levelling off); garrisons 21,014 → ~14,200; volunteers
+  1,818 → ~1,200; lord parties 200 → ~155, of which ~20 have under 10 troops (beaten lords back without troops).
+- **Agents (resumed 09:40 after the previous session's process exited):**
+  - Docs `ae833399dcc6d0f8d` (main checkout, no commits): COMPATIBILITY.md, PLAYTEST.md, README features block,
+    `workshop/description.template.bbcode`, per-feature rows in DECISIONS.md.
+  - Co-op manual skill-pool spending `a6f7a6f4d43d80917` (own worktree): server-validated spend requests over
+    the Coop chat channel, setting `skills.pool.coop_requests`.
+- **Next:** soak 2 with `-Days 30 -Battles 3` on the current build (checks the garrison cap, the battle missions and
+  the new counters). Then merge skills, review and commit docs, run `tools/gen-docs.ps1` and
+  `tools/stage-workshop.ps1`.
 - **Coop version blocker (outside this PC's control).** Findings on 2026-12-07:
   - The game updated from 1.4.8 to 1.5.7 today; game files are dated 19:45 and `Version.xml` says v1.5.7. The brief's
     "v1.4.8, last updated November 11" matches what was installed until then.
