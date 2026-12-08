@@ -32,9 +32,9 @@ namespace ScarcityAndSteel.Core.Settings
             Bool(a, K.RecruitMercenaries, true, "Rare tavern mercenaries",
                 "Tavern mercenaries appear less often and in smaller groups.");
             Float(a, K.RecruitMercenaryChanceMult, 0.25, 0, 1, "Mercenary appearance chance multiplier",
-                "Multiplies the chance that a tavern has mercenaries for hire.");
+                "Chance that a fresh tavern mercenary group appears when the game rolls a new one (vanilla: always). Towns without one roll again the next day.");
             Float(a, K.RecruitMercenaryCountMult, 0.5, 0, 1, "Mercenary group size multiplier",
-                "Multiplies how many mercenaries a tavern offers.");
+                "Multiplies the size of new mercenary groups and their daily growth.");
             Bool(a, K.RecruitRights, true, "Recruiting rights",
                 "Recruiting in a town or village needs the rights granted by the settlement's own lord.");
             Int(a, K.RecruitRightsPlayerMinTier, 2, 0, 6, "Clan tier before players can recruit",
@@ -47,7 +47,7 @@ namespace ScarcityAndSteel.Core.Settings
                 "Fee paid to the settlement's lord per recruit when rights are bought, as a percentage of the recruit's price.");
             Choice(a, K.RecruitRightsPartnerPolicy, 0, new[] { "RelationBased", "AlwaysGrant", "NeverGrant" },
                 "Rights at the other player's fiefs",
-                "How a human player's fiefs treat the other human player when no in-game decision has been made.");
+                "How a human player's fiefs treat the other human player. Co-op has no way to ask the owner in-game, so this decides immediately.");
             Bool(a, K.RecruitRightsAiRespects, true, "AI respects recruiting rights",
                 "AI lords only recruit where they hold rights and don't travel to settlements where they have none.");
         }

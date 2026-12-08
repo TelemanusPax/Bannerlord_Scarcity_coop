@@ -1,0 +1,165 @@
+using System;
+using System.Reflection;
+using HarmonyLib;
+using ScarcityAndSteel.Core.Recruitment;
+using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Infrastructure;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Settlements;
+
+namespace ScarcityAndSteel.Features.Recruitment
+{
+    /// <summary>Campaign phase checks shared by the recruitment and economy features.</summary>
+    internal static class CampaignState
+    {
+        /// <summary>
+        /// False while a new campaign is being created (starting armies, initial volunteers and the initial party
+        /// top-up stay vanilla); true from the first campaign tick and for every loaded save, including co-op clients.
+        /// </summary>
+        public static bool Started
+        {
+            get
+            {
+                var campaign = Campaign.Current;
+                return campaign != null && campaign.GameStarted;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Which heroes are human players. Single-player: the main hero. Co-op: Coop's own player registry, read by
+    /// reflection from GameInterface.Services.Heroes.Extensions.HeroExtensions.IsPlayerHero(Hero) so the mod has no
+    /// compile-time dependency on Coop. If that method can't be found every non-local hero counts as AI.
+    /// </summary>
+    internal static class PlayerHeroes
+    {
+        private const string FeatureId = "recruit.rights";
+        private static Func<Hero, bool> _coopIsPlayerHero;
+        private static bool _resolved;
+
+        public static bool IsHumanPlayer(Hero hero)
+        {
+            if (hero == null) return false;
+            if (NetworkRole.HasLocalPlayer && hero == Hero.MainHero) return true;
+            if (!NetworkRole.CoopActive) return false;
+            var check = Resolve();
+            if (check == null) return false;
+            try
+            {
+                return check(hero);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(FeatureId, ex, "Coop IsPlayerHero");
+                return false;
+            }
+        }
+
+        private static Func<Hero, bool> Resolve()
+        {
+            if (_resolved) return _coopIsPlayerHero;
+            _resolved = true;
+            try
+            {
+                var type = AccessTools.TypeByName("GameInterface.Services.Heroes.Extensions.HeroExtensions");
+                var method = type?.GetMethod("IsPlayerHero", BindingFlags.Public | BindingFlags.Static, null,
+                    new[] { typeof(Hero) }, null);
+                if (method != null && method.ReturnType == typeof(bool))
+                    _coopIsPlayerHero = (Func<Hero, bool>)Delegate.CreateDelegate(typeof(Func<Hero, bool>), method);
+                else
+                    Log.Warn("[" + FeatureId + "] Coop's IsPlayerHero not found; the other player's fiefs use the relation rule.");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(FeatureId, ex, "resolve Coop IsPlayerHero");
+            }
+            return _coopIsPlayerHero;
+        }
+    }
+
+    /// <summary>Applies the recruiting-rights rules (Core) to game objects.</summary>
+    internal static class RightsService
+    {
+        public static RightsRules CurrentRules() => new RightsRules
+        {
+            PlayerMinTier = Settings.Int(K.RecruitRightsPlayerMinTier),
+            FreeRelation = Settings.Int(K.RecruitRightsFreeRelation),
+            PaidRelation = Settings.Int(K.RecruitRightsPaidRelation),
+            FeePercent = Settings.Double(K.RecruitRightsFeePercent),
+            Partner = RecruitingRights.PolicyFromSetting(Settings.Int(K.RecruitRightsPartnerPolicy))
+        };
+
+        /// <summary>True when rights apply to this requester at all (feature on; AI only if AI respects rights).</summary>
+        public static bool Applies(bool requesterIsPlayer)
+            => Settings.On(K.RecruitRights) && (requesterIsPlayer || Settings.On(K.RecruitRightsAiRespects));
+
+        /// <summary>Recruiting rights of <paramref name="requester"/> at a town, castle or village.</summary>
+        public static RightsDecision Decide(Hero requester, Settlement settlement, bool requesterIsPlayer)
+        {
+            if (requester == null || settlement == null) return RightsDecision.Free();
+            if (!(settlement.IsTown || settlement.IsCastle || settlement.IsVillage)) return RightsDecision.Free();
+            var ownerClan = settlement.OwnerClan;
+            var owner = ownerClan?.Leader;
+            var requesterFaction = requester.MapFaction;
+            var settlementFaction = settlement.MapFaction;
+            var request = new RightsRequest
+            {
+                RequesterIsPlayer = requesterIsPlayer,
+                RequesterClanTier = requester.Clan?.Tier ?? 0,
+                RequesterClanOwnsSettlement = ownerClan != null && requester.Clan == ownerClan,
+                HasOwner = owner != null && owner.IsAlive && owner != requester,
+                AtWar = requesterFaction != null && settlementFaction != null && requesterFaction != settlementFaction
+                        && FactionManager.IsAtWarAgainstFaction(requesterFaction, settlementFaction),
+                OwnerIsOtherPlayer = owner != null && owner != requester && PlayerHeroes.IsHumanPlayer(owner),
+                Relation = owner != null && owner != requester ? owner.GetRelation(requester) : 0
+            };
+            return RecruitingRights.Decide(request, CurrentRules());
+        }
+
+        /// <summary>The settlement whose notables currently offer <paramref name="troop"/> to a hero standing there.</summary>
+        public static Settlement FindOfferingSettlement(Hero buyer, CharacterObject troop)
+        {
+            var settlement = buyer?.PartyBelongedTo?.CurrentSettlement ?? buyer?.CurrentSettlement;
+            if (settlement == null || troop == null) return null;
+            foreach (var notable in settlement.Notables)
+            {
+                var slots = notable?.VolunteerTypes;
+                if (slots == null) continue;
+                for (var i = 0; i < slots.Length; i++)
+                    if (slots[i] == troop) return settlement;
+            }
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Where a recruitment price is being asked, for the rights fee.
+    /// <list type="bullet">
+    /// <item><see cref="Current"/>: the settlement an AI party recruits volunteers in, set around
+    ///   RecruitmentCampaignBehavior.RecruitVolunteersFromNotable (the party's CurrentSettlement may not be set yet
+    ///   when it recruits on arrival).</item>
+    /// <item><see cref="Suppressed"/>: vanilla also uses the recruitment price as a yardstick (upgrade costs, ransom
+    ///   values, garrison auto-recruitment); no fee belongs in those.</item>
+    /// </list>
+    /// </summary>
+    internal static class RecruitContext
+    {
+        [ThreadStatic] private static Settlement _settlement;
+        [ThreadStatic] private static int _suppressDepth;
+
+        public static Settlement Current => _settlement;
+
+        public static bool Suppressed => _suppressDepth > 0;
+
+        public static void Enter(Settlement settlement) => _settlement = settlement;
+
+        public static void Exit() => _settlement = null;
+
+        public static void Suppress() => _suppressDepth++;
+
+        public static void Unsuppress()
+        {
+            if (_suppressDepth > 0) _suppressDepth--;
+        }
+    }
+}

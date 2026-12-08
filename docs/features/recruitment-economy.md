@@ -1,0 +1,112 @@
+# Recruitment, captivity and economy (work package A)
+
+Spec sections 1 (recruitment scarcity), 2 (ransom, escape) and 8 (party size, wages, upgrades, workshops).
+Code: `src/ScarcityAndSteel/Features/Recruitment/`, `src/ScarcityAndSteel/Features/Economy/`; pure maths in
+`src/ScarcityAndSteel.Core/Recruitment/` and `src/ScarcityAndSteel.Core/Economy/` (tests in
+`tests/ScarcityAndSteel.Tests/Recruitment/` and `/Economy/`). Vanilla formulas below were read from the v1.5.7 IL.
+
+## Features and settings
+
+| Feature (id) | What it does | Settings (default) |
+|---|---|---|
+| Slow refill (`recruit.slow_refill`) | Scales only the daily *fill* roll of an empty volunteer slot so the mean expected refill time over a notable's 6 slots equals the setting. Vanilla: `p(i) = 0.75 * num^(i+1)` with `num` 0.7 (large realm) to 0.9 (one-town realm), i.e. about 5.6 days (large realm) or 2 days (tiny realm) on average. The factor is computed per realm with vanilla's own realm score, so every realm gets the setting. Upgrade rolls, the Cantons policy, the Cavalry Tactics perk and the campaign recruitment-rate option still apply relatively. Vanilla while a new campaign is created (initial volunteers). | `recruit.slow_refill.enabled` (true), `recruit.slow_refill.days_per_recruit` (63) |
+| No spawning (`recruit.no_spawn`) | After the campaign has started: lord parties (AI, minor-faction and rebel clans; respawned or new) start with only their lord instead of their clan's template troops; garrisons get no free daily troops (rebel +2/day, issue effects; capped at 0, losses stay); the 50 + 25 troops vanilla adds to a garrison taken by rebels are removed; minor-faction parties no longer hire "from the map"; a completed smithing order no longer gives the noble a troop; kingdoms give new vassals no troops (equipment stays). Unchanged: starting armies, bandits, looters, deserters, caravans, villagers, militia, patrol parties, quest parties, prisoner recruitment, garrison auto-recruitment from notables (paid), lords taking troops from their own garrisons (vanilla already does this, keeping 75 / 125 men in castles / towns). | `recruit.no_spawn.enabled` (true) |
+| Rare mercenaries (`recruit.mercenaries`) | Vanilla always has one tavern group per town and rolls a fresh one when the group is gone and every second day. A fresh group now appears only with the chance setting (else the town has none until the next roll, the next day), and fresh groups and their daily growth are multiplied by the size setting (randomised rounding). Long-run stock is about 1/8 of vanilla. `TavernMercenaryTroopsModel.RegularMercenariesSpawnChance` only chooses between the regular-mercenary and caravan-guard lines, so it is left alone. | `recruit.mercenaries.enabled` (true), `.chance_mult` (0.25), `.count_mult` (0.5) |
+| Recruiting rights (`recruit.rights`) | The settlement's own lord (owner clan leader) decides, never the faction leader unless that is the owner. Order: own clan → always; player below clan tier → refused; no owner → free; at war → refused; other human player's fief → partner policy (unless relation based); relation ≥ 10 → free; ≥ −10 → paid (fee = 100% of the recruit price, added to the price, passed to the lord); else refused. Player: the town/village *Recruit troops* option is disabled with "Lord/Lady X has not granted you the rights to recruit from this fief/village." or "Your clan must reach tier 2 before you can recruit from towns and villages." and the notables' slots are locked. AI: no slot without rights, fees in the price, and settlements without rights score no volunteers when AI parties choose where to go. | `recruit.rights.enabled` (true), `.player_min_tier` (2), `.free_relation` (10), `.paid_relation` (−10), `.fee_percent` (100), `.partner_policy` (RelationBased / AlwaysGrant / NeverGrant), `.ai_respects` (true) |
+| Ransom (`captivity.ransom`) | Lords' ransom value ×5 (`RansomValueCalculationModel`): ransom barters, selling lords, AI "let them go" scoring, prison-break prices. Companions and regular troops unchanged. | `captivity.ransom.enabled` (true), `.mult` (5) |
+| Escape (`captivity.escape`) | Vanilla rolls a captured hero's escape once a day (base 4%, party size and perk modifiers). For captured lords the roll now happens only with probability 1/mult: daily chance p/mult, expected captivity ×mult (×3 in a party, ×10 in a town or castle dungeon). Human players' own captivity and the over-capacity escape of excess prisoners stay vanilla. | `captivity.escape.enabled` (true), `.party_mult` (3), `.dungeon_mult` (10) |
+| Party size (`party.size`) | Replaces vanilla's clan-tier bonus (25/tier for the clan leader, 15/tier for members). Leader base size (20 + tier bonus) follows a geometric curve 20, 47, 109, 255, 596, 1391, **3250** at tiers 0–6 (exactly the setting at `ClanTierModel.MaxClanTier`); other clan members get the member share of the leader's bonus. Steward skill, perks and the faction-leader bonus stay additive on top. Players and AI; garrisons, caravans, villagers, prisoners, battle size and reinforcements unchanged. Vanilla during new-campaign creation so starting armies keep vanilla size. | `party.size.enabled` (true), `.top_tier_limit` (3250), `.member_share` (0.6, new) |
+| Wages (`economy.wages`) | Party wage total ×0.2, players and AI, garrisons included (exact scaling of the `GetTotalWage` ExplainedNumber; a tooltip line shows it). Per-troop wage displays stay vanilla. | `economy.wages.enabled` (true), `.mult` (0.2) |
+| Upgrade cost (`economy.upgrade`) | Troop upgrade gold cost ×7, players and AI (exact scaling of `GetGoldCostForUpgrade`). | `economy.upgrade.enabled` (true), `.mult` (7) |
+| Workshop revenue (`economy.workshop`) | Vanilla pays the clan leader `max(0, capital − initial capital) / RevenueSmoothenFraction` per workshop per day and withdraws the same from the workshop. The withdrawal stays vanilla; the clan's daily income gets a "Workshop revenue bonus" line of (mult − 1) × that payout, so the owner receives ×15. | `economy.workshop.enabled` (true), `.mult` (15) |
+
+"Defeat is crippling" is the combined effect: a defeated lord's new party starts empty (no-spawn), refills only
+from slow volunteer pools he has rights to, rare mercenaries and his own garrisons, pays ×7 to upgrade, and lords
+sit in captivity ×3 / ×10 longer and cost ×5 to ransom.
+
+## Where each part runs
+
+| Part | Runs |
+|---|---|
+| Model decorators: VolunteerModel ×2, PartySizeLimitModel ×2, SettlementGarrisonModel, VassalRewardsModel, PartyWageModel ×2, PartyTroopUpgradeModel, RansomValueCalculationModel, SettlementAccessModel, ClanFinanceModel | Every machine; deterministic (settings + synchronised state, no randomness). |
+| Mercenary count postfix, escape prefix, rebellion postfix, map-recruit and smithing-troop prefixes, rights fee to the lord (troop-recruited event) | Authority only (the vanilla code they patch runs only on the server in co-op). They use MBRandom only where vanilla does, on the authority. |
+| AI visit scoring postfix, recruiting context around `RecruitVolunteersFromNotable`, "no fee" scopes around upgrade cost / ransom / garrison auto-recruitment | Wherever vanilla runs them (server in co-op); no state changes of their own. |
+| Single-player player fee to the lord (`RecruitmentVM.OnDone`) | Single-player only (Coop replaces OnDone with a server request). |
+| Who is a human player | Single-player: the main hero. Co-op: Coop's player registry (`HeroExtensions.IsPlayerHero`, by reflection). |
+
+## How state reaches both players
+
+* Volunteer slots, garrison and party rosters, gold: changed on the server by vanilla code (or vanilla APIs:
+  `TroopRoster.AddToCounts`, `GiveGoldAction`), which Coop replicates.
+* Mercenary stock: Coop diffs each town's stock around `DailyTickTown` / `CheckRecruiting` on the server and sends
+  changes, plus a snapshot on join; our postfix runs inside those calls.
+* Prices, limits, wages, ransom values, menu state and tooltips: computed by the decorators on each machine from the
+  same synchronised state and the campaign's settings (stored in the save, the server's copy in co-op).
+* No custom save data and no custom network messages.
+
+## Save safety
+
+Nothing is saved by this package (no behaviour data, no saveable types). Removing the mod leaves a normal save;
+values already applied (smaller mercenary stock, emptier garrisons and parties, paid fees) simply stay as they are.
+Turning a toggle off takes effect immediately.
+
+## Co-op risks and limits
+
+* **Partner rights are a setting, not an in-game decision.** Coop has no generic client→server channel, so the
+  other player cannot be asked; `recruit.rights.partner_policy` decides immediately (relation based by default).
+  Detection of "the other player" depends on Coop's player registry being readable by reflection on both
+  machines; if not, the relation rule applies (logged once).
+* **Fee to the lord for co-op player purchases:** the fee is part of the price Coop's server charges (it recomputes
+  the price through the same model), but Coop's server-side purchase fires no troop-recruited event, so the fee is
+  not passed on to the lord. AI recruits and single-player purchases pass it on.
+* Player recruiting is blocked in the client UI (menu option and locked slots). Coop's server validates slots and
+  gold but not relation-based slot limits, so a modified client could bypass it (same as vanilla relation limits).
+* The rights fee is recognised for a player only while standing in the settlement whose notable offers that troop
+  type; a mercenary of exactly the same troop type as a local volunteer would also be charged the fee (vanilla
+  troop lines don't overlap).
+* Very large party limits make AI parties look under-strength (`PartySizeRatio`), and assumed lord-party sizes used
+  in AI strength estimates grow with tier; the campaign-AI package may need to account for it.
+* Rebel and minor-faction clans spawned after the start begin with only their lords and recruit like everyone
+  else; expect rebellions and minor factions to fade faster.
+* Chaining: the culture package's VolunteerModel decorator (troop type) and AI-recruitment patches chain with ours.
+  If another decorator of `FindAppropriateInitialRosterForMobileParty` builds rosters itself instead of calling its
+  base model, it must respect `recruit.no_spawn` after the campaign has started.
+
+## Playtest checklist
+
+| Do | Expect |
+|---|---|
+| New sandbox campaign, look at AI lord parties and town garrisons on day 1. | Vanilla-sized starting armies and garrisons; notables offer recruits as in vanilla. |
+| Clan tier 0–1: open a town, hover *Recruit troops*. | Option disabled: "Your clan must reach tier 2 before you can recruit from towns and villages." |
+| Tier 2+, relation < −10 with the town's lord (or at war). | Option disabled: "Lord X has not granted you the rights to recruit from this fief." ("Lady" for a female owner, "village" in villages). |
+| Relation between −10 and 9. | Recruit prices doubled; tooltip shows "Recruiting rights fee"; after buying (single-player) the lord's gold rises by the fees. |
+| Relation ≥ 10, or own fief. | Vanilla prices. |
+| Recruit a notable empty and wait 30 days (`sns.status` shows the setting). | Slots refill one by one over weeks to months (fastest slot ~3 weeks, slowest ~4 months on average). |
+| Visit several taverns over a few days. | Many towns have no mercenaries; groups are about half vanilla size. |
+| Defeat an AI lord, follow him after release / escape. | His new party starts with only him and grows slowly. |
+| Watch a town after a rebellion succeeds. | Rebel garrison has only the converted militia and no new basic troops. |
+| Party screen tooltip of party size at different clan tiers. | Clan tier line ≈ 27 / 89 / 235 / 576 / 1371 / 3230 for a clan leader at tiers 1–6. |
+| Clan finance with a workshop. | Daily income shows "Workshop revenue bonus" = 14 × the workshop's payout. |
+| Daily wages tooltip; upgrade a troop. | Wages show a "Scarcity & Steel wage rate" line (×0.2); upgrade costs ×7. |
+| Capture a lord; offer ransom / check prisoner value. | Lord ransom ×5; companions and soldiers unchanged. Captured lords escape much later. |
+| Co-op: player B tries to recruit in player A's fief. | Behaviour follows `recruit.rights.partner_policy`; price shown = price charged. |
+
+## Decisions
+
+| Decision | Reason |
+|---|---|
+| Refill factor = vanilla mean expected days over the 6 slots (per realm) ÷ setting. | Makes the average equal the setting in every realm, as the spec asks; keeps vanilla's slot ordering. |
+| Scale only the fill roll; leave upgrade rolls vanilla. | The spec is about replenishment; upgrade rolls share the same probability in vanilla. |
+| All no-spawn and size changes start at `Campaign.GameStarted`. | False only during new-campaign creation; keeps starting armies, initial volunteers and the initial party top-up vanilla. |
+| Patrol parties left vanilla. | They are a settlement-defence feature bought with a building, closer to militia than to lord armies. |
+| No cap on troops lords take from garrisons. | Vanilla already keeps a garrison minimum; capping would make rebuilding even harder. |
+| Mercenary rarity via the count (fresh-group chance + size), not `RegularMercenariesSpawnChance`. | That model value only selects the troop line, not whether a group exists. |
+| Ownership beats the clan-tier gate. | The user settled that the owner's clan always has rights at its own settlements. |
+| Partner policy only between human players; AI lords asking a player use the relation rule. | The spec's partner rule is about the other human player. |
+| Fee charged through the recruit price; AI fees passed on via the troop-recruited event, single-player via the recruit screen. | Shows the real price everywhere and lets Coop's server charge it without new messages. |
+| No fee inside upgrade costs, ransom values and garrison auto-recruitment. | Vanilla uses recruit prices as a yardstick there; a fee would distort them. |
+| Ransom and escape changes for lords only; players' own captivity vanilla. | The spec names lords; a player stuck ×10 longer would stall a two-player campaign. |
+| Party size curve geometric from 20 to the setting; perks/steward additive; members 0.6 share. | Grows at every tier, exact at the top, close to vanilla early, vanilla member ratio. |
+| Wages scale the total, not per-troop wages. | ×0.2 of small integer wages would round most troops to 0. |
+| Scaling via `Add(base × (mult − 1))`, not `AddFactor`. | ExplainedNumber factors add up; a −80% factor plus perks could reach 0. |
+| Workshop bonus paid on top of an unchanged withdrawal. | Withdrawing ×15 from the workshop would bankrupt it. |

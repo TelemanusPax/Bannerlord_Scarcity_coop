@@ -1,0 +1,152 @@
+using System;
+
+namespace ScarcityAndSteel.Core.Recruitment
+{
+    public enum RightsOutcome
+    {
+        Free = 0,
+        Paid = 1,
+        Refused = 2
+    }
+
+    public enum RightsRefusal
+    {
+        None = 0,
+        /// <summary>A human player whose clan is below the minimum tier (towns and villages are closed to them).</summary>
+        ClanTier = 1,
+        /// <summary>The requester's realm is at war with the settlement's realm.</summary>
+        AtWar = 2,
+        /// <summary>The settlement's lord doesn't like the requester enough, even for a fee.</summary>
+        Relation = 3,
+        /// <summary>The settlement belongs to the other human player and the partner policy is "never grant".</summary>
+        PartnerRefuses = 4
+    }
+
+    /// <summary>Order matches the choice list of recruit.rights.partner_policy.</summary>
+    public enum PartnerPolicy
+    {
+        RelationBased = 0,
+        AlwaysGrant = 1,
+        NeverGrant = 2
+    }
+
+    /// <summary>Facts about one recruiting request, read from synchronised game state.</summary>
+    public struct RightsRequest
+    {
+        /// <summary>The requester is a human player (the clan-tier gate and partner policy apply).</summary>
+        public bool RequesterIsPlayer;
+        public int RequesterClanTier;
+        /// <summary>The requester belongs to the clan that owns the settlement.</summary>
+        public bool RequesterClanOwnsSettlement;
+        /// <summary>The settlement has an owner clan with a living leader.</summary>
+        public bool HasOwner;
+        public bool AtWar;
+        /// <summary>The settlement's lord is the other human player.</summary>
+        public bool OwnerIsOtherPlayer;
+        /// <summary>The settlement lord's relation with the requester.</summary>
+        public int Relation;
+    }
+
+    /// <summary>The rule settings.</summary>
+    public struct RightsRules
+    {
+        public int PlayerMinTier;
+        public int FreeRelation;
+        public int PaidRelation;
+        /// <summary>Fee per recruit in percent of the recruit's price.</summary>
+        public double FeePercent;
+        public PartnerPolicy Partner;
+
+        /// <summary>The spec defaults (DECISIONS F2).</summary>
+        public static RightsRules Defaults => new RightsRules
+        {
+            PlayerMinTier = 2,
+            FreeRelation = 10,
+            PaidRelation = -10,
+            FeePercent = 100,
+            Partner = PartnerPolicy.RelationBased
+        };
+    }
+
+    public struct RightsDecision
+    {
+        public RightsOutcome Outcome;
+        public RightsRefusal Refusal;
+        /// <summary>Fee as a fraction of the recruit price (only for <see cref="RightsOutcome.Paid"/>).</summary>
+        public double FeeFraction;
+
+        public bool CanRecruit => Outcome != RightsOutcome.Refused;
+
+        public static RightsDecision Free() => new RightsDecision { Outcome = RightsOutcome.Free };
+
+        public static RightsDecision Paid(double feeFraction)
+            => feeFraction > 0
+                ? new RightsDecision { Outcome = RightsOutcome.Paid, FeeFraction = feeFraction }
+                : Free();
+
+        public static RightsDecision Refused(RightsRefusal reason)
+            => new RightsDecision { Outcome = RightsOutcome.Refused, Refusal = reason };
+
+        public override string ToString()
+            => Outcome == RightsOutcome.Paid ? "Paid(" + FeeFraction.ToString("0.##") + ")"
+                : Outcome == RightsOutcome.Refused ? "Refused(" + Refusal + ")" : "Free";
+    }
+
+    /// <summary>
+    /// Recruiting rights (spec 1). Who decides is the settlement's own lord (its owner clan's leader), never the
+    /// faction leader unless that is the same person. Order of the rules:
+    /// <list type="number">
+    /// <item>the owner's clan always has rights at its own settlements;</item>
+    /// <item>human players below the minimum clan tier can't recruit from towns or villages at all;</item>
+    /// <item>a settlement without an owner has nobody to refuse;</item>
+    /// <item>at war: refused;</item>
+    /// <item>the other human player's settlement: the partner policy, unless it is "relation based";</item>
+    /// <item>relation at least the free threshold: free; at least the paid threshold: paid (fee to the lord);
+    ///   otherwise refused.</item>
+    /// </list>
+    /// </summary>
+    public static class RecruitingRights
+    {
+        public static RightsDecision Decide(RightsRequest request, RightsRules rules)
+        {
+            if (request.RequesterClanOwnsSettlement) return RightsDecision.Free();
+            if (request.RequesterIsPlayer && request.RequesterClanTier < rules.PlayerMinTier)
+                return RightsDecision.Refused(RightsRefusal.ClanTier);
+            if (!request.HasOwner) return RightsDecision.Free();
+            if (request.AtWar) return RightsDecision.Refused(RightsRefusal.AtWar);
+
+            if (request.RequesterIsPlayer && request.OwnerIsOtherPlayer)
+            {
+                if (rules.Partner == PartnerPolicy.AlwaysGrant) return RightsDecision.Free();
+                if (rules.Partner == PartnerPolicy.NeverGrant) return RightsDecision.Refused(RightsRefusal.PartnerRefuses);
+            }
+
+            if (request.Relation >= rules.FreeRelation) return RightsDecision.Free();
+            if (request.Relation >= rules.PaidRelation) return RightsDecision.Paid(Math.Max(0, rules.FeePercent) / 100.0);
+            return RightsDecision.Refused(RightsRefusal.Relation);
+        }
+
+        /// <summary>The fee for one recruit whose normal price is <paramref name="recruitPrice"/>.</summary>
+        public static int Fee(int recruitPrice, double feeFraction)
+        {
+            if (recruitPrice <= 0 || !(feeFraction > 0)) return 0;
+            var fee = Math.Round(recruitPrice * feeFraction, MidpointRounding.AwayFromZero);
+            return fee >= int.MaxValue ? int.MaxValue : (int)fee;
+        }
+
+        /// <summary>Maps the partner-policy setting value (a choice index) to the enum; unknown values are relation based.</summary>
+        public static PartnerPolicy PolicyFromSetting(int value)
+            => value == 1 ? PartnerPolicy.AlwaysGrant : value == 2 ? PartnerPolicy.NeverGrant : PartnerPolicy.RelationBased;
+
+        /// <summary>
+        /// The spec's exact message: "Lord/Lady ____ has not granted you the rights to recruit from this fief/village."
+        /// </summary>
+        public static string NoRightsMessage(string ownerName, bool ownerIsFemale, bool isVillage)
+            => (ownerIsFemale ? "Lady " : "Lord ") + (ownerName ?? "") + " has not granted you the rights to recruit from this "
+               + (isVillage ? "village" : "fief") + ".";
+
+        /// <summary>The separate message for the player clan-tier gate.</summary>
+        public static string ClanTierMessage(int requiredTier)
+            => "Your clan must reach tier " + requiredTier + " before you can recruit from towns and villages.";
+    }
+}
