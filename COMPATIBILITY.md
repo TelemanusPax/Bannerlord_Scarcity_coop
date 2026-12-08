@@ -6,11 +6,11 @@ the save, and how much co-op risk each part carries. The features themselves are
 
 ## Testing status
 
-**Co-op has not been tested.** Steam still serves Coop v0.1.7, the build for game v1.4.8, to the development PC's
-v1.5.7 install, so no co-op game could be started. Every co-op statement on this page comes from reading Coop
-v0.1.8's source. The mod's hooks into Coop were also checked outside the game against the DLLs of Coop v0.1.8, the
-build for v1.5.7 (its GitHub release, unpacked into a scratch folder, not installed), and of Steam's v0.1.7 (table
-below). The co-op checks move to the first two-player playtest: [PLAYTEST.md](PLAYTEST.md).
+**Co-op has not been tested.** Steam serves Coop v0.1.7, the build for game v1.4.8, to the development PC's v1.5.7
+install. Coop v0.1.8 was installed there by hand from its GitHub release on 2026-12-08, but no co-op game has been
+played yet. Every co-op statement on this page comes from reading Coop v0.1.8's source. The mod's hooks into Coop
+were also checked outside the game against the DLLs of Coop v0.1.8, the build for v1.5.7, and of Steam's v0.1.7
+(table below). The co-op checks move to the first two-player playtest: [PLAYTEST.md](PLAYTEST.md).
 
 | Check | Status |
 |---|---|
@@ -20,7 +20,7 @@ below). The co-op checks move to the first two-player playtest: [PLAYTEST.md](PL
 | Soak on build 8df7189, with the fixes made after that soak (Coop session detection, template fill against the vanilla limit, players' ransom, the settings notes, the partner-rights withdraw message): 30 in-game days plus 1 field battle, without Coop | Passed: 0 mod errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log |
 | The Coop session check on its own | Needs Coop, so it can't run in a game here. Checked outside the game against the GameInterface.dll of Coop v0.1.7 and v0.1.8: the check is found; with no session it reads false, with a session container set it reads true, and after Coop clears the container false again. |
 | The mod's hooks into Coop's own code, outside the game (`tools/dev/check-patches.ps1 -CoopBin`, Coop v0.1.7 loaded with no session, as a player's game stands when the mod loads) | Passed after a fix: all 35 Harmony patch classes applied. The 5 Coop-only ones bind to `ServerChatHandler.RouteMessage`, `ChatService.Initialize` and `Receive`, `ChatVM.ActionSend` and `TroopRosterInterface.HandleOnRecruitmentDone`. This check found that since 8df7189 these hooks waited for a running session when the mod loads, before anyone can host or join, so both players' games would have skipped them; fixed in the final build. |
-| Coop v0.1.8, the build for game v1.5.7, outside the game (`tools/dev/check-coop.ps1`; the GitHub release, checksum-verified and unpacked into a scratch folder, not installed) | Passed, and the same against Steam's v0.1.7. Coop's 0Harmony is the same 2.4.2 build as ours. Every Coop member the mod looks up by reflection is found, the session check reads false / true / false, and all 35 Harmony patch classes apply. Coop patches 3,122 game methods. This mod patches 9 of them too (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu), and no prefix of ours on them can skip the original method, which would also skip Coop's changes inside it. |
+| Coop v0.1.8, the build for game v1.5.7, outside the game (`tools/dev/check-coop.ps1`; the GitHub release, checksum-verified, checked unpacked in a scratch folder and again as installed in the game's Modules folder) | Passed, and the same against Steam's v0.1.7. Coop's 0Harmony is the same 2.4.2 build as ours. Every Coop member the mod looks up by reflection is found, the session check reads false / true / false, and all 35 Harmony patch classes apply. Coop patches 3,122 game methods. This mod patches 9 of them too (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu), and no prefix of ours on them can skip the original method, which would also skip Coop's changes inside it. |
 | Build 8eed75e (readable partner-policy labels): 3 in-game days plus 1 field battle | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won, no exceptions in the game's log; a settings.ini written with the old label (`RelationBased`) was read without a warning |
 | Final build, staged for the Workshop (71fab18: Coop hooks patched whenever Coop is loaded, log name from Coop being enabled): 3 in-game days plus 1 field battle, without Coop | Passed: 0 errors and 0 warnings in the mod's log, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log |
 | Battles in a live mission | The soak's 3 battles against looters (341 men against 256, lancers included) were all won, with 0 errors in the missions; the ammunition, cavalry, control-group and tactics mission logics were attached. How armour, charges, cavalry AI and battle plans look in play is still to be checked by eye. |
@@ -37,6 +37,7 @@ by design, because AI lords get no free troops. Whether it is too steep for a lo
 
 - **Game:** Mount & Blade II: Bannerlord **v1.5.7** (Steam) on every machine.
 - **Coop:** Bannerlord Coop **v0.1.8**, needed only for co-op. Coop v0.1.7 and older are built for game v1.4.8.
+  If Steam gives you v0.1.7, install v0.1.8 by hand as [PLAYTEST.md](PLAYTEST.md#before-the-session) describes.
 - **Official modules only.** Required: Native, SandBoxCore and Sandbox. Optional: StoryMode and CustomBattle. The mod
   doesn't use ButterLib, UIExtenderEx or MCM. Coop itself recommends running no other mods, and so do we.
 - **Turn off** War Sails (NavalDLC). Coop also refuses Birth and Aging Options (BirthAndDeath) and Fast Mode

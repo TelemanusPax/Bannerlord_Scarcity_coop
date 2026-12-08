@@ -34,6 +34,12 @@ Both players:
 
 - [ ] **S1** Game v1.5.7 on both PCs, the same Coop version (v0.1.8) and the same Scarcity & Steel version (the
   launcher shows v1.0.0).
+  If the launcher shows Coop v0.1.7 (Steam may still hand out the build for game v1.4.8): unsubscribe from Coop on
+  its Workshop page, download `BannerlordCoop-v0.1.8.zip` from the Coop team's release page
+  (<https://github.com/Bannerlord-Coop-Team/BannerlordCoop/releases/tag/v0.1.8>, sha256 `e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8`), and copy the `Coop`
+  folder from it into the game's `Modules` folder. If Windows blocks its DLLs, step 1 of Coop's
+  `Server Instructions.md` (in that folder) says how to unblock them. Both PCs need the same copy. Once Steam serves
+  v0.1.8, delete `Modules\Coop` and subscribe again on both PCs.
 - [ ] **S1** In the launcher, the same modules in the same order and nothing else:
   `Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, Scarcity & Steel`. War Sails, Birth and Aging Options
   and Fast Mode are off.

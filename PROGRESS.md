@@ -2,10 +2,11 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Where things stand (2026-12-08 11:25)
+## Where things stand (2026-12-08 17:50)
 
-- **Done, except the co-op checks and the upload.** Every Done-when item that can run on this PC passes. Co-op
-  can't be tested until Steam serves Coop v0.1.8 (blocker below), so the Workshop upload is staged, not uploaded.
+- **Done, except the co-op checks and the upload.** Every Done-when item that can run on this PC passes. Coop
+  v0.1.8 is now installed by hand on this PC (below), but no co-op game has been played yet, so the Workshop upload
+  is staged, not uploaded.
 - **Build:** 0 warnings and 0 errors against the installed v1.5.7. **611 tests pass.**
   - `tools/dev/check-patches.ps1`: 35 patch classes, 30 applied, 5 Coop-only skipped, 0 failed.
   - With `-CoopBin` set to Coop v0.1.7's Workshop folder (Coop loaded, no session, as a player's game stands when
@@ -65,15 +66,21 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     Watch it in the playtest (PLAYTEST.md). The levers are the recruit refill days and the no-spawn toggle.
 - **Coop v0.1.8 checked outside the game (2026-12-08, downloaded with the user's OK).** The GitHub release
   `BannerlordCoop-v0.1.8.zip` (13,351,745 bytes, sha256 `e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8`) is unpacked in
-  the session scratchpad (`coop-v0.1.8\extracted\Coop`). It was not installed into the game or the Workshop folder.
+  the session scratchpad (`coop-v0.1.8\extracted\Coop`). The user then asked for it to be installed (next item).
   `check-coop.ps1` shows the Coop session check (8df7189) works against v0.1.7 and v0.1.8: the method is found; no
   session reads false, `SetContainer` true, `Clear` false. It has not run in a live session.
+- **Coop v0.1.8 installed by hand (2026-12-08, at the user's request).** The user unsubscribed from Coop's Workshop
+  item, and Steam removed the v0.1.7 copy. The release's `Coop` folder was copied into `<game>\Modules\Coop`: 88
+  files, identical to the verified zip, none with a download block. `check-coop.ps1` against that installed copy
+  passes. To undo: delete the folder and subscribe again.
+  - The launcher's single-player list (LauncherData.xml, last written 2026-09-28) still ticks the 1.4.8-era
+    selection: 35 mods, including NavalDLC, BirthAndDeath and FastMode, which Coop refuses. It doesn't list Coop or
+    Scarcity & Steel yet. The user sets it as PLAYTEST S1 says; the launcher was not opened here.
 - **Not done; needs the user:**
-  - **Co-op tests:** blocked, because Steam serves Coop v0.1.7 (the 1.4.8 build) to this install. Either wait for
-    Steam to serve v0.1.8, or install the v0.1.8 release by hand. Installing it means writing into the game's
-    Modules folder or over the Workshop copy, which the brief rules out unless the user says so; the release is
-    already downloaded and checked (above). Running the game with v0.1.7 loaded was left out on purpose: it requires the 1.4.8 modules, so it would mostly
-    test Coop itself, and Coop ships a crash reporter.
+  - **Co-op tests:** no longer blocked on this PC, now that Coop v0.1.8 is installed (above). Still to do: an
+    in-game run with Coop loaded (`tools\autotest.ps1 -CoopServer` was written to soak Coop's server process but has
+    never run), then the two-player playtest (PLAYTEST.md). The friend's PC needs the same Coop copy; PLAYTEST S1
+    says how.
   - **Launcher:** not opened. It needs the screen, and it would rewrite the user's launcher selection, which still
     lists many 1.4.8-era mods. Static checks: our dependencies match the installed v1.5.7 modules exactly, and the
     DLLs carry no download block.
@@ -88,6 +95,8 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     v0.1.8 of the same date is the 1.5.7 port.
   - Most likely, Steam serves Workshop versions per game branch, and v0.1.8 isn't yet marked for this install's
     branch ("public").
+  - 2026-12-08: worked around on this PC by installing v0.1.8 by hand (above). Once Steam serves v0.1.8, delete
+    `<game>\Modules\Coop` and subscribe again, so both PCs update together.
 
 ## Phase B work packages
 
