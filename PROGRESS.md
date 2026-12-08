@@ -31,6 +31,8 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     simulated, so mission code (armour, horse damage, cavalry, ammunition, tactics, control groups) needs this test.
     It can't run until Steam is back.
   - F skills-ui: merged (ad59123). Build 0/0, 155 tests.
+  - C cavalry: merged (9fa470e). Build 0/0, 268 tests.
+  - E culture: merged (b4b997c). Build 0/0, 320 tests.
   - Soak test with A+B (2026-12-07 23:38) didn't complete, for two reasons:
     - Campaign time stood still at day 0. The game window lost focus, and 1.5.7's map screen then opens the Esc menu,
       which pauses the campaign (`BannerlordConfig.StopGameOnFocusLost`). Fixed in 938e6f8: the harness closes that

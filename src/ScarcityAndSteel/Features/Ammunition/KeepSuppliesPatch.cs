@@ -29,7 +29,9 @@ namespace ScarcityAndSteel.Features.Ammunition
                 if (item == null || itemRosterElement.EquipmentElement.Item != item) return true;
                 var seller = sellerParty?.MobileParty;
                 if (seller == null || !seller.IsLordParty || seller.IsMainParty) return true;
-                if (seller.LeaderHero != null && seller.LeaderHero.IsHumanPlayerCharacter) return true;
+                // On a Coop server the other players' parties are ordinary lord parties (not the main party): use the
+                // Coop-aware check so their own crate sales still go through.
+                if (seller.LeaderHero != null && Recruitment.PlayerHeroes.IsHumanPlayer(seller.LeaderHero)) return true;
                 if (buyerParty == null || !buyerParty.IsSettlement) return true;
                 return false;
             }
