@@ -62,7 +62,6 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private bool _watchingFlows;
         private int _mapEventsEnded;
         private int _killed;
-        private int _prisonersTaken;
         private int _prisonersSold;
         private int _deserted;
         private int _recruited;
@@ -456,15 +455,17 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         /// <summary>
         /// Where troops go, cumulative from the start of the run (for the snapshot line): map events ended and troops
-        /// killed in them, troops taken prisoner, prisoners sold, deserters and volunteers recruited. Under the
-        /// no-spawn rules this tells battle attrition apart from anything else that makes troops disappear.
+        /// killed in them, prisoners sold, deserters and volunteers recruited, plus the prisoners held right now. Under
+        /// the no-spawn rules this tells battle attrition apart from anything else that makes troops disappear.
+        /// Captures are counted as a stock rather than a flow: the game raises OnPrisonerTakenEvent only when the player
+        /// takes prisoners on the party screen (TakePrisonerAction.ApplyByTakenFromPartyScreen); troops captured in AI
+        /// battles go straight into the winner's prison roster without an event.
         /// </summary>
         private void WatchTroopFlows()
         {
             try
             {
                 CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnMapEventEnded);
-                CampaignEvents.OnPrisonerTakenEvent.AddNonSerializedListener(this, OnPrisonerTaken);
                 CampaignEvents.OnPrisonerSoldEvent.AddNonSerializedListener(this, OnPrisonerSold);
                 CampaignEvents.OnTroopsDesertedEvent.AddNonSerializedListener(this, OnTroopsDeserted);
                 CampaignEvents.OnTroopRecruitedEvent.AddNonSerializedListener(this, OnTroopRecruited);
@@ -477,11 +478,25 @@ namespace ScarcityAndSteel.Features.DevAutotest
         }
 
         private string DescribeTroopFlows()
-            => !_watchingFlows
+            => DescribePrisonersHeld() + "; " + (!_watchingFlows
                 ? "troop flows n/a"
-                : "since start: " + _mapEventsEnded + " map events (" + _killed + " troops killed), " + _prisonersTaken +
-                  " taken prisoner, " + _prisonersSold + " prisoners sold, " + _deserted + " deserted, " + _recruited +
-                  " volunteers recruited";
+                : "since start: " + _mapEventsEnded + " map events (" + _killed + " troops killed), " + _prisonersSold +
+                  " prisoners sold, " + _deserted + " deserted, " + _recruited + " volunteers recruited");
+
+        /// <summary>Regular troops held prisoner right now, in mobile parties and in settlement dungeons.</summary>
+        private static string DescribePrisonersHeld()
+        {
+            try
+            {
+                var inParties = MobileParty.All.Sum(p => p?.PrisonRoster?.TotalRegulars ?? 0);
+                var inSettlements = Settlement.All.Sum(s => s?.Party?.PrisonRoster?.TotalRegulars ?? 0);
+                return "prisoners held " + inParties + " in parties, " + inSettlements + " in settlements";
+            }
+            catch (Exception ex)
+            {
+                return "prisoners held n/a (" + ex.GetType().Name + ")";
+            }
+        }
 
         private void OnMapEventEnded(MapEvent mapEvent)
         {
@@ -503,15 +518,6 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var sum = 0;
             foreach (var party in side.Parties) sum += party?.DiedInBattle?.TotalManCount ?? 0;
             return sum;
-        }
-
-        private void OnPrisonerTaken(FlattenedTroopRoster roster)
-        {
-            if (roster == null) return;
-            foreach (var element in roster)
-            {
-                if (element.Troop != null && !element.Troop.IsHero) _prisonersTaken++;
-            }
         }
 
         private void OnPrisonerSold(PartyBase seller, PartyBase buyer, TroopRoster prisoners)
