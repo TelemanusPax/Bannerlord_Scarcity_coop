@@ -2,12 +2,13 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Where things stand (2026-12-08 19:40)
+## Where things stand (2026-12-08 20:30)
 
 - **Done, except the co-op checks and the upload.** Every Done-when item that can run on this PC passes. Coop
   v0.1.8 is now installed by hand on this PC, and the mod passed the in-game test with it loaded (soaks 8 and 9),
   but no co-op game has been played yet, so the Workshop upload is staged, not uploaded.
-- **Build:** 0 warnings and 0 errors against the installed v1.5.7. **611 tests pass.**
+- **Build:** 0 warnings and 0 errors against the installed v1.5.7. **622 tests pass** (11 of them for the co-op
+  setup).
   - `tools/dev/check-patches.ps1`: 35 patch classes, 30 applied, 5 Coop-only skipped, 0 failed.
   - With `-CoopBin` set to Coop v0.1.7's Workshop folder (Coop loaded, no session, as a player's game stands when
     the mod loads), all 35 apply. The 5 Coop-only classes bind to Coop's chat router, chat service, chat box and
@@ -15,6 +16,25 @@ Live status so a later session can pick up where this one stopped. Newest entrie
   - `tools/dev/check-coop.ps1` (new) against Coop v0.1.8, the 1.5.7 build, and against v0.1.7: RESULT PASS on both.
     The same 0Harmony build as ours, every Coop lookup found, the session check right, 35 patch classes applied.
     9 game methods are patched by both mods; no prefix of ours on them can skip the original.
+- **Co-op setup (2026-12-08, at the user's request):** `artifacts\setup\ScarcityAndSteel-Setup.exe`, which the
+  solution builds from `src/ScarcityAndSteel.Setup` with the staged module inside it. Players' view: README "Co-op
+  setup"; choices: DECISIONS ST1–ST9; maintenance: DEV_GUIDE "Co-op setup". It checks Steam, the game version, Coop
+  v0.1.8 (its 88 files against the GitHub release) and the mod (against its built-in copy), fixes what it can, lists
+  what only the player can do, then starts the game with the co-op module list and prints the host or join steps.
+  Mod build b1c7a803.
+  - Tested against a fake Steam folder and game (scratchpad `regress.ps1`, 20 checks pass): a Workshop duplicate
+    holds the fixes back; an old Coop and a missing mod are installed, the old Coop backed up; a changed Coop file is
+    replaced, each replace keeping its own backup; a file held open leaves the folder untouched ("in use"); a
+    junction in place of the module is refused and its target untouched; game v1.5.6 stops it, and
+    `--ignore-game-version` goes on. Also: a blocked file is unblocked; a read-only `Modules` with `--no-elevate`
+    fails cleanly; the real download from GitHub matched the pinned size and SHA-256.
+  - On this PC it replaced the dev deploy of the mod with its own copy (the old one is in
+    `%LOCALAPPDATA%\ScarcityAndSteelSetup\backup\20261208-200643`), then started the game with `--role host
+    --game-args "/sns_autotest /sns_autotest_days:1"`, twice: RESULT PASS, 0 errors, exactly the seven modules
+    loaded, Coop's "Steam integration active", no exceptions in the game's log. While the game ran, setup listed it as
+    a TODO and held its fixes back.
+  - Not tested: Windows' administrator prompt (it needs the user to answer it), a friend's PC, a live co-op session.
+    The exe isn't signed, so SmartScreen may warn the first time.
 - **Merged:**
   - all Phase B packages (table below) and the A2 follow-up;
   - harness H (battle smoke test) b4c629b;
@@ -85,12 +105,13 @@ Live status so a later session can pick up where this one stopped. Newest entrie
 - **Not done; needs the user:**
   - **Co-op tests:** no longer blocked on this PC, now that Coop v0.1.8 is installed (above), and the mod passed the
     in-game test with it loaded (soaks 8 and 9). Next: the one-PC rehearsal (PLAYTEST S0, added 2026-12-08 at the
-    user's request), in which the user hosts alone and their own game joins; then the two-player playtest. When the
-    user reports the rehearsal, read the logs PLAYTEST's "What to send back" lists, straight from this PC.
+    user's request), in which the user hosts alone and their own game joins, started through the co-op setup; then
+    the two-player playtest, with the friend running the same setup exe. When the user reports the rehearsal, read
+    the logs PLAYTEST's "What to send back" lists, straight from this PC.
     - PLAYTEST's hosting steps now follow Coop v0.1.8's source: the "Server visibility" dialog, the "Coop Server"
       window, the automatic join, and character creation on a player's first join. Saving from the Coop Server window
       (Esc → Save) is read from the source (Coop hides Save only in players' games) and not yet seen in game.
-    - The friend's PC needs the same Coop copy, and PLAYTEST S1 says how.
+    - The friend's PC needs the same Coop and mod copies: the setup installs both (PLAYTEST S1).
     - `tools\autotest.ps1 -CoopServer` (Coop's server process) has never run: that server hosts only when given a
       save, and hosting opens a Steam lobby.
   - **Launcher:** not opened. It needs the screen, and it would rewrite the user's launcher selection, which still
@@ -107,8 +128,10 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     v0.1.8 of the same date is the 1.5.7 port.
   - Most likely, Steam serves Workshop versions per game branch, and v0.1.8 isn't yet marked for this install's
     branch ("public").
-  - 2026-12-08: worked around on this PC by installing v0.1.8 by hand (above). Once Steam serves v0.1.8, delete
-    `<game>\Modules\Coop` and subscribe again, so both PCs update together.
+  - 2026-12-08: worked around on this PC by installing v0.1.8 by hand (above), and since then by the co-op setup,
+    which pins Coop v0.1.8 from GitHub and needs the Workshop item unsubscribed (DECISIONS ST3, ST4). Players who
+    use setup stay unsubscribed. To go back to the Workshop later, both PCs delete `<game>\Modules\Coop`, subscribe
+    again, and stop using setup until it pins the same version.
 
 ## Phase B work packages
 

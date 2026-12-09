@@ -14,4 +14,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ScarcityAndSteel.Core\ScarcityAndSteel.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The setup exe targets .NET Framework; its game-independent logic is compiled in here to be tested. -->
+    <Compile Include="..\..\src\ScarcityAndSteel.Setup\Core\*.cs" LinkBase="SetupCore" />
+  </ItemGroup>
 </Project>

@@ -13,6 +13,9 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <Deterministic>true</Deterministic>
+    <!-- Keep the git commit out of the assemblies, so a build changes only when its source does. ScarcityAndSteel-Setup
+         compares installed files with its own copy, and shows a build id both players compare. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
     <ArtifactsRoot>$(MSBuildThisFileDirectory)artifacts</ArtifactsRoot>

@@ -25,12 +25,15 @@ src/ScarcityAndSteel/             net472 game assembly
   SubModule.cs, Infrastructure/   lead only: Feature, FeatureHost, Settings, SettingsService, NetworkRole, Log,
                                   MissionAgents, SnsCampaignBehavior, ConsoleCommands
   Features/<Area>/                game-facing code per area
+src/ScarcityAndSteel.Setup/       net472 console exe: ScarcityAndSteel-Setup, the players' co-op setup (lead only)
+  Core/                           its game-independent parts, also compiled into the tests (Setup/SetupCoreTests)
 tests/ScarcityAndSteel.Tests/<Area>/   xunit tests (net8.0) for Core
 module/ScarcityAndSteel/          static module content (SubModule.xml, ModuleData, GUI)
 docs/features/<area>.md           per-area notes that feed README, COMPATIBILITY, PLAYTEST, DECISIONS
 tools/dev/dump-api.ps1            reflection dump of the installed game's API
 tools/dev/check-patches.ps1       applies every Harmony patch class to the installed game, without launching it
 tools/dev/check-coop.ps1          checks the module against a Coop build's DLLs (lookups, session check, shared methods)
+tools/dev/coop-manifest.ps1       writes a Coop release zip's per-file SHA-256 list for the setup
 ```
 
 Rules: only edit files in your own area. Do not edit Infrastructure, SubModule.cs, csproj files,
@@ -97,6 +100,38 @@ day soak; the days are counted after them.
 * `tools\autotest.ps1 -Days 3 -Battles 1 -WithCoop` loads Coop with no session, as each player's game stands before
   hosting or joining (log `ScarcityAndSteel_client.log`). Coop v0.1.8 applies its game patches only when a session
   starts, so the days and battles run as in single-player, with Coop's assemblies and start-up patches loaded.
+  Coop's own `Coop_client.log` then shows "Unable to resolve ISyncPolicy" errors (45 in a 1-day run, while the
+  campaign is created and as the days pass). They are harmless: Coop's start-up patch on minor-faction hero spawning
+  (`ConfiguredMinorFactionHeroSpawner`) asks for a session that doesn't exist, logs this, and then treats the game as
+  the authority, so the game's own spawning runs for every clan except Coop's own `coop_team`.
+
+### Co-op setup (ScarcityAndSteel-Setup.exe)
+
+What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST9.
+
+* `dotnet build ScarcityAndSteel.sln -c Release` builds the mod, then the setup: it zips the staged module
+  (`artifacts\module\ScarcityAndSteel`) into the exe and copies the exe to `artifacts\setup`. The banner's
+  "mod build" is the first 8 hex digits of the SHA-256 of that module's file list. The same source gives the same
+  build, so it changes only when a module file does.
+* Options for testing, not in `--help`: `--steam-root <folder>` (a fake Steam folder), `--data-dir <folder>`
+  (instead of `%LOCALAPPDATA%\ScarcityAndSteelSetup`), `--game-args "<arguments>"` (added to the game's command
+  line, such as `/sns_autotest /sns_autotest_days:1`) and `--no-elevate` (report a read-only `Modules` folder instead
+  of asking for administrator rights). `--elevated-child` is setup's own administrator step.
+* Never test the fixes against the real game folder casually: they replace `Modules\Coop` and
+  `Modules\ScarcityAndSteel` (backups go to the data folder). Build a fake one instead: a Steam folder whose
+  `steamapps\libraryfolders.vdf` lists a library holding `steamapps\appmanifest_261550.acf` and
+  `steamapps\common\Mount & Blade II Bannerlord` with `bin\Win64_Shipping_Client\Version.xml`, an empty
+  `Bannerlord.exe` and the official modules' `SubModule.xml` files. A Workshop duplicate is
+  `steamapps\workshop\content\261550\<item>\SubModule.xml` in any library. Then run
+  `ScarcityAndSteel-Setup.exe --yes --no-launch --steam-root <fake steam> --data-dir <scratch>`
+  (`--coop-zip <zip>` saves the download).
+* A new Coop release: check its zip as above (check-coop.ps1), then update `Core/Pins.cs` (version, URL, zip size
+  and SHA-256) and write its file list with
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/coop-manifest.ps1 -Zip <zip> -Version <vX> -OutFile src/ScarcityAndSteel.Setup/Payload/coop-<vX>.sha256`,
+  and point the csproj's `EmbeddedResource` and `SetupCoreTests` at it. A new game version: `Pins.GameVersion` and
+  the module's `SubModule.xml` (a unit test keeps them in step).
+* `tools/deploy.ps1` replaces a module folder that setup installed (`.sns-setup`), and setup replaces a dev deploy
+  whose files differ from its own copy.
 
 ## 4. Infrastructure API (src/ScarcityAndSteel/Infrastructure)
 

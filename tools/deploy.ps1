@@ -5,7 +5,8 @@
 
 .DESCRIPTION
   The test copy carries a marker file (.sns-dev-deploy). The script refuses to overwrite or delete a
-  ScarcityAndSteel folder without that marker, so a hand-installed copy is never clobbered.
+  ScarcityAndSteel folder without that marker, or the .sns-setup marker that ScarcityAndSteel-Setup.exe leaves, so a
+  hand-installed copy is never clobbered.
   Remove the test copy once you subscribe to the Workshop item: two modules with the same Id confuse the launcher.
 
 .EXAMPLE
@@ -26,8 +27,9 @@ if (-not (Test-Path (Join-Path $GameFolder 'bin\Win64_Shipping_Client\Bannerlord
     throw "Bannerlord not found at '$GameFolder'. Pass -GameFolder."
 }
 
-if ((Test-Path $target) -and -not (Test-Path $marker)) {
-    throw "'$target' exists but was not created by this script. Not touching it."
+$setupMarker = Join-Path $target '.sns-setup'
+if ((Test-Path $target) -and -not (Test-Path $marker) -and -not (Test-Path $setupMarker)) {
+    throw "'$target' exists but was not created by this script or by ScarcityAndSteel-Setup. Not touching it."
 }
 
 if ($Remove) {

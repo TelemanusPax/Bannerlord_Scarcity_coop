@@ -13,6 +13,8 @@ its own on/off switch, and every number can be changed (the defaults are the des
 
 ## Install
 
+- **For co-op: the setup.** `ScarcityAndSteel-Setup.exe` installs Scarcity & Steel and Coop, checks everything else
+  and starts the game for co-op ([below](#co-op-setup)). Use it instead of the Workshop item, not alongside it.
 - **Workshop:** subscribe to the item (Friends Only, so you must be on the uploader's friends list). Steam installs
   it into `steamapps\workshop\content\261550\<item id>`.
 - **Manual:** copy the `ScarcityAndSteel` module folder into
@@ -23,6 +25,32 @@ Sandbox. Optional: StoryMode and CustomBattle. Coop is needed only for co-op.
 
 The launcher may ask you to confirm before "loading unverified code". It does this for every mod that contains code
 (Coop included), because the Steam version of the game has no mod verifier.
+
+## Co-op setup
+
+`ScarcityAndSteel-Setup.exe` gets one PC ready for co-op. The host sends their copy to the friend, and both run that
+same file: it carries Scarcity & Steel inside it, and its first line shows the **mod build**, which must match on
+both PCs. Each run:
+
+1. **Checks** Steam, the game (v1.5.7), Bannerlord Coop (v0.1.8) and Scarcity & Steel. An installed Coop or Scarcity &
+   Steel passes only if every file matches, so a partial or different copy is caught too.
+2. **Fixes what it can**, after asking: it starts Steam; downloads Coop v0.1.8 from the Coop team's GitHub release and
+   checks it against the release's SHA-256; installs Coop into the game's `Modules\Coop` and Scarcity & Steel into
+   `Modules\ScarcityAndSteel`; and removes the "downloaded from the internet" block from their files. A module
+   folder it replaces is first copied to `%LOCALAPPDATA%\ScarcityAndSteelSetup\backup`. If the game is under
+   `Program Files`, Windows asks for administrator rights for this step only.
+3. **Lists what only you can do** and checks again when you press Enter: close the game; unsubscribe from a Steam
+   Workshop copy of Coop or Scarcity & Steel, because the game would find two copies (setup opens the Workshop page);
+   or bring the game to v1.5.7 in Steam.
+4. **Starts the game** once everything passes. You choose host or join. Setup starts Bannerlord with exactly `Native,
+   SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, ScarcityAndSteel`, whatever the launcher has ticked (it
+   doesn't change the launcher's list), and prints the steps for hosting or joining. Hosting starts Coop's server
+   from inside the game, so there is no separate server to set up.
+
+Start co-op through setup each time; it checks again first. Windows may warn that it protected your PC from an
+unrecognised app, because the exe isn't signed: choose More info → Run anyway. Its log is
+`%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`. `ScarcityAndSteel-Setup.exe --check` only checks (exit code 0 means
+ready), and `--help` lists the other options.
 
 ## Load order
 
@@ -37,7 +65,8 @@ requires the **same module list in the same order** on every machine.
 
 ## Co-op
 
-- Both players install the same version of Scarcity & Steel and enable the same modules in the same order.
+- Both players install the same version of Scarcity & Steel and enable the same modules in the same order. The
+  [co-op setup](#co-op-setup) does both.
 - **The host's settings apply to everyone.** Each campaign carries its own copy of the settings in the save. The
   host's server creates or loads the campaign, and every player who joins gets the server's save. When you join,
   the mod shows the settings' fingerprint; if your own local defaults differ, a yellow note says how many values

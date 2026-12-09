@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using ScarcityAndSteel.Setup.Core;
+using Xunit;
+
+namespace ScarcityAndSteel.Tests.Setup
+{
+    /// <summary>The co-op setup's logic that doesn't touch the PC: Steam's files, module files, checksums, launch arguments.</summary>
+    public class SetupCoreTests
+    {
+        private const string LibraryFolders = @"
+""libraryfolders""
+{
+	""0""
+	{
+		""path""		""C:\\Program Files (x86)\\Steam""
+		""label""		""""
+		""apps""
+		{
+			""228980""		""1234""
+		}
+	}
+	""1""
+	{
+		""path""		""D:\\SteamLibrary""   // a comment
+		""apps""
+		{
+			""261550""		""95651626576""
+		}
+	}
+}";
+
+        [Fact]
+        public void Library_paths_come_from_libraryfolders_and_Steams_own_folder_once_each()
+        {
+            var paths = SteamLibrary.LibraryPaths(LibraryFolders, "c:/program files (x86)/steam");
+            Assert.Equal(new[] { @"c:\program files (x86)\steam", @"D:\SteamLibrary" }, paths);
+        }
+
+        [Fact]
+        public void The_old_libraryfolders_format_is_read_too()
+        {
+            const string old = "\"LibraryFolders\"\n{\n\t\"TimeNextStatsReport\"\t\"1600000000\"\n\t\"ContentStatsID\"\t\"-123\"\n" +
+                               "\t\"1\"\t\"E:\\\\Games\\\\Steam\"\n}\n";
+            var paths = SteamLibrary.LibraryPaths(old, @"C:\Steam");
+            Assert.Equal(new[] { @"C:\Steam", @"E:\Games\Steam" }, paths);
+        }
+
+        [Fact]
+        public void App_manifest_gives_the_folder_and_the_branch()
+        {
+            const string acf = "\"AppState\"\n{\n\t\"appid\"\t\t\"261550\"\n\t\"installdir\"\t\t\"Mount & Blade II Bannerlord\"\n" +
+                               "\t\"buildid\"\t\t\"26566465\"\n\t\"UserConfig\"\n\t{\n\t\t\"BetaKey\"\t\t\"public\"\n\t}\n}\n";
+            var manifest = SteamLibrary.ParseAppManifest(acf);
+            Assert.Equal("Mount & Blade II Bannerlord", manifest.InstallDir);
+            Assert.Equal("26566465", manifest.BuildId);
+            Assert.True(manifest.IsPublicBranch);
+
+            var beta = SteamLibrary.ParseAppManifest(acf.Replace("\"public\"", "\"e1.4.8\""));
+            Assert.False(beta.IsPublicBranch);
+            Assert.Equal("e1.4.8", beta.BetaKey);
+        }
+
+        [Fact]
+        public void KeyValues_reads_escapes_and_skips_conditions()
+        {
+            var root = KeyValues.Parse("\"a\" { \"quote\" \"say \\\"hi\\\"\" \"win\" \"1\" [$WIN32] bare value }");
+            var a = root.Child("a");
+            Assert.Equal("say \"hi\"", a["quote"]);
+            Assert.Equal("1", a["win"]);
+            Assert.Equal("value", a["bare"]);
+        }
+
+        [Fact]
+        public void SubModule_and_Version_files_are_read_as_the_game_writes_them()
+        {
+            // The official modules write "value = ..." with spaces and a BOM; mods write value="...".
+            const string native = "\uFEFF<?xml version='1.0' encoding='utf-8'?>\n<Module>\n\t<Name value = \"Native\"/>\n" +
+                                  "\t<Id value = \"Native\"/>\n\t<Version value = \"v1.5.7\"/>\n</Module>";
+            var info = ModuleFiles.ParseSubModule(native);
+            Assert.Equal("Native", info.Id);
+            Assert.Equal("v1.5.7", info.Version);
+
+            var coop = ModuleFiles.ParseSubModule("<Module><Name value=\"Bannerlord Co-op\"/><Id value=\"Coop\"/><Version value=\"v0.1.8\"/></Module>");
+            Assert.Equal("Coop", coop.Id);
+            Assert.Equal("Bannerlord Co-op", coop.Name);
+
+            Assert.Equal("v1.5.7", ModuleFiles.ParseGameVersion("<Version>\n\t<Singleplayer Value=\"v1.5.7\"/>\n</Version>"));
+            Assert.Null(ModuleFiles.ParseSubModule("not xml"));
+        }
+
+        [Fact]
+        public void Manifest_compare_finds_missing_changed_and_extra_files_and_ignores_markers()
+        {
+            var expected = FileManifest.Parse(
+                new string('a', 64) + "  SubModule.xml\n" +
+                new string('b', 64) + "  bin/Win64_Shipping_Client/Coop.dll\n" +
+                new string('c', 64) + "  GUI/Prefabs/x.xml\n");
+            var actual = FileManifest.NewMap();
+            actual["submodule.xml"] = new string('a', 64);                       // same file, other case
+            actual["bin/Win64_Shipping_Client/Coop.dll"] = new string('d', 64);  // changed
+            actual["notes.txt"] = new string('e', 64);                           // extra, harmless
+            actual[".sns-setup"] = new string('f', 64);                          // marker
+
+            var diff = FileManifest.Compare(expected, actual);
+            Assert.Equal(new[] { "GUI/Prefabs/x.xml" }, diff.Missing);
+            Assert.Equal(new[] { "bin/Win64_Shipping_Client/Coop.dll" }, diff.Changed);
+            Assert.Equal(new[] { "notes.txt" }, diff.Extra);
+            Assert.True(diff.NeedsReinstall);
+        }
+
+        [Fact]
+        public void Only_an_extra_dll_makes_a_matching_folder_need_reinstalling()
+        {
+            var expected = FileManifest.NewMap();
+            expected["SubModule.xml"] = new string('a', 64);
+            var actual = new Dictionary<string, string>(expected, StringComparer.OrdinalIgnoreCase) { ["readme.txt"] = new string('b', 64) };
+            Assert.False(FileManifest.Compare(expected, actual).NeedsReinstall);
+
+            actual["bin/Win64_Shipping_Client/Old.dll"] = new string('c', 64);
+            var diff = FileManifest.Compare(expected, actual);
+            Assert.True(diff.NeedsReinstall);
+            Assert.Equal("1 extra DLL", diff.Summary());
+        }
+
+        [Fact]
+        public void Manifest_text_round_trips_and_hashes_folders()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "sns-setup-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(folder, "bin"));
+            try
+            {
+                File.WriteAllText(Path.Combine(folder, "SubModule.xml"), "abc");
+                File.WriteAllText(Path.Combine(folder, "bin", "x.dll"), "");
+                File.WriteAllText(Path.Combine(folder, ".sns-dev-deploy"), "marker");
+
+                var map = FileManifest.Compute(folder);
+                Assert.Equal(2, map.Count);
+                Assert.Equal("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", map["SubModule.xml"]);
+                Assert.Equal("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", map["bin/x.dll"]);
+                Assert.Equal(map, FileManifest.Parse(FileManifest.Format(map)));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
+        public void The_pinned_Coop_file_list_matches_the_release()
+        {
+            string path = Path.Combine(RepoRoot(), "src", "ScarcityAndSteel.Setup", "Payload", "coop-v0.1.8.sha256");
+            var map = FileManifest.Parse(File.ReadAllText(path));
+            Assert.Equal(88, map.Count);
+            Assert.Contains("SubModule.xml", map.Keys);
+            Assert.Contains("bin/Win64_Shipping_Client/0Harmony.dll", map.Keys);
+            Assert.Contains(Pins.CoopZipSha256, File.ReadAllText(path));
+            Assert.Matches("^[0-9a-f]{64}$", Pins.CoopZipSha256);
+            Assert.EndsWith("/" + Pins.CoopVersion + "/" + Pins.CoopZipName, Pins.CoopZipUrl);
+        }
+
+        [Fact]
+        public void The_game_starts_with_the_official_modules_then_Coop_then_the_mod()
+        {
+            Assert.Equal("/singleplayer _MODULES_*Native*SandBoxCore*Sandbox*StoryMode*CustomBattle*Coop*ScarcityAndSteel*_MODULES_",
+                LaunchPlan.Arguments(Pins.LoadOrder));
+            Assert.Equal("/singleplayer /sns_autotest _MODULES_*Native*_MODULES_", LaunchPlan.Arguments(new[] { "Native" }, " /sns_autotest "));
+            Assert.Equal(Pins.OfficialModules, Pins.LoadOrder.Take(Pins.OfficialModules.Length));
+        }
+
+        [Fact]
+        public void The_load_order_matches_the_mods_own_dependencies()
+        {
+            string xml = File.ReadAllText(Path.Combine(RepoRoot(), "module", "ScarcityAndSteel", "SubModule.xml"));
+            var info = ModuleFiles.ParseSubModule(xml);
+            Assert.Equal(Pins.ModId, info.Id);
+            foreach (var id in Pins.OfficialModules) Assert.Contains("DependedModule Id=\"" + id + "\"", xml);
+            Assert.Contains("DependentVersion=\"" + Pins.GameVersion + "\"", xml);
+        }
+
+        private static string RepoRoot()
+        {
+            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "ScarcityAndSteel.sln"))) return dir.FullName;
+            }
+            throw new InvalidOperationException("ScarcityAndSteel.sln wasn't found above " + AppContext.BaseDirectory);
+        }
+    }
+}

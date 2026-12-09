@@ -34,21 +34,29 @@ Good to know:
 
 Both players:
 
-- [ ] **S1** Game v1.5.7 on both PCs, the same Coop version (v0.1.8) and the same Scarcity & Steel version (the
-  launcher shows v1.0.0).
-  If the launcher shows Coop v0.1.7 (Steam may still hand out the build for game v1.4.8): unsubscribe from Coop on
-  its Workshop page, download `BannerlordCoop-v0.1.8.zip` from the Coop team's release page
-  (<https://github.com/Bannerlord-Coop-Team/BannerlordCoop/releases/tag/v0.1.8>, sha256 `e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8`), and copy the `Coop`
-  folder from it into the game's `Modules` folder. If Windows blocks its DLLs, step 1 of Coop's
-  `Server Instructions.md` (in that folder) says how to unblock them. Both PCs need the same copy. Once Steam serves
-  v0.1.8, delete `Modules\Coop` and subscribe again on both PCs.
-- [ ] **S1** In the launcher, the same modules in the same order and nothing else:
-  `Native, SandBox Core, Sandbox, StoryMode, CustomBattle, Bannerlord Co-op, Scarcity & Steel` (the names the
-  launcher shows). War Sails, Birth and Aging Options and Fast Mode are off, and so is every other mod.
-- [ ] **S1** Start the game. **Expect:** the launcher asks you to confirm "unverified code" (normal for every mod with
-  code; confirm). On the main menu Coop asks "Automatic Crash Reports" and "Share Co-op Diagnostic Logs?" until you
-  answer them; the answers are each player's own choice. Then, at every start, it shows "Additional Modules
-  Detected", which lists Scarcity & Steel: choose Continue, or Don't Show Again to stop it.
+- [ ] **S1** A sends B `ScarcityAndSteel-Setup.exe`, and both of you run that same file
+  ([README](README.md#co-op-setup)). It checks the game (v1.5.7), Coop (v0.1.8) and Scarcity & Steel (v1.0.0), fixes
+  what it can after asking, and lists as TODO what only you can do, such as unsubscribing from Coop's Workshop item.
+  **Expect:** the same "mod build" in its first line on both PCs, then "Everything is ready". The first time, Windows
+  may say it protected your PC, because the exe isn't signed: More info → Run anyway. If the game is under Program
+  Files, Windows asks for administrator rights while setup installs.
+- [ ] **S1** When setup asks whether you are hosting or joining, A answers H and B answers J. Setup starts the game
+  with `Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, ScarcityAndSteel` and nothing else, whatever
+  the launcher has ticked, and prints the steps for hosting or joining (the same as below). Start co-op this way
+  each time.
+  Without setup: unsubscribe from Coop on its Workshop page; download `BannerlordCoop-v0.1.8.zip` from the Coop
+  team's release page (<https://github.com/Bannerlord-Coop-Team/BannerlordCoop/releases/tag/v0.1.8>, sha256
+  `e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8`) and copy its `Coop` folder into the game's
+  `Modules` folder (if Windows blocks its DLLs, step 1 of Coop's `Server Instructions.md` in that folder says how to
+  unblock them); copy the `ScarcityAndSteel` module folder there too. Then tick in the launcher, in this order and
+  nothing else: `Native, SandBox Core, Sandbox, StoryMode, CustomBattle, Bannerlord Co-op, Scarcity & Steel` (the
+  names the launcher shows), with War Sails, Birth and Aging Options, Fast Mode and every other mod off. Both PCs
+  need the same copies.
+- [ ] **S1** The game starts. **Expect:** on the main menu Coop asks "Automatic Crash Reports" and "Share Co-op
+  Diagnostic Logs?" until you answer them; the answers are each player's own choice. Then, at every start, it shows
+  "Additional Modules Detected", which lists Scarcity & Steel: choose Continue, or Don't Show Again to stop it.
+  Started from the launcher instead, the launcher first asks you to confirm "unverified code" (normal for every mod
+  with code; confirm).
 - [ ] **S1** B: don't change any Scarcity & Steel setting before session 1. This tests the warning about different
   settings.
 
@@ -78,8 +86,8 @@ A can rehearse hosting alone, any time before S1. A's PC then runs two copies of
 own game, which joins it the way B will. Nobody else can find the server. Use a campaign just for this; S1 starts a
 new one.
 
-- [ ] A: the steps above for A, up to saving the campaign. Save it under a name of its own (Esc → Save As), such as
-  `sns-rehearsal`.
+- [ ] A: run setup and answer H, then the steps above for A, up to saving the campaign. Save it under a name of its
+  own (Esc → Save As), such as `sns-rehearsal`.
 - [ ] *Host Co-op Sandbox* → select `sns-rehearsal` → Load → Server visibility: None → Continue → leave the password
   blank → Host. **Expect:** as in the hosting step above: the Coop Server window loads the save, and A's game joins it
   and asks for a character. If Windows asks about network access, the rehearsal works whatever you answer, because
@@ -331,3 +339,5 @@ When something fails, send:
 5. After a crash: the newest folder in `C:\ProgramData\Mount and Blade II Bannerlord\crashes`.
 6. For a campaign problem: the save (its `.sav` and `.json`). If you changed settings: A's `settings.ini` from
    `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel`.
+7. When setup itself fails: `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`, and `setup-admin.log` from the same
+   folder if Windows asked for administrator rights.

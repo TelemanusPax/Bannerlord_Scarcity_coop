@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    ScarcityAndSteel-Setup.exe: checks a PC for co-op (game version, Coop v0.1.8, this mod), fixes what it can and starts
+    the game with the co-op module list. It carries the staged module (artifacts\module\ScarcityAndSteel) as an embedded
+    zip, so it is built after src\ScarcityAndSteel, and it downloads Coop from its GitHub release, checked against the
+    pinned SHA-256 (Core\Pins.cs) and the file list in Payload\coop-v0.1.8.sha256.
+    .NET Framework 4.7.2, which every PC that runs Bannerlord has. The finished exe is copied to artifacts\setup.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <RootNamespace>ScarcityAndSteel.Setup</RootNamespace>
+    <AssemblyName>ScarcityAndSteel-Setup</AssemblyName>
+    <Version>$(ModuleVersion)</Version>
+    <Product>Scarcity &amp; Steel co-op setup</Product>
+    <AssemblyTitle>Scarcity &amp; Steel co-op setup</AssemblyTitle>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>embedded</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <ModuleStage>$(ArtifactsRoot)\module\$(ModuleId)</ModuleStage>
+    <!-- IntermediateOutputPath isn't set yet while this file is read; BaseIntermediateOutputPath (obj\) is. -->
+    <ModulePayloadDir>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)$(Configuration)\payload</ModulePayloadDir>
+    <ModulePayload>$(ModulePayloadDir)\$(ModuleId).zip</ModulePayload>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only for the build order: the module must be staged before it is packed in. -->
+    <ProjectReference Include="..\ScarcityAndSteel\ScarcityAndSteel.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <Private>false</Private>
+    </ProjectReference>
+    <EmbeddedResource Include="Payload\coop-v0.1.8.sha256" LogicalName="coop.sha256" />
+    <!-- Declared here so the resource steps see it; PackModulePayload writes the file before the compiler reads it. -->
+    <EmbeddedResource Include="$(ModulePayload)" LogicalName="ScarcityAndSteel.zip" />
+  </ItemGroup>
+
+  <Target Name="PackModulePayload" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('$(ModuleStage)\SubModule.xml')"
+           Text="No staged module at '$(ModuleStage)'. Build src\ScarcityAndSteel first (dotnet build ScarcityAndSteel.sln -c Release)." />
+    <MakeDir Directories="$(ModulePayloadDir)" />
+    <ZipDirectory SourceDirectory="$(ModuleStage)" DestinationFile="$(ModulePayload)" Overwrite="true" />
+  </Target>
+
+  <Target Name="CopySetupToArtifacts" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ArtifactsRoot)\setup" />
+    <Message Importance="high" Text="Setup: $(ArtifactsRoot)\setup\$(TargetFileName)" />
+  </Target>
+</Project>

@@ -38,7 +38,8 @@ by design, because AI lords get no free troops. Whether it is too steep for a lo
 
 - **Game:** Mount & Blade II: Bannerlord **v1.5.7** (Steam) on every machine.
 - **Coop:** Bannerlord Coop **v0.1.8**, needed only for co-op. Coop v0.1.7 and older are built for game v1.4.8.
-  If Steam gives you v0.1.7, install v0.1.8 by hand as [PLAYTEST.md](PLAYTEST.md#before-the-session) describes.
+  If Steam gives you v0.1.7, the [co-op setup](README.md#co-op-setup) installs v0.1.8 from the Coop team's GitHub
+  release; [PLAYTEST.md](PLAYTEST.md#before-the-session) also says how to do it by hand.
 - **Official modules only.** Required: Native, SandBoxCore and Sandbox. Optional: StoryMode and CustomBattle. The mod
   doesn't use ButterLib, UIExtenderEx or MCM. Coop itself recommends running no other mods, and so do we.
 - **Turn off** War Sails (NavalDLC). Coop also refuses Birth and Aging Options (BirthAndDeath) and Fast Mode
@@ -443,7 +444,8 @@ Each feature has four items:
 ### Host Co-op Sandbox (Steam): the supported way
 
 1. Both players: game v1.5.7, Coop v0.1.8, the same Scarcity & Steel version, the same module list in the same
-   order, and War Sails, Birth and Aging Options and Fast Mode turned off.
+   order, and War Sails, Birth and Aging Options and Fast Mode turned off. The [co-op setup](README.md#co-op-setup)
+   checks all of this and starts the game with exactly that list.
 2. The host sets Scarcity & Steel's settings **before creating the campaign** (main menu → *Scarcity & Steel*, or
    `settings.ini`), or during the next step's single-player session (Esc → *Scarcity & Steel*, or Ctrl+F10 on the
    campaign map) before saving. A new campaign copies the local defaults; after that the campaign keeps its own copy
@@ -492,7 +494,8 @@ Coop then shows each player a one-time, informational "Additional Modules Detect
 Steel. That is expected: choose Continue (or Don't Show Again).
 
 If you copied the module from a download rather than the Workshop, Windows may block its DLLs: right-click each
-`.dll` → Properties → Unblock.
+`.dll` → Properties → Unblock. The co-op setup does this for Coop and Scarcity & Steel. Started through the setup,
+the game skips the launcher, so this prompt doesn't appear.
 
 ## Known gaps and untested items
 
