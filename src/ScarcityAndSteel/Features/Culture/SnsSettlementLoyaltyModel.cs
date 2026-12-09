@@ -60,6 +60,8 @@ namespace ScarcityAndSteel.Features.Culture
         public override ExplainedNumber CalculateLoyaltyChange(Town town, bool includeDescriptions = false)
         {
             var result = BaseModel.CalculateLoyaltyChange(town, includeDescriptions);
+            // Approval (Features/Governance) folds the culture effect into its target as "Foreign rule".
+            if (Settings.On(K.GovApproval)) return result;
             if (!Settings.On(K.CultureLoyalty) || !Settings.On(K.CultureMixture)) return result;
             try
             {
