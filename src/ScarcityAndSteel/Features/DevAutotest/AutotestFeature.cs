@@ -279,6 +279,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 _lastLoggedDay = day;
                 LogSnapshot("day " + day);
+                if (day > 0 && day % 10 == 0) LogWars();
             }
 
             if (elapsed >= TargetDays) Finish(null);
@@ -405,6 +406,33 @@ namespace ScarcityAndSteel.Features.DevAutotest
             catch (Exception ex)
             {
                 Log.Error("dev.autotest", ex, "snapshot");
+            }
+        }
+
+        /// <summary>Every tracked war with both sides' exhaustion and each claim's state (the sns.wars report).</summary>
+        private static void LogWars()
+        {
+            try
+            {
+                var report = Diplomacy.WarBehavior.Instance?.Report();
+                if (!string.IsNullOrEmpty(report)) Log.Info("[autotest] wars:" + Environment.NewLine + report.TrimEnd());
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "war report");
+            }
+        }
+
+        /// <summary>The sns.status report at the end of a run: every feature's own counters (assaults held back, food, ...).</summary>
+        private static void LogStatus()
+        {
+            try
+            {
+                Log.Info("[autotest] status:" + Environment.NewLine + ConsoleCommands.Status(null));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "status report");
             }
         }
 
@@ -613,7 +641,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _phase = Phase.Done;
             var days = _startDay >= 0 ? CampaignTime.Now.ToDays - _startDay : 0;
             var minutes = (DateTime.UtcNow - _startedUtc).TotalMinutes;
-            if (_startDay >= 0) LogSnapshot("end");
+            if (_startDay >= 0)
+            {
+                LogSnapshot("end");
+                LogWars();
+                LogStatus();
+            }
             var battlesFailed = _battles != null && _battles.Failed > 0;
             var verdict = failure == null && Log.ErrorCount == 0 && !battlesFailed ? "PASS" : "FAIL";
             Log.Info("[autotest] RESULT " + verdict + ": " + days.ToString("0.0", CultureInfo.InvariantCulture) + " in-game days in " +
