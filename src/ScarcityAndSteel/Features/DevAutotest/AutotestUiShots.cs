@@ -4,16 +4,23 @@ using System.IO;
 using System.Linq;
 using ScarcityAndSteel.Features.Governance;
 using ScarcityAndSteel.Features.SettingsUi;
+using HarmonyLib;
+using SandBox.View.Map;
+using SandBox.View.Menu;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
+using TaleWorlds.CampaignSystem.Encounters;
+using TaleWorlds.CampaignSystem.GameMenus;
+using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 
 namespace ScarcityAndSteel.Features.DevAutotest
 {
     /// <summary>
     /// /sns_autotest_ui: before the day soak, opens the mod's windows one after another on the campaign map (the
-    /// Governance window's settlement and realm pages, the skill tree) and saves a screenshot of each next to the log
-    /// (sns_ui_*.png), so a run shows the layouts without anyone clicking. A window
+    /// Governance window's settlement and realm pages, the skill tree, and the recruitment screen in a town the main
+    /// party is moved into) and saves a screenshot of each next to the log (sns_ui_*.png), so a run shows the layouts without anyone clicking. A window
     /// that fails to open logs an error, which fails the run like any other.
     /// </summary>
     internal sealed class AutotestUiShots
@@ -36,6 +43,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Add("governance_close", OverlayHost.Close, 1, false);
             Add("skill_tree", () => Skills.SkillTreeScreen.Open(null, false), 4, true);
             Add("skill_tree_close", OverlayHost.Close, 1, false);
+            Add("town_enter", () => EnterTown(settlement), 4, false);
+            Add("recruitment", () => Campaign.Current?.CurrentMenuContext?.OpenRecruitVolunteers(), 4, true);
+            Add("recruitment_close", CloseRecruitment, 1, false);
+            Add("town_leave", LeaveTown, 2, false);
             Log.Info("[autotest] UI shots: " + _steps.Count + " step(s) in " + (settlement?.Name?.ToString() ?? "no town") + ", saving to " + folder);
         }
 
@@ -95,6 +106,33 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 Log.Error("dev.autotest", ex, "screenshot " + name);
             }
+        }
+
+        /// <summary>Moves the main party to the town's gate and enters it as arriving there does.</summary>
+        private static void EnterTown(Settlement town)
+        {
+            var main = MobileParty.MainParty;
+            if (town == null || main == null) return;
+            LeaveTown();
+            main.Position = town.GatePosition;
+            EncounterManager.StartSettlementEncounter(main, town);
+            Log.Info("[autotest] entered " + town.Name + " for the recruitment screen (menu " +
+                     (Campaign.Current?.CurrentMenuContext?.GameMenu?.StringId ?? "none") + ")");
+        }
+
+        private static void CloseRecruitment()
+        {
+            var context = AccessTools.Field(typeof(MapScreen), "_menuViewContext")?.GetValue(MapScreen.Instance) as MenuViewContext;
+            context?.CloseRecruitVolunteers();
+        }
+
+        /// <summary>Back to the open map, as the battle test starts: no encounter, no settlement, no menu.</summary>
+        private static void LeaveTown()
+        {
+            var main = MobileParty.MainParty;
+            if (PlayerEncounter.Current != null) PlayerEncounter.Finish(true);
+            if (main?.CurrentSettlement != null) LeaveSettlementAction.ApplyForParty(main);
+            if (Campaign.Current?.CurrentMenuContext != null) GameMenu.ExitToLast();
         }
 
         /// <summary>A well-known town held by a realm, so every section has something to show.</summary>
