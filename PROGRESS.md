@@ -18,9 +18,9 @@ survives there if a session stops.
 | Government and approval | approval meter (Town.Loyalty), unrest and rebellion, fief tax sliders, noble tax, the Governance window | a96f79f9ccc2e23f3 | merged into main; window layout not yet seen in game |
 | Sieges and ammunition | defenders x2 health and damage, 1:2 auto-resolve, AI siege choices, Bug #2 player ammunition | a88db46c2d2f56f8a | merged into main |
 | Recruitment | Bug #1 "You need 0", Imp #3 taverns, Imp #4 5x slots and a 1-year refill | ae23833b45d297c3a | in progress |
-| Skill tree | Imp #5 a real skill tree screen, no attribute or focus points, XP from battles | a5d154782077c68f8 | in progress |
+| Skill tree | Imp #5 a real skill tree screen, no attribute or focus points, XP from battles | a5d154782077c68f8 | merged into main; window layout not yet seen in game |
 
-- Main: 0 warnings, 966 tests pass. check-patches: 40 classes, all 40 applied with Coop's folder given.
+- Main: 0 warnings, 1061 tests pass. check-patches: 44 classes, all 44 applied with Coop's folder given.
 - `toolsutotest.ps1 -UiShots` saves screenshots of the Governance window (sns_ui_*.png next to the log).
 - Soaks so far: a 4-day run on main before the war merge: 0 errors; 53 of 53 towns held a tournament at the start.
   The autotest's daily line now also reports tournaments, town loyalty and unrest, wars, peace treaties, looted
