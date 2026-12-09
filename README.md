@@ -185,16 +185,24 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
 
 For every hero of a player's clan (player, companions, family):
 
-- Skill XP ×4 (`skills.xp_mult`), no learning-rate decay past the learning limit (`skills.no_learning_decay`), and
-  skills can rise past 1023, up to 2332 (`skills.max_level`).
-- **Skill XP pool** (`skills.pool.enabled`): skills no longer level by themselves. XP earned in any skill buys levels
-  in any skill, at the vanilla cost. Ctrl+F9 on the map opens the Skill pool. By default you spend your own
-  character's pool, while companions and family are spent automatically every hour by their focus points
-  (`skills.pool.auto_invest`, `skills.pool.auto_mode`).
-- **In co-op**, each player spends their own character's and clan's pools in the same window. Each click goes to the
-  host, which checks it and spends (`skills.pool.coop_requests`). This round trip over Coop's chat is untested in a
-  real co-op session. If it is off or can't be used, the host spends every pool automatically each hour, steered by
-  focus points.
+- **No attribute or focus points:** every hero learns at one flat rate, all the way to the cap
+  (`skills.flat_learning.enabled`, `skills.learning_rate`). Skill XP ×4 (`skills.xp_mult`), and skills can rise past
+  1023, up to 2332 (`skills.max_level`).
+- **Skill XP pool** (`skills.pool.enabled`): skills no longer level by themselves. XP earned in any skill goes into a
+  pool that buys levels in any skill, at the vanilla cost.
+- **The skill tree** (`skills.tree.*`): Ctrl+F9, or C and the character button on the map, open it instead of the
+  game's character screen. Each skill is a tree from 0 to the cap: the game's perk tiers are its nodes, with the two
+  alternative perks on either side, and a mastery stretch above the last tier. Buy +1, +5 or up to the next node, and
+  take each perk when its level is reached. Your companions and family are in the same window; *Classic view* opens
+  the game's own screen.
+- **XP for winning** (`skills.awards.*`): a won battle (field battle, siege, raid or hideout) gives each of your clan's
+  heroes in the winning parties 400 XP per point of the defeated side's strength. A tournament win gives 6,000 and a
+  completed quest 4,000.
+- Companions' and family's pools can be spent automatically every hour (`skills.pool.auto_invest`), on the skill that
+  earned the XP or on their best three skills (`skills.pool.auto_pick`).
+- **In co-op**, each player spends their own character's and clan's pools in the same window. Each click, perk picks
+  included, goes to the host, which checks it and spends (`skills.pool.coop_requests`). If that can't be used, the
+  host spends every pool automatically each hour.
 
 ### 8. Party, clan and economy
 
