@@ -12,6 +12,13 @@ passed the automated in-game test, but no co-op game has been played yet. Every 
 were also checked outside the game against the DLLs of Coop v0.1.8, the build for v1.5.7, and of Steam's v0.1.7
 (table below). The co-op checks move to the first two-player playtest: [PLAYTEST.md](PLAYTEST.md).
 
+**Version 1.1.0** adds sections 10 to 14 (government and approval, food, war and diplomacy, sieges, towns), the skill
+tree, 30 recruit slots per notable, tavern mercenaries at three times the price, heroes' ammunition with *Restock
+ammunition*, and SnsNet, the channel that takes players' choices to the host's game. None of it has been used in play
+yet, alone or in co-op. It has run only in short automated runs during development (with `-UiShots` the automated
+test also opens the Governance window, the skill tree and the recruitment screen to save screenshots) and in the
+checks outside the game marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch classes.
+
 | Check | Status |
 |---|---|
 | Builds against the installed v1.5.7 game; unit tests of the pure maths | Done |
@@ -25,11 +32,14 @@ were also checked outside the game against the DLLs of Coop v0.1.8, the build fo
 | Final build, staged for the Workshop (71fab18: Coop hooks patched whenever Coop is loaded, log name from Coop being enabled): 3 in-game days plus 1 field battle, without Coop | Passed: 0 errors and 0 warnings in the mod's log, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log |
 | The same build with Coop v0.1.8 loaded and no session, as each player's game stands before hosting or joining (`tools\autotest.ps1 -WithCoop`): 1 in-game day, then 3 days plus 1 field battle | Passed both: 0 errors and 0 warnings in `ScarcityAndSteel_client.log`, role local with Coop enabled, all 35 Harmony patch classes applied through Coop's copy of 0Harmony, the battle won with 0 mission errors and all four mission logics attached, no exceptions in the game's log. Coop applies its game patches only when a session starts, so this covers running alongside Coop, not Coop's patches (checked outside the game, rows above). |
 | Battles in a live mission | The soak's 3 battles against looters (341 men against 256, lancers included) were all won, with 0 errors in the missions; the ammunition, cavalry, control-group and tactics mission logics were attached. How armour, charges, cavalry AI and battle plans look in play is still to be checked by eye. |
-| Saving and loading a campaign with the mod, and removing it from a save | Not tested in game (the automated test never saves) |
-| Settings screen, Skill pool screen and control-group editor | Not tested in game (the automated test doesn't open them) |
-| Co-op (two players), including everything sent over Coop's chat (recruiting rights between players, skill-pool spending by hand) | Not tested; first playtest |
+| 1.1.0: the staged build's patches outside the game (`tools/dev/check-patches.ps1`, without and with `-CoopBin` pointing at Coop v0.1.8 as installed; 2026-12-09) | Passed: 52 Harmony patch classes, 0 failed. Without Coop's folder 45 apply and the 7 Coop-only ones are skipped; with it all 52 apply. The Coop-only ones bind to `ServerChatHandler.RouteMessage`, `ChatService.Initialize`, `ChatService.Receive` (two classes: the chat tags, and SnsNet's lines), `ChatVM.ActionSend`, `TroopRosterInterface.HandleOnRecruitmentDone` and, new, `HeroRegistry.OnClientCreated` (30 recruit slots for notables Coop creates on a player's game). |
+| 1.1.0: Coop v0.1.8 outside the game (`tools/dev/check-coop.ps1`, the same day) | Every Coop member the mod looks up is found, the session check reads false / true / false, and all 52 patch classes apply. Coop patches 3,122 game methods. This mod patches 12 of them too: the 9 of 1.0.0 (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu) and, new, `MakePeaceAction.ApplyInternal` (the war ledger's read-only prefix; Coop has a prefix and a postfix there), `BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical` (our postfix runs on the result of Coop's prefix) and `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp`. **The script reports FAIL** for the last one: the level-up alert's prefix (`skills.tree.hide_level_up_alert`) skips the game's method for the player's own character while flat learning is on. Coop's patch there is a postfix, which Harmony still runs when a prefix skips the original, and it only republishes the tracker's unchanged data ([docs/features/skills-ui.md](docs/features/skills-ui.md)), so the FAIL is expected. No other prefix of ours on a shared method can skip it. |
+| 1.1.0 in game: an automated soak of the merged build, also with Coop loaded (`-WithCoop`) | Not recorded yet |
+| Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
+| Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
+| Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, *Restock ammunition*, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
 
-What the 30-day soak showed about the campaign (start → day 30): lord parties 200 → 173, troops in lord parties
+What 1.0.0's 30-day soak showed about the campaign (start → day 30): lord parties 200 → 173, troops in lord parties
 23,265 → 11,893, garrisons 21,014 → 19,447 troops, volunteers waiting at notables 1,803 → 1,296. Kingdoms formed 4
 armies (43 lord parties in armies), and 12 towns and castles changed owner, 6 of them by siege. Attrition is steep
 by design, because AI lords get no free troops. Whether it is too steep for a long campaign is a playtest question.
@@ -79,7 +89,8 @@ Each feature has four items:
   - *Local UI:* only on a machine with a player. It changes nothing on the server.
 - **How state reaches both players:** the same rule on every machine; Coop's AutoSync of vanilla calls on the server
   (rosters, gold, volunteers, inventories, hero XP and skills, AI actions); the save, which every client receives
-  from the server when it joins; a deterministic replay; or Coop's chat.
+  from the server when it joins; a deterministic replay; Coop's chat; or the mod's requests and queries over that
+  chat (SnsNet, see [Requests and the host's numbers](#requests-and-the-hosts-numbers-snsnet)).
 - **Save safety:** what is stored and under which key, and what happens if the mod is removed mid-campaign. The mod
   stores only plain strings and primitives under versioned keys, with no custom save types, so a save made with it
   still loads without it.
@@ -90,27 +101,46 @@ Each feature has four items:
 | Feature | Settings | Where it runs | Both players get the same state through | Saved | Co-op risk |
 |---|---|---|---|---|---|
 | Settings and fingerprint | all | every machine | the save (host's copy) | `sns_settings_v1` | Low |
+| Requests and the host's numbers (SnsNet) | – | players' games; checked and answered on authority | Coop's chat (hidden lines) | – | Medium |
+| 1 30 recruit slots per notable | `recruit.slots.*` | every machine (slot arrays); refill and AI recruiting on authority; screen local | Coop's volunteer sync (whole slot arrays, the same size everywhere) | – (the game's own slot data) | Medium |
 | 1 Slow volunteer refill | `recruit.slow_refill.*` | every machine; refill on authority | Coop's volunteer sync | – | Low |
 | 1 No AI troop spawning | `recruit.no_spawn.enabled` | every machine and authority | Coop's roster sync | – | Low |
-| 1 Rare tavern mercenaries | `recruit.mercenaries.*` | authority | Coop's mercenary sync | – | Low |
+| 1 Tavern mercenaries at 3× the price | `recruit.mercenaries.*` | every machine (price); supply on authority | same price model; Coop's mercenary sync | – | Low |
 | 1 Recruiting rights, fee, clan tier | `recruit.rights.*` | every machine; UI local; AI and fees on authority | same rule; gold via Coop | – | Medium |
 | 1 Rights between the two players | `recruit.rights.partner_*` | both clients and the Coop server | Coop's direct chat, server-stamped | `sns_partner_rights_v1` | High (fails safe) |
-| 2 Campaign AI | `ai.*` | authority | Coop's sync of vanilla AI actions | – | Low |
+| 2 Campaign AI | `ai.cohesion.*`, `ai.frontline.*`, `ai.small_party.*` | authority | Coop's sync of vanilla AI actions | – | Low |
 | 2 Ransom ×5 | `captivity.ransom.*` | every machine | same model; gold via Coop | – | Low |
 | 2 Slower lord escapes | `captivity.escape.*` | authority | Coop's captivity sync | – | Low |
 | 3 Ammunition supplies (map) | `ammo.*` | authority; item data everywhere | Coop's inventory sync | `sns_ammo_start_v1`, item `sns_ammunition_supplies` | Medium |
 | 3 Ammunition carried in battle | `ammo.*` | mission | read from synced inventories | – | Medium |
+| 3 Heroes' ammunition, *Restock ammunition* | `ammo.heroes.*`, `ammo.restock_menu` | mission (each player's heroes); crates used and purchases on authority (SnsNet) | Coop's inventory and gold sync | `sns_ammo_debt_v1` | Medium |
 | 4 Armour curve | `armour.*` | every machine | same settings everywhere | – | Low |
 | 5 Army templates (recruiting, upgrades) | `army.templates.*` | authority | Coop's roster and volunteer sync | – | Medium |
 | 5 Template recruit rarities | `army.rarity.*` | every machine (called on authority) | Coop's volunteer sync | – | Low |
 | 5 Battle tactics | `tactics.*` | mission | battle sync | – | Medium |
 | 6 Cavalry AI | `cav.gallop/lance/cycle/spread/push/follow/fear.*` | mission | battle sync | – | Medium |
 | 6 Charge combat and horse damage | `cav.impact/knockdown/weight/horse_damage.*` | every machine (attacker's machine per hit) | Coop's blow transfer | – | Low |
-| 7 Skills | `skills.*` | every machine; spending on authority (co-op: players' requests over Coop's chat) | Coop's hero XP and skill sync | – (vanilla data) | Medium |
+| 7 Skills: learning, XP pool, level cap | `skills.*` | every machine; automatic spending on authority | Coop's hero XP and skill sync | – (vanilla data) | Low |
+| 7 Skill tree and players' requests | `skills.tree.*`, `skills.pool.coop_requests` | local UI; spending and perk picks on authority (co-op: requests over Coop's chat) | Coop's hero XP, skill and perk sync | – (vanilla data) | Medium |
+| 7 XP for winning | `skills.awards.*` | authority | Coop's hero XP sync | – | Low |
 | 8 Party size and AI judgement | `party.size.*` | every machine and authority | same model; Coop's roster sync | – | Low |
 | 8 Wages, upgrades, workshops | `economy.*` | every machine | same model; gold via Coop | – | Low |
 | 8 Control-group presets | `control_groups.*` | local UI and mission (own troops) | not shared (local files) | local files | Low |
 | 9 Settlement culture | `culture.*` | every machine (replay); recruits on authority | deterministic replay | `sns_culture_v1` | Medium |
+| 10 Approval, unrest and rebellion | `gov.approval.*`, `gov.rebellion.*` | every machine (loyalty model); rebellion days on authority | Coop's town sync; days by `gov.state` | `sns_gov_v1` | Low |
+| 10 Fief taxes and noble tax | `gov.tax.*`, `gov.noble_tax.*` | every machine (models); rates set (SnsNet), AI rates and payments on authority | same models; gold via Coop; rates by `gov.state` | `sns_gov_v1` | Medium |
+| 10 Governance window | `gov.window.*` | local UI | answers to `gov.state`, `food.state`, `war.state` | – | Low |
+| 11 Villages, raids, refugees, hoarding, livestock | `food.*` | every machine (food model); daily step on authority | Coop's sync of stocks, loyalty, prosperity, hearths; `food.state` | `sns_food_v1` | Medium |
+| 11 Requisition and slaughter decrees | `food.requisition*`, `food.slaughter`, `food.ai_decisions` | authority (players: SnsNet requests) | the same synced values | `sns_food_v1` | Medium |
+| 12 War exhaustion, claims, Reunify | `war.exhaustion.*`, `war.claims.*`, `war.reunify.*` | every machine (exhaustion); claims on authority | synced war statistics; claims by `war.state` | `sns_war_v1` | Medium |
+| 12 AI war and peace | `war.ai.*` | every machine (models); decided on authority | Coop's sync of the game's wars and peace | – | Low |
+| 12 AI war goals | `ai.goals.*` | authority | Coop's sync of vanilla AI actions | – | Low |
+| 12 War and peace messages | `war.messages.enabled` | local UI | `war.state` answers | – | Low |
+| 13 Stronger siege defenders | `siege.defender.*` | every machine (agent build; hits on the attacker's machine) | same rule; Coop's health copy and blow transfer | – | Medium |
+| 13 Siege auto-resolve at 1:2 | `siege.autoresolve.*` | authority | Coop's sync of battle results | – | Low |
+| 13 Patient besieging AI | `siege.ai.*` | authority | Coop's siege sync | – | Low |
+| 14 A tournament in every town | `towns.tournaments.*` | authority | Coop's tournament list | – | Low |
+| 14 Development on the map | `towns.development.nameplate` | local UI | synced building levels | – | Low |
 | Settings screen and hotkeys | `ui.*` | local UI | not shared (personal) | `settings.ini` | Low |
 
 ## Settings (all features)
@@ -125,7 +155,10 @@ Each feature has four items:
   defaults differ also sees a yellow note with how many values differ. The personal Interface settings don't count
   there.
 - **Save safety:** key `sns_settings_v1` (`key = value` lines). Without the mod the string is ignored. A save made
-  before the mod was added uses the local defaults and stores them on the next save.
+  before the mod was added uses the local defaults and stores them on the next save. 1.1.0 renamed the keys whose
+  default changed (`recruit.slow_refill.days_per_slot`, `recruit.mercenaries.appear_chance` and `.size_mult`,
+  `skills.pool.auto_pick`), so a campaign saved with 1.0.0 gets the new defaults and skips the old keys, with a
+  warning in the log for each.
 - **Co-op risk: Low.** Clients can't edit the campaign's settings (the settings screen is read-only there, except
   the personal Interface tab); its note tells the host how to change them. To change a co-op campaign's settings,
   the host loads the save in single-player (Coop can stay enabled), changes them (Esc → *Scarcity & Steel*, or
@@ -134,7 +167,60 @@ Each feature has four items:
   save yet. A change made on the server during a session (`sns.set` in the server process) would reach clients only
   when they rejoin, and is untested; until then clients would compute tooltips and replays with the old values.
 
+## Requests and the host's numbers (SnsNet)
+
+New in 1.1.0: one channel for players' choices and for the numbers only the host's game keeps (DECISIONS CO10).
+
+- **Where it runs:** a player's game sends *requests*, which are choices (`gov.tax`, `gov.noble_tax`,
+  `food.requisition`, `food.slaughter`, `ammo.restock`), and *queries*, which ask for a window's numbers
+  (`gov.state`, `food.state`, `war.state`). The authority checks each request against the hero who sent it and
+  applies it, or answers the query. In single-player both run at once, inside the call.
+- **How state reaches both players:** in co-op each message is a tagged line `[snsnet:…]` of at most 256 characters
+  in Coop's chat. A player's game sends it as a direct message with no recipient. On the Coop server the prefix on
+  `ServerChatHandler.RouteMessage` handles it first and drops it, so Coop routes nothing and nobody sees it. The
+  server answers with Coop system lines (a long answer is split, up to 200 lines), which a prefix on the player's
+  `ChatService.Receive` takes out of the chat. An accepted request gets an empty answer; a refused one shows its
+  reason in red, "Scarcity & Steel: …". The changes themselves reach both players through vanilla state Coop already
+  syncs (loyalty, food stocks, gold, items). The server pushes nothing: a player's game has the host's own state from
+  the save it joined with, plus the answers to its own queries. The server log has one line per request:
+  `[net] <player id> <topic> <key> '<value>': applied` or `refused (…)`.
+- **Save safety:** nothing of its own; each area saves its own state (sections 3 and 10 to 12).
+- **Co-op risk: Medium.** It uses the same Coop chat internals as the recruiting rights (found by reflection, written
+  against v0.1.8; checked outside the game, see [Testing status](#testing-status)). While a player's game has no
+  hooked chat, the tax sliders are read-only ("Scarcity & Steel can't reach the host's game right now (Coop's chat
+  isn't ready)."), *Restock ammunition* is disabled, and the windows show the joined save's numbers. Between queries
+  a player's numbers can be out of date; the host decides with its own. Untested in a real co-op session.
+
 ## 1. Recruitment scarcity
+
+### 30 recruit slots per notable (`recruit.slots.*`)
+
+- **Where it runs:**
+  - each notable's slot array (`Hero.VolunteerTypes`) grows to `recruit.slots.mult` × 6 (30) on every machine, each on
+    its own copy: on load, when a new game is ready, for every hero the game constructs (a postfix on the `Hero`
+    constructor), and on a player's game for heroes Coop creates there (a postfix on Coop's
+    `HeroRegistry.OnClientCreated`, found by reflection). Arrays never shrink;
+  - which slots relation and perks open, in groups of five: every machine (a volunteer-model decorator);
+  - the daily refill and ordering, and AI recruiting (up to five recruits per notable per visit): authority, through
+    transpilers that change only the loop bounds (the constant 6) of the game's
+    `UpdateVolunteersOfNotablesInSettlement` and `RecruitVolunteersFromNotable`, which Coop runs only on the server.
+    The AI's scoring of where to recruit counts the same groups (a postfix, also on the authority);
+  - the recruitment screen (the mod's copy of the game's screen, a grid of 10 columns, three rows for 30, listing
+    every slot in its own place through a postfix on `HeroHelper.GetVolunteerTroopsOfHeroForRecruitment`): local UI.
+- **How state reaches both players:** Coop v0.1.8 sends a notable's whole slot array whenever a slot changes and
+  applies it up to the receiving array's length; its server checks a purchase against the array's length and the
+  troop in that slot. Every machine enlarges its arrays to the same size from the campaign's settings (the host's),
+  so both players see the same 30 slots.
+- **Save safety:** no new key: the game saves `Hero.VolunteerTypes` itself, now with 30 entries. Without the mod the
+  save loads; the game only uses the first 6 slots and keeps the others, whose recruits come back if the mod
+  returns. Lowering `recruit.slots.mult` hides the higher slots without emptying them.
+- **Co-op risk: Medium.** Both machines need arrays of the same size. If Coop's `HeroRegistry.OnClientCreated` isn't
+  found (logged once, "was not found"), a notable created during the session shows its extra slots on a player's
+  game only after the next load. The patches find the game's loops by the constant 6; another mod's transpiler on
+  the same constants turns the feature off (logged) and notables keep 6 slots. Coop patches both recruiting methods
+  too (its `HeroCollectionPatches`, and a postfix on the daily update). Harmony combines our transpilers with Coop's
+  patches only when Coop applies them at the start of a session, which none of the checks so far has done. Coop's `recruitmentDifficulty` bonus
+  opens whole groups too (see [Hosting](#host-co-op-sandbox-steam-the-supported-way)).
 
 ### Slow volunteer refill (`recruit.slow_refill.*`)
 
@@ -156,11 +242,19 @@ Each feature has four items:
 - **Save safety:** nothing saved. Smaller armies and emptier garrisons stay as they are if the mod is removed.
 - **Co-op risk: Low.**
 
-### Rare tavern mercenaries (`recruit.mercenaries.*`)
+### Tavern mercenaries at three times the price (`recruit.mercenaries.*`)
 
-- **Where it runs:** authority (a postfix inside the game's mercenary update, which Coop runs only on the server).
-- **How state reaches both players:** Coop compares each town's mercenary stock around the daily update on the
-  server and sends the changes, plus a snapshot when a player joins.
+Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three times as much.
+
+- **Where it runs:**
+  - the price: every machine (a `PartyWageModel` decorator: `recruit.mercenaries.price_mult` 3 × the price, with a
+    "Tavern mercenary price (Scarcity & Steel)" line), for players, AI lords and caravans alike;
+  - the supply: authority (a postfix inside the game's mercenary update, which Coop runs only on the server). At the
+    defaults (`appear_chance` 1, `size_mult` 1) it leaves the game's supply as it is and draws no random numbers.
+- **How state reaches both players:** the price is the same function of synchronised state on every machine. Coop
+  prices a player's hire on that player's game and again on the server with the same model call, so both agree.
+  Coop compares each town's mercenary stock around the daily update on the server and sends the changes, plus a
+  snapshot when a player joins.
 - **Save safety:** nothing saved.
 - **Co-op risk: Low.**
 
@@ -169,7 +263,8 @@ Each feature has four items:
 - **Where it runs:**
   - the rights rules and recruit prices: every machine, from synchronised state and that machine's copy of the
     answers between players (the server's copy decides the price Coop charges);
-  - the disabled *Recruit troops* option and locked notable slots: local UI on the player's machine;
+  - the disabled *Recruit troops* option with its reason in plain words, and locked notable slots whose hint gives the
+    same reason: local UI on the player's machine;
   - AI recruiting only where a lord holds rights, and AI travel scoring: authority;
   - the fee paid to the settlement's lord: authority. Single-player pays it from the recruit screen, AI purchases
     through the game's troop-recruited event, and co-op purchases through a prefix and postfix on Coop's
@@ -274,6 +369,32 @@ Each feature has four items:
 - **Co-op risk: Medium.** A late inventory update could make one machine cut from a slightly older stock (it only
   affects that player's troops). Not yet watched in play.
 
+### Heroes' ammunition and *Restock ammunition* (`ammo.heroes.*`, `ammo.restock_menu`)
+
+- **Where it runs:**
+  - cutting heroes' quivers and throwing stacks when they spawn: mission, on the machine that simulates the hero, so
+    each player's own character and companions on that player's game. Heroes of players' parties draw on the crates
+    before the troops; AI lords' heroes keep their kit. A player's party is the main party, or a party led by a hero
+    Coop marks as a player (`PlayerHeroes.IsHumanPlayer`, by reflection);
+  - the battle-start message "Your quivers are at N%: buy Ammunition Supplies in a town.": machines with a player;
+  - crates used after a battle, and the carried-over fraction of a crate: authority;
+  - *Restock ammunition (N denars)* after *Trade* in a town menu: shown on machines with a player. The purchase is a
+    request (`ammo.restock`) that the authority checks (the sender leads a party that is in that town) and carries
+    out with the game's `SellItemsAction`, buying no more than the party needs, the market holds and the gold covers.
+- **How state reaches both players:** crates and gold change on the server through vanilla calls, which Coop
+  replicates. Each machine reads the crates from the synchronised inventory at battle start; only whole crates
+  count, so the shares agree.
+- **Save safety:** key `sns_ammo_debt_v1` (`partyId=fraction;…`: players' parties' unpaid fractions of a crate, each
+  below 1). A save without it owes nothing; unreadable entries are skipped with a warning. Without the mod the
+  string is ignored.
+- **Co-op risk: Medium.** Every co-op battle uses the estimate (60% of the carried load, heroes included). If Coop's
+  player check isn't found, the server estimates other players' parties without their heroes, while each player's
+  own game still cuts that player's quivers. *Restock ammunition* is disabled with a tooltip until Coop's chat is
+  hooked; the market works as usual. A new co-op character gets no starting crates: the player's
+  `ammo.player_start_supplies` (4) go to the server campaign's own main party, and players' parties get crates only
+  for their ranged troops, like AI lords, so a character with a bow starts with empty quivers until it buys some.
+  All of this is read from the code; none of it has been watched in play.
+
 ## 4. Armour (`armour.*`)
 
 - **Where it runs:** every machine. Armour values are rebuilt from the item data and the campaign's settings at
@@ -342,38 +463,76 @@ Each feature has four items:
 
 ## 7. Skills (`skills.*`)
 
+### Learning, the skill XP pool and the level cap
+
 - **Where it runs:**
-  - XP ×4, the curve past level 1024, the level cap, no learning decay and "skills don't level by themselves":
-    every machine (models); only the server's XP changes count, because Coop blocks clients' XP writes;
-  - the hourly automatic spending of the pool: authority. Who is spent automatically follows
-    `skills.pool.auto_invest` (default: companions and family, so each player's own character is left to that
-    player). In co-op that holds while players can spend by hand; otherwise the host spends every pool;
-  - the Skill pool screen (Ctrl+F9): in single-player it spends directly. On a co-op client each "+1 level" (Shift:
-    +5) or "Spend automatically" click becomes a request to the host (`skills.pool.coop_requests`, on by default);
-    the client spends nothing itself;
-  - checking and carrying out those requests: the Coop server only. It checks that the sender plays the hero, or
-    leads the hero's clan while no other player plays the hero, that the pool pays for the level and that the skill
-    is below the cap, then spends with the same calls as the single-player screen;
-  - the daily "unspent skill XP" reminder: single-player, and co-op players who spend by hand.
+  - XP ×4, one flat learning rate up to the cap (no attribute or focus effects), the curve past level 1024, the
+    level cap and "skills don't level by themselves": every machine (models); only the server's XP changes count,
+    because Coop blocks clients' XP writes;
+  - the hourly automatic spending of the pool: authority. Who is spent follows `skills.pool.auto_invest` (default:
+    companions and family, so each player's own character is left to that player), and on what follows
+    `skills.pool.auto_pick` (default: the skill that earned the XP). In co-op that holds while players can spend in
+    the skill tree; otherwise the host spends every pool;
+  - the daily "unspent skill XP" reminder: single-player, and co-op players whose skill tree sends requests.
 - **How state reaches both players:** the pool, XP and levels live in the game's own hero data and are written with
-  the calls the game uses for a level-up, which Coop syncs. A request travels as a hidden tag in a Coop chat message
-  that the server takes out and never routes, so the other player never sees it; the mod sends no network messages
-  of its own. The server answers only the sender, with a "Skill pool: …" system line in the chat that the screen also
-  shows. The screen refreshes when the new levels arrive through Coop's sync. When requests are off or can't be used,
-  the host spends every pool automatically every hour, by `skills.pool.auto_mode` (default: by focus points); players
-  steer it with focus points, which do reach the server.
+  the calls the game uses for a level-up, which Coop syncs.
 - **Save safety:** nothing new is saved: the pool is the XP each skill already holds above its level. If the mod is
   removed, that XP stays, and the game turns it into levels of the skill holding it on that skill's next XP gain, up
-  to vanilla's 1023. Skills above 1023 keep their level.
-- **Co-op risk: Medium.** The chat round trip (request, answer, screen refresh) is covered by unit tests of its
-  parts only and is untested in a real co-op session. It uses the same Coop chat internals as the recruiting rights
-  (by reflection). If the host's hook is missing, the host spends every pool automatically, as before (logged). If
-  only a player's game can't send requests (a Coop mismatch on that machine), that player's screen stays read-only,
-  and under the default "Companions and family" nobody spends that player's own character: its XP stays in the
-  pool. Then set `skills.pool.auto_invest` to Everyone, or switch `skills.pool.coop_requests` off, before hosting.
-  The server finds player clans through Coop's player registry (by reflection). If a Coop update renames it, nobody
-  gets ×4 or the pool on the server (a warning in the log). The server swallows every chat message that contains
-  `[sns:skill:`.
+  to vanilla's 1023. Skills above 1023 keep their level, and unspent attribute and focus points can still be spent in
+  the game's character screen. `skills.pool.auto_mode` became `skills.pool.auto_pick` in 1.1.0; an older campaign gets
+  the new default.
+- **Co-op risk: Low.** The server finds player clans through Coop's player registry (by reflection). If a Coop update
+  renames it, nobody gets ×4, flat learning or the pool on the server (a warning in the log).
+
+### The skill tree and players' requests (`skills.tree.*`, `skills.pool.coop_requests`)
+
+- **Where it runs:**
+  - the skill tree window (Ctrl+F9, and C or the character button on the map while
+    `skills.tree.replace_character_screen` is on): local UI on machines with a player. In single-player it buys levels
+    and takes perks itself (the game's `HeroDeveloper.AddPerk`). On a co-op client each click ("+1 level", "+5
+    levels", "Up to N", "Spend automatically", a perk card's *Take*) becomes a request to the host
+    (`skills.pool.coop_requests`, on by default); the client changes nothing itself;
+  - opening the tree instead of the game's character screen (prefixes on `MapScreen.OpenCharacterDevelopmentScreen`
+    and the navigation bar's two `OpenCharacterDeveloperScreenAction` overloads): machines with a player. *Classic
+    view* still opens the game's screen;
+  - the level-up alert (`skills.tree.hide_level_up_alert`, a prefix on
+    `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp`): every machine, only for that machine's own character while
+    flat learning is on;
+  - checking and carrying out requests: the Coop server only. It checks that the sender plays the hero, or leads the
+    hero's clan while no other player plays the hero. For levels: the pool pays for the next level and the skill is
+    below the cap. For a perk: its level is reached, a perk of the tier below is taken, and neither perk of the pair
+    is. Then it spends or picks with the same calls as single-player.
+- **How state reaches both players:** a request travels as a hidden tag in a Coop chat message
+  (`[sns:skill:<hero>:<skill>:<levels>]`, `[sns:skill:<hero>:*]` or `[sns:skill:<hero>:+<perk>]`) that the server
+  takes out and never routes, so the other player never sees it. The server answers only the sender, with a system
+  line in the chat ("Skill tree: Rolf: Riding +2 (now 57).", "Skill tree: Rolf took Nomadic Traditions." or the
+  reason nothing changed), which the window also shows. New levels, XP and perks arrive through Coop's sync (Coop
+  publishes perks from the server to every player), and the open window refreshes when they change. One request at a
+  time: the window waits up to 10 seconds for an answer. *Classic view* works in co-op too; Coop sends that screen's
+  changes to the host.
+- **Save safety:** nothing saved; perks are the game's own.
+- **Co-op risk: Medium.** The chat round trip is covered by unit tests of its parts only. It uses the same Coop chat
+  internals as the recruiting rights (by reflection). If the host's hook is missing, the host spends every pool
+  automatically each hour (logged) and perks are taken in *Classic view*. If only a player's game can't send
+  requests (a Coop mismatch on that machine), that player's window stays read-only, and under the default
+  "Companions and family" nobody spends that player's own character: its XP stays in the pool. Then set
+  `skills.pool.auto_invest` to Everyone, or switch `skills.pool.coop_requests` off, before hosting. The server
+  swallows every chat message that contains `[sns:skill:`. `check-coop.ps1` reports the alert prefix as a FAIL
+  because Coop also patches that method; Coop's patch there is a postfix and still runs (see
+  [Testing status](#testing-status)).
+
+### XP for winning (`skills.awards.*`)
+
+- **Where it runs:** authority (listeners on the end of a battle, a tournament and a quest). A won battle gives each
+  hero of a player clan in the winning parties 400 XP per point of the defeated side's strength
+  (`skills.awards.xp_per_enemy_strength`), a tournament win 6,000 and a finished quest 4,000. The green chat line
+  shows only in single-player.
+- **How state reaches both players:** the XP goes into the pool with the game's `SetSkillXp`, which Coop syncs. The
+  server logs one line per award ("Skills: battle won …").
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** Quest awards go to the hero Coop makes the main hero while it completes that player's quest,
+  and tournament awards need Coop to raise the tournament-finished event on the server; both are read from Coop's
+  source, not seen in a live session.
 
 ## 8. Party, clan and economy
 
@@ -415,9 +574,13 @@ Each feature has four items:
 - **Where it runs:**
   - the daily mixture step, notable conversion and the culture a settlement shows: every machine, replayed from the
     same state;
-  - the fading loyalty penalty: every machine (model); the daily loyalty change is applied on the server;
+  - the fading loyalty penalty: every machine (model); the daily loyalty change is applied on the server. While
+    `gov.approval.enabled` is on (the default), approval's target holds this penalty as its *Foreign rule* part
+    instead (section 10);
   - recruits switching to their notable's new culture: authority;
-  - nameplates and "the stones stay": display only.
+  - the Governance window's *Culture* section, the *Culture* row in the game's Manage town screen (a postfix on
+    `TownManagementVM.RefreshTownManagementStats`), the mixture on the map's names (only with
+    `culture.nameplate.enabled`, off by default since 1.1.0) and "the stones stay": display only.
 - **How state reaches both players:** replay. Every machine starts from the same save and runs the same daily step
   (integer parts per million, fixed order, no randomness). Its inputs are synchronised game state: owners,
   governors, notables and their power. Militia, recruits and loyalty come from the server. `sns.culture` prints a
@@ -427,13 +590,235 @@ Each feature has four items:
   cultures again, converted notables keep their new culture, and offered recruits stay valid troops.
 - **Co-op risk: Medium.** Replay drift: a synchronised change that lands on the other side of a client's daily step
   (an owner or governor change around midnight, a notable's power on a near tie) can make that client's mixture
-  differ slightly from then on. The effects stay on that client: nameplates, loyalty tooltips, a notable's shown
-  culture and the townsfolk in its own scenes. Compare `sns.culture` fingerprints; rejoining resyncs. A settings
-  change on the server reaches clients only when they rejoin.
+  differ slightly from then on. The effects stay on that client: the *Culture* section and row, nameplates, loyalty
+  and approval tooltips, a notable's shown culture and the townsfolk in its own scenes. Compare `sns.culture`
+  fingerprints; rejoining resyncs. A settings change on the server reaches clients only when they rejoin.
+
+## 10. Government and approval (`gov.*`)
+
+### Approval, unrest and rebellion (`gov.approval.*`, `gov.rebellion.*`)
+
+- **Where it runs:**
+  - approval is the game's loyalty (`Town.Loyalty`). Its daily move toward a target is a `SettlementLoyaltyModel`
+    decorator on every machine, the innermost one: while it is on it doesn't call the loyalty models inside it, and
+    the game's food, security and owner-culture terms become parts of the target. The game applies the daily change
+    on the server;
+  - the rebellion clock: authority (a postfix on `RebellionsCampaignBehavior.CheckRebellionEvent`, which Coop
+    registers on the server only). It turns "the rebels rise" into "not yet" until a town has spent
+    `gov.rebellion.days` (14) days in a row at or below the rebellion line (15), counted in the authority's daily
+    tick. The game's own rebellion then runs as usual;
+  - the warnings to a town's owner ("Unrest in X: approval 29 …", "X may rebel: …", "X is calm again …"): machines
+    with a player, for that player's own clan's towns, checked every 2 seconds with 2 points of margin.
+- **How state reaches both players:** approval, security, prosperity and the rebellious state are vanilla values in
+  Coop's town sync, so the meter, zones and warnings agree. The day count lives on the authority; a player's game has
+  it from the save and from `gov.state` answers when the Governance window opens or refreshes (its hover text says
+  "Counted by the host; refreshed when this window opens.").
+- **Save safety:** key `sns_gov_v1`, one string: a header `sns_gov 1`, then `t` (tax rate), `n` (noble tax), `d`
+  (rebellion days) and `l` (noble tax owed) lines. A save without it starts with default rates and no days. If the
+  mod is removed, loyalty stays where it was and the game's rules take over.
+- **Co-op risk: Low.** Only the day count needs the host's answer. Not yet watched in play.
+
+### Fief taxes and the noble tax (`gov.tax.*`, `gov.noble_tax.*`)
+
+- **Where it runs:**
+  - the town tax, village tax and clan finance decorators (rate × the game's town tax or village tax share, slower or
+    faster hearth growth, "Crown tax" and "Taxes from nobles"): every machine. The noble tax is the outermost clan
+    finance model, so it taxes every other area's lines;
+  - setting a rate: a request (`gov.tax`, key the settlement; `gov.noble_tax`, key the realm) from the Governance
+    window's slider, handled on the authority, which refuses unless the sender leads the clan that owns the fief or
+    rules the realm;
+  - AI lords' rates (one 10% step a day: toward 60% below approval 35 or when food runs short, toward 130% above
+    approval 70 when the people are fed) and the noble tax payment, through a ledger that the ruling clan's daily tick
+    empties: authority.
+- **How state reaches both players:** gold changes in the game's clan tick on the server, which Coop syncs. The
+  rates live on the authority; a player's game has them from the save and from `gov.state` answers (asked when the
+  window opens or refreshes, for the settlement shown, a village's town and the realm shown). After a slider is let
+  go, the player's window shows the new rate at once and asks again, so a refused rate goes back. The server logs
+  "[governance] <name> set the tax rate of X to N%." besides the `[net]` line.
+- **Save safety:** in `sns_gov_v1` (above). Removing the mod restores the game's taxes; noble tax a vassal has paid but
+  the ruler's tick hasn't taken yet (about a day's worth) is lost.
+- **Co-op risk: Medium.** A player's game learns AI lords' new rates only from its next `gov.state` answer, so its
+  tooltips can use an old rate until the window opens on that fief; gold and approval are decided on the host with
+  the right rate. Coop's own prefix on `DefaultClanFinanceModel.CalculateClanGoldChange` skips a player clan's daily
+  gold change while its leader is in a settlement or a battle (depending on Coop's options): a player vassal pays no
+  noble tax that day, and a player ruler's takings wait in the ledger (saved) and are paid in full on a later day out
+  on the map. The sliders are read-only while Coop's chat can't be reached. Untested in play.
+
+### The Governance window (`gov.window.*`, Ctrl+F7)
+
+- **Where it runs:** local UI on machines with a player: *Governance* in town, castle and village menus (with a
+  readout such as "Governance (approval 63, content)"), and Ctrl+F7 on the map (`ui.hotkey_governance`: the
+  settlement you are in, else your realm). A settlement page (Approval, Taxes, Food & stockpiles, Development,
+  Culture, War goals) and a realm page (Approval of the realm's fiefs, Noble tax, Wars). It changes nothing itself;
+  its sliders and buttons send the requests of sections 10 and 11.
+- **How state reaches both players:** vanilla values through Coop's sync; the host's own state (rates, rebellion days,
+  food, claims) through `gov.state`, `food.state` and `war.state` answers. The window rebuilds when an answer
+  arrives, every half hour of campaign time, and on Refresh.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** Its layout hasn't been seen in game yet.
+
+## 11. Food and stockpiles (`food.*`)
+
+### Villages feed the towns, raids, refugees, hoarding and livestock
+
+- **Where it runs:**
+  - the food model decorator: every machine, deterministic. The daily food change is applied only by the game's
+    `Town.DailyTick`, which Coop runs on the server; players' games use the model for tooltips and the window;
+  - the daily step (refugees settling, herds, fodder, meat, hoarding) and the raid listeners (loot day, hearths at a
+    raid's start, refugees): authority. Each day's flows are planned right after a town's daily tick and applied by
+    its next one through the food model, so the stocks change only through the game's own tick. No Harmony patches.
+- **How state reaches both players:** on the server the area changes only `Fief.FoodStocks`, `Town.Loyalty`,
+  `Town.Prosperity` and `Village.Hearth`, all synced by Coop. Its own state (refugees, hoards, herds, meat, loot days)
+  stays on the authority. A player's game has it from the save it joined with, plus `food.state` answers (one fief and
+  its villages), asked when the *Food & stockpiles* section opens, after each decree, and for the player's own fiefs
+  every `food.client_refresh_days` (1) day. The section says which numbers it shows ("Refreshing the host's
+  numbers...", "Asking the host's game for the refugees, hoard and livestock; …", "The host's game can't be asked in
+  this session: …").
+- **Save safety:** key `sns_food_v1` (header `food1`, a day record, one `T,` record per town or castle and one `V,`
+  record per village with a raid on record). A save without it starts every fief fresh, herds at half their cap. If
+  the mod is removed, food stocks stay where they are and the game's food model takes over; hoards, herds, meat
+  bookkeeping and refugees not yet settled vanish.
+- **Co-op risk: Medium.** For fiefs a player hasn't asked about, that player's tooltips use the joined save's
+  refugees, hoards and herds, which can be weeks old; the host applies its own numbers. Untested in play.
+
+### Requisition and slaughter decrees (`food.requisition*`, `food.slaughter`, `food.ai_decisions`)
+
+- **Where it runs:** the *Requisition hoarded food* and *Slaughter N% of the livestock* buttons send requests
+  (`food.requisition`; `food.slaughter` with the percent) that the authority checks against the hero who sent them
+  (requisition: the leader of the clan that owns the town; slaughter: that leader, the governor or the governor's
+  clan leader, and only during a siege or a food shortage) and applies. AI owners' decrees: authority.
+- **How state reaches both players:** stocks, approval and prosperity change on the server and reach both players
+  through Coop's sync; the player's section asks again after a decree.
+- **Save safety:** in `sns_food_v1` (the last requisition day, herd and meat).
+- **Co-op risk: Medium.** A co-op player gets no message when a decree succeeds (the host's log has it); the section
+  refreshes with the new numbers. A refusal shows in red. A button enabled on stale numbers can still be refused by
+  the host. AI decrees need Coop's `HeroExtensions.IsPlayerHero` (by reflection) to tell players apart; without it AI
+  owners make no decrees (logged once).
+
+## 12. War and diplomacy (`war.*`, `ai.goals.*`)
+
+### War exhaustion, claims and Reunify the Empire (`war.exhaustion.*`, `war.claims.*`, `war.reunify.*`)
+
+- **Where it runs:**
+  - exhaustion: every machine, from the game's own per-war statistics (`StanceLink`: casualties, sieges and raids won,
+    the war's start);
+  - Reunify claims: every machine, from settlement owners and the builders' culture the culture area keeps;
+  - war claims, closing wars and the hourly check for wars the mod didn't see start: authority. The final exhaustion
+    of both sides is taken just before peace by a read-only prefix on `MakePeaceAction.ApplyInternal` (authority
+    only; it never skips the game's code). Coop patches the same method with a prefix and a postfix.
+- **How state reaches both players:** exhaustion needs nothing: the game saves the war statistics and Coop syncs them.
+  The claims ledger lives on the authority. A player's game has the joined save's and asks the host (`war.state`,
+  key `all`) when it opens the Governance window (at most once an in-game hour) and when Coop replays a war or a
+  peace (at most one query per 2 seconds). Until the answer, the *Wars* section shows "Claims: asking the host..."
+  for a war it doesn't know. Whether a claim is held or taken is computed live from synced owners. `sns.status` on a
+  player's game says "host's state received" or "showing the joined save's state".
+- **Save safety:** key `sns_war_v1` (header `sns_war 1`, one line per war and per claim). A save without it gives the
+  wars going on claims within the hour (both sides as attackers). Without the mod the entry is ignored and the
+  game's diplomacy resumes.
+- **Co-op risk: Medium.** A player's list of claims can lag the host's by one query. With no Coop chat hook the
+  player's game keeps the joined save's claims. An answer longer than about 12,000 characters leaves out the
+  recently ended wars. Peace made by another mod without `MakePeaceAction` skips the final exhaustion; the ledger
+  keeps the last hourly values.
+
+### AI war and peace (`war.ai.*`)
+
+- **Where it runs:** every machine: a `DiplomacyModel` decorator that biases the game's own peace and war scores
+  (peace sought from `war.ai.peace_at` 60; an attacker whose claims are untaken refuses peace below that, unless the
+  other side's exhaustion reaches `war.ai.surrender_at` 80; two empire kingdoms make no peace while both are below 70)
+  and an `AllianceModel` decorator (no alliance between empire kingdoms). The AI decides only on the authority; the
+  game still declares war and makes peace itself.
+- **How state reaches both players:** the game's wars and peace treaties, which Coop replays.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** The kingdom screen's support numbers on a player's game use that game's view of the claims,
+  so they can differ slightly from the host's until its next answer; the host's decide. The refusals apply to realms
+  ruled by players too, because a model can't tell which hero is the player on each machine.
+
+### AI war goals (`ai.goals.*`)
+
+- **Where it runs:** authority, in the campaign AI's hourly think (section 2): sieges of claimed towns ×1.5, raids on
+  their villages ×1.3, defending one's own claimed towns ×1.4, unclaimed targets more than a day from home ×0.6, for
+  army leaders too. Claims come from the authority's own ledger, read in the hourly snapshot.
+- **How state reaches both players:** the game applies the chosen option through its own AI actions, which Coop
+  replicates.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.**
+
+### War and peace messages (`war.messages.enabled`)
+
+- **Where it runs:** machines with a player: "Vlandia declares war on Sturgia. Claims: Sargot, Tyal. Sturgia claims
+  Ocs Hall in return." and "Vlandia and Sturgia make peace. Claims taken: … Exhaustion: …". The Coop server shows
+  none.
+- **How state reaches both players:** a player's game sees the war or the peace through Coop's replay, asks the host,
+  and shows our message when the answer has it (usually within a second or two; dropped after a day without one).
+  The server log has "[war] … declares war on …" and "… make peace" lines.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** Without Coop's chat hook, players see only the game's own notifications.
+
+## 13. Sieges (`siege.*`)
+
+### Stronger defenders in assaults (`siege.defender.*`)
+
+- **Where it runs:** every machine. Regular defenders are built with ×2 health (`siege.defender.health_mult`) on every
+  machine, puppets included; defending heroes keep their health bar and take half damage instead, because their
+  health goes back to the campaign. Every hit a defender lands on an attacker does ×2 damage
+  (`siege.defender.damage_mult`), in a damage-model decorator, wherever the hit is computed (in Coop, the attacker's
+  machine). The message "Siege assault: the defenders fight with 2x health and deal 2x damage to the attackers."
+  shows on machines with a player. Walls, gates, engines and shields are unchanged.
+- **How state reaches both players:** Coop copies a puppet's health from its owner after the agent is built, and
+  clamps a returning troop to its health from the previous round, both after our change and in the same doubled
+  units. Coop computes a hit on the attacker's machine and sends the result to the victim's owner.
+- **Save safety:** nothing saved.
+- **Co-op risk: Medium.** It relies on Coop's siege battles being the game's siege missions on every machine, which
+  Coop v0.1.8's source shows. Coop has no lord's hall fight, so the rule applies to that fight in single-player only.
+  Not yet watched in play.
+
+### Siege auto-resolve at 1:2 (`siege.autoresolve.*`)
+
+- **Where it runs:** authority, where battles are simulated (a decorator over the combat simulation model): an
+  assault is simulated as a field battle against twice the defenders, so two attackers per defender is an even
+  fight.
+- **How state reaches both players:** Coop replicates the casualties and the siege's outcome, as for the game's own.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.**
+
+### Patient besieging AI (`siege.ai.*`)
+
+- **Where it runs:** authority: a postfix on the game's `BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical`
+  that can only turn a yes into a no (the attackers need twice the defenders' strength and, with
+  `siege.ai.require_engine`, a ram, a siege tower or a breach). Coop replaces that check with a prefix of its own;
+  our postfix runs on Coop's result.
+- **How state reaches both players:** the siege goes on through the game's own code, which Coop syncs.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.**
+
+## 14. Towns (`towns.*`)
+
+### A tournament in every town (`towns.tournaments.*`)
+
+- **Where it runs:** authority. The `TournamentModel` decorator is registered everywhere, but only the server uses it:
+  Coop v0.1.8 runs the game's tournament behaviour on the server only. Each tournament runs its full 15 days and the
+  next starts the day after; besieged towns and towns in unrest have none.
+- **How state reaches both players:** Coop sends the server's full tournament list each time one is added or removed.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** More tournaments mean more of Coop's tournament snapshots, about seven a day across the map,
+  each small.
+
+### Development on the map (`towns.development.nameplate`)
+
+- **Where it runs:** local UI on machines with a player: town and castle names show the building levels completed
+  beyond the start, such as "Pravend [12]", through a postfix on `SettlementNameplateVM.RefreshDynamicProperties`
+  (which also adds the culture mixture when `culture.nameplate.enabled` is on). The Governance window's
+  *Development* section lists the buildings.
+- **How state reaches both players:** built from `Building.CurrentLevel`, which Coop syncs; rebuilt daily, when a
+  building's level changes and when a session starts.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** Names are composed on the game's nameplate worker threads from snapshots; nothing there touches
+  campaign objects.
 
 ## Settings screen and hotkeys (`ui.*`)
 
-- **Where it runs:** local UI only (main menu, campaign map, party screen).
+- **Where it runs:** local UI only (main menu, campaign map, party screen). The default hotkeys on the map: Ctrl+F7
+  the Governance window, Ctrl+F9 the skill tree, Ctrl+F10 the settings, Ctrl+F11 the control-group presets.
 - **How state reaches both players:** not shared. The Interface settings are personal; the screen saves them on
   each PC, also for co-op clients.
 - **Save safety:** stored in the local `settings.ini` only.
@@ -467,8 +852,12 @@ What that means for this mod:
   Cloud copies only the `.sav`.
 - Coop applies its own campaign difficulty at every start, from `Documents\Mount and Blade II
   Bannerlord\CoopData\mod-config.json` on the host's PC (created the first time you host). Its default
-  `recruitmentDifficulty` is `VeryEasy`, which lets players recruit from two more of each notable's slots than
-  `Realistic`. Scarcity & Steel doesn't change this option; set it to `Realistic` there for vanilla access.
+  `recruitmentDifficulty` is `VeryEasy`, which lets players recruit from two more of the game's six slots per notable
+  than `Realistic`. With 30 slots that is two more groups of five, so 10 more recruits per notable. Scarcity & Steel
+  doesn't change this option; set it to `Realistic` there for the game's normal access.
+- Players' choices in the Governance window and *Restock ammunition*, and the numbers those windows show, go to and
+  from the server through Coop's chat (see [Requests and the host's numbers](#requests-and-the-hosts-numbers-snsnet)).
+  The server log has a `[net]` line for each request.
 
 ### Dedicated server: untested
 
@@ -504,23 +893,38 @@ the game skips the launcher, so this prompt doesn't appear.
 - Single-player has only been run by the automated soaks (30 days and 3 battles, then 7 days and 1 battle on the
   final build, all without errors). Nobody has yet watched the battle features in play (armour in hits, horse
   damage, charge impact and knockdown, cavalry AI, ammunition in quivers, battle plans, control groups), and the
-  settings screen, Skill pool and preset editor are untested in game.
+  settings screen and preset editor are untested in game.
+- Version 1.1.0's features have run only in short automated runs. The Governance window with its sliders and decree
+  buttons, the skill tree and its perk cards, the 30-slot recruitment screen, *Restock ammunition* and the stronger
+  siege defenders are untested in play.
+- `tools/dev/check-coop.ps1` reports FAIL for 1.1.0, for the level-up alert's prefix on a method Coop also patches;
+  that is expected (see [Testing status](#testing-status)).
 - Saving and loading with the mod, and removing it from a save, are untested in game.
 - Co-op has not been run at all (see [Testing status](#testing-status)).
 - The dedicated server is untested (see above).
 
 **Co-op limits**
 
-- Skill-pool spending by hand in co-op: the chat round trip is untested in a real co-op session. If a player's game
-  can't send requests while the host takes them, that player's own character isn't spent at all under the default
-  `skills.pool.auto_invest` (see [Skills](#7-skills-skills)). Coop's chat is also needed: if it isn't usable, the
-  host spends every pool automatically each hour, steered by focus points.
+- Skill tree requests and perk picks in co-op: the chat round trip is untested in a real co-op session. If a player's
+  game can't send requests while the host takes them, that player's own character isn't spent at all under the
+  default `skills.pool.auto_invest` (see [Skills](#7-skills-skills)). Coop's chat is also needed: if it isn't usable,
+  the host spends every pool automatically each hour (by `skills.pool.auto_pick`), and perks are taken in *Classic
+  view*.
+- SnsNet: the server pushes nothing. A player's Governance window shows the joined save's tax rates, rebellion days,
+  food records and war claims, plus the answers to that game's own queries, so AI lords' rates and other fiefs'
+  refugees, hoards and herds can be out of date in tooltips. Without Coop's chat hook the sliders are read-only,
+  *Restock ammunition* is disabled and no war or peace messages of ours appear.
+- A food decree that succeeds shows no message on a co-op player's screen (the host's log has it).
+- Coop pauses a player clan's daily gold change while its leader is in a settlement or a battle: a player vassal pays
+  no noble tax that day, and a player ruler's noble tax waits and is paid later.
+- 30 recruit slots need slot arrays of the same size on every machine. If Coop's hero registry hook isn't found,
+  notables created during a session show their extra slots on a player's game only after the next load.
 - Rights between the two players: depends on Coop chat internals (reflection, v0.1.8); answers count only while both
   players are connected; a request is lost if the owner restarts the game; the pop-up waits for the campaign map;
   muting doesn't hide requests; answers belong to the owner, not the fief.
 - The rights fee for co-op purchases reaches the lord only if Coop's purchase method is found; otherwise it is a gold
   sink. A rights refusal is enforced in the player's own UI.
-- Shots can't be counted in co-op battles; ammunition use is estimated.
+- Shots can't be counted in co-op battles; ammunition use is estimated, heroes' arrows and javelins included.
 - Culture replay drift is possible; compare `sns.culture` fingerprints and rejoin if they differ.
 - A setting changed on the server mid-session reaches clients only when they rejoin.
 - A side shared by players and AI fights with the game's own tactics; control-group presets apply only for the
@@ -534,6 +938,9 @@ the game skips the launcher, so this prompt doesn't appear.
 
 - Removing the mod relies on the game dropping the unknown Ammunition Supplies item when it loads the save (not yet
   confirmed).
+- Removing the mod keeps loyalty, food stocks and the recruits in the 30 slots (the game uses the first 6 and keeps
+  the rest). Fief and noble tax rates, noble tax owed, rebellion days, hoards, herds, refugees not yet
+  settled, war claims and carried-over fractions of ammunition crates are dropped. Untested in game.
 
 **Battles (engine limits)**
 
@@ -548,8 +955,28 @@ the game skips the launcher, so this prompt doesn't appear.
 - Rebel and minor-faction clans that appear after the start begin with only their lords, so rebellions and minor
   factions fade faster.
 - Army templates exist for the six main cultures only; human players' parties are never steered.
-- Coop's default `recruitmentDifficulty` (`VeryEasy`) gives players two extra recruit slots per notable (see
-  [Hosting](#host-co-op-sandbox-steam-the-supported-way)).
+- Coop's default `recruitmentDifficulty` (`VeryEasy`) gives players two extra groups of five recruit slots per
+  notable, 10 of the 30 (see [Hosting](#host-co-op-sandbox-steam-the-supported-way)).
+- The AI's peace refusals apply to realms ruled by players too: an AI kingdom won't offer peace to a player ruler whose
+  own claims are untaken while the player's realm is below 60 exhaustion. The player can still propose it.
+
+**Other mods**
+
+- The mod decorates 31 of the game's models (`AddModel`) and has 52 Harmony patch classes. A mod that replaces one of
+  those models after ours without calling the previous one switches that part off: for example a diplomacy or
+  alliance model (the war AI), the combat simulation (siege auto-resolve) or the damage model (stronger defenders;
+  the log says when it couldn't be registered).
+- Approval is the innermost loyalty model and doesn't call the loyalty models inside it while it is on. An outer
+  model that adds a fixed amount every day moves the resting point by about ten times that amount (+0.5 a day ≈ +5
+  approval).
+- The food model adjusts, by name, the lines of the food model registered before it, from the game's formulas, so a
+  mod that changes the village or lands amounts before ours is partly overridden.
+- 30 recruit slots finds the game's recruiting loops by the constant 6: another mod's transpiler on the same constants
+  turns the feature off (logged). A volunteer model outside ours sees the scaled slot indices, one inside ours the
+  game's.
+- The campaign AI and the war goals only reweight the game's AI options. A mod that replaces the AI's think or its
+  party selection, or adds its own receiver, can change their order or effect.
+- Peace made without `MakePeaceAction` skips the war's final exhaustion snapshot.
 
 ## Troubleshooting
 
@@ -558,6 +985,9 @@ the game skips the launcher, so this prompt doesn't appear.
 - **A red message** "Scarcity & Steel: '<feature>' hit an error": the details are in the log. The mod never switches
   a feature off by itself, because that could make co-op machines disagree. Switch that feature off in the settings
   (before hosting, in co-op).
+- **A red "Scarcity & Steel: …" after a tax slider, a decree or *Restock ammunition***: the host refused the request
+  and says why, for example "only the leader of the clan that owns Pravend sets its taxes". The server log has the
+  same in a `[net]` line.
 - **Logs:** `C:\ProgramData\Mount and Blade II Bannerlord\logs\ScarcityAndSteel_<role>.log`, where the role is
   `local` (a game without Coop), `server` (Coop's server) or `client` (a player's game with Coop enabled; the name is
   chosen when the game starts, before anyone hosts or joins). The previous run is kept as
@@ -565,3 +995,5 @@ the game skips the launcher, so this prompt doesn't appear.
   `Coop_server.log` in the game's `bin\Win64_Shipping_Client` folder.
 - **Compare machines:** `sns.status` in the developer console (Alt + ~) shows the role, the settings' source and
   fingerprint, the Harmony patches applied and each feature's state; `sns.culture` shows the culture fingerprint.
+  The `war` line of `sns.status` ends with the war ledger's fingerprint, and `sns.wars` and `sns.food` list the wars
+  and the food records as that game sees them.
