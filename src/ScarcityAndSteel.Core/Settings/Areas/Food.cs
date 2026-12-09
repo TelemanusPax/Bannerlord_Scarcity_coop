@@ -72,8 +72,8 @@ namespace ScarcityAndSteel.Core.Settings
                 "while the lands around the walls and the market count for less. Raided villages send nothing.");
             Float(a, K.FoodVillageBase, 10, 0, 100, "Food per village",
                 "Food a day every working (not raided, not looted) bound village sends, before hearths.");
-            Float(a, K.FoodVillagePer100Hearth, 10, 0, 100, "Food per 100 hearths",
-                "Extra food a day a working village sends for every 100 hearths (a 300-hearth farming village sends 10 + 30).");
+            Float(a, K.FoodVillagePer100Hearth, 7, 0, 100, "Food per 100 hearths",
+                "Extra food a day a working village sends for every 100 hearths (a 300-hearth farming village sends 10 + 21).");
             Float(a, K.FoodVillageOtherPercent, 60, 0, 100, "Non-farming villages (%)",
                 "Share of that food a village sends when its main product isn't food or livestock (mines, lumber, flax, " +
                 "silk, furs, horses).");

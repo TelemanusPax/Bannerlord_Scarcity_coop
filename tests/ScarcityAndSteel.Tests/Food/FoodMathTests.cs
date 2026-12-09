@@ -10,8 +10,8 @@ namespace ScarcityAndSteel.Tests.Food
         [Fact]
         public void Farming_villages_send_base_plus_hearths_and_others_a_share()
         {
-            Assert.Equal(40, FoodMath.VillageFood(300, VillageFoodKind.Farming, R), 6);
-            Assert.Equal(24, FoodMath.VillageFood(300, VillageFoodKind.Other, R), 6);
+            Assert.Equal(31, FoodMath.VillageFood(300, VillageFoodKind.Farming, R), 6);
+            Assert.Equal(18.6, FoodMath.VillageFood(300, VillageFoodKind.Other, R), 6);
             Assert.Equal(10, FoodMath.VillageFood(-5, VillageFoodKind.Farming, R), 6);
         }
 

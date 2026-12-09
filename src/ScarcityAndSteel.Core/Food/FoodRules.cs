@@ -18,7 +18,7 @@ namespace ScarcityAndSteel.Core.Food
 
         // Villages feed their town
         public double VillageBase = 10;
-        public double VillagePerHearth = 0.10;
+        public double VillagePerHearth = 0.07;
         public double VillageOtherFactor = 0.6;
         public double VillageMinShare = 0.6;
         public double LandsMult = 0.5;
