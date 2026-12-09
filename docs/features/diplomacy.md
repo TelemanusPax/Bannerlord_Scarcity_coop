@@ -114,6 +114,12 @@ game's permission to propose peace at all):
 
 These refusals need exhaustion on, since exhaustion is what eventually ends such a war.
 
+**Accepting peace** comes first: unless it refuses, the side asked accepts once its claims are all taken (war goals
+met), once the proposer has reached 80 exhaustion (`surrender_at`), or once it has itself reached 60. Only otherwise
+does the game's own test decide, which refuses while the side asked scores peace far below zero, as a winner always
+does, until the war is 150 days old. In the full-build soak (2026-12-09) the southern Empire stayed at war at 100
+exhaustion with an Aserai that held both its claims and four towns.
+
 **Declaring war** (`GetScoreOfDeclaringWar`):
 
 * An empire kingdom wants war with another empire kingdom while its exhaustion left from their last war is below 30
