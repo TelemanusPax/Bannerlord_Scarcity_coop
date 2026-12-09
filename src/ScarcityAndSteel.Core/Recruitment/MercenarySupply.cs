@@ -3,7 +3,8 @@ using System;
 namespace ScarcityAndSteel.Core.Recruitment
 {
     /// <summary>
-    /// Rare tavern mercenaries (spec 1, DECISIONS F3).
+    /// Tavern mercenary supply (spec 1, DECISIONS F3; since playtest Imp #3 the defaults are vanilla's and the mod's
+    /// lever is the price instead).
     ///
     /// Vanilla (RecruitmentCampaignBehavior, v1.5.7 IL): every town always holds one mercenary group. Each day a town
     /// whose group is gone, and every town on even days, rolls a fresh group whose size is
@@ -18,9 +19,13 @@ namespace ScarcityAndSteel.Core.Recruitment
     /// </summary>
     public static class MercenarySupply
     {
+        /// <summary>True when the settings leave the supply exactly vanilla (the patch then draws no random numbers).</summary>
+        public static bool IsVanilla(double chanceMult, double countMult)
+            => chanceMult >= 1.0 && Math.Abs(countMult - 1.0) < 1e-9;
+
         /// <param name="vanillaCount">What vanilla would add.</param>
         /// <param name="dailyGrowth">True for the daily growth of an existing group, false for a fresh group.</param>
-        /// <param name="chanceMult">Probability that a fresh group appears at all.</param>
+        /// <param name="chanceMult">Probability that a fresh group appears at all (1 = vanilla).</param>
         /// <param name="countMult">Multiplier on the number of mercenaries.</param>
         /// <param name="appearRoll">Uniform 0..1 roll for the appearance check.</param>
         /// <param name="roundRoll">Uniform 0..1 roll for randomised rounding.</param>

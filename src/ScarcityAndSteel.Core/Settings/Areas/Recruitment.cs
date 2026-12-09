@@ -7,8 +7,11 @@ namespace ScarcityAndSteel.Core.Settings
         public const string RecruitDaysPerRecruit = "recruit.slow_refill.days_per_recruit";
         public const string RecruitNoSpawn = "recruit.no_spawn.enabled";
         public const string RecruitMercenaries = "recruit.mercenaries.enabled";
-        public const string RecruitMercenaryChanceMult = "recruit.mercenaries.chance_mult";
-        public const string RecruitMercenaryCountMult = "recruit.mercenaries.count_mult";
+        // Renamed from chance_mult / count_mult when their defaults went back to vanilla (1.0): saves and settings.ini
+        // store every key, so a changed default under the old name would never reach an existing campaign or ini file.
+        public const string RecruitMercenaryAppearChance = "recruit.mercenaries.appear_chance";
+        public const string RecruitMercenarySizeMult = "recruit.mercenaries.size_mult";
+        public const string RecruitMercenaryPriceMult = "recruit.mercenaries.price_mult";
         public const string RecruitRights = "recruit.rights.enabled";
         public const string RecruitRightsPlayerMinTier = "recruit.rights.player_min_tier";
         public const string RecruitRightsFreeRelation = "recruit.rights.free_relation";
@@ -30,12 +33,14 @@ namespace ScarcityAndSteel.Core.Settings
                 "Average in-game days for one empty volunteer slot of a notable to refill. An in-game year is 84 days.");
             Bool(a, K.RecruitNoSpawn, true, "AI can't spawn troops",
                 "After the starting armies, lords, clans, kingdoms and their garrisons only gain troops by recruiting volunteers, hiring mercenaries, taking garrison troops or recruiting prisoners. Bandits, caravans, villagers and militia spawn as usual.");
-            Bool(a, K.RecruitMercenaries, true, "Rare tavern mercenaries",
-                "Tavern mercenaries appear less often and in smaller groups.");
-            Float(a, K.RecruitMercenaryChanceMult, 0.25, 0, 1, "Mercenary appearance chance multiplier",
-                "Chance that a fresh tavern mercenary group appears when the game rolls a new one (vanilla: always). Towns without one roll again the next day.");
-            Float(a, K.RecruitMercenaryCountMult, 0.5, 0, 1, "Mercenary group size multiplier",
-                "Multiplies the size of new mercenary groups and their daily growth.");
+            Bool(a, K.RecruitMercenaries, true, "Tavern mercenary changes",
+                "Tavern mercenaries follow the three settings below: how often a fresh group appears, its size and its hiring price.");
+            Float(a, K.RecruitMercenaryAppearChance, 1, 0, 1, "Mercenary appearance chance",
+                "Chance that a fresh tavern mercenary group appears when the game rolls a new one (1 = vanilla: always). Towns without one roll again the next day.");
+            Float(a, K.RecruitMercenarySizeMult, 1, 0, 3, "Mercenary group size multiplier",
+                "Multiplies the size of new tavern mercenary groups and their daily growth (1 = vanilla).");
+            Float(a, K.RecruitMercenaryPriceMult, 3, 0.1, 10, "Mercenary hiring price multiplier",
+                "Multiplies the price of hiring tavern mercenaries (regular mercenaries and caravan guards), for players and AI parties alike (1 = vanilla).");
             Bool(a, K.RecruitRights, true, "Recruiting rights",
                 "Recruiting in a town or village needs the rights granted by the settlement's own lord.");
             Int(a, K.RecruitRightsPlayerMinTier, 2, 0, 6, "Clan tier before players can recruit",

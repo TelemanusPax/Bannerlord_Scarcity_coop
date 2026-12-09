@@ -25,6 +25,28 @@ namespace ScarcityAndSteel.Tests.Recruitment
         }
 
         [Fact]
+        public void Vanilla_values_leave_the_supply_untouched()
+        {
+            // Imp #3 defaults: vanilla chance and size, so the patch draws no random numbers at all.
+            Assert.True(MercenarySupply.IsVanilla(1.0, 1.0));
+            Assert.False(MercenarySupply.IsVanilla(0.25, 1.0));
+            Assert.False(MercenarySupply.IsVanilla(1.0, 0.5));
+            Assert.False(MercenarySupply.IsVanilla(1.0, 2.0));
+            for (var roll = 0.0; roll < 1.0; roll += 0.125)
+            {
+                Assert.Equal(17, MercenarySupply.AdjustCount(17, false, 1.0, 1.0, roll, roll));
+                Assert.Equal(2, MercenarySupply.AdjustCount(2, true, 1.0, 1.0, roll, roll));
+            }
+        }
+
+        [Fact]
+        public void Size_above_one_enlarges_groups()
+        {
+            Assert.Equal(40, MercenarySupply.AdjustCount(20, false, 1.0, 2.0, 0.5, 0.5));
+            Assert.Equal(5, MercenarySupply.AdjustCount(3, true, 1.0, 1.5, 0.5, roundRoll: 0.4)); // 4.5 -> 5
+        }
+
+        [Fact]
         public void Nothing_changes_when_vanilla_adds_nothing()
         {
             Assert.Equal(0, MercenarySupply.AdjustCount(0, false, 1, 1, 0, 0));
