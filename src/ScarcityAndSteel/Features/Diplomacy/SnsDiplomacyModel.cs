@@ -67,6 +67,17 @@ namespace ScarcityAndSteel.Features.Diplomacy
 
         public override bool IsPeaceSuitable(IFaction factionDeclaresPeace, IFaction factionDeclaredPeace)
         {
+            try
+            {
+                // Our rules first: a side whose war goals are met, whose enemy is beaten or that seeks peace itself
+                // accepts, whatever the game's own test (how little the other side wants peace) would say.
+                if (Accepts(factionDeclaresPeace, factionDeclaredPeace)) return true;
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex, "IsPeaceSuitable (accepts)");
+            }
+
             // The game's own test already reads the decorated peace scores (it asks Campaign.Current.Models).
             if (!BaseModel.IsPeaceSuitable(factionDeclaresPeace, factionDeclaredPeace)) return false;
             try
@@ -143,6 +154,17 @@ namespace ScarcityAndSteel.Features.Diplomacy
                 ReportError(ex, "peace score");
                 return 0f;
             }
+        }
+
+        /// <summary>Whether <paramref name="declared"/> accepts the peace <paramref name="declares"/> would make, by our rules.</summary>
+        private static bool Accepts(IFaction declares, IFaction declared)
+        {
+            var t = WarState.Tuning();
+            if (!t.AiDecisions) return false;
+            if (!(declares is Kingdom a) || !(declared is Kingdom b) || a == b || a.IsEliminated || b.IsEliminated || !a.IsAtWarWith(b))
+                return false;
+            return WarDecisions.AcceptsPeace(WarState.IsImperialPair(a, b), WarState.Exhaustion(a, b), WarState.Exhaustion(b, a),
+                WarState.Tally(b, a), t);
         }
 
         /// <summary>Whether <paramref name="declared"/> refuses the peace <paramref name="declares"/> would make.</summary>

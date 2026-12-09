@@ -124,6 +124,26 @@ namespace ScarcityAndSteel.Core.Diplomacy
                    && WarExhaustion.Clamp(proposerExhaustion) < t.SurrenderAt;
         }
 
+        /// <summary>A side's war goals are met: it has claims, has taken at least one, and none is still held by the enemy.</summary>
+        public static bool GoalsMet(in ClaimTally own) => own.Total > 0 && own.Open == 0 && own.Taken > 0;
+
+        /// <summary>
+        /// Whether the other side (<paramref name="accepter"/>) accepts the peace whatever the game would say: unless
+        /// it <see cref="RefusesPeace">refuses</see>, it accepts once its war goals are met, once the proposer is
+        /// beaten (the surrender exhaustion) or once it seeks peace itself. The game's own consent test asks how
+        /// little the accepter wants peace, and a winning kingdom never wants it: in a 90-day soak a kingdom at 100
+        /// exhaustion stayed at war with one that had taken both its claims and four towns.
+        /// </summary>
+        public static bool AcceptsPeace(bool imperialPair, float proposerExhaustion, float accepterExhaustion, in ClaimTally accepter,
+            WarTuning t)
+        {
+            if (t == null || !t.AiDecisions) return false;
+            if (RefusesPeace(imperialPair, proposerExhaustion, accepterExhaustion, accepter, t)) return false;
+            if ((t.Claims || t.Reunify) && GoalsMet(accepter)) return true;
+            if (!t.Exhaustion) return false;
+            return WarExhaustion.Clamp(proposerExhaustion) >= t.SurrenderAt || WarExhaustion.Clamp(accepterExhaustion) >= t.PeaceAt;
+        }
+
         /// <summary>
         /// Whether an empire kingdom wants war with another empire kingdom (Reunify the Empire): while the exhaustion
         /// left from their last war is below the new-war line and no war it is fighting has brought it to the

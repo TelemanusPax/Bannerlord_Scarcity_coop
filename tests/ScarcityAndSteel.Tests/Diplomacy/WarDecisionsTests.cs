@@ -180,6 +180,25 @@ namespace ScarcityAndSteel.Tests.Diplomacy
         }
 
         [Fact]
+        public void A_winner_accepts_peace_once_its_goals_are_met_or_the_enemy_is_beaten()
+        {
+            // The full-build 90-day soak: Aserai held both its claims and two more towns, the southern Empire was at
+            // 100 exhaustion, and the game's consent test kept them at war.
+            Assert.True(WarDecisions.AcceptsPeace(false, 100f, 0f, Tally(2, 0, 2, 0), Defaults));
+            Assert.True(WarDecisions.AcceptsPeace(false, 10f, 0f, Tally(2, 0, 1, 0), Defaults));
+            // Goals not met: only a beaten proposer (80) or the accepter's own exhaustion (60) brings acceptance.
+            Assert.False(WarDecisions.AcceptsPeace(false, 70f, 0f, Tally(2, 1, 1, 1), Defaults));
+            Assert.True(WarDecisions.AcceptsPeace(false, 80f, 0f, Tally(2, 1, 1, 1), Defaults));
+            Assert.True(WarDecisions.AcceptsPeace(false, 10f, 60f, Tally(2, 1, 1, 1), Defaults));
+            // A claim nobody took (held by a third realm) is no goal met.
+            Assert.False(WarDecisions.AcceptsPeace(false, 10f, 0f, Tally(1, 0, 0, 0), Defaults));
+            // Two empire kingdoms: no acceptance while both are below the imperial line.
+            Assert.False(WarDecisions.AcceptsPeace(true, 65f, 20f, Tally(3, 3, 0, 0), Defaults));
+            Assert.True(WarDecisions.AcceptsPeace(true, 85f, 20f, Tally(3, 3, 0, 0), Defaults));
+            Assert.False(WarDecisions.AcceptsPeace(false, 100f, 0f, Tally(2, 0, 2, 0), With(K.WarAi, 0)));
+        }
+
+        [Fact]
         public void An_exhausted_kingdom_proposes_peace_whatever_the_game_thinks()
         {
             const float unit = 300000f;
