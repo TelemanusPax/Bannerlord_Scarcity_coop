@@ -144,7 +144,8 @@ namespace ScarcityAndSteel.Features.Recruitment
                 args.optionLeaveType = GameMenuOption.LeaveType.Conversation;
                 var ownerName = owner.Name.ToString();
                 var minTier = Settings.Int(K.RecruitRightsPlayerMinTier);
-                if ((main.Clan?.Tier ?? 0) < minTier) return Disabled(args, RecruitingRights.ClanTierMessage(minTier));
+                var clanTier = main.Clan?.Tier ?? 0;
+                if (clanTier < minTier) return Disabled(args, RecruitingRights.ClanTierMessage(minTier, clanTier));
                 if (AtWar(main, settlement))
                     return Disabled(args, "You are at war with " + ownerName + "'s realm: nobody grants an enemy recruiting rights.");
                 if (!CoopChat.ClientReady) return Disabled(args, "Coop's chat isn't ready yet; until then " + Fallback() + ".");

@@ -237,7 +237,33 @@ namespace ScarcityAndSteel.Tests.Recruitment
                 RecruitingRights.NoRightsMessage("Derthert", false, false));
             Assert.Equal("Lady Rhagaea has not granted you the rights to recruit from this village.",
                 RecruitingRights.NoRightsMessage("Rhagaea", true, true));
-            Assert.Contains("tier 2", RecruitingRights.ClanTierMessage(2));
+            Assert.Equal(
+                "Scarcity & Steel: your clan needs tier 2 to recruit in towns and villages; it is tier 0 now (renown raises the clan tier).",
+                RecruitingRights.ClanTierMessage(2, 0));
+        }
+
+        [Fact]
+        public void Refusal_messages_name_the_real_reason()
+        {
+            var rules = RightsRules.Defaults;
+
+            // Bug report: a clan-less player (tier 0) saw "You have 0. You need 0."; the tier rule now says so.
+            var tier = RecruitingRights.RefusalMessage(RightsRefusal.ClanTier, "Derthert", false, true, 0, rules, 0, false);
+            Assert.Contains("needs tier 2", tier);
+            Assert.Contains("it is tier 0", tier);
+            Assert.DoesNotContain("You need 0", tier);
+
+            Assert.Equal("Lord Derthert has not granted you the rights to recruit from this fief. "
+                         + "Scarcity & Steel: your relation with him is -15; he sells recruiting rights from -10 and grants them free from 10.",
+                RecruitingRights.RefusalMessage(RightsRefusal.Relation, "Derthert", false, false, -15, rules, 3, false));
+            Assert.Equal("Lady Rhagaea has not granted you the rights to recruit from this village. "
+                         + "Scarcity & Steel: you are at war with her realm.",
+                RecruitingRights.RefusalMessage(RightsRefusal.AtWar, "Rhagaea", true, true, 40, rules, 3, false));
+            Assert.Contains("she refused your request",
+                RecruitingRights.RefusalMessage(RightsRefusal.PartnerRefuses, "Rhagaea", true, true, 40, rules, 3, true));
+            Assert.Contains("Never grant",
+                RecruitingRights.RefusalMessage(RightsRefusal.PartnerRefuses, "Rhagaea", true, true, 40, rules, 3, false));
+            Assert.Equal(string.Empty, RecruitingRights.RefusalReason(RightsRefusal.None, false, 0, rules, false));
         }
     }
 }

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: one recruit slot in SnsRecruitmentTuple. The game's RecruitTroopPanel (v1.5.7) at about two thirds of
+     its size (80 x 59 instead of 124 x 91) so a notable's 30 slots fit in three rows. Same bindings and brush.
+     Data source: the game's RecruitVolunteerTroopVM. -->
+<Prefab>
+  <Constants>
+    <Constant Name="SnsRecruitment.Troop.Width" Value="80"/>
+    <Constant Name="SnsRecruitment.Troop.Height" Value="59"/>
+    <Constant Name="SnsRecruitment.Troop.Padding" Value="4"/>
+  </Constants>
+  <Window>
+
+    <RecruitTroopPanelButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="!SnsRecruitment.Troop.Width" SuggestedHeight="!SnsRecruitment.Troop.Height" Brush="Recruitment.Troop.Brush" CanBeRecruited="@CanBeRecruited" RemoveFromCartButton="RemoveFromCartButton" IsInCart="@IsInCart" IsTroopEmpty="@IsTroopEmpty" CharacterImageWidget="TroopImage" Command.Click="ExecuteRecruit" Command.AlternateClick="ExecuteOpenEncyclopedia" Command.HoverBegin="ExecuteFocus" Command.HoverEnd="ExecuteUnfocus" PlayerHasEnoughRelation="@PlayerHasEnoughRelation">
+      <Children>
+
+        <ButtonWidget Id="RemoveFromCartButton" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="3" MarginLeft="3" MarginRight="3" MarginBottom="3" HorizontalAlignment="Center" Brush="GameMenu.Tableau.Background.Character"/>
+        <ImageIdentifierWidget Id="TroopImage" DataSource="{ImageIdentifier}" ImageId="@Id" AdditionalArgs="@AdditionalArgs" TextureProviderName="@TextureProviderName" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsDisabled="true" MarginBottom="!SnsRecruitment.Troop.Padding" MarginTop="!SnsRecruitment.Troop.Padding" MarginLeft="!SnsRecruitment.Troop.Padding" MarginRight="!SnsRecruitment.Troop.Padding">
+          <Children>
+
+            <Widget DataSource="{..\TierIconData}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="15" SuggestedHeight="15" HorizontalAlignment="Right" VerticalAlignment="Top" PositionXOffset="0" PositionYOffset="2" Sprite="@Text"/>
+            <Widget DataSource="{..\TypeIconData}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="15" SuggestedHeight="15" HorizontalAlignment="Left" VerticalAlignment="Top" PositionXOffset="4" PositionYOffset="2" Sprite="@Text"/>
+
+          </Children>
+        </ImageIdentifierWidget>
+        <HintWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint"/>
+        <TutorialHighlightItemBrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="TutorialHighlightBrush" IsHighlightEnabled="@IsHiglightEnabled" IsVisible="false" IsEnabled="false"/>
+
+        <ListPanel IsHidden="@IsTroopEmpty" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="16" HorizontalAlignment="Center" VerticalAlignment="Bottom" PositionYOffset="17">
+          <Children>
+            <TextWidget IntText="@Cost" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="22" Brush="Recruitment.Troop.Cart.CostText" HorizontalAlignment="Center" VerticalAlignment="Center" Brush.FontSize="13" PositionYOffset="1" MarginLeft="4" IsDisabled="true"/>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="17" SuggestedHeight="17" VerticalAlignment="Center" Sprite="SPGeneral\InventoryPartyExtension\Extension\gold_icon"/>
+          </Children>
+        </ListPanel>
+
+      </Children>
+    </RecruitTroopPanelButtonWidget>
+
+  </Window>
+</Prefab>
