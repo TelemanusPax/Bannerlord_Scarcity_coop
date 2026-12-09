@@ -140,6 +140,13 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/coop-manifest.ps1 -Zip <zip> -Version <vX> -OutFile src/ScarcityAndSteel.Setup/Payload/coop-<vX>.sha256`,
   and point the csproj's `EmbeddedResource` and `SetupCoreTests` at it. A new game version: `Pins.GameVersion` and
   the module's `SubModule.xml` (a unit test keeps them in step).
+* Releasing a change (DECISIONS ST13). Players get the mod only through the setup exe. After any change to the mod,
+  raise the version in both `Directory.Build.props` (`ModuleVersion`) and `module/ScarcityAndSteel/SubModule.xml`
+  (`<Version>`; a unit test keeps them equal), then run `dotnet build ScarcityAndSteel.sln -c Release` and the tests:
+  `artifacts\setup\ScarcityAndSteel-Setup.exe` is the release. Tell the user the new version and mod build; the host
+  sends that exe to the friend, and Coop refuses a join between different versions. A change to setup alone (its
+  text or checks) needs the rebuild but no new version: the mod build stays the same, so older and newer setups
+  install identical mod files.
 * `tools/deploy.ps1` replaces a module folder that setup installed (`.sns-setup`), and setup replaces a dev deploy
   whose files differ from its own copy.
 

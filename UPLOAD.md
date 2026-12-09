@@ -1,5 +1,8 @@
 # Uploading Scarcity & Steel to the Steam Workshop
 
+**Not used.** Since 2026-12-08 players get Scarcity & Steel only through `ScarcityAndSteel-Setup.exe` (the user's
+decision, DECISIONS ST13). This page and the `workshop` folder are kept for reference.
+
 The upload uses TaleWorlds' own uploader, `TaleWorlds.MountAndBlade.SteamWorkshop.exe`, which ships with the game.
 The item is created with **Friends Only** visibility. Everything below runs on this PC; the paths assume the default
 Steam library.

@@ -53,7 +53,8 @@ namespace ScarcityAndSteel.Setup.Core
             "Coop asks on the main menu about crash reports and diagnostic logs; the answers are yours. " +
                 "For \"Additional Modules Detected\" choose Continue: it lists Scarcity & Steel.",
             "If Windows asks whether Bannerlord may use the network, Coop's own instructions say to allow it.",
-            "If Coop says a module or version differs, both of you run this setup again: it installs the same versions.",
+            "If Coop says a module's version differs, you two are running different copies of this setup: both run " +
+                "the newest one (the host sends it). Each update of Scarcity & Steel raises its version.",
             "Start the game with this setup each time you play co-op. It loads the same mods on both PCs, " +
                 "whatever the launcher has ticked.",
         };

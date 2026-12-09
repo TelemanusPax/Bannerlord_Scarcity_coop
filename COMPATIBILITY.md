@@ -493,7 +493,7 @@ of Scarcity & Steel from its Workshop item or from the person who built it.
 Coop then shows each player a one-time, informational "Additional Modules Detected" prompt that lists Scarcity &
 Steel. That is expected: choose Continue (or Don't Show Again).
 
-If you copied the module from a download rather than the Workshop, Windows may block its DLLs: right-click each
+If you copied the module folder by hand from a download, Windows may block its DLLs: right-click each
 `.dll` → Properties → Unblock. The co-op setup does this for Coop and Scarcity & Steel. Started through the setup,
 the game skips the launcher, so this prompt doesn't appear.
 

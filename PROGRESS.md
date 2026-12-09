@@ -2,12 +2,13 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Where things stand (2026-12-08 21:00)
+## Where things stand (2026-12-08 22:23)
 
-- **Done, except the co-op checks and the upload.** Every Done-when item that can run on this PC passes. Coop
-  v0.1.8 is now installed by hand on this PC, and the mod passed the in-game test with it loaded (soaks 8 and 9),
-  but no co-op game has been played yet, so the Workshop upload is staged, not uploaded.
-- **Build:** 0 warnings and 0 errors against the installed v1.5.7. **623 tests pass** (12 of them for the co-op
+- **Done, except the co-op checks.** Every Done-when item that can run on this PC passes. Coop v0.1.8 is
+  installed on this PC, and the mod passed the in-game test with it loaded (soaks 8 and 9), but no co-op game has
+  been played yet. There will be no Workshop upload: since 2026-12-08 players get the mod only through the setup
+  exe, which every change rebuilds and every mod change gives a new version (the user's decision, DECISIONS ST13).
+- **Build:** 0 warnings and 0 errors against the installed v1.5.7. **624 tests pass** (13 of them for the co-op
   setup).
   - `tools/dev/check-patches.ps1`: 35 patch classes, 30 applied, 5 Coop-only skipped, 0 failed.
   - With `-CoopBin` set to Coop v0.1.7's Workshop folder (Coop loaded, no session, as a player's game stands when
@@ -18,7 +19,7 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     9 game methods are patched by both mods; no prefix of ours on them can skip the original.
 - **Co-op setup (2026-12-08, at the user's request):** `artifacts\setup\ScarcityAndSteel-Setup.exe`, which the
   solution builds from `src/ScarcityAndSteel.Setup` with the staged module inside it. Players' view: README "Co-op
-  setup"; choices: DECISIONS ST1–ST12; maintenance: DEV_GUIDE "Co-op setup". It checks Steam, the game version, Coop
+  setup"; choices: DECISIONS ST1–ST13; maintenance: DEV_GUIDE "Co-op setup". It checks Steam, the game version, Coop
   v0.1.8 (its 88 files against the GitHub release) and the mod (against its built-in copy), fixes what it can, lists
   what only the player can do, then starts the game with the co-op module list and prints the host or join steps.
   Mod build b1c7a803.
@@ -84,7 +85,7 @@ Live status so a later session can pick up where this one stopped. Newest entrie
   - COMPATIBILITY, PLAYTEST, README (features and settings), DECISIONS per-feature rows, area docs;
   - docs/SETTINGS.md (203 settings in 14 areas);
   - Workshop description (7,591 of 8,000 characters).
-- **Workshop staged (2f486cd):**
+- **Workshop staged (2f486cd), not used since 2026-12-08 (DECISIONS ST13):**
   - `workshop/WorkshopCreate.xml` (first upload, Friends Only);
   - `workshop/WorkshopUpdate.xml` (needs the item id after the first upload);
   - `preview.png`, `description.bbcode` (unchanged by 71fab18);
@@ -147,7 +148,8 @@ Live status so a later session can pick up where this one stopped. Newest entrie
   - **Launcher:** not opened. It needs the screen, and it would rewrite the user's launcher selection, which still
     lists many 1.4.8-era mods. Static checks: our dependencies match the installed v1.5.7 modules exactly, and the
     DLLs carry no download block.
-  - **Upload:** the user runs TaleWorlds' uploader with WorkshopCreate.xml (UPLOAD.md), once co-op passes.
+  - **Upload:** dropped. Players get the mod only through the setup exe (DECISIONS ST13). Each mod change raises
+    the version and ends with a solution build; DEV_GUIDE "Co-op setup" has the steps.
   - **Dedicated server:** untested.
 - **Agents:** all finished and merged. Their worktrees and branches were removed on 2026-12-08.
 - **Coop version blocker (outside this PC's control).** Findings on 2026-12-07:

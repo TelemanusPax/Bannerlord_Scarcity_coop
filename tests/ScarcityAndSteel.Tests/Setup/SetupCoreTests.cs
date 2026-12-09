@@ -236,6 +236,20 @@ namespace ScarcityAndSteel.Tests.Setup
             Assert.Contains("DependentVersion=\"" + Pins.GameVersion + "\"", xml);
         }
 
+        /// <summary>
+        /// Every mod change bumps the version (DECISIONS ST13), so Coop refuses a player whose setup is older. The game
+        /// and Coop read it from SubModule.xml; the DLLs and setup take ModuleVersion from Directory.Build.props.
+        /// </summary>
+        [Fact]
+        public void The_module_version_is_the_same_in_SubModule_xml_and_the_build()
+        {
+            var info = ModuleFiles.ParseSubModule(
+                File.ReadAllText(Path.Combine(RepoRoot(), "module", "ScarcityAndSteel", "SubModule.xml")));
+            var props = System.Xml.Linq.XDocument.Load(Path.Combine(RepoRoot(), "Directory.Build.props"));
+            string moduleVersion = props.Descendants("ModuleVersion").Single().Value.Trim();
+            Assert.Equal("v" + moduleVersion, info.Version);
+        }
+
         private static string RepoRoot()
         {
             for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)

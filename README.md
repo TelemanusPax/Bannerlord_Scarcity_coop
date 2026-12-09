@@ -13,14 +13,14 @@ its own on/off switch, and every number can be changed (the defaults are the des
 
 ## Install
 
-- **For co-op: the setup.** `ScarcityAndSteel-Setup.exe` installs Scarcity & Steel and Coop, checks everything else
-  and starts the game for co-op ([below](#co-op-setup)). Use it instead of the Workshop item, not alongside it.
-- **Workshop:** subscribe to the item (Friends Only, so you must be on the uploader's friends list). Steam installs
-  it into `steamapps\workshop\content\261550\<item id>`.
+- **The setup.** `ScarcityAndSteel-Setup.exe` installs Scarcity & Steel and Coop, checks everything else and starts
+  the game for co-op ([below](#co-op-setup)). It is how the mod is shared: there is no Workshop item, and each update
+  comes as a new setup exe.
 - **Manual:** copy the `ScarcityAndSteel` module folder into
   `steamapps\common\Mount & Blade II Bannerlord\Modules`.
 
-Then enable **Scarcity & Steel** in the launcher's Singleplayer → Mods tab. Required: Native, SandBoxCore and
+For single-player, enable **Scarcity & Steel** in the launcher's Singleplayer → Mods tab (setup starts co-op games
+itself). Required: Native, SandBoxCore and
 Sandbox. Optional: StoryMode and CustomBattle. Coop is needed only for co-op.
 
 The launcher may ask you to confirm before "loading unverified code". It does this for every mod that contains code
@@ -539,7 +539,7 @@ and returns every rule to vanilla from then on.
 - `tools\autotest.ps1 -Days 30` deploys a test copy and runs an automated 30-day campaign at fast-forward. It never
   saves.
 - Design notes are in [DECISIONS.md](DECISIONS.md), status in [PROGRESS.md](PROGRESS.md), and the architecture in
-  [docs/DEV_GUIDE.md](docs/DEV_GUIDE.md). Uploading is in [UPLOAD.md](UPLOAD.md).
+  [docs/DEV_GUIDE.md](docs/DEV_GUIDE.md), which also says how to release an update (a new setup exe).
 
 ## Credits and licences
 
