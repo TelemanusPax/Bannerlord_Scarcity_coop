@@ -31,8 +31,21 @@ survives there if a session stops.
   - No peace in 90 days: Khuzait at 94 exhaustion was held in its war by an Empire with one claim untaken. Fixed
     with `war.ai.surrender_at` (80): a beaten enemy gets peace even with claims untaken.
   - No new war in 90 days, not even between the three empire kingdoms (Reunify). The war report now lists every
-    kingdom's war scores against the game's threshold and how many clans can afford to propose a war, to find out
-    why.
+    kingdom's war scores against the game's threshold and how many clans can afford to propose a war. They showed the
+    game scoring a second war 2.5 to 5 thresholds below zero: fixed (DECISIONS WD8).
+- 15-day run of the full build with `-UiShots`: PASS, 0 errors, Harmony 52 ok. The Governance window (both pages), the
+  skill tree and the recruitment grid render as designed (screenshots checked by eye).
+- 90-day soak of the full build (2026-12-09 11:40): PASS, 0 errors, Harmony 52 ok.
+  - The Empire civil war started in the first week (all three pairs); 8 wars declared, 2 peaces (Khuzait took both
+    its claims from the northern, then the southern Empire). 29 fiefs taken by siege, 3 rebellions, 79 villages
+    looted; armies throughout (2 to 9).
+  - Lord troops 24,300 at the start, 12,800 by day 30, then steady at 13,700 to 14,000; garrisons 21,700 to 26,600;
+    volunteers 7,000 to 9,600 (lords leave many unrecruited).
+  - Approval average 50 to 59, 4 to 12 towns in unrest; 4 to 12 fiefs out of food; 5,208 refugees at the end.
+  - The southern Empire stayed at war at 100 exhaustion with an Aserai holding both its claims: fixed (WD9, a winner
+    accepts peace once its goals are met). The patient siege AI never had to hold an assault back: the game's own
+    assault test, with the walls' advantage, already asks about as much.
+- Verification run with Coop loaded and a battle (45 days) after the WD9 fix: see below.
 - Soaks so far: a 4-day run on main before the war merge: 0 errors; 53 of 53 towns held a tournament at the start.
   The autotest's daily line now also reports tournaments, town loyalty and unrest, wars, peace treaties, looted
   villages and rebellions.
