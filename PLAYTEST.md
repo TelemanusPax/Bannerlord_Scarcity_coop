@@ -180,8 +180,11 @@ refused request shows in red: "Scarcity & Steel: <reason>". The server log has o
 - [ ] **S1** Both on the map. **Expect:** town and castle names end with the same development number on both screens,
   such as "Pravend [3]"; the town's Governance window → *Development* shows the same number and the buildings behind
   it.
-- [ ] **S1** B's character carries a bow, a crossbow or throwing weapons, and B has no *Ammunition Supplies* (a new
-  character without ranged troops starts with none): fight a battle. **Expect:** "Your quivers are at 0%: buy Ammunition Supplies in a town." on B's screen, and B's character
+- [ ] **S1** B's new character, an in-game hour after joining: open the inventory. **Expect:** 4 *Ammunition
+  Supplies* (the host's log: "Ammunition: 4 starting crate(s) for <B's character>'s party (a co-op player)."), and
+  B's first battle with a bow, a crossbow or throwing weapons starts with full quivers.
+- [ ] **S1** B's character carries a bow, a crossbow or throwing weapons, and B has sold every crate of *Ammunition
+  Supplies* in a town: fight a battle. **Expect:** "Your quivers are at 0%: buy Ammunition Supplies in a town." on B's screen, and B's character
   starts with empty quivers and no javelins or throwing axes. One crate fills the quivers of up to five heroes.
 - [ ] **S1** B, in a town, with fewer crates than B's heroes and ranged troops need: *Restock ammunition (N denars)*,
   right after *Trade*. **Expect:** green "Ammunition: buying K crate(s) of Ammunition Supplies for N denars (the host

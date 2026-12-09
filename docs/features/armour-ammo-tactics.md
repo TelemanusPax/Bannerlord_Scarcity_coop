@@ -161,6 +161,9 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
 * `sns_ammo_debt_v1`: one string, "partyId=fraction;..." (player parties' carried-over fractions of a crate, each
   below 1). Missing in older saves = nothing owed. Unreadable entries are skipped, an unreadable value starts fresh,
   both with a log warning; at worst a player's party loses less than one crate's worth of accounting.
+* `sns_ammo_start_players_v1`: one string, "heroId;..." (co-op players whose parties have had the player's starting
+  crates). Missing in older saves = none yet, so each player's party is topped up to `ammo.player_start_supplies`
+  once; unreadable = the same, with a log warning.
 * Crates are an ordinary module item saved by id in rosters. Removing the mod: the game drops or replaces unknown
   items on load (standard for module items; to be confirmed in the removal playtest). No custom saveable types, no
   new saveable fields.
@@ -183,7 +186,10 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
   machines never give conflicting orders. AI-only teams on the host use the templates.
 * The loot-sale skip is a Prefix returning false on the server: the sale never happens, so there is no roster or gold
   change to replicate (Coop 0.1.8 does not patch `SellItemsAction`; it replicates the roster and `Hero.Gold` changes).
-* Other players' parties on the server are lord parties: they get starting crates like AI lords (generous, harmless).
+* Players' parties on the server are lord parties. The campaign's start gives the player's crates to the server's
+  own main party, which is no player's, so each player's party gets `ammo.player_start_supplies` once, recorded by
+  hero, the first in-game hour it exists on the server (a character that joins later included). Without them a new
+  co-op character's heroes would draw on an empty stock and start their first battle with empty quivers.
 
 ## 6. Playtest checklist
 

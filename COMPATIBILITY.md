@@ -36,7 +36,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.1.0: the staged build's patches outside the game (`tools/dev/check-patches.ps1`, without and with `-CoopBin` pointing at Coop v0.1.8 as installed; 2026-12-09) | Passed: 52 Harmony patch classes, 0 failed. Without Coop's folder 45 apply and the 7 Coop-only ones are skipped; with it all 52 apply. The Coop-only ones bind to `ServerChatHandler.RouteMessage`, `ChatService.Initialize`, `ChatService.Receive` (two classes: the chat tags, and SnsNet's lines), `ChatVM.ActionSend`, `TroopRosterInterface.HandleOnRecruitmentDone` and, new, `HeroRegistry.OnClientCreated` (30 recruit slots for notables Coop creates on a player's game). |
 | 1.1.0: Coop v0.1.8 outside the game (`tools/dev/check-coop.ps1`, the same day) | Every Coop member the mod looks up is found, the session check reads false / true / false, and all 52 patch classes apply. Coop patches 3,122 game methods. This mod patches 12 of them too: the 9 of 1.0.0 (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu) and, new, `MakePeaceAction.ApplyInternal` (the war ledger's read-only prefix; Coop has a prefix and a postfix there), `BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical` (our postfix runs on the result of Coop's prefix) and `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp` (the level-up alert). RESULT PASS: no prefix of ours on a shared method can skip it. The first run failed on the level-up alert, whose prefix skipped the game's method for the player's own character; it now lets the method run and puts the alert flag back afterwards, so Coop's postfix and the game's code always run. |
 | 1.1.0 in game: an automated soak of the merged build, also with Coop loaded (`-WithCoop`) | Not recorded yet |
-| Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
+| Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, *Restock ammunition*, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
 
@@ -114,7 +114,7 @@ Each feature has four items:
 | 2 Slower lord escapes | `captivity.escape.*` | authority | Coop's captivity sync | – | Low |
 | 3 Ammunition supplies (map) | `ammo.*` | authority; item data everywhere | Coop's inventory sync | `sns_ammo_start_v1`, item `sns_ammunition_supplies` | Medium |
 | 3 Ammunition carried in battle | `ammo.*` | mission | read from synced inventories | – | Medium |
-| 3 Heroes' ammunition, *Restock ammunition* | `ammo.heroes.*`, `ammo.restock_menu` | mission (each player's heroes); crates used and purchases on authority (SnsNet) | Coop's inventory and gold sync | `sns_ammo_debt_v1` | Medium |
+| 3 Heroes' ammunition, *Restock ammunition* | `ammo.heroes.*`, `ammo.restock_menu` | mission (each player's heroes); crates used and purchases on authority (SnsNet) | Coop's inventory and gold sync | `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` | Medium |
 | 4 Armour curve | `armour.*` | every machine | same settings everywhere | – | Low |
 | 5 Army templates (recruiting, upgrades) | `army.templates.*` | authority | Coop's roster and volunteer sync | – | Medium |
 | 5 Template recruit rarities | `army.rarity.*` | every machine (called on authority) | Coop's volunteer sync | – | Low |
@@ -355,8 +355,8 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   saved by id in inventories. If the mod is removed, the game is expected to drop the unknown item when it loads the
   save, as it does for other module items; this is not yet confirmed.
 - **Co-op risk: Medium.** Shots can only be counted where the battle runs, and the server can't see that, so every
-  co-op battle uses the estimate (`ammo.battle_use_percent`, 60% of the carried load). The other player's party
-  gets starting crates like an AI lord's (generous, harmless).
+  co-op battle uses the estimate (`ammo.battle_use_percent`, 60% of the carried load). Each player's party gets the
+  player's starting crates once, on the server, the first in-game hour it exists (see the next section).
 
 ### Ammunition carried in battle
 
@@ -386,15 +386,18 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   replicates. Each machine reads the crates from the synchronised inventory at battle start; only whole crates
   count, so the shares agree.
 - **Save safety:** key `sns_ammo_debt_v1` (`partyId=fraction;…`: players' parties' unpaid fractions of a crate, each
-  below 1). A save without it owes nothing; unreadable entries are skipped with a warning. Without the mod the
-  string is ignored.
+  below 1). A save without it owes nothing; unreadable entries are skipped with a warning. Key
+  `sns_ammo_start_players_v1` (`heroId;…`: the co-op players whose parties have had their starting crates); if it
+  can't be read, players' parties are topped up to the starting crates once more (logged). Without the mod both
+  strings are ignored.
 - **Co-op risk: Medium.** Every co-op battle uses the estimate (60% of the carried load, heroes included). If Coop's
   player check isn't found, the server estimates other players' parties without their heroes, while each player's
   own game still cuts that player's quivers. *Restock ammunition* is disabled with a tooltip until Coop's chat is
-  hooked; the market works as usual. A new co-op character gets no starting crates: the player's
-  `ammo.player_start_supplies` (4) go to the server campaign's own main party, and players' parties get crates only
-  for their ranged troops, like AI lords, so a character with a bow starts with empty quivers until it buys some.
-  All of this is read from the code; none of it has been watched in play.
+  hooked; the market works as usual. The campaign's own start gives the player's
+  `ammo.player_start_supplies` (4) to the server campaign's main party, which is no player's, so the server also gives
+  each player's party those crates once, by hero, within an in-game hour of the party appearing (logged as
+  "starting crate(s) for <name>'s party (a co-op player)"); without them a new character with a bow would start its
+  first battle with empty quivers. All of this is read from the code; none of it has been watched in play.
 
 ## 4. Armour (`armour.*`)
 

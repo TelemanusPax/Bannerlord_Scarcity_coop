@@ -130,5 +130,24 @@ namespace ScarcityAndSteel.Tests.Ammunition
             Assert.StartsWith("ammo.", K.AmmoHeroesThrown);
             Assert.Equal("ammo.heroes.thrown", K.AmmoHeroesThrown);
         }
+
+        [Fact]
+        public void Players_given_their_starting_crates_are_remembered_across_a_save()
+        {
+            var given = new StartSupplied();
+            Assert.True(given.Add("coop_hero_b"));
+            Assert.True(given.Add("coop_hero_a"));
+            Assert.False(given.Add("coop_hero_a")); // once per player
+            Assert.False(given.Add("bad;id"));
+            Assert.False(given.Add(""));
+            Assert.Equal("coop_hero_a;coop_hero_b", given.Serialize());
+
+            var loaded = StartSupplied.Parse(given.Serialize());
+            Assert.Equal(2, loaded.Count);
+            Assert.True(loaded.Contains("coop_hero_a"));
+            Assert.False(loaded.Contains("main_hero"));
+            Assert.Equal(0, StartSupplied.Parse(null).Count);
+            Assert.Equal(1, StartSupplied.Parse(";x;;").Count);
+        }
     }
 }

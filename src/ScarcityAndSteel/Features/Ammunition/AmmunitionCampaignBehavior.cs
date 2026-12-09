@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ScarcityAndSteel.Core.Ammunition;
 using ScarcityAndSteel.Core.Army;
 using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Features.Recruitment;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -21,19 +22,24 @@ namespace ScarcityAndSteel.Features.Ammunition
     ///   otherwise an estimate); the winners get ammo.win_recovery_percent of the spent supplies back, losers and
     ///   retreating parties nothing;
     /// - towns restock their market every day; AI lords buy supplies in towns;
-    /// - once per campaign, lords get starting supplies and the player a few crates.
+    /// - once per campaign, lords get starting supplies and the player a few crates; on a Coop server each player's
+    ///   party gets the player's crates once, the first hour it exists (the campaign's start gives them only to the
+    ///   save's main party, which there is no player's), so a new co-op character doesn't start with empty quivers.
     /// A player's party (ammo.heroes.enabled) also pays for its heroes' ammunition, and its crates are counted
     /// exactly: the fraction of a crate a battle used is carried over until it adds up to a whole crate (AI lords keep
     /// the stochastic rounding).
-    /// Save data: one bool and one string (the carried-over fractions, <see cref="AmmoDebts"/>) under versioned keys.
+    /// Save data: one bool and two strings (the carried-over fractions, <see cref="AmmoDebts"/>, and the co-op players
+    /// already given their crates, <see cref="StartSupplied"/>) under versioned keys.
     /// </summary>
     internal sealed class AmmunitionCampaignBehavior : CampaignBehaviorBase
     {
         private const string StartGivenKey = "sns_ammo_start_v1";
         private const string DebtKey = "sns_ammo_debt_v1";
+        private const string PlayersKey = "sns_ammo_start_players_v1";
 
         private bool _startGiven;
         private AmmoDebts _debts = new AmmoDebts();
+        private StartSupplied _playersGiven = new StartSupplied();
 
         public override void RegisterEvents()
         {
@@ -76,6 +82,19 @@ namespace ScarcityAndSteel.Features.Ammunition
                 _debts = new AmmoDebts();
                 Log.Warn("Ammunition: could not read " + DebtKey + " from the save (" + ex.Message + "); starting fresh.");
             }
+
+            try
+            {
+                var text = dataStore.IsSaving ? _playersGiven.Serialize() : null;
+                dataStore.SyncData(PlayersKey, ref text);
+                if (dataStore.IsLoading) _playersGiven = StartSupplied.Parse(text);
+            }
+            catch (Exception ex)
+            {
+                // Unreadable: co-op players' parties are topped up to the starting crates once more.
+                _playersGiven = new StartSupplied();
+                Log.Warn("Ammunition: could not read " + PlayersKey + " from the save (" + ex.Message + "); starting fresh.");
+            }
         }
 
         private static void OnSessionLaunched(CampaignGameStarter starter)
@@ -95,18 +114,52 @@ namespace ScarcityAndSteel.Features.Ammunition
 
         private void OnHourlyTick()
         {
-            if (_startGiven || !Active) return;
+            if (!Active) return;
+            if (!_startGiven)
+            {
+                try
+                {
+                    GiveStartingSupplies();
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(AmmunitionFeature.FeatureId, ex, "starting supplies");
+                }
+                finally
+                {
+                    _startGiven = true;
+                }
+            }
+
             try
             {
-                GiveStartingSupplies();
+                GivePlayersStartingSupplies();
             }
             catch (Exception ex)
             {
-                Log.Error(AmmunitionFeature.FeatureId, ex, "starting supplies");
+                Log.Error(AmmunitionFeature.FeatureId, ex, "players' starting supplies");
             }
-            finally
+        }
+
+        /// <summary>
+        /// Coop server: each player's party gets the player's starting crates once, recorded by hero. Its heroes draw
+        /// their ammunition from the crates (ammo.heroes.enabled), so without them a new co-op character's first
+        /// battle would start with empty quivers. Single-player: the main party had them with the lords' supplies.
+        /// </summary>
+        private void GivePlayersStartingSupplies()
+        {
+            if (!NetworkRole.IsCoopServer) return;
+            var start = Settings.Int(K.AmmoPlayerStartSupplies);
+            if (start <= 0) return;
+            foreach (var party in MobileParty.AllLordParties)
             {
-                _startGiven = true;
+                if (party == null || party.IsMainParty || !party.IsActive) continue;
+                var leader = party.LeaderHero;
+                if (leader == null || _playersGiven.Contains(leader.StringId) || !PlayerHeroes.IsHumanPlayer(leader)) continue;
+                if (!_playersGiven.Add(leader.StringId)) continue;
+                var add = start - PartySupply.Stock(party);
+                if (add > 0) PartySupply.Change(party.ItemRoster, add);
+                Log.Info("Ammunition: " + Math.Max(0, add) + " starting crate(s) for " + leader.Name + "'s party (a co-op player).");
             }
         }
 
