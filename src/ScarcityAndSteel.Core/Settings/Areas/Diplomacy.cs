@@ -30,6 +30,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string WarAiImperialWarWeight = "war.ai.imperial_war_weight";
         public const string WarAiImperialRewarBelow = "war.ai.imperial_rewar_below";
         public const string WarAiExhaustedWarWeight = "war.ai.exhausted_war_weight";
+        public const string WarAiSurrenderAt = "war.ai.surrender_at";
 
         public const string WarMessages = "war.messages.enabled";
     }
@@ -73,6 +74,8 @@ namespace ScarcityAndSteel.Core.Settings
                 "AI kingdoms weigh exhaustion and war goals when they propose war or peace: exhausted kingdoms seek peace, fresh ones fight on, attackers with untaken claims refuse peace.");
             Float(a, K.WarAiPeaceAt, 60, 0, 100, "Seek peace at exhaustion",
                 "From this exhaustion a kingdom seeks peace; below it, an attacker whose claims are still untaken refuses peace.");
+            Float(a, K.WarAiSurrenderAt, 80, 0, 100, "Beaten enemies get peace at exhaustion",
+                "An attacker holding out for its untaken claims still accepts peace once the other side's exhaustion reaches this: that war is won, and the tribute is larger for every claim not taken.");
             Float(a, K.WarAiImperialPeaceAt, 70, 0, 100, "Imperial peace at exhaustion",
                 "Two empire kingdoms make peace only once one of them has at least this exhaustion (needs Reunify the Empire).");
             Float(a, K.WarAiSeekPeaceWeight, 2, 0, 10, "Seek peace weight",

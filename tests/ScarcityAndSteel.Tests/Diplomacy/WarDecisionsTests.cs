@@ -119,12 +119,25 @@ namespace ScarcityAndSteel.Tests.Diplomacy
         [Fact]
         public void An_attacker_with_untaken_claims_refuses_peace_until_exhausted()
         {
-            Assert.True(WarDecisions.RefusesPeace(false, 80f, 40f, Tally(2, 1, 1, 1), Defaults));
-            Assert.False(WarDecisions.RefusesPeace(false, 80f, 60f, Tally(2, 1, 1, 1), Defaults));
-            Assert.False(WarDecisions.RefusesPeace(false, 80f, 40f, Tally(2, 0, 2, 0), Defaults));
+            Assert.True(WarDecisions.RefusesPeace(false, 79f, 40f, Tally(2, 1, 1, 1), Defaults));
+            Assert.False(WarDecisions.RefusesPeace(false, 79f, 60f, Tally(2, 1, 1, 1), Defaults));
+            Assert.False(WarDecisions.RefusesPeace(false, 79f, 40f, Tally(2, 0, 2, 0), Defaults));
             // Counter-claims don't hold a defender in the war.
-            Assert.False(WarDecisions.RefusesPeace(false, 80f, 10f, Tally(1, 1, 0, 0), Defaults));
-            Assert.False(WarDecisions.RefusesPeace(false, 80f, 40f, Tally(2, 1, 1, 1), With(K.WarClaims, 0)));
+            Assert.False(WarDecisions.RefusesPeace(false, 79f, 10f, Tally(1, 1, 0, 0), Defaults));
+            Assert.False(WarDecisions.RefusesPeace(false, 79f, 40f, Tally(2, 1, 1, 1), With(K.WarClaims, 0)));
+        }
+
+        [Fact]
+        public void A_beaten_enemy_gets_peace_even_with_claims_untaken()
+        {
+            // The 90-day soak: a fresh attacker with an untaken claim held a 94-exhaustion enemy in the war for
+            // two months while taking nothing more.
+            Assert.False(WarDecisions.RefusesPeace(false, 80f, 0f, Tally(2, 1, 1, 1), Defaults));
+            Assert.False(WarDecisions.RefusesPeace(false, 94f, 0f, Tally(2, 1, 1, 1), Defaults));
+            Assert.True(WarDecisions.RefusesPeace(false, 94f, 0f, Tally(2, 1, 1, 1), With(K.WarAiSurrenderAt, 100)));
+            // Two empire kingdoms: the imperial line (70) lets the peace through, the claims hold it to 80.
+            Assert.True(WarDecisions.RefusesPeace(true, 75f, 0f, Tally(2, 1, 1, 1), Defaults));
+            Assert.False(WarDecisions.RefusesPeace(true, 85f, 0f, Tally(2, 1, 1, 1), Defaults));
         }
 
         [Fact]

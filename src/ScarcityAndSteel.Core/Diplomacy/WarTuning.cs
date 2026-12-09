@@ -26,6 +26,7 @@ namespace ScarcityAndSteel.Core.Diplomacy
 
             AiDecisions = v.GetBool(K.WarAi);
             PeaceAt = v.GetFloat(K.WarAiPeaceAt);
+            SurrenderAt = v.GetFloat(K.WarAiSurrenderAt);
             ImperialPeaceAt = v.GetFloat(K.WarAiImperialPeaceAt);
             SeekPeaceWeight = v.GetFloat(K.WarAiSeekPeaceWeight);
             FightOnWeight = v.GetFloat(K.WarAiFightOnWeight);
@@ -58,6 +59,7 @@ namespace ScarcityAndSteel.Core.Diplomacy
 
         public bool AiDecisions { get; }
         public float PeaceAt { get; }
+        public float SurrenderAt { get; }
         public float ImperialPeaceAt { get; }
         public float SeekPeaceWeight { get; }
         public float FightOnWeight { get; }

@@ -110,8 +110,9 @@ namespace ScarcityAndSteel.Core.Diplomacy
         /// <summary>
         /// Whether the other side (<paramref name="refuser"/>) refuses peace: two empire kingdoms make no peace while
         /// both are below the imperial peace exhaustion; and a side that started the war refuses while its declared
-        /// claims are untaken and it is below the seek-peace exhaustion. Both need exhaustion on, since exhaustion is
-        /// what eventually ends such a war.
+        /// claims are untaken, it is below the seek-peace exhaustion and the proposer is below the surrender
+        /// exhaustion (a beaten enemy gets its peace even if the claims were never taken). Both need exhaustion on,
+        /// since exhaustion is what eventually ends such a war.
         /// </summary>
         public static bool RefusesPeace(bool imperialPair, float proposerExhaustion, float refuserExhaustion, in ClaimTally refuser,
             WarTuning t)
@@ -119,7 +120,8 @@ namespace ScarcityAndSteel.Core.Diplomacy
             if (t == null || !t.AiDecisions || !t.Exhaustion) return false;
             if (imperialPair && t.Reunify && proposerExhaustion < t.ImperialPeaceAt && refuserExhaustion < t.ImperialPeaceAt)
                 return true;
-            return t.Claims && refuser.OpenDeclared > 0 && refuserExhaustion < t.PeaceAt;
+            return t.Claims && refuser.OpenDeclared > 0 && refuserExhaustion < t.PeaceAt
+                   && WarExhaustion.Clamp(proposerExhaustion) < t.SurrenderAt;
         }
 
         /// <summary>

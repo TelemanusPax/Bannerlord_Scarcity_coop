@@ -502,7 +502,75 @@ namespace ScarcityAndSteel.Features.Diplomacy
                 sb.AppendLine();
             }
 
+            AppendScores(sb);
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Diagnostics: per kingdom, how many clans can afford to propose a war, and the full model chain's score of
+        /// declaring war on each kingdom it is not at war with against the game's threshold (our bias in brackets);
+        /// per war, each side's score of making peace and whether the other side accepts.
+        /// </summary>
+        private static void AppendScores(StringBuilder sb)
+        {
+            try
+            {
+                var model = Campaign.Current?.Models?.DiplomacyModel;
+                if (model == null) return;
+                var t = WarState.Tuning();
+                foreach (var a in Kingdom.All)
+                {
+                    if (a == null || a.IsEliminated || a.RulingClan == null) continue;
+                    var cost = model.GetInfluenceCostOfProposingWar(a.RulingClan);
+                    int clans = 0, able = 0;
+                    foreach (var c in a.Clans)
+                    {
+                        if (c == null || c.IsEliminated || c.IsUnderMercenaryService) continue;
+                        clans++;
+                        if (c.Influence >= 100f && c.Influence > cost) able++;
+                    }
+
+                    sb.Append("SCORES ").Append(a.StringId).Append(": ").Append(able).Append('/').Append(clans)
+                        .Append(" clans can propose a war (cost ").Append(cost).Append(", ruler ")
+                        .Append(a.RulingClan.Influence.ToString("0")).Append(')');
+                    foreach (var b in Kingdom.All)
+                    {
+                        if (b == null || b == a || b.IsEliminated) continue;
+                        if (a.IsAtWarWith(b))
+                        {
+                            var peace = model.GetScoreOfDeclaringPeace(a, b);
+                            var accepted = model.IsPeaceSuitable(a, b);
+                            sb.Append("; peace with ").Append(b.StringId).Append(' ').Append(Short(peace))
+                                .Append(accepted ? "" : " REFUSED");
+                            continue;
+                        }
+
+                        var score = model.GetScoreOfDeclaringWar(a, b, a.RulingClan, out _);
+                        var threshold = model.GetDecisionMakingThreshold(b);
+                        var bias = WarDecisions.WarBias(WarState.IsImperialPair(a, b), WarState.Residual(a, b),
+                            WarState.WorstOngoingExhaustion(a), t) * WarDecisions.Unit(threshold);
+                        var days = a.GetStanceWith(b)?.PeaceDeclarationDate.ElapsedDaysUntilNow ?? 0f;
+                        sb.Append("; war on ").Append(b.StringId).Append(' ').Append(Short(score)).Append(" [")
+                            .Append(Short(bias)).Append("] of ").Append(Short(threshold));
+                        if (days <= 20f) sb.Append(" (truce)");
+                    }
+
+                    sb.AppendLine();
+                }
+            }
+            catch (Exception ex)
+            {
+                sb.Append("SCORES failed: ").Append(ex.Message).AppendLine();
+            }
+        }
+
+        private static string Short(float v)
+        {
+            if (float.IsNaN(v)) return "NaN";
+            var abs = Math.Abs(v);
+            if (abs >= 1000000f) return (v / 1000000f).ToString("0.0") + "M";
+            if (abs >= 1000f) return (v / 1000f).ToString("0") + "k";
+            return v.ToString("0");
         }
 
         private static string ClaimList(WarRecord record)
