@@ -42,21 +42,41 @@ namespace ScarcityAndSteel.Features.Skills
     /// With the flat learning rate those points do nothing, so the level-up no longer raises it
     /// (skills.tree.hide_level_up_alert). The game's other reason for the alert, perks ready to pick
     /// (OnHeroGainedSkill), is untouched.
+    /// The game's method only sets the alert flag (<c>_isCharacterNotificationActive</c>) for the main hero, and Coop
+    /// adds a postfix to it, so the original always runs (DECISIONS CO rule: no prefix of ours may skip a method Coop
+    /// patches): the prefix remembers the flag and the postfix puts it back.
     /// </summary>
     [HarmonyPatch(typeof(ViewDataTrackerCampaignBehavior), "OnHeroLevelledUp")]
     internal static class LevelUpAlertPatch
     {
-        private static bool Prefix(Hero hero)
+        private static readonly AccessTools.FieldRef<ViewDataTrackerCampaignBehavior, bool> AlertFlag =
+            AccessTools.FieldRefAccess<ViewDataTrackerCampaignBehavior, bool>("_isCharacterNotificationActive");
+
+        private static void Prefix(ViewDataTrackerCampaignBehavior __instance, Hero hero, out bool? __state)
         {
+            __state = null;
             try
             {
-                return !(Settings.On(K.SkillsTreeHideLevelUpAlert) && hero != null && hero == Hero.MainHero
-                         && SnsCharacterDevelopmentModel.FlatLearningFor(hero));
+                if (__instance != null && Settings.On(K.SkillsTreeHideLevelUpAlert) && hero != null && hero == Hero.MainHero
+                    && SnsCharacterDevelopmentModel.FlatLearningFor(hero))
+                    __state = AlertFlag(__instance);
             }
             catch (Exception ex)
             {
                 Log.Error("skills", ex, "level-up alert");
-                return true;
+            }
+        }
+
+        private static void Postfix(ViewDataTrackerCampaignBehavior __instance, bool? __state)
+        {
+            if (!__state.HasValue || __instance == null) return;
+            try
+            {
+                AlertFlag(__instance) = __state.Value;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("skills", ex, "level-up alert");
             }
         }
     }
