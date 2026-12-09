@@ -61,6 +61,9 @@ namespace ScarcityAndSteel.Setup
         public string GameDir { get; set; }
         public AppManifest Manifest { get; set; }
         public string GameVersion { get; set; }
+
+        /// <summary>The game folder has Steam's API (steam_api64.dll): the Steam version, not Epic's or GOG's.</summary>
+        public bool SteamCopy { get; set; }
         public List<string> MissingOfficial { get; } = new List<string>();
         public List<string> RunningGame { get; set; } = new List<string>();
         public ModuleInfo Coop { get; set; }
@@ -130,6 +133,7 @@ namespace ScarcityAndSteel.Setup
 
             string version = Path.Combine(state.GameDir, "bin", "Win64_Shipping_Client", "Version.xml");
             state.GameVersion = File.Exists(version) ? ModuleFiles.ParseGameVersion(File.ReadAllText(version)) : null;
+            state.SteamCopy = File.Exists(Path.Combine(state.GameDir, "bin", "Win64_Shipping_Client", "steam_api64.dll"));
             foreach (var id in Pins.OfficialModules)
             {
                 var info = ReadModule(ModuleInstaller.ModuleFolder(state.GameDir, id));
@@ -154,8 +158,7 @@ namespace ScarcityAndSteel.Setup
 
             foreach (var folder in new[] { coop, mod })
             {
-                if (!Directory.Exists(folder) || FolderOps.IsLink(folder)) continue;
-                state.BlockedFiles.AddRange(Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(Platform.IsBlocked));
+                state.BlockedFiles.AddRange(FileManifest.FilesOf(folder).Where(Platform.IsBlocked));
             }
             return state;
         }
@@ -219,9 +222,20 @@ namespace ScarcityAndSteel.Setup
                                                    (otherVersion ? " (not " + Pins.GameVersion + "; going on as you asked)" : "")));
             }
 
+            if (!state.SteamCopy)
+            {
+                var notSteam = new Finding(Level.Stop, "This Bannerlord isn't the Steam version " +
+                                                       "(bin\\Win64_Shipping_Client\\steam_api64.dll is missing).");
+                notSteam.Details.Add("Co-op here goes through Steam: hosting and joining use Steam lobbies. If it is the Steam " +
+                                     "version, in Steam: right-click Mount & Blade II: Bannerlord -> Properties -> Installed " +
+                                     "Files -> Verify integrity of game files, then run setup again.");
+                findings.Add(notSteam);
+            }
+
             if (state.RunningGame.Count > 0)
             {
-                var running = new Finding(Level.Todo, "Bannerlord is running (" + string.Join(", ", state.RunningGame) + ").");
+                var running = new Finding(Level.Todo, "Bannerlord or one of its tools is running (" +
+                                                      string.Join(", ", state.RunningGame) + ").");
                 running.Details.Add("Close it, and any Coop Server window, so setup can check files and start the game.");
                 findings.Add(running);
             }

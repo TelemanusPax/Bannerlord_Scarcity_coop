@@ -107,7 +107,7 @@ day soak; the days are counted after them.
 
 ### Co-op setup (ScarcityAndSteel-Setup.exe)
 
-What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST9.
+What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST12.
 
 * `dotnet build ScarcityAndSteel.sln -c Release` builds the mod, then the setup: it zips the staged module
   (`artifacts\module\ScarcityAndSteel`) into the exe and copies the exe to `artifacts\setup`. The banner's
@@ -118,13 +118,23 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   line, such as `/sns_autotest /sns_autotest_days:1`) and `--no-elevate` (report a read-only `Modules` folder instead
   of asking for administrator rights). `--elevated-child` is setup's own administrator step.
 * Never test the fixes against the real game folder casually: they replace `Modules\Coop` and
-  `Modules\ScarcityAndSteel` (backups go to the data folder). Build a fake one instead: a Steam folder whose
-  `steamapps\libraryfolders.vdf` lists a library holding `steamapps\appmanifest_261550.acf` and
-  `steamapps\common\Mount & Blade II Bannerlord` with `bin\Win64_Shipping_Client\Version.xml`, an empty
-  `Bannerlord.exe` and the official modules' `SubModule.xml` files. A Workshop duplicate is
-  `steamapps\workshop\content\261550\<item>\SubModule.xml` in any library. Then run
-  `ScarcityAndSteel-Setup.exe --yes --no-launch --steam-root <fake steam> --data-dir <scratch>`
-  (`--coop-zip <zip>` saves the download).
+  `Modules\ScarcityAndSteel` (backups go to the data folder). Instead, after a build run
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/test-setup.ps1 -CoopZip <BannerlordCoop-v0.1.8.zip>`.
+  It builds a fake Steam folder and game under `%TEMP%\sns-setup-test` and runs 31 checks against
+  `artifacts\setup\ScarcityAndSteel-Setup.exe`: installs, replaces and backups, a Workshop duplicate, a file in use,
+  links in and in place of module folders, leftovers in the work folder, blocked files, the game version, a non-Steam
+  copy, a second setup, and the administrator step (run without elevation). To try something by hand afterwards,
+  point setup at the fake: `ScarcityAndSteel-Setup.exe --yes --no-launch --steam-root %TEMP%\sns-setup-test\steam
+  --data-dir %TEMP%\sns-setup-test\data` (`--coop-zip <zip>` saves the download). The fake game is a library holding
+  `steamapps\appmanifest_261550.acf` and `steamapps\common\Mount & Blade II Bannerlord` with
+  `bin\Win64_Shipping_Client\Version.xml`, empty `Bannerlord.exe` and `steam_api64.dll` files and the official
+  modules' `SubModule.xml` files. A Workshop duplicate is `steamapps\workshop\content\261550\<item>\SubModule.xml`
+  in any library.
+* Setup unpacks into `Modules\.sns-setup-temp` and swaps module folders by renaming (DECISIONS ST5). A finished run
+  leaves no work folder, and the next fix deletes one an interrupted run left. The game ignores it.
+* Known limit: when Steam's library list doesn't show the game, setup asks for its folder, and the console reads the
+  answer in its own code page. A pasted path with characters outside that code page (some non-English user or folder
+  names) may then not be found. `--game "<folder>"` on the command line works with any path.
 * A new Coop release: check its zip as above (check-coop.ps1), then update `Core/Pins.cs` (version, URL, zip size
   and SHA-256) and write its file list with
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/coop-manifest.ps1 -Zip <zip> -Version <vX> -OutFile src/ScarcityAndSteel.Setup/Payload/coop-<vX>.sha256`,

@@ -106,11 +106,17 @@ namespace ScarcityAndSteel.Setup
             Ui.Log("Setup " + Version + " " + string.Join(" ", args));
             try
             {
-                return options.ElevatedChild ? RunAdministratorStep(options, paths) : Run(options, paths);
+                if (!options.ElevatedChild && !TakeSingleInstance())
+                {
+                    Ui.Error("Setup is already running in another window. Finish there or close it, then start setup again.");
+                    Ui.WaitForEnter("Press Enter to close.");
+                    return 1;
+                }
+                return options.ElevatedChild ? RunAdministratorStep(options) : Run(options, paths);
             }
             catch (Exception ex)
             {
-                Ui.Error("Setup stopped: " + ex.Message);
+                Ui.Error("Setup stopped: " + Describe(ex));
                 Ui.Log(ex.ToString());
                 if (Ui.LogPath != null) Ui.Line("Details are in " + Ui.LogPath);
                 Ui.WaitForEnter("Press Enter to close.");
@@ -118,8 +124,54 @@ namespace ScarcityAndSteel.Setup
             }
             finally
             {
+                ReleaseSingleInstance();
                 Ui.CloseLog();
             }
+        }
+
+        private static Mutex _singleInstance;
+
+        /// <summary>
+        /// Two setups at once would share downloads and backups and could replace the same folder together, so a second
+        /// one stops. The administrator step doesn't take this: its own setup holds it while waiting.
+        /// </summary>
+        private static bool TakeSingleInstance()
+        {
+            var mutex = new Mutex(false, @"Local\ScarcityAndSteelSetup");
+            bool taken;
+            try
+            {
+                taken = mutex.WaitOne(0);
+            }
+            catch (AbandonedMutexException)
+            {
+                taken = true; // an earlier setup ended without letting go; it's ours now
+            }
+            if (taken) _singleInstance = mutex;
+            else mutex.Dispose();
+            return taken;
+        }
+
+        private static void ReleaseSingleInstance()
+        {
+            if (_singleInstance == null) return;
+            try
+            {
+                _singleInstance.ReleaseMutex();
+            }
+            catch (ApplicationException)
+            {
+                // not held by this thread
+            }
+            _singleInstance.Dispose();
+            _singleInstance = null;
+        }
+
+        /// <summary>The message, plus the underlying cause when there is one (a network error inside an HTTP error, say).</summary>
+        public static string Describe(Exception ex)
+        {
+            var root = ex.GetBaseException();
+            return root == ex || string.IsNullOrEmpty(root.Message) ? ex.Message : ex.Message + " (" + root.Message + ")";
         }
 
         private static int Run(Options options, SetupPaths paths)
@@ -214,6 +266,7 @@ namespace ScarcityAndSteel.Setup
 
             Launch(state.GameDir, options.GameArgs);
             ShowInstructions(role);
+            ReleaseSingleInstance();
             Ui.WaitForEnter("Press Enter to close this window; the game keeps running.");
             return 0;
         }
@@ -222,13 +275,24 @@ namespace ScarcityAndSteel.Setup
         /// The part that needs administrator rights, when the game folder isn't writable: install the modules and
         /// unblock files. Runs in its own window, started by Run through Windows' administrator prompt.
         /// </summary>
-        private static int RunAdministratorStep(Options options, SetupPaths paths)
+        private static int RunAdministratorStep(Options options)
         {
             Ui.Line(Pins.ModName + " co-op setup " + Version + ": the administrator step.");
             var state = Checks.Gather(options, options.GameDir);
-            var fixes = Checks.Evaluate(state, options)
-                .Where(f => f.Level == Level.Fix && f.Fix != FixKind.StartSteam).ToList();
-            bool ok = ApplyFiles(state, fixes, options, paths);
+            var findings = Checks.Evaluate(state, options);
+            var stops = findings.Where(f => f.Level == Level.Stop).ToList();
+            bool ok = false;
+            if (stops.Count > 0)
+            {
+                // For example a game on a mapped network drive, which an administrator doesn't see.
+                Show(stops);
+                Ui.Error("The administrator step changed nothing.");
+            }
+            else
+            {
+                ok = ApplyFiles(state, findings.Where(f => f.Level == Level.Fix && f.Fix != FixKind.StartSteam).ToList(),
+                                options.CoopZip);
+            }
             if (ok)
             {
                 Ui.Line("Done. This window closes in a few seconds.");
@@ -243,6 +307,12 @@ namespace ScarcityAndSteel.Setup
         {
             if (fixes.Any(f => f.Fix == FixKind.StartSteam))
             {
+                if (Platform.IsElevated())
+                {
+                    Ui.Error("Setup is running as administrator, so it won't start Steam: the games Steam starts would run " +
+                             "as administrator too. Start Steam yourself, then run setup again without \"Run as administrator\".");
+                    return false;
+                }
                 Ui.Status("FIX", ConsoleColor.Cyan, "Starting Steam...");
                 if (!Platform.StartSteam(state.SteamExe, TimeSpan.FromSeconds(90)))
                 {
@@ -256,20 +326,34 @@ namespace ScarcityAndSteel.Setup
             if (fileFixes.Count == 0) return true;
 
             string modules = Path.Combine(state.GameDir, "Modules");
-            if (Platform.CanWrite(modules)) return ApplyFiles(state, fileFixes, options, paths);
-
-            if (Platform.IsElevated() || options.NoElevate)
+            bool writable = Platform.CanWrite(modules);
+            if (!writable && (Platform.IsElevated() || options.NoElevate))
             {
                 Ui.Error("Setup can't change files in " + modules + ".");
                 return false;
             }
 
-            // Download as this user first, then let an administrator copy of setup change the game folder.
-            string zip = fileFixes.Any(f => f.Fix == FixKind.InstallCoop) ? DownloadCoop(options, paths) : null;
+            // Download and back up as the player, before anything in the game folder changes. An administrator step then
+            // only works inside the game's Modules folder.
+            string zip;
+            try
+            {
+                zip = fileFixes.Any(f => f.Fix == FixKind.InstallCoop) ? DownloadCoop(options, paths) : null;
+                ModuleInstaller.BackUp(state.GameDir, ModulesToReplace(fileFixes), paths);
+            }
+            catch (Exception ex)
+            {
+                Ui.Error("Nothing changed: " + Describe(ex));
+                Ui.Log(ex.ToString());
+                return false;
+            }
+            if (writable) return ApplyFiles(state, fileFixes, zip);
+
             Ui.Line("Windows needs administrator rights to change files in " + modules + ". It asks you now.");
             var args = new List<string> { "--elevated-child", "--yes", "--no-launch", "--game", state.GameDir, "--data-dir", paths.DataDir };
             if (zip != null) args.AddRange(new[] { "--coop-zip", zip });
-            if (options.SteamRoot != null) args.AddRange(new[] { "--steam-root", options.SteamRoot });
+            // Always passed: an administrator who isn't this Windows user wouldn't find this user's Steam.
+            if (state.SteamRoot != null) args.AddRange(new[] { "--steam-root", state.SteamRoot });
             if (options.IgnoreGameVersion) args.Add("--ignore-game-version");
             int? code = Platform.RunElevated(args);
             if (code == null)
@@ -286,21 +370,23 @@ namespace ScarcityAndSteel.Setup
             return true;
         }
 
-        private static bool ApplyFiles(SetupState state, List<Finding> fixes, Options options, SetupPaths paths)
+        /// <summary>The file work: install the modules and unblock their files. The backups are already made.</summary>
+        private static bool ApplyFiles(SetupState state, List<Finding> fixes, string coopZip)
         {
             try
             {
+                ModuleInstaller.CleanWorkFolder(state.GameDir);
                 if (fixes.Any(f => f.Fix == FixKind.InstallCoop))
                 {
-                    string zip = DownloadCoop(options, paths);
+                    if (coopZip == null) throw new InvalidOperationException("Setup has no Coop download to install; run setup again.");
                     Ui.Status("FIX", ConsoleColor.Cyan, "Installing " + Pins.CoopName + " " + Pins.CoopVersion + "...");
-                    ModuleInstaller.InstallCoop(state.GameDir, zip, paths);
+                    ModuleInstaller.InstallCoop(state.GameDir, coopZip);
                     Ui.Detail("Installed in " + ModuleInstaller.ModuleFolder(state.GameDir, Pins.CoopId));
                 }
                 if (fixes.Any(f => f.Fix == FixKind.InstallMod))
                 {
                     Ui.Status("FIX", ConsoleColor.Cyan, "Installing " + Pins.ModName + " " + ModPayload.Info().Version + "...");
-                    ModuleInstaller.InstallMod(state.GameDir, paths);
+                    ModuleInstaller.InstallMod(state.GameDir);
                     Ui.Detail("Installed in " + ModuleInstaller.ModuleFolder(state.GameDir, Pins.ModId));
                 }
                 int unblocked = ModuleInstaller.UnblockModules(state.GameDir);
@@ -309,10 +395,20 @@ namespace ScarcityAndSteel.Setup
             }
             catch (Exception ex)
             {
-                Ui.Error("Fixing failed: " + ex.Message);
+                Ui.Error("Fixing failed: " + Describe(ex));
                 Ui.Log(ex.ToString());
                 return false;
             }
+            finally
+            {
+                FolderOps.TryDeleteEmpty(ModuleInstaller.WorkFolder(state.GameDir));
+            }
+        }
+
+        private static IEnumerable<string> ModulesToReplace(List<Finding> fixes)
+        {
+            if (fixes.Any(f => f.Fix == FixKind.InstallCoop)) yield return Pins.CoopId;
+            if (fixes.Any(f => f.Fix == FixKind.InstallMod)) yield return Pins.ModId;
         }
 
         private static string DownloadCoop(Options options, SetupPaths paths)

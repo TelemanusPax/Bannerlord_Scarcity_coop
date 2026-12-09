@@ -11,7 +11,7 @@ using ScarcityAndSteel.Setup.Core;
 
 namespace ScarcityAndSteel.Setup
 {
-    /// <summary>Where the setup keeps its log, downloads, backups and staging folders.</summary>
+    /// <summary>Where the setup keeps its log, downloads and backups (modules are unpacked next to the game's modules).</summary>
     internal sealed class SetupPaths
     {
         public SetupPaths(string dataDir)
@@ -24,7 +24,6 @@ namespace ScarcityAndSteel.Setup
         public string Stamp { get; }
         public string Downloads => Path.Combine(DataDir, "downloads");
         public string Backups => Path.Combine(DataDir, "backup", Stamp);
-        public string Staging => Path.Combine(DataDir, "staging");
 
         public static string Default() => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScarcityAndSteelSetup");
@@ -155,11 +154,30 @@ namespace ScarcityAndSteel.Setup
             return target;
         }
 
-        public static void ExtractTo(string zipPath, string folder)
+        /// <summary>
+        /// Reads the zip into memory and checks it there, so the bytes unpacked are the bytes checked, whatever changes the
+        /// file meanwhile.
+        /// </summary>
+        public static byte[] ReadVerified(string zipPath)
         {
-            using (var zip = ZipFile.OpenRead(zipPath))
+            string path = Path.GetFullPath(zipPath);
+            var info = new FileInfo(path);
+            if (!info.Exists) throw new FileNotFoundException("No file at " + path);
+            if (info.Length != Pins.CoopZipSize) throw new InvalidDataException(path + " is not " + Pins.CoopZipName + " (its size differs).");
+            byte[] bytes = File.ReadAllBytes(path);
+            if (bytes.Length != Pins.CoopZipSize ||
+                !string.Equals(FileManifest.Sha256(bytes), Pins.CoopZipSha256, StringComparison.OrdinalIgnoreCase))
             {
-                Archive.Extract(zip, Pins.CoopZipFolder, folder);
+                throw new InvalidDataException(path + " is not " + Pins.CoopZipName + " (its checksum differs).");
+            }
+            return bytes;
+        }
+
+        public static void ExtractTo(byte[] zip, string folder)
+        {
+            using (var archive = new ZipArchive(new MemoryStream(zip, false), ZipArchiveMode.Read))
+            {
+                Archive.Extract(archive, Pins.CoopZipFolder, folder);
             }
         }
 
@@ -218,58 +236,70 @@ namespace ScarcityAndSteel.Setup
         }
     }
 
-    /// <summary>Installs module folders into the game: stage, check, back up the old folder, copy in.</summary>
+    /// <summary>
+    /// Installs module folders into the game. A module is unpacked and checked in setup's work folder next to the modules,
+    /// then swapped in by renaming, so the game never sees a half-copied module.
+    /// </summary>
     internal static class ModuleInstaller
     {
-        public static void InstallCoop(string gameDir, string zipPath, SetupPaths paths)
+        /// <summary>
+        /// Setup's work folder: inside Modules, so it is on the same drive with the same rights and folders move in one
+        /// step, but with no SubModule.xml, so the game doesn't take it for a module. It holds only setup's own folders.
+        /// </summary>
+        public const string WorkFolderName = ".sns-setup-temp";
+
+        public static string ModuleFolder(string gameDir, string id) => Path.Combine(gameDir, "Modules", id);
+
+        public static string WorkFolder(string gameDir) => Path.Combine(gameDir, "Modules", WorkFolderName);
+
+        /// <summary>
+        /// Copies the module folders about to be replaced to the backup folder. Runs as the player, before anything in the
+        /// game folder changes and before any administrator step.
+        /// </summary>
+        public static void BackUp(string gameDir, IEnumerable<string> ids, SetupPaths paths)
         {
-            string staged = NewStaging(paths, Pins.CoopId);
-            try
+            foreach (var id in ids)
             {
-                CoopRelease.ExtractTo(zipPath, staged);
-                var diff = FileManifest.Compare(CoopRelease.Manifest(), FileManifest.Compute(staged));
-                if (diff.NeedsReinstall || diff.Extra.Count > 0)
-                {
-                    throw new InvalidDataException("The Coop zip doesn't hold the expected files (" + diff.Summary() + ").");
-                }
-                Replace(gameDir, Pins.CoopId, staged, paths, null);
-            }
-            finally
-            {
-                FolderOps.DeleteDirectory(staged);
+                string folder = ModuleFolder(gameDir, id);
+                if (!Directory.Exists(folder) || FolderOps.IsLink(folder)) continue;
+                string backup = FolderOps.UnusedPath(Path.Combine(paths.Backups, id));
+                FolderOps.CopyDirectory(folder, backup);
+                Ui.Detail("Your old copy is backed up in " + backup);
             }
         }
 
-        public static void InstallMod(string gameDir, SetupPaths paths)
+        /// <summary>Removes what an earlier run left in the work folder. Old modules there were backed up before they moved.</summary>
+        public static void CleanWorkFolder(string gameDir)
         {
-            string staged = NewStaging(paths, Pins.ModId);
-            try
-            {
-                ModPayload.ExtractTo(staged);
-                var diff = FileManifest.Compare(ModPayload.Manifest(), FileManifest.Compute(staged));
-                if (diff.NeedsReinstall || diff.Extra.Count > 0)
-                {
-                    throw new InvalidDataException("The mod built into this setup didn't unpack correctly (" + diff.Summary() + ").");
-                }
-                string marker = "Installed by ScarcityAndSteel-Setup " + Program.Version + " on " +
-                                DateTime.Now.ToString("yyyy-MM-dd HH:mm") + ".";
-                Replace(gameDir, Pins.ModId, staged, paths, marker);
-            }
-            finally
-            {
-                FolderOps.DeleteDirectory(staged);
-            }
+            string work = WorkFolder(gameDir);
+            if (Directory.Exists(work) && !FolderOps.TryDelete(work)) Ui.Log("Couldn't remove " + work + "; the game ignores it.");
         }
 
-        /// <summary>Removes the download block from every file of the two modules; returns how many were blocked.</summary>
+        public static void InstallCoop(string gameDir, string zipPath)
+        {
+            byte[] zip = CoopRelease.ReadVerified(zipPath);
+            Install(gameDir, Pins.CoopId, CoopRelease.Manifest(), folder => CoopRelease.ExtractTo(zip, folder), null,
+                "The Coop zip doesn't hold the expected files");
+        }
+
+        public static void InstallMod(string gameDir)
+        {
+            string marker = "Installed by ScarcityAndSteel-Setup " + Program.Version + " on " +
+                            DateTime.Now.ToString("yyyy-MM-dd HH:mm") + ".";
+            Install(gameDir, Pins.ModId, ModPayload.Manifest(), ModPayload.ExtractTo, marker,
+                "The mod built into this setup didn't unpack correctly");
+        }
+
+        /// <summary>
+        /// Removes the download block from every file of the two modules, skipping links inside them; returns how many
+        /// were blocked.
+        /// </summary>
         public static int UnblockModules(string gameDir)
         {
             int count = 0;
             foreach (var id in new[] { Pins.CoopId, Pins.ModId })
             {
-                string folder = ModuleFolder(gameDir, id);
-                if (!Directory.Exists(folder) || FolderOps.IsLink(folder)) continue;
-                foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                foreach (var file in FileManifest.FilesOf(ModuleFolder(gameDir, id)))
                 {
                     if (!Platform.IsBlocked(file)) continue;
                     Platform.Unblock(file);
@@ -279,24 +309,46 @@ namespace ScarcityAndSteel.Setup
             return count;
         }
 
-        public static string ModuleFolder(string gameDir, string id) => Path.Combine(gameDir, "Modules", id);
+        private static void Install(string gameDir, string id, Dictionary<string, string> expected, Action<string> unpack,
+                                    string markerText, string mismatch)
+        {
+            string modules = Path.Combine(gameDir, "Modules");
+            if (FolderOps.IsLink(modules))
+            {
+                throw new InvalidOperationException(modules + " is a link to another folder, so setup leaves it alone.");
+            }
+            string staged = FolderOps.UnusedPath(Path.Combine(WorkFolder(gameDir), id + "-new"));
+            Directory.CreateDirectory(staged);
+            try
+            {
+                unpack(staged);
+                var diff = FileManifest.Compare(expected, FileManifest.Compute(staged));
+                if (diff.NeedsReinstall || diff.Extra.Count > 0)
+                {
+                    throw new InvalidDataException(mismatch + " (" + diff.Summary() + ").");
+                }
+                if (markerText != null) File.WriteAllText(Path.Combine(staged, Pins.MarkerFiles[0]), markerText);
+                Swap(gameDir, id, staged);
+            }
+            finally
+            {
+                // Gone after a good swap. A file a virus scanner still holds mustn't turn a good install into a failure.
+                if (Directory.Exists(staged) && !FolderOps.TryDelete(staged))
+                {
+                    Ui.Log("Couldn't remove " + staged + "; setup removes it next time.");
+                }
+            }
+        }
 
         /// <summary>
-        /// Where an old module folder waits while the new one is copied in: inside Modules (the same drive and rights),
-        /// but one level down, where the game doesn't look for modules.
+        /// Puts the staged folder in place of Modules\{id} by renaming. The old folder moves into the work folder (Windows
+        /// refuses while a file inside is open, which stops the swap before anything changes), the new one takes its
+        /// name, and the old one is deleted. If the new one can't take its place, the old one moves back.
         /// </summary>
-        public const string AsideFolderName = ".sns-setup-old";
-
-        /// <summary>
-        /// Replaces Modules\{id} with the staged folder. The old folder is copied to the backup folder, then moved aside
-        /// in one step, which fails and changes nothing while any file in it is open. If copying the new folder in
-        /// fails, the old one is moved back.
-        /// </summary>
-        private static void Replace(string gameDir, string id, string staged, SetupPaths paths, string markerText)
+        private static void Swap(string gameDir, string id, string staged)
         {
             string target = ModuleFolder(gameDir, id);
-            string asideRoot = Path.Combine(gameDir, "Modules", AsideFolderName);
-            string aside = null;
+            string old = null;
             if (Directory.Exists(target))
             {
                 if (FolderOps.IsLink(target))
@@ -304,52 +356,26 @@ namespace ScarcityAndSteel.Setup
                     throw new InvalidOperationException(target + " is a link to another folder, so setup leaves it alone. " +
                                                         "Remove the link yourself, then run setup again.");
                 }
-                string backup = FolderOps.UnusedPath(Path.Combine(paths.Backups, id));
-                FolderOps.CopyDirectory(target, backup);
-                Ui.Detail("Your old copy is backed up in " + backup);
-
-                aside = FolderOps.UnusedPath(Path.Combine(asideRoot, id));
-                Directory.CreateDirectory(asideRoot);
-                if (!FolderOps.TryMove(target, aside))
+                old = FolderOps.UnusedPath(Path.Combine(WorkFolder(gameDir), id + "-old"));
+                if (!FolderOps.TryMove(target, old))
                 {
-                    FolderOps.TryDeleteEmpty(asideRoot);
                     throw new IOException("A file in " + target + " is in use, so setup left the folder as it was. Close the " +
                                           "game, the Coop Server window and anything else that may have it open, then run setup again.");
                 }
             }
 
-            try
+            if (!FolderOps.TryMove(staged, target))
             {
-                FolderOps.CopyDirectory(staged, target);
-                if (markerText != null) File.WriteAllText(Path.Combine(target, Pins.MarkerFiles[0]), markerText);
-            }
-            catch (Exception ex)
-            {
-                FolderOps.TryDelete(target);
-                if (aside != null)
+                if (old != null && !FolderOps.TryMove(old, target))
                 {
-                    if (!FolderOps.TryMove(aside, target))
-                    {
-                        throw new IOException("Copying the new " + id + " folder failed (" + ex.Message + "), and setup couldn't " +
-                                              "put the old one back. It is in " + aside + " and in the backup folder above.", ex);
-                    }
-                    FolderOps.TryDeleteEmpty(asideRoot);
+                    throw new IOException("Setup couldn't put the new " + id + " folder in place or move the old one back. " +
+                                          "The old one is in " + old + ", and a copy is in setup's backup folder.");
                 }
-                throw;
+                throw new IOException("Setup couldn't put the new " + id + " folder in place; the old one is unchanged.");
             }
 
-            if (aside != null)
-            {
-                if (!FolderOps.TryDelete(aside)) Ui.Log("Couldn't remove " + aside + "; the game ignores it there.");
-                FolderOps.TryDeleteEmpty(asideRoot);
-            }
-        }
-
-        private static string NewStaging(SetupPaths paths, string id)
-        {
-            string folder = Path.Combine(paths.Staging, id + "-" + Guid.NewGuid().ToString("N").Substring(0, 8));
-            Directory.CreateDirectory(folder);
-            return folder;
+            // A program still running from the old folder lets it be renamed, not deleted: the next run removes it.
+            if (old != null && !FolderOps.TryDelete(old)) Ui.Log("Couldn't remove " + old + "; setup removes it next time.");
         }
     }
 

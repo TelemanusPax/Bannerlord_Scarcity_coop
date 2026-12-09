@@ -2,12 +2,12 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Where things stand (2026-12-08 20:30)
+## Where things stand (2026-12-08 21:00)
 
 - **Done, except the co-op checks and the upload.** Every Done-when item that can run on this PC passes. Coop
   v0.1.8 is now installed by hand on this PC, and the mod passed the in-game test with it loaded (soaks 8 and 9),
   but no co-op game has been played yet, so the Workshop upload is staged, not uploaded.
-- **Build:** 0 warnings and 0 errors against the installed v1.5.7. **622 tests pass** (11 of them for the co-op
+- **Build:** 0 warnings and 0 errors against the installed v1.5.7. **623 tests pass** (12 of them for the co-op
   setup).
   - `tools/dev/check-patches.ps1`: 35 patch classes, 30 applied, 5 Coop-only skipped, 0 failed.
   - With `-CoopBin` set to Coop v0.1.7's Workshop folder (Coop loaded, no session, as a player's game stands when
@@ -18,21 +18,43 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     9 game methods are patched by both mods; no prefix of ours on them can skip the original.
 - **Co-op setup (2026-12-08, at the user's request):** `artifacts\setup\ScarcityAndSteel-Setup.exe`, which the
   solution builds from `src/ScarcityAndSteel.Setup` with the staged module inside it. Players' view: README "Co-op
-  setup"; choices: DECISIONS ST1–ST9; maintenance: DEV_GUIDE "Co-op setup". It checks Steam, the game version, Coop
+  setup"; choices: DECISIONS ST1–ST12; maintenance: DEV_GUIDE "Co-op setup". It checks Steam, the game version, Coop
   v0.1.8 (its 88 files against the GitHub release) and the mod (against its built-in copy), fixes what it can, lists
   what only the player can do, then starts the game with the co-op module list and prints the host or join steps.
   Mod build b1c7a803.
-  - Tested against a fake Steam folder and game (scratchpad `regress.ps1`, 20 checks pass): a Workshop duplicate
-    holds the fixes back; an old Coop and a missing mod are installed, the old Coop backed up; a changed Coop file is
-    replaced, each replace keeping its own backup; a file held open leaves the folder untouched ("in use"); a
-    junction in place of the module is refused and its target untouched; game v1.5.6 stops it, and
-    `--ignore-game-version` goes on. Also: a blocked file is unblocked; a read-only `Modules` with `--no-elevate`
-    fails cleanly; the real download from GitHub matched the pinned size and SHA-256.
+  - Tested against a fake Steam folder and game with `tools/dev/test-setup.ps1` (31 checks pass, run twice): a
+    Workshop duplicate holds the fixes back; an old Coop and a missing mod are installed, the old Coop backed up; a
+    changed Coop file is replaced, each replace keeping its own backup; a file held open leaves the folder untouched
+    ("in use"); a junction in place of the module is a STOP and its target untouched; links inside a module are
+    neither hashed nor unblocked, and a link loop does no harm; leftovers in the work folder are removed; game v1.5.6
+    stops it, and `--ignore-game-version` goes on; a copy without `steam_api64.dll` stops it; a second setup stops;
+    the administrator step (run without elevation) installs without making backups, and exits 1 without changing
+    anything when its own check stops. Earlier, by hand: a read-only `Modules` with `--no-elevate` fails cleanly; the
+    real download from GitHub matched the pinned size and SHA-256.
+  - An independent review of the first version (f9d2862) found these problems, fixed in the commit after it:
+    - a failed clean-up of the unpacked copy could turn a good install into a failure;
+    - folder walks followed links;
+    - the new module was unpacked in the player's data folder and copied in file by file. It is now unpacked next to
+      the modules and swapped in by renaming (DECISIONS ST5), so an interrupted run can't leave a half-copied module
+      and the administrator step no longer copies from a folder the player can change;
+    - the administrator step made the backups, and the Coop zip was checked on disk, then reopened to unpack (ST6,
+      ST10);
+    - the administrator step went on after a STOP, and was told where Steam is only when the player had passed
+      `--steam-root`;
+    - setup run as administrator would start Steam that way;
+    - a non-Steam copy wasn't caught (ST11), two setups could run at once (ST12), and Coop's crash reporter didn't
+      count as a running game.
+    - Left as is: a game folder pasted at setup's prompt with characters outside the console's code page
+      (DEV_GUIDE; `--game` works).
   - On this PC it replaced the dev deploy of the mod with its own copy (the old one is in
     `%LOCALAPPDATA%\ScarcityAndSteelSetup\backup\20261208-200643`), then started the game with `--role host
     --game-args "/sns_autotest /sns_autotest_days:1"`, twice: RESULT PASS, 0 errors, exactly the seven modules
     loaded, Coop's "Steam integration active", no exceptions in the game's log. While the game ran, setup listed it as
     a TODO and held its fixes back.
+  - After the review fixes, launched the same way with a dummy module inside `Modules\.sns-setup-temp`: RESULT PASS,
+    0 errors, no exceptions in the game's log. The game's module scan read 15 installed modules' `SubModule.xml`, not
+    the one in the work folder. StoryMode's assemblies loaded too; the game's crash tags list only the six modules the
+    sandbox campaign uses. Mod build still b1c7a803.
   - Not tested: Windows' administrator prompt (it needs the user to answer it), a friend's PC, a live co-op session.
     The exe isn't signed, so SmartScreen may warn the first time.
 - **Merged:**

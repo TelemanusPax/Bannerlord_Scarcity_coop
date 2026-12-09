@@ -32,8 +32,8 @@ The launcher may ask you to confirm before "loading unverified code". It does th
 same file: it carries Scarcity & Steel inside it, and its first line shows the **mod build**, which must match on
 both PCs. Each run:
 
-1. **Checks** Steam, the game (v1.5.7), Bannerlord Coop (v0.1.8) and Scarcity & Steel. An installed Coop or Scarcity &
-   Steel passes only if every file matches, so a partial or different copy is caught too.
+1. **Checks** Steam, the game (the Steam version, v1.5.7), Bannerlord Coop (v0.1.8) and Scarcity & Steel. An
+   installed Coop or Scarcity & Steel passes only if every file matches, so a partial or different copy is caught too.
 2. **Fixes what it can**, after asking: it starts Steam; downloads Coop v0.1.8 from the Coop team's GitHub release and
    checks it against the release's SHA-256; installs Coop into the game's `Modules\Coop` and Scarcity & Steel into
    `Modules\ScarcityAndSteel`; and removes the "downloaded from the internet" block from their files. A module
@@ -47,10 +47,11 @@ both PCs. Each run:
    doesn't change the launcher's list), and prints the steps for hosting or joining. Hosting starts Coop's server
    from inside the game, so there is no separate server to set up.
 
-Start co-op through setup each time; it checks again first. Windows may warn that it protected your PC from an
-unrecognised app, because the exe isn't signed: choose More info → Run anyway. Its log is
-`%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`. `ScarcityAndSteel-Setup.exe --check` only checks (exit code 0 means
-ready), and `--help` lists the other options.
+Start co-op through setup each time; it checks again first. Run it as yourself, not with "Run as administrator": it
+asks for administrator rights itself when it needs them, and it won't start Steam or the game as administrator.
+Windows may warn that it protected your PC from an unrecognised app, because the exe isn't signed: choose More info →
+Run anyway. Its log is `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`. `ScarcityAndSteel-Setup.exe --check` only
+checks (exit code 0 means ready), and `--help` lists the other options.
 
 ## Load order
 

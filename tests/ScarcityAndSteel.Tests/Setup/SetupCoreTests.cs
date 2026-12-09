@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using ScarcityAndSteel.Setup.Core;
@@ -145,6 +146,61 @@ namespace ScarcityAndSteel.Tests.Setup
             finally
             {
                 Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
+        public void Folder_walks_skip_links_inside_and_a_linked_folder_gives_nothing()
+        {
+            if (!OperatingSystem.IsWindows()) return; // junctions
+            string root = Path.Combine(Path.GetTempPath(), "sns-setup-test-" + Guid.NewGuid().ToString("N"));
+            string module = Path.Combine(root, "module");
+            string outside = Path.Combine(root, "outside");
+            string linked = Path.Combine(module, "linked");
+            string loop = Path.Combine(module, "bin", "loop");
+            string linkedModule = Path.Combine(root, "linked-module");
+            Directory.CreateDirectory(Path.Combine(module, "bin"));
+            Directory.CreateDirectory(outside);
+            try
+            {
+                File.WriteAllText(Path.Combine(module, "SubModule.xml"), "abc");
+                File.WriteAllText(Path.Combine(module, "bin", "x.dll"), "");
+                File.WriteAllText(Path.Combine(outside, "other.dll"), "");
+                Junction(linked, outside);
+                Junction(loop, module);
+                Junction(linkedModule, module);
+
+                var files = FileManifest.FilesOf(module).Select(f => f.Substring(module.Length + 1))
+                    .OrderBy(f => f, StringComparer.Ordinal).ToArray();
+                Assert.Equal(new[] { "SubModule.xml", @"bin\x.dll" }, files);
+                Assert.Equal(new[] { "SubModule.xml", "bin/x.dll" },
+                             FileManifest.Compute(module).Keys.OrderBy(k => k, StringComparer.Ordinal));
+                Assert.Empty(FileManifest.FilesOf(linkedModule));
+                Assert.Empty(FileManifest.FilesOf(Path.Combine(root, "missing")));
+            }
+            finally
+            {
+                foreach (var link in new[] { linked, loop, linkedModule })
+                {
+                    if (Directory.Exists(link)) Directory.Delete(link); // removes the link only
+                }
+                Directory.Delete(root, true);
+            }
+        }
+
+        private static void Junction(string link, string target)
+        {
+            var start = new ProcessStartInfo("cmd.exe", "/c mklink /J \"" + link + "\" \"" + target + "\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+            };
+            using (var process = Process.Start(start))
+            {
+                process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+                Assert.Equal(0, process.ExitCode);
             }
         }
 

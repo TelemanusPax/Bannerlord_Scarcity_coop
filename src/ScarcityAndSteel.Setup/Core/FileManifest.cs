@@ -66,13 +66,35 @@ namespace ScarcityAndSteel.Setup.Core
             return sb.ToString();
         }
 
-        /// <summary>Hashes every file under the folder, skipping the setup's marker files.</summary>
+        /// <summary>
+        /// Every file under the folder, without following links: a linked folder or file inside is skipped, so nothing
+        /// outside the folder is read or changed through it, and a link back up the tree can't loop. A folder that is
+        /// itself a link gives nothing.
+        /// </summary>
+        public static IEnumerable<string> FilesOf(string folder)
+        {
+            var start = new DirectoryInfo(folder);
+            if (!start.Exists || (start.Attributes & FileAttributes.ReparsePoint) != 0) yield break;
+            var pending = new Stack<DirectoryInfo>();
+            pending.Push(start);
+            while (pending.Count > 0)
+            {
+                foreach (var entry in pending.Pop().EnumerateFileSystemInfos())
+                {
+                    if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                    if (entry is DirectoryInfo directory) pending.Push(directory);
+                    else yield return entry.FullName;
+                }
+            }
+        }
+
+        /// <summary>Hashes every file under the folder (links inside are skipped), leaving out the setup's marker files.</summary>
         public static Dictionary<string, string> Compute(string folder)
         {
             var map = NewMap();
             if (!Directory.Exists(folder)) return map;
             string root = Path.GetFullPath(folder).TrimEnd('\\') + "\\";
-            foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            foreach (var file in FilesOf(root))
             {
                 string relative = NormalizePath(file.Substring(root.Length));
                 if (IsMarker(relative)) continue;

@@ -74,7 +74,9 @@ namespace ScarcityAndSteel.Setup
             return IsSteamRunning();
         }
 
-        /// <summary>Running game processes: the game, the Coop Server window, the official launcher or BLSE.</summary>
+        /// <summary>
+        /// Running game processes: the game, the Coop Server window, Coop's crash reporter, the official launcher or BLSE.
+        /// </summary>
         public static List<string> RunningGameProcesses()
         {
             var names = new List<string>();
@@ -84,7 +86,8 @@ namespace ScarcityAndSteel.Setup
                 {
                     string name = p.ProcessName;
                     if (name.StartsWith("Bannerlord", StringComparison.OrdinalIgnoreCase) ||
-                        name.StartsWith("TaleWorlds.MountAndBlade.Launcher", StringComparison.OrdinalIgnoreCase))
+                        name.StartsWith("TaleWorlds.MountAndBlade.Launcher", StringComparison.OrdinalIgnoreCase) ||
+                        name.Equals("Coop.CrashReporter", StringComparison.OrdinalIgnoreCase))
                     {
                         names.Add(name);
                     }
