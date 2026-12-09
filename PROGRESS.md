@@ -2,7 +2,7 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Second feature list: version 1.1.0 in progress (2026-12-09 10:10)
+## Second feature list: version 1.1.0 in progress (2026-12-09 11:15)
 
 After the first co-op session the user asked for a second list of features, improvements and bug fixes. It is being
 built as Phase C: six work packages in parallel, each by an agent in its own git worktree, plus lead-owned items.
@@ -17,11 +17,22 @@ survives there if a session stops.
 | Food and stockpiles | villages feed the towns, raid recovery, refugees, hoarding and requisition, livestock and slaughter | a7b55c8e50b513e7d | merged into main; peacetime food never below vanilla, villages at least 60%, 7 food per 100 hearths |
 | Government and approval | approval meter (Town.Loyalty), unrest and rebellion, fief tax sliders, noble tax, the Governance window | a96f79f9ccc2e23f3 | merged into main; window layout not yet seen in game |
 | Sieges and ammunition | defenders x2 health and damage, 1:2 auto-resolve, AI siege choices, Bug #2 player ammunition | a88db46c2d2f56f8a | merged into main |
-| Recruitment | Bug #1 "You need 0", Imp #3 taverns, Imp #4 5x slots and a 1-year refill | ae23833b45d297c3a | in progress |
+| Recruitment | Bug #1 "You need 0", Imp #3 taverns, Imp #4 5x slots and a 1-year refill | ae23833b45d297c3a | merged into main; recruitment screen not yet seen in game |
 | Skill tree | Imp #5 a real skill tree screen, no attribute or focus points, XP from battles | a5d154782077c68f8 | merged into main; window layout not yet seen in game |
 
-- Main: 0 warnings, 1061 tests pass. check-patches: 44 classes, all 44 applied with Coop's folder given.
-- `toolsutotest.ps1 -UiShots` saves screenshots of the Governance window (sns_ui_*.png next to the log).
+- Main: all six packages merged. 0 warnings, 1108 tests pass. check-patches: 52 classes, all 52 applied with Coop's
+  folder given.
+- `tools/autotest.ps1 -UiShots` saves screenshots of the Governance window (settlement and realm pages), the skill
+  tree and the recruitment screen in a town (sns_ui_*.png next to the log).
+- 90-day soak (war and sieges merged, before food, government, skill tree and recruitment): PASS, 0 errors.
+  - 15 towns and castles taken by siege by day 50, 1 rebellion; then nothing for 40 days: no armies, no sieges.
+  - Lord parties fell from 23,400 troops to 8,500 by day 45 and won't recover with the old 63-day refill; the new
+    recruitment (30 slots a notable, a year each) should change that. To check in the full soak.
+  - No peace in 90 days: Khuzait at 94 exhaustion was held in its war by an Empire with one claim untaken. Fixed
+    with `war.ai.surrender_at` (80): a beaten enemy gets peace even with claims untaken.
+  - No new war in 90 days, not even between the three empire kingdoms (Reunify). The war report now lists every
+    kingdom's war scores against the game's threshold and how many clans can afford to propose a war, to find out
+    why.
 - Soaks so far: a 4-day run on main before the war merge: 0 errors; 53 of 53 towns held a tournament at the start.
   The autotest's daily line now also reports tournaments, town loyalty and unrest, wars, peace treaties, looted
   villages and rebellions.
