@@ -9,14 +9,14 @@ using TaleWorlds.Library;
 namespace ScarcityAndSteel.Features.SettingsUi
 {
     /// <summary>
-    /// Opens the mod's three windows (Gauntlet movies in module/ScarcityAndSteel/GUI/Prefabs) through
+    /// Opens the mod's three windows (settings, skill tree, control groups: Gauntlet movies in module/ScarcityAndSteel/GUI/Prefabs) through
     /// <see cref="OverlayHost"/>. Opening from a menu click is deferred to the next frame so the menu that was
     /// clicked finishes its own event handling first.
     /// </summary>
     internal static class ModScreens
     {
         public const string SettingsMovie = "SnsSettings";
-        public const string SkillPoolMovie = "SnsSkillPool";
+        public const string SkillTreeMovie = "SnsSkillTree";
         public const string ControlGroupsMovie = "SnsControlGroups";
 
         private static Action _deferred;
@@ -48,19 +48,11 @@ namespace ScarcityAndSteel.Features.SettingsUi
 
         public static void OpenSettings()
         {
-            OverlayHost.Open(SettingsMovie, new SettingsVM(() => Defer(OpenSkillPool), () => Defer(OpenControlGroups)));
+            OverlayHost.Open(SettingsMovie, new SettingsVM(() => Defer(OpenSkillTree), () => Defer(OpenControlGroups)));
         }
 
-        public static void OpenSkillPool()
-        {
-            if (Campaign.Current == null || Hero.MainHero == null)
-            {
-                Tell("The Skill pool is available in a campaign.");
-                return;
-            }
-
-            OverlayHost.Open(SkillPoolMovie, new SkillPoolVM());
-        }
+        /// <summary>The skill tree (SkillTreeScreen opens it: perk icons, character alert, Classic view).</summary>
+        public static void OpenSkillTree() => SkillTreeScreen.Open(null, false);
 
         public static void OpenControlGroups()
         {

@@ -9,12 +9,13 @@ using TaleWorlds.Core;
 namespace ScarcityAndSteel.Features.Skills
 {
     /// <summary>
-    /// Spec 7 in co-op: players spend their own clan's skill pools by hand. On a co-op client the Skill pool window
-    /// sends each "+1 level" / "Spend automatically" as a request over Coop's chat (<see cref="SkillRequestClient"/>);
-    /// the server checks it against the game and spends it with the single-player window's own calls
-    /// (<see cref="SkillRequestServer"/>), and Coop replicates the result like any level-up. Setting
-    /// skills.pool.coop_requests (on by default); off, or without Coop's chat hooks, the host spends every pool
-    /// automatically as before (<see cref="CoopSkillSpending"/>).
+    /// Spec 7 in co-op: players develop their own clan's heroes in the skill tree by hand. On a co-op client the
+    /// window sends each level purchase, "Spend automatically" and perk pick as a request over Coop's chat
+    /// (<see cref="SkillRequestClient"/>); the server checks it against the game and applies it with the single-player
+    /// window's own calls (<see cref="SkillRequestServer"/>), and Coop replicates the result like any level-up or perk.
+    /// Setting skills.pool.coop_requests (on by default); off, or without Coop's chat hooks, the host spends every pool
+    /// automatically as before (<see cref="CoopSkillSpending"/>) and perks are taken in the game's character screen
+    /// (the skill tree's "Classic view"), whose changes Coop itself sends to the host.
     /// </summary>
     public sealed class SkillPoolRequestsFeature : Feature
     {
@@ -46,7 +47,7 @@ namespace ScarcityAndSteel.Features.Skills
         }
 
         public override string Describe()
-            => NetworkRole.CoopActive ? CoopSkillSpending.Describe() : "single-player: the Skill pool window spends directly";
+            => NetworkRole.CoopActive ? CoopSkillSpending.Describe() : "single-player: the skill tree spends and picks perks directly";
     }
 
     /// <summary>
@@ -69,7 +70,7 @@ namespace ScarcityAndSteel.Features.Skills
         internal static void Reset() => _logged = null;
 
         /// <summary>
-        /// Logs the mode in force the first time a campaign asks (hourly tick, Skill pool window), and again only if it
+        /// Logs the mode in force the first time a campaign asks (hourly tick, skill tree window), and again only if it
         /// changes. Co-op only.
         /// </summary>
         internal static void LogMode()
@@ -92,11 +93,11 @@ namespace ScarcityAndSteel.Features.Skills
         internal static string Describe()
         {
             var text = ManualAllowed
-                ? "players spend their own pools by hand (requests over Coop's chat, checked by the host); automatic spending follows "
+                ? "players spend their own pools and pick perks in the skill tree (requests over Coop's chat, checked by the host); automatic spending follows "
                   + K.SkillsPoolAutoInvest + " = " + SettingsCatalog.Get(K.SkillsPoolAutoInvest).Format(Settings.Int(K.SkillsPoolAutoInvest))
-                : "the host spends every pool automatically (" + WhyNotManual() + ")";
+                : "the host spends every pool automatically and perks are picked in the game's character screen (" + WhyNotManual() + ")";
             if (NetworkRole.IsCoopClient)
-                text += "; this game " + (SkillRequestClient.Active ? "sends spending requests" : "shows the Skill pool read-only");
+                text += "; this game " + (SkillRequestClient.Active ? "sends skill tree requests" : "shows the skill tree read-only");
             return text;
         }
 

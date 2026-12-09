@@ -27,8 +27,8 @@ namespace ScarcityAndSteel.Core.Settings
                 "Key to hold together with the hotkeys below. Personal: saved on this machine only.");
             Choice(a, K.UiHotkeySettings, 6, keys, "Hotkey: settings screen",
                 "Opens this settings screen on the campaign map. Personal: saved on this machine only.");
-            Choice(a, K.UiHotkeySkillPool, 5, keys, "Hotkey: skill pool",
-                "Opens the Skill pool screen on the campaign map. Personal: saved on this machine only.");
+            Choice(a, K.UiHotkeySkillPool, 5, keys, "Hotkey: skill tree",
+                "Opens the skill tree on the campaign map (skills, perks and the skill XP pool of your clan's heroes). Personal: saved on this machine only.");
             Choice(a, K.UiHotkeyControlGroups, 7, keys, "Hotkey: control-group presets",
                 "Opens the control-group preset editor in the party screen or on the campaign map. Personal: saved on this machine only.");
             Choice(a, K.UiHotkeyGovernance, 3, keys, "Hotkey: governance",

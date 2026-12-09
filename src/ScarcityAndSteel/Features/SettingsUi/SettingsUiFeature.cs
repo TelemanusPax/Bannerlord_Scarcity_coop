@@ -17,7 +17,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
     /// <summary>
     /// The in-game settings screen and the ways in (all native, no MCM/UIExtender):
     ///  * main menu: a "Scarcity & Steel" entry (edits this machine's defaults),
-    ///  * campaign: an entry in the map's Esc menu and hotkeys (default Ctrl+F10 settings, Ctrl+F9 skill pool,
+    ///  * campaign: an entry in the map's Esc menu and hotkeys (default Ctrl+F10 settings, Ctrl+F9 skill tree,
     ///    Ctrl+F11 control-group presets; the last also works in the party screen).
     /// Purely local UI; campaign settings change only through SettingsService (authority only).
     /// </summary>
@@ -57,7 +57,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
             if (!Hotkeys.Enabled) return;
 
             if (onMap && Hotkeys.Pressed(K.UiHotkeySettings)) ModScreens.Toggle(ModScreens.SettingsMovie, ModScreens.OpenSettings);
-            else if (onMap && Hotkeys.Pressed(K.UiHotkeySkillPool)) ModScreens.Toggle(ModScreens.SkillPoolMovie, ModScreens.OpenSkillPool);
+            else if (onMap && Hotkeys.Pressed(K.UiHotkeySkillPool)) ModScreens.Toggle(ModScreens.SkillTreeMovie, ModScreens.OpenSkillTree);
             else if (Hotkeys.Pressed(K.UiHotkeyControlGroups)) ModScreens.Toggle(ModScreens.ControlGroupsMovie, ModScreens.OpenControlGroups);
         }
 

@@ -3,35 +3,39 @@ using System.Collections.Generic;
 
 namespace ScarcityAndSteel.Core.Skills
 {
-    /// <summary>One skill of one hero as the pool sees it: current level, cumulative XP held in that skill, focus.</summary>
+    /// <summary>One skill of one hero as the pool sees it: current level and the cumulative XP held in that skill.</summary>
     public sealed class SkillSlot
     {
-        public SkillSlot(string id, int level, double xp, int focus = 0)
+        public SkillSlot(string id, int level, double xp)
         {
             Id = id;
             Level = level;
             Xp = xp;
-            Focus = focus;
         }
 
         public string Id { get; }
         public int Level { get; set; }
         public double Xp { get; set; }
-        public int Focus { get; }
 
-        public SkillSlot Clone() => new SkillSlot(Id, Level, Xp, Focus);
+        public SkillSlot Clone() => new SkillSlot(Id, Level, Xp);
 
-        public override string ToString() => Id + " L" + Level + " xp " + Xp.ToString("0.##") + " f" + Focus;
+        public override string ToString() => Id + " L" + Level + " xp " + Xp.ToString("0.##");
     }
 
+    /// <summary>
+    /// How a hero's pool is spent automatically (companions and family, or everyone in co-op without manual spending).
+    /// Attribute and focus points play no part: with the skill tree they no longer affect anything.
+    /// </summary>
     public enum AutoInvestMode
     {
-        /// <summary>Spend the pool on skills with focus points (more focus = more levels); heroes without any focus
-        /// fall back to <see cref="EarningSkill"/>.</summary>
-        ByFocus = 0,
-
         /// <summary>Every skill levels from the XP it earned itself (vanilla-like, nothing moves between skills).</summary>
-        EarningSkill = 1
+        EarningSkill = 0,
+
+        /// <summary>
+        /// The whole pool goes to the hero's <see cref="SkillPool.BestSkillsCount"/> best skills (highest levels, ties to
+        /// the catalogue order), the lowest of them first, so a companion keeps sharpening what they are already good at.
+        /// </summary>
+        BestSkills = 1
     }
 
     /// <summary>
@@ -43,6 +47,9 @@ namespace ScarcityAndSteel.Core.Skills
     /// </summary>
     public static class SkillPool
     {
+        /// <summary>How many of a hero's best skills <see cref="AutoInvestMode.BestSkills"/> feeds.</summary>
+        public const int BestSkillsCount = 3;
+
         private const double Epsilon = 1e-6;
 
         /// <summary>XP held by the skill above what its current level needs (never negative).</summary>
@@ -62,10 +69,19 @@ namespace ScarcityAndSteel.Core.Skills
 
         /// <summary>XP the pool must provide to raise the slot by one level (its own excess counts towards it).</summary>
         public static double CostOfNextLevel(SkillSlot slot, Func<int, double> xpRequired)
+            => CostToReach(slot, slot.Level + 1, xpRequired);
+
+        /// <summary>
+        /// XP the pool must provide to raise the slot to <paramref name="targetLevel"/>: the curve's value there minus
+        /// what the skill already holds (a deficit below its current level is forgiven, as <see cref="Raise"/> does).
+        /// 0 when the slot is already there.
+        /// </summary>
+        public static double CostToReach(SkillSlot slot, int targetLevel, Func<int, double> xpRequired)
         {
+            if (targetLevel <= slot.Level) return 0;
             var floor = xpRequired(slot.Level);
             var have = slot.Xp > floor ? slot.Xp : floor;
-            var need = xpRequired(slot.Level + 1) - have;
+            var need = xpRequired(targetLevel) - have;
             return need > 0 ? need : 0;
         }
 
@@ -78,10 +94,17 @@ namespace ScarcityAndSteel.Core.Skills
 
         /// <summary>True if the pool can pay for the next level of slot <paramref name="target"/>.</summary>
         public static bool CanRaise(IReadOnlyList<SkillSlot> slots, int target, Func<int, double> xpRequired, int maxLevel)
+            => CanReach(slots, target, slots[target].Level + 1, xpRequired, maxLevel);
+
+        /// <summary>
+        /// True if the pool pays for raising slot <paramref name="target"/> all the way to <paramref name="targetLevel"/>
+        /// (above its current level, at most <paramref name="maxLevel"/>). Same total as <see cref="Raise"/> would move.
+        /// </summary>
+        public static bool CanReach(IReadOnlyList<SkillSlot> slots, int target, int targetLevel, Func<int, double> xpRequired, int maxLevel)
         {
             var slot = slots[target];
-            if (slot.Level >= maxLevel) return false;
-            var need = CostOfNextLevel(slot, xpRequired);
+            if (targetLevel <= slot.Level || targetLevel > maxLevel) return false;
+            var need = CostToReach(slot, targetLevel, xpRequired);
             if (need <= Epsilon) return true;
             double available = 0;
             for (var i = 0; i < slots.Count; i++)
@@ -163,21 +186,21 @@ namespace ScarcityAndSteel.Core.Skills
 
         /// <summary>
         /// Spends the pool automatically and returns the number of levels raised.
-        /// <see cref="AutoInvestMode.ByFocus"/>: repeatedly raises the focused skill that is furthest behind relative
-        /// to its focus ((level + 1) / focus, ties to the lower index) while the pool can pay for it; when it cannot,
-        /// the XP is saved for that skill. Heroes without focus anywhere fall back to the earning skill.
         /// <see cref="AutoInvestMode.EarningSkill"/>: each skill levels from its own XP only.
+        /// <see cref="AutoInvestMode.BestSkills"/>: repeatedly raises the lowest of the hero's
+        /// <see cref="BestSkillsCount"/> best skills below the cap while the pool can pay for it; when it cannot, the
+        /// XP is saved for that skill.
         /// </summary>
         public static int AutoInvest(IList<SkillSlot> slots, Func<int, double> xpRequired, int maxLevel, AutoInvestMode mode,
             int maxRaises = 5000)
         {
             if (slots == null) throw new ArgumentNullException(nameof(slots));
             var raised = 0;
-            if (mode == AutoInvestMode.ByFocus && HasFocus(slots))
+            if (mode == AutoInvestMode.BestSkills)
             {
                 while (raised < maxRaises)
                 {
-                    var target = PickFocusTarget(slots, maxLevel);
+                    var target = PickBestSkillsTarget(slots, maxLevel, BestSkillsCount);
                     if (target < 0 || !RaiseOne(slots, target, xpRequired, maxLevel)) break;
                     raised++;
                 }
@@ -198,34 +221,34 @@ namespace ScarcityAndSteel.Core.Skills
             return raised;
         }
 
-        /// <summary>The focused skill furthest behind relative to its focus, or -1 if none can still rise.</summary>
-        public static int PickFocusTarget(IList<SkillSlot> slots, int maxLevel)
+        /// <summary>
+        /// Among the <paramref name="count"/> best skills below the cap (highest level first, ties to the lower index),
+        /// the one with the lowest level (ties to the lower index); -1 if every skill is at the cap.
+        /// </summary>
+        public static int PickBestSkillsTarget(IList<SkillSlot> slots, int maxLevel, int count)
         {
-            var target = -1;
-            double best = double.MaxValue;
-            for (var i = 0; i < slots.Count; i++)
+            if (slots == null || count <= 0) return -1;
+            var chosen = new List<int>(count);
+            while (chosen.Count < count)
             {
-                var slot = slots[i];
-                if (slot.Focus <= 0 || slot.Level >= maxLevel) continue;
-                var score = (slot.Level + 1) / (double)slot.Focus;
-                if (score < best - 1e-12)
+                var best = -1;
+                for (var i = 0; i < slots.Count; i++)
                 {
-                    best = score;
-                    target = i;
+                    if (slots[i].Level >= maxLevel || chosen.Contains(i)) continue;
+                    if (best < 0 || slots[i].Level > slots[best].Level) best = i;
                 }
+
+                if (best < 0) break;
+                chosen.Add(best);
+            }
+
+            var target = -1;
+            foreach (var i in chosen)
+            {
+                if (target < 0 || slots[i].Level < slots[target].Level || (slots[i].Level == slots[target].Level && i < target)) target = i;
             }
 
             return target;
-        }
-
-        private static bool HasFocus(IList<SkillSlot> slots)
-        {
-            for (var i = 0; i < slots.Count; i++)
-            {
-                if (slots[i].Focus > 0) return true;
-            }
-
-            return false;
         }
     }
 }

@@ -16,9 +16,9 @@ namespace ScarcityAndSteel.Features.Skills
     /// HeroDeveloper.SetSkillXp (writes the synchronised _skillXps) and HeroDeveloper.ChangeSkillLevelFromXpChange
     /// (vanilla's level-up path: sets the skill and raises HeroGainedSkill). Both are what vanilla calls when a skill
     /// levels from XP, so Coop replicates the result from the server exactly like a normal level-up. Writes happen
-    /// only where <see cref="NetworkRole.IsAuthority"/> (single-player or the Coop server). The Skill pool window
-    /// calls <see cref="TryRaise"/> / <see cref="AutoInvest"/> in single-player; in co-op the server calls the same two
-    /// for a player's request (<see cref="SkillRequestServer"/>).
+    /// only where <see cref="NetworkRole.IsAuthority"/> (single-player or the Coop server). The skill tree calls
+    /// <see cref="TryRaise"/> / <see cref="AutoInvest"/> in single-player; in co-op the server calls the same two for a
+    /// player's request (<see cref="SkillRequestServer"/>). Victory awards go in through <see cref="Deposit"/>.
     /// </summary>
     internal static class SkillPoolService
     {
@@ -70,7 +70,7 @@ namespace ScarcityAndSteel.Features.Skills
             for (var i = 0; i < skills.Count; i++)
             {
                 var skill = skills[i];
-                slots[i] = new SkillSlot(skill.StringId, hero.GetSkillValue(skill), developer?.GetSkillXp(skill) ?? 0f, developer?.GetFocus(skill) ?? 0);
+                slots[i] = new SkillSlot(skill.StringId, hero.GetSkillValue(skill), developer?.GetSkillXp(skill) ?? 0f);
             }
 
             return slots;
@@ -111,9 +111,9 @@ namespace ScarcityAndSteel.Features.Skills
             return raised;
         }
 
-        /// <summary>How automatic spending picks skills (skills.pool.auto_mode).</summary>
+        /// <summary>How automatic spending picks skills (skills.pool.auto_pick).</summary>
         public static AutoInvestMode CurrentAutoMode()
-            => Settings.Int(K.SkillsPoolAutoMode) == 1 ? AutoInvestMode.EarningSkill : AutoInvestMode.ByFocus;
+            => Settings.Int(K.SkillsPoolAutoMode) == 1 ? AutoInvestMode.BestSkills : AutoInvestMode.EarningSkill;
 
         /// <summary>Spends the hero's pool automatically. Authority only; returns the number of levels raised.</summary>
         public static int AutoInvest(Hero hero, bool notify)
@@ -130,6 +130,21 @@ namespace ScarcityAndSteel.Features.Skills
             }
 
             return raised;
+        }
+
+        /// <summary>
+        /// Puts awarded XP into the hero's skills (spread over them by level, <see cref="SkillAwards.Deposit"/>) without
+        /// changing any level: it lands in the pool. Authority only; returns the XP added (0 when the hero has no pool).
+        /// </summary>
+        public static long Deposit(Hero hero, long xp)
+        {
+            if (xp <= 0 || !CanSpend(hero, out _)) return 0;
+            var skills = AllSkills();
+            var slots = ReadSlots(hero, skills);
+            var before = Clone(slots);
+            var added = SkillAwards.Deposit(slots, xp, Curve());
+            if (added > 0) Apply(hero, skills, before, slots, false);
+            return added;
         }
 
         public static bool CanSpend(Hero hero, out string reason)
@@ -149,7 +164,7 @@ namespace ScarcityAndSteel.Features.Skills
 
             if (!NetworkRole.IsAuthority)
             {
-                reason = "In co-op the host spends the pool automatically; put focus points into the skills you want to train.";
+                reason = "In co-op the host spends the pool (your requests go to it from the skill tree).";
                 return false;
             }
 

@@ -12,7 +12,7 @@ namespace ScarcityAndSteel.Features.Skills
 {
     /// <summary>
     /// Spends pools automatically (authority only, hourly) and reminds the player of unspent XP (daily; single-player,
-    /// and co-op clients that spend by hand). Stores nothing: the pool is derived from the game's own synchronised
+    /// and co-op clients that spend by hand in the skill tree). Stores nothing: the pool is derived from the game's own synchronised
     /// skill XP and levels.
     /// </summary>
     internal sealed class SkillPoolBehavior : CampaignBehaviorBase
@@ -75,6 +75,18 @@ namespace ScarcityAndSteel.Features.Skills
             }
         }
 
+        /// <summary>How to open the skill tree: the character button when it opens the tree, else the hotkey or the Esc menu.</summary>
+        internal static string HowToOpen()
+        {
+            if (Settings.On(K.SkillsTreeReplaceCharacterScreen))
+            {
+                var key = Hotkeys.KeyName(K.UiHotkeySkillPool);
+                return "Open the skill tree with the character button on the campaign map" + (key != null ? " or " + key : string.Empty) + ".";
+            }
+
+            return Hotkeys.Describe(K.UiHotkeySkillPool, "skill tree");
+        }
+
         private static void OnDailyTick()
         {
             if (!NetworkRole.HasLocalPlayer) return;
@@ -95,7 +107,7 @@ namespace ScarcityAndSteel.Features.Skills
                 var pool = SkillPool.Total(slots, curve);
                 InformationManager.DisplayMessage(new InformationMessage(
                     "Scarcity & Steel: you have " + pool.ToString("N0", CultureInfo.InvariantCulture) +
-                    " unspent skill XP. " + Hotkeys.Describe(K.UiHotkeySkillPool, "Skill pool"), Colors.Yellow));
+                    " unspent skill XP. " + HowToOpen(), Colors.Yellow));
             }
             catch (Exception ex)
             {

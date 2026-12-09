@@ -7,20 +7,23 @@ using ScarcityAndSteel.Core.Skills;
 using ScarcityAndSteel.Features.Recruitment;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.Core;
 
 namespace ScarcityAndSteel.Features.Skills
 {
     /// <summary>
-    /// The authority's side of co-op manual spending. A player's request arrives as a tagged chat message
+    /// The authority's side of the co-op skill tree. A player's request arrives as a tagged chat message
     /// (<see cref="SkillRequests"/>) at Coop's ServerChatHandler.RouteMessage (game thread); the one prefix there
     /// (ServerChatRoutePatch, shared with the recruiting-rights messages) hands it here first. The request is checked
     /// against the game: the sender plays the hero, or the hero belongs to the sender's player clan and no other player
-    /// plays it; the hero pools XP; the skill exists and the pool pays for its next level (<see cref="SkillPool"/>
-    /// maths). It is then spent with the calls the single-player Skill pool window makes
-    /// (<see cref="SkillPoolService.TryRaise"/>, <see cref="SkillPoolService.AutoInvest"/>), which write the vanilla
-    /// HeroDeveloper data Coop replicates like any level-up. The sender always gets a system chat line with the result
-    /// or the problem, every request is logged on one line, and the request itself is never routed to anyone.
+    /// plays it; for spending the hero pools XP, the skill exists and the pool pays for its next level
+    /// (<see cref="SkillPool"/> maths); for a perk the hero's level in the perk's skill reaches it, the other perk of
+    /// the pair is not taken and the tier below has a pick (<see cref="SkillTree.CheckPick"/>, the window's own rule).
+    /// It is then applied with the calls the single-player skill tree makes (<see cref="SkillPoolService.TryRaise"/>,
+    /// <see cref="SkillPoolService.AutoInvest"/>, <see cref="SkillPerks.TryPick"/>), which write the vanilla
+    /// HeroDeveloper data Coop replicates like any level-up or perk. The sender always gets a system chat line with the
+    /// result or the problem, every request is logged on one line, and the request itself is never routed to anyone.
     /// </summary>
     internal static class SkillRequestServer
     {
@@ -83,7 +86,7 @@ namespace ScarcityAndSteel.Features.Skills
             }
             catch (Exception ex)
             {
-                CoopChat.ErrorOnce("RouteMessage: skill pool request", ex, FeatureId);
+                CoopChat.ErrorOnce("RouteMessage: skill tree request", ex, FeatureId);
             }
 
             return false;
@@ -107,21 +110,24 @@ namespace ScarcityAndSteel.Features.Skills
             }
 
             var hero = Hero.Find(request.HeroId);
-            var skill = request.IsAuto ? null : FindSkill(request.SkillId);
+            var perk = request.IsPerk ? SkillPerks.Find(request.PerkId) : null;
+            var skill = request.IsAuto || request.IsPerk ? null : FindSkill(request.SkillId);
             var heroName = hero?.Name?.ToString();
-            var skillName = skill?.Name?.ToString();
-            var problem = SkillRequests.Check(request, Facts(request, hero, sender));
+            // For perk problems the note names the perk where it names the skill otherwise.
+            var skillName = request.IsPerk ? perk?.Name?.ToString() : skill?.Name?.ToString();
+            var problem = SkillRequests.Check(request, Facts(request, hero, perk, sender));
             if (problem != SkillRequestProblem.None)
             {
                 Refuse(handler, peer, sender, Describe(request), problem, heroName, skillName);
                 return;
             }
 
-            if (request.IsAuto) SpendAutomatically(handler, peer, sender, hero, heroName);
+            if (request.IsPerk) PickPerk(handler, peer, sender, hero, perk, heroName);
+            else if (request.IsAuto) SpendAutomatically(handler, peer, sender, hero, heroName);
             else Raise(handler, peer, sender, hero, skill, request.Levels, heroName, skillName);
         }
 
-        private static SkillRequestFacts Facts(SkillSpendRequest request, Hero hero, string sender)
+        private static SkillRequestFacts Facts(SkillSpendRequest request, Hero hero, PerkObject perk, string sender)
         {
             var heroController = hero == null ? null : CoopChat.ControllerOf(hero);
             var clanController = hero?.Clan == null ? null : CoopChat.ControllerOfClan(hero.Clan);
@@ -130,6 +136,7 @@ namespace ScarcityAndSteel.Features.Skills
                 RequestsOn = Settings.On(K.SkillsPoolCoopRequests),
                 PoolOn = Settings.On(K.SkillsPool),
                 CanSpend = NetworkRole.IsAuthority && SkillPoolService.Available,
+                CanPickPerks = NetworkRole.IsAuthority,
                 HeroFound = hero != null && hero.IsAlive && hero.HeroDeveloper != null,
                 SenderPlaysHero = heroController != null && heroController == sender,
                 HeroIsOtherPlayer = heroController != null && heroController != sender,
@@ -137,6 +144,12 @@ namespace ScarcityAndSteel.Features.Skills
                 HeroPooled = hero != null && PlayerHeroes.IsPlayerLike(hero)
             };
             if (!facts.HeroFound) return facts;
+            if (request.IsPerk)
+            {
+                return perk?.Skill == null
+                    ? facts
+                    : SkillRequests.WithPerkFacts(facts, request, SkillPerks.TiersOf(perk.Skill), hero.GetSkillValue(perk.Skill), SkillPerks.PickedBy(hero));
+            }
 
             var slots = SkillPoolService.ReadSlots(hero, SkillPoolService.AllSkills());
             return SkillRequests.WithPoolFacts(facts, request, slots, SkillPoolService.Curve(),
@@ -159,6 +172,21 @@ namespace ScarcityAndSteel.Features.Skills
             Log.Info("[" + FeatureId + "] " + sender + " spent " + hero.StringId + "'s pool: " + skill.StringId + " +" + raised
                      + " (" + before + " -> " + now + "), " + PoolLeft(hero) + " XP left.");
             Note(handler, peer, SkillRequests.RaisedText(heroName, skillName, raised, now));
+        }
+
+        private static void PickPerk(object handler, object peer, string sender, Hero hero, PerkObject perk, string heroName)
+        {
+            var perkName = perk.Name?.ToString();
+            if (!SkillPerks.TryPick(hero, perk, out var reason))
+            {
+                Log.Info("[" + FeatureId + "] " + sender + ": perk " + perk.StringId + " not picked for " + hero.StringId + " (" + reason + ").");
+                Note(handler, peer, SkillRequests.NotePrefix + (string.IsNullOrEmpty(reason) ? "nothing was picked." : reason));
+                return;
+            }
+
+            Log.Info("[" + FeatureId + "] " + sender + " picked perk " + perk.StringId + " (" + perk.Skill?.StringId + " "
+                     + ((int)perk.RequiredSkillValue).ToString(CultureInfo.InvariantCulture) + ") for " + hero.StringId + ".");
+            Note(handler, peer, SkillRequests.PerkPickedText(heroName, perkName));
         }
 
         private static void SpendAutomatically(object handler, object peer, string sender, Hero hero, string heroName)
@@ -197,9 +225,12 @@ namespace ScarcityAndSteel.Features.Skills
         }
 
         private static string Describe(SkillSpendRequest request)
-            => request.IsAuto
+        {
+            if (request.IsPerk) return "perk " + request.PerkId + " for " + request.HeroId;
+            return request.IsAuto
                 ? "automatic spending for " + request.HeroId
                 : request.SkillId + " +" + request.Levels.ToString(CultureInfo.InvariantCulture) + " for " + request.HeroId;
+        }
 
         private static string PoolLeft(Hero hero)
             => SkillPoolService.PoolOf(hero).ToString("N0", CultureInfo.InvariantCulture);

@@ -79,5 +79,27 @@ namespace ScarcityAndSteel.Tests.Skills
         {
             Assert.Equal(expected, SkillXpRules.SkillValueWithoutDecay(skill, limit));
         }
+
+        [Theory]
+        [InlineData(5, 5f)]
+        [InlineData(0.5, 0.5f)]
+        [InlineData(20, 20f)]
+        [InlineData(0, SkillXpRules.VanillaBaseLearningRate)]
+        [InlineData(-3, SkillXpRules.VanillaBaseLearningRate)]
+        [InlineData(double.NaN, SkillXpRules.VanillaBaseLearningRate)]
+        [InlineData(double.PositiveInfinity, SkillXpRules.VanillaBaseLearningRate)]
+        public void The_flat_learning_rate_is_the_setting_or_vanillas_base(double configured, float expected)
+        {
+            Assert.Equal(expected, SkillXpRules.FlatLearningRate(configured));
+        }
+
+        [Fact]
+        public void The_default_flat_rate_matches_a_well_trained_vanilla_skill()
+        {
+            // Attribute 3 with two focus points, below the learning limit: 1.25 x (1 + 0.4 x 3 + 2) = 5.25.
+            var vanilla = SkillXpRules.ReferenceLearningRate(3, 2, 0, 1000);
+            Assert.Equal(5.25, vanilla, 3);
+            Assert.InRange(SkillXpRules.FlatLearningRate(5), vanilla - 0.5, vanilla + 0.5);
+        }
     }
 }
