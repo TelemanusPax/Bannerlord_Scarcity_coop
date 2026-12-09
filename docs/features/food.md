@@ -18,7 +18,7 @@ quoted below was read from the v1.5.7 IL. No Harmony patches.
 | Feature (id) | What it does | Settings (default) |
 |---|---|---|
 | Food & stockpiles (`food`) | Always registered: the food model decorator, the behaviour that owns the food state, the SnsNet topics and the Governance section. Each part checks its own toggle every time it runs. Console: `sns.food` (every town and castle: stocks/limit, change, hoard, herd, meat, refugees, data source) and `sns.food <part of a name or id>` (also village records). | - |
-| Villages feed their towns (`food.villages`) | Vanilla gives each bound village (hearth level + 1) × 6 food a day while it is Normal (6/12/18), 15 for a town's lands (10 for a castle) and the food items its market consumed. Now a working village gives base + per-100-hearths × hearths / 100: farming villages (main product by value is food or livestock: 149 on the map) in full, the others (125) at the other-village percent. A 300-hearth farming village gives 40 (vanilla 12), another kind 24. Lands × lands multiplier, market food × market multiplier, and the market is cut further so the villages' peacetime food is at least the minimum share of what the town grows (villages + lands + market). Nothing comes from villages or lands under siege (as vanilla). The tooltip keeps one line per village and per market category, under the game's names. | `food.villages` (on), `food.village_base` (10), `food.village_per_100_hearth` (10), `food.village_other_percent` (60), `food.village_min_share` (60), `food.lands_mult` (0.5), `food.market_mult` (0.5) |
+| Villages feed their towns (`food.villages`) | Vanilla gives each bound village (hearth level + 1) × 6 food a day while it is Normal (6/12/18), 15 for a town's lands (10 for a castle) and the food items its market consumed that day. A village's own food is now base + per-100-hearths × hearths / 100: farming villages (main product by value is food or livestock: 149 on the map) in full, the others (125) at the other-village percent; a 300-hearth farming village 40 (vanilla 12), another kind 24. Peacetime rule, worked out as if every village worked and nothing were besieged: P = the game's own food (villages + lands + today's market), V = the villages' own food, N = lands × lands multiplier + market × market multiplier; the fief grows T = max(P + the herd's fodder, V + N), so never less than in vanilla. The lands and the market keep at most 1 − minimum share of T (the market is cut first); the villages grow the rest, shared in proportion to their own food. Food is moved from the town's lands and market to its villages, never removed. A working village yields its part (scaled by raid recovery); a raided or looted village yields nothing, and under siege neither villages nor lands give anything (as vanilla); the market keeps only its own part, in peace and war. A fief without bound villages keeps the game's amounts. The tooltip keeps one line per village and per market category, under the game's names. | `food.villages` (on), `food.village_base` (10), `food.village_per_100_hearth` (10), `food.village_other_percent` (60), `food.village_min_share` (60), `food.lands_mult` (0.5), `food.market_mult` (0.5) |
 | Raid recovery (`food.raid_recovery`) | When a village is looted its loot day is kept. Once it works again it yields 1 − penalty × (1 − days since looting / recovery days) of its food: 20% right after, 60% after 21 days, full after 42. Tooltip line "<village>: fields recovering from a raid". Its livestock deliveries are scaled the same way. Works on vanilla amounts too when `food.villages` is off. | `food.raid_recovery` (on), `food.raid_penalty` (80), `food.raid_recovery_days` (42) |
 | Refugees (`food.refugees`) | When a village is looted, hearths lost (since the raid began; else estimated: a full raid leaves about 60.7%) × refugee share × people per hearth flee to the nearest town (not castle, not besieged) of its realm, else the nearest town whose realm isn't at war with it. A town takes at most cap-per-100-prosperity people; the rest move on. Refugees eat refugee-food per 100 people a day (2.5 = what 100 prosperity eats) and produce nothing (line "Refugees"). Each day the settle rate of each group settles: the home share goes home (1 hearth per people-per-hearth), the rest join the town (1 prosperity each, so they keep eating as townsfolk). Example: a 500-hearth village fully looted loses about 197 hearths; 295 refugees eat 7.4 food a day; after 30 days 55% of them are left. | `food.refugees` (on), `food.refugee_share` (30), `food.refugee_people_per_hearth` (5), `food.refugee_food_per_100` (2.5), `food.refugee_settle_rate` (2), `food.refugee_home_share` (50), `food.refugee_cap_per_100_prosperity` (25) |
 | Hoarding (`food.hoarding`) | Towns only. Below the start approval, max rate × (start − approval) / start of the stocks vanish into the townsfolk's hoard each day (approval 20: 1.5%; 0: 3%); line "Hoarding". From the return approval the hoard comes back at the return rate a day; line "Hoarded food returning". In between nothing moves. Turned off, the hoard stays frozen. | `food.hoarding` (on), `food.hoard_start_approval` (40), `food.hoard_max_rate` (3), `food.hoard_return_approval` (60), `food.hoard_return_rate` (5) |
@@ -28,19 +28,36 @@ quoted below was read from the v1.5.7 IL. No Harmony patches.
 | AI decisions (`food.ai_decisions`) | Fiefs whose owner clan leader and governor are not players: when besieged or short of food, the owner requisitions a hoard of at least the minimum hoard if approval stays at least the minimum after the cost; when besieged and food lasts fewer than the slaughter days, a share of the herd is slaughtered each day. | `food.ai_decisions` (on), `food.ai_slaughter_days` (5), `food.ai_slaughter_share` (25), `food.ai_requisition_min_hoard` (50), `food.ai_requisition_min_approval` (20) |
 | Governance section (`food.panel`) | "Food & stockpiles" (Order 20) on a town's or castle's page: stocks meter (fresh meat in its tooltip), daily change with the full breakdown, days the food lasts (warning below the shortage days), share grown by the villages, raided villages and how far they have recovered, refugees by village, hoard with what approval is doing to it, livestock meter, fresh meat, a Requisition button and three Slaughter buttons with confirmations and reasons when disabled. A co-op player's game asks the host's game for its own fiefs every refresh-days days and when the section opens. | `food.panel` (on), `food.client_refresh_days` (1) |
 
-### Balance at the campaign start (simulated from the v1.5.7 map, garrisons 200/100)
+### Balance at the campaign start and after 60 days (simulated from the v1.5.7 map)
 
-| | Towns (53) | Castles (67) |
-|---|---|---|
-| Daily balance min / median / max | -65.8 / +21.5 / +105.8 | +9.3 / +47.4 / +120.1 |
-| In deficit | 12 (5 below -20: town_V1 -65.8, town_EW1 -44.6, town_EW5 -43.5, town_EN3 -38.0, town_EN1 -20.3) | 0 |
-| Villages' share of the food grown | min 60%, median 72% | median 93% |
-| Balance with every village lost (median) | -64 | -18 |
+Daily food balance (production − consumption), min / median / max, and fiefs in deficit. "Before" is the first
+version of this package (fcb0eeb: the market cut so the villages' food is 60%, without the peacetime rule).
 
-The towns in deficit have few or small villages; the share floor makes them grow less (without it the worst is
--33.2). Villages under 300 hearths grow 4 hearths a day in vanilla, so within one or two months only 5 towns are
-still short (worst town_EW1 -27.8); they then lose some prosperity until their food balances. The vanilla market
-term was estimated (what keeps each town level in vanilla), so the real numbers will differ.
+| | Vanilla | Before | Now |
+|---|---|---|---|
+| Towns (53), start | −12.5 / +13.6 / +42.5; 3 in deficit | −72.7 / +31.1 / +120.0; 13 in deficit, 7 below −20 | −12.5 / +31.1 / +120.0; 2 in deficit (both as in vanilla) |
+| Towns, day 60 | −0.5 / +16.6 / +44.4; 1 | −18.1 / +48.7 / +152.8; 2 | −0.5 / +48.7 / +152.8; 1 (as in vanilla) |
+| Castles (67), start | −5.9 / +15.0 / +39.0; 5 | +8.1 / +50.2 / +120.5; 0 | the same as before; 0 |
+| Castles, day 60 | 0.0 / +16.6 / +39.0; 0 | +26.7 / +69.3 / +134.4; 0 | the same as before; 0 |
+
+* No town or castle is below vanilla, on either day. Short in vanilla itself (start / day 60): Sargot −12.5 / −0.5,
+  Lycaron −4.0 / +2.0, Omor −3.3 / +8.7; castles Garontor −5.9 / +6.1, Ormanfard −5.5 / +0.5, Druimmor −4.9 / +1.1,
+  Ustokol −0.1 / +5.9, Sestadaim −0.1 / +11.9.
+* Villages' share: towns min 60%, median 69% (73% at day 60); castles median 93%.
+* At the start 15 towns get exactly the game's food (plus the fodder); 38 towns and every castle get more, because
+  their villages' own food is larger (median +15.5 a day over vanilla for towns, +37 for castles; at day 60 +32 and
+  +50). The game turns 10% of food above the full stores into prosperity, so those fiefs grow a little faster than in
+  vanilla. Knob: `food.village_per_100_hearth` 7 leaves the median town at the game's food (22 of 53 above it).
+* Every village raided (not besieged), median: towns −15.3 in vanilla, −60.8 now; castles −8.8, −13.9. Besieged
+  town, median: −30.3 in vanilla, −68.3 now.
+* How it was simulated (a script over the game's `settlements.xml`; formulas from the v1.5.7 IL): market = food items the
+  town buys a day by the game's demand formula, (base demand × prosperity + luxury demand × max(0, prosperity −
+  3000)) / 1000 / item value per food category, at price index 1 and with enough stock (median town 69 a day);
+  garrison = round(70 × (1 + prosperity / 1300)), the game's new-campaign fill; consumption = prosperity / 40 +
+  garrison / 20, less 5% a Waterworks level; castles' Farmlands +6 a level; hearths +4 a day below 300, +1.2 below
+  600, +0.2 above (+0.1 a Roads and Paths level, ×0.8 for Empire owners); prosperity and garrisons kept as at the
+  start; herds start at half their cap. Perks, governors, policies, daily projects and the random building level-ups
+  of a new campaign are left out (the same in every column). The real market moves with stocks and prices.
 
 ## Where each part runs
 
@@ -117,7 +134,8 @@ term was estimated (what keeps each town level in vanilla), so the real numbers 
 |---|---|
 | New sandbox campaign; console `sns.food`. | All towns and castles listed; herds about half their cap; hoards, meat and refugees 0; source Live. |
 | Open the Governance window of a town, "Food & stockpiles". | Stocks meter, daily change (tooltip: one line per village, larger than vanilla; market categories smaller; "Livestock fodder"), "Food lasts", "Grown by the villages" at least 60%, livestock "x / y head". |
-| Watch town_V1 or town_EW1 for a few weeks. | A deficit at first; stocks fall; prosperity starts falling once starving; the deficit shrinks as the small villages grow. |
+| Note a town's daily change (Sargot, Lageta or Amitatys: small villages, big market), then `sns.set food.villages off` and on again. | With the villages on the change is never lower while no village is raided or recovering and there is no siege; the village lines are larger and the market lines smaller; "Grown by the villages" at least 60%. |
+| Watch the same town for a few days. | Its village lines move a little with the market's sales (part of the market's food counts as theirs). |
 | Loot a village bound to a town. | `sns.food <village>`: looted; the nearest town of its realm shows refugees ("From <village>: N") and a "Refugees" line; once the village is Normal again its town shows "<village>: fields recovering from a raid" (-80%, -40% after 21 days, gone after 42). |
 | Watch the refugees' town for a month. | Refugees fall about 2% a day; the village's hearths and the town's prosperity rise a little. |
 | Cheats on: `campaign.set_loyalty_of_settlement` to bring an owned town below 40 approval. | "Hoarding" line; the hoard grows about 1.5% of the stocks a day at 20 approval. |
@@ -138,9 +156,11 @@ term was estimated (what keeps each town level in vanilla), so the real numbers 
 | Decision | Reason |
 |---|---|
 | Food model decorator; each change added as a delta under the game's own line name. | One tooltip line per village, lands and market category; other mods' models keep working underneath. |
-| Village food = base + per hearth; farming villages full, others 60%. | "Villages are the agricultural base", scaled by size and kind; the median town gets about 72% of its food from villages. |
+| Village food = base + per hearth; farming villages full, others 60%. | "Villages are the agricultural base", scaled by size and kind; the median town gets about 69% of its food from villages at the start. |
 | Village kind from the village type's main product by value (food or livestock = farming). | Works for any village type, also modded ones, without a hand-written list. |
-| The 60% rule is a cap on market food, measured against the villages' peacetime potential and peacetime lands. | Lead design ("villages at least 60% in peace"); a raid or siege lowers the food instead of letting the market make it up. |
+| Peacetime rule: T = max(P + fodder, V + N); the lands and the market keep at most 40% of T (market cut first); the villages grow the rest, shared by their own food. | Lead review of fcb0eeb: 12 or 13 of 53 towns (by the market estimate) started short because the market was cut without anything in its place. Now food is moved to the villages, never removed, and no fief grows less than in vanilla while its villages work; the herd's fodder is covered too, since the herd is the mod's. |
+| The split is worked out as if every village worked and nothing were besieged; a raided village or a siege loses the villages' whole part, and the market keeps only its own part in war as in peace. | "Losing the countryside causes famine": every village raided, the median town goes from −15 a day (vanilla) to −61; besieged, from −30 to −68. Letting the market make up the loss would make a siege cheaper than raiding every village. |
+| The split uses today's market sales (`Town.SoldItems`), not a steadier reference. | The guarantee and the 60% hold exactly every day, and every machine computes the same (Coop synchronises the sold items). The total moves with the market as in vanilla (by half where the villages' own food is the larger); the cost is that village lines move by up to 60% of the market's daily change. A prosperity-based estimate or a moving average would break the daily guarantee or need clamping and more synchronised state. |
 | Raid recovery as a linear factor from the loot day, worked out when used. | Lead design (-80% over 42 days); no daily state; the same on every machine with the same data. |
 | Refugees counted in people (5 a hearth, 30% of lost hearths), eating like the same number of prosperity points. | "More mouths without workforce" in one unit with the townsfolk; joining the town is then exactly 1 prosperity each. |
 | Refugees settle 2% a day, half home, half town; capped by town size. | Lead design; a looted region refills slowly; a small town can't take a whole province. |

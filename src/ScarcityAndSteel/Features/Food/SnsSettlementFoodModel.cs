@@ -62,7 +62,7 @@ namespace ScarcityAndSteel.Features.Food
         /// <summary>The game's market food today (0 when the caller leaves the market out).</summary>
         public double MarketVanilla;
 
-        /// <summary>This mod's market food = the game's × this (1 under siege and when "villages" is off).</summary>
+        /// <summary>This mod's market food = the game's × this (1 when "villages" is off or the fief has no villages).</summary>
         public double MarketFactor = 1;
 
         /// <summary>The villages' own food by this mod's formula, undamaged (V).</summary>
@@ -176,9 +176,8 @@ namespace ScarcityAndSteel.Features.Food
             terms.LandsVanilla = terms.Besieged ? 0 : landsPeace;
             terms.Lands = terms.Besieged ? 0 : split != null ? split.Lands : landsPeace;
 
-            // Under siege the market counts in full, as in the game: no village could have grown that food, and the
-            // game's own siege rationing takes from it.
-            terms.MarketFactor = split != null && !terms.Besieged ? split.MarketFactor : 1;
+            // The market keeps only its own part in a siege too: the part counted as the villages' is lost with them.
+            terms.MarketFactor = split != null ? split.MarketFactor : 1;
             if (r.Refugees && town.IsTown) terms.RefugeeFood = FoodMath.RefugeeFood(terms.View.Town.RefugeeTotal, r);
             return terms;
         }
