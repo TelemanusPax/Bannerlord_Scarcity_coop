@@ -34,7 +34,7 @@ Choices made where the brief left room, with the reason. Newest at the bottom of
 
 | # | Decision | Why |
 |---|---|---|
-| F1 | An empty volunteer slot refills in **63 days** on average (¾ of an 84-day in-game year). | The spec says "several months to a year". |
+| F1 | An empty volunteer slot refills in **84 days** on average (one in-game year; was 63 days until 1.1.0). | The second feature list: "set the default replenish rate for recruits to be 1 in game year". |
 | F2 | Recruiting rights: free at relation ≥ 10. Between −10 and 10 rights cost a fee of 100% of the recruit's price, paid to the settlement's lord. Below −10, or at war, rights are refused. Players need clan tier 2. | "Good relations, or pays them". The thresholds sit near vanilla's friend/enemy bands. |
 | F3 | Tavern mercenaries: ×0.25 chance to appear and ×0.5 group size. | "Much rarer than vanilla", while still the player's main early source of troops. |
 | F4 | Army templates: a dash in the spec's table means 0%. Each AI clan uses one of its culture's two templates, chosen by a stable hash of the clan id. Battle tactics use the template closest to the army's actual make-up. | Deterministic on every machine, and a lord's doctrine stays the same between sessions. |
@@ -76,6 +76,12 @@ set-up, settings, testing and the docs. From the second feature list (version 1.
 | RE22 | Multipliers are added as `base × (mult − 1)`, not with `AddFactor`. | ExplainedNumber factors add up; −80% plus perks could reach 0. |
 | RE23 | The workshop bonus is paid on top of an unchanged withdrawal. | Withdrawing ×15 from the workshop would bankrupt it. |
 | RE24 | Withdrawing one fief's answer removes only that fief's own answer; an all-fiefs answer still applies there, and the withdraw message says which answer now applies. | Fits RE13: the owner can drop an exception without losing the general answer. |
+| RE25 | Each of the game's 6 volunteer slots becomes a group of 5 (30 per notable): a slot refills with its group's chance, and relation and perks open whole groups. The notables' own slot arrays grow to 30 on every machine. | "Five times more recruits"; Coop sends a notable's whole slot array and checks purchases only against its length, so equal arrays need no network or save code. A save still loads without the mod. |
+| RE26 | AI lords may take up to 5 recruits per notable each time they recruit. | The game allows one per notable per visit, which would leave most of the bigger pool unused. |
+| RE27 | The recruitment screen is the mod's own copy of the game's, with a 10-column grid at two-thirds size; with 6 slots the game's screen is used. | 30 recruits at the game's size would need five rows per notable. |
+| RE28 | Tavern mercenaries as common and as many as in the game, at 3× the price for everyone. | The user: "more common, but 3x more recruitment costs". |
+| RE29 | Bug #1: a refused *Recruit troops* is disabled and says why; a locked recruit's hint gives our reason. The clan tier 2 rule stays. | The game ignored our disable flag and printed its relation hint with a meaningless "You need 0". Tier 2 was in the first feature list; `recruit.rights.player_min_tier` 0 removes it. |
+| RE30 | Keys whose default changed were renamed (`appear_chance`, `size_mult`, `days_per_slot`). | Saves and the ini keep every key's value, so a new default only reaches players under a new name. |
 | CA1 | An appended `CampaignEventReceiver`, not a behaviour listener. | It runs after every vanilla behaviour has scored, so it sees every option. |
 | CA2 | Only reweight scores or add options; no Harmony patches. | Vanilla's selection, army logic and `SetPartyAiAction` stay in charge, and Coop already replicates their effects. |
 | CA3 | "Safe" means no enemy forces near, not distance from the border. | A front line needs lone lords at the border. |
