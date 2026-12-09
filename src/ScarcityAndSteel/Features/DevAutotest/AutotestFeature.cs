@@ -59,12 +59,18 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private bool _watchingFiefs;
         private int _fiefChanges;
         private int _fiefCaptures;
+        private int _fiefRebellions;
         private bool _watchingFlows;
         private int _mapEventsEnded;
         private int _killed;
         private int _prisonersSold;
         private int _deserted;
         private int _recruited;
+        private bool _watchingRealms;
+        private int _warsDeclared;
+        private int _peacesMade;
+        private int _unrestStarted;
+        private int _villagesLooted;
 
         /// <summary>Campaign time standing still this long (real seconds) is reported once in the log.</summary>
         private const double StallReportSeconds = 120;
@@ -394,7 +400,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                          ", caravans " + MobileParty.AllCaravanParties.Count + ", villagers " + MobileParty.AllVillagerParties.Count +
                          ", volunteers " + volunteers + ", player party " + (player?.MemberRoster.TotalManCount ?? 0) +
                          " (limit " + (player?.Party.PartySizeLimit ?? 0) + "); " + DescribeCampaignAi() + "; " + DescribeTroopFlows() +
-                         "; errors so far " + Log.ErrorCount + ".");
+                         "; " + DescribeTowns() + "; " + DescribeRealmEvents() + "; errors so far " + Log.ErrorCount + ".");
             }
             catch (Exception ex)
             {
@@ -428,7 +434,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 var aiLords = lords.Where(p => p != MobileParty.MainParty).ToList();
                 var sizeRatio = aiLords.Count == 0 ? 0f : aiLords.Average(p => p.PartySizeRatio);
                 return "campaign AI: " + armies + " armies (" + inArmies + " lord parties in armies), " + sieges + " settlements under siege, " +
-                       wars + " wars, " + (_watchingFiefs ? _fiefChanges + " fief owner changes (" + _fiefCaptures + " by siege)" : "fief owner changes n/a") +
+                       wars + " wars, " + (_watchingFiefs ? _fiefChanges + " fief owner changes (" + _fiefCaptures + " by siege, " + _fiefRebellions + " by rebellion)" : "fief owner changes n/a") +
                        ", AI lord party size ratio " + sizeRatio.ToString("0.00", CultureInfo.InvariantCulture);
             }
             catch (Exception ex)
@@ -451,6 +457,64 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
 
             WatchTroopFlows();
+            WatchRealmEvents();
+        }
+
+        /// <summary>
+        /// Wars, peace, unrest and looted villages from the start of the run (for the snapshot line): whether wars end
+        /// and borders move (war exhaustion), how often towns fall into unrest (the game's rebellious state, which
+        /// cancels tournaments and can end in a rebellion; approval) and how often villages burn (food). Rebellions
+        /// themselves show among the fief owner changes.
+        /// </summary>
+        private void WatchRealmEvents()
+        {
+            try
+            {
+                CampaignEvents.WarDeclared.AddNonSerializedListener(this, (a, b, detail) => _warsDeclared++);
+                CampaignEvents.MakePeace.AddNonSerializedListener(this, (a, b, detail) => _peacesMade++);
+                CampaignEvents.TownRebelliosStateChanged.AddNonSerializedListener(this, (town, rebellious) =>
+                {
+                    if (rebellious) _unrestStarted++;
+                });
+                CampaignEvents.VillageLooted.AddNonSerializedListener(this, village => _villagesLooted++);
+                _watchingRealms = true;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "watching wars, peace and revolts");
+            }
+        }
+
+        private string DescribeRealmEvents()
+            => !_watchingRealms
+                ? "realm events n/a"
+                : "since start: " + _warsDeclared + " wars declared, " + _peacesMade + " peace treaties, " + _unrestStarted +
+                  " times a town fell into unrest, " + _villagesLooted + " villages looted";
+
+        /// <summary>
+        /// Towns right now (for the snapshot line): tournaments running, loyalty (the approval meter) as average,
+        /// lowest and how many are below 30, towns in unrest (the game's rebellious state), and towns and castles out of
+        /// food.
+        /// </summary>
+        private static string DescribeTowns()
+        {
+            try
+            {
+                var towns = Town.AllTowns.Where(t => t?.Settlement != null).ToList();
+                var tournaments = Campaign.Current?.TournamentManager;
+                var withTournament = tournaments == null ? 0 : towns.Count(t => tournaments.GetTournamentGame(t) != null);
+                var loyalty = towns.Select(t => t.Loyalty).ToList();
+                var starving = Town.AllFiefs.Count(f => f?.Settlement != null && f.FoodStocks <= 0f);
+                return "towns: " + withTournament + "/" + towns.Count + " with a tournament, loyalty average " +
+                       (loyalty.Count == 0 ? 0f : loyalty.Average()).ToString("0", CultureInfo.InvariantCulture) + " lowest " +
+                       (loyalty.Count == 0 ? 0f : loyalty.Min()).ToString("0", CultureInfo.InvariantCulture) + ", " +
+                       loyalty.Count(l => l < 30f) + " below 30, " + towns.Count(t => t.InRebelliousState) + " in unrest, " +
+                       starving + " fiefs out of food";
+            }
+            catch (Exception ex)
+            {
+                return "towns n/a (" + ex.GetType().Name + ": " + ex.Message + ")";
+            }
         }
 
         /// <summary>
@@ -534,6 +598,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (settlement == null || !settlement.IsFortification) return;
             _fiefChanges++;
             if (detail == ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail.BySiege) _fiefCaptures++;
+            if (detail == ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail.ByRebellion) _fiefRebellions++;
         }
 
         private void Enter(Phase phase, string why)
