@@ -2,6 +2,35 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Second feature list: version 1.1.0 in progress (2026-12-09 10:10)
+
+After the first co-op session the user asked for a second list of features, improvements and bug fixes. It is being
+built as Phase C: six work packages in parallel, each by an agent in its own git worktree, plus lead-owned items.
+Each package branch is `worktree-agent-<id>`, and its worktree is `.claude/worktrees/agent-<id>`. Uncommitted work
+survives there if a session stops.
+
+| Package | User's items | Branch id | State |
+|---|---|---|---|
+| Lead: infrastructure | co-op channel for player choices (SnsNet, DECISIONS CO10), Governance window sections (GovernancePanels), settings areas | main | merged |
+| Lead: towns | Imp #1 a tournament in every town; city projects as a counter on the map ("Pravend [12]"); Imp #2 culture into the town windows | main | merged (docs/features/towns.md) |
+| War and diplomacy | exhaustion from lost towns, claims (war goals), Reunify the Empire, AI peace and war, AI focus on claims | a645df131eb2823b1 | merged into main (903ec5c) |
+| Food and stockpiles | villages feed the towns, raid recovery, refugees, hoarding and requisition, livestock and slaughter | a7b55c8e50b513e7d | built (fcb0eeb); rebalancing so no town starts short of food |
+| Government and approval | approval meter (Town.Loyalty), unrest and rebellion, fief tax sliders, noble tax, the Governance window | a96f79f9ccc2e23f3 | in progress |
+| Sieges and ammunition | defenders x2 health and damage, 1:2 auto-resolve, AI siege choices, Bug #2 player ammunition | a88db46c2d2f56f8a | in progress |
+| Recruitment | Bug #1 "You need 0", Imp #3 taverns, Imp #4 5x slots and a 1-year refill | ae23833b45d297c3a | in progress |
+| Skill tree | Imp #5 a real skill tree screen, no attribute or focus points, XP from battles | a5d154782077c68f8 | in progress |
+
+- Main: 0 warnings, 749 tests pass. check-patches: 38 classes, all 38 applied with Coop's folder given, 32 applied and
+  6 Coop-only skipped without it.
+- Soaks so far: a 4-day run on main before the war merge: 0 errors; 53 of 53 towns held a tournament at the start.
+  The autotest's daily line now also reports tournaments, town loyalty and unrest, wars, peace treaties, looted
+  villages and rebellions.
+- Left after the packages: merge and review each branch, in-game soaks (also `-WithCoop`), README, COMPATIBILITY,
+  PLAYTEST, DECISIONS, version 1.1.0 (Directory.Build.props and SubModule.xml), the rebuilt setup exe, and the report
+  to the user. Each package's notes are in `docs/features/<area>.md`.
+- Lead follow-ups: one shared Coop player lookup in Infrastructure (the food package's FoodPlayers repeats
+  recruitment's); move the packages' inline `{=sns_*}` texts into sns_strings.xml if wanted.
+
 ## Where things stand (2026-12-08 22:23)
 
 - **Done, except the co-op checks.** Every Done-when item that can run on this PC passes. Coop v0.1.8 is
