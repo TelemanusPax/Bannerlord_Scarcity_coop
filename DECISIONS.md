@@ -46,7 +46,9 @@ Short versions of the decisions recorded in the area notes, which give the full 
 RE = [recruitment-economy](docs/features/recruitment-economy.md), CA = [campaign-ai](docs/features/campaign-ai.md),
 AT = [armour-ammo-tactics](docs/features/armour-ammo-tactics.md), CU = [culture](docs/features/culture.md),
 CV = [cavalry](docs/features/cavalry.md), SK = [skills-ui](docs/features/skills-ui.md). CO rows are about co-op
-set-up, settings, testing and the docs.
+set-up, settings, testing and the docs. From the second feature list (version 1.1.0): GV =
+[governance](docs/features/governance.md), FD = [food](docs/features/food.md), WD =
+[diplomacy](docs/features/diplomacy.md), SG = [siege](docs/features/siege.md), TW = [towns](docs/features/towns.md).
 
 | # | Decision | Why |
 |---|---|---|
@@ -157,6 +159,32 @@ set-up, settings, testing and the docs.
 | SK17 | The settings window is a Gauntlet layer over the current screen. | One code path for the main menu, map and party screen. |
 | SK18 | Interface settings are personal and editable even on co-op clients. | Hotkeys must never depend on the host. |
 | SK19 | The main-menu entry always stays. | So the settings screen can always be switched back on. |
+| GV1 | Approval is `Town.Loyalty`, shown as "Approval"; villages show their town's or castle's. | The game's screens, AI, taxes and rebellion already use it, Coop synchronises it, and nothing new is saved. |
+| GV2 | Approval moves each day toward a target (10% of the gap up, 15% down, at most 5 points) instead of the game's daily pushes and drift. | Bounded and readable; every lasting influence is a part of the target, so nothing runs away. A fixed daily push from elsewhere would move the resting point about tenfold. |
+| GV3 | Target: living conditions 46–78 by prosperity, food up to −40% of it when stores run low and −90% when starving, security, taxes by hardship, policies and the game's other effects at half, foreign rule up to −10. | The user: basic needs first, policies leniently, taxes only when they keep people from necessities, poorer towns less happy but never driven to constant rebellion. |
+| GV4 | Unrest at or below 30, rebellion possible at or below 15 after 14 days in a row there (45/25 with the game's high-rebellion option); the rest is the game's own rebellion. | Rebellions only after sustained misery; the game's state, the meter and the warnings use the same lines. |
+| GV5 | Per-fief tax 0–200% in 10% steps, by scaling the game's town tax and village tax ratio; AI lords step toward 60% when unhappy or hungry and 130% when content and fed. | A slider per fief without new saveable types; deterministic AI on the authority. |
+| GV6 | Noble tax 0–10% (default 3%) of each vassal's positive daily gold change, through a saved ledger the ruling clan's tick empties. | "A very small share of the nobles' income"; clans tick at different moments, so a ledger moves exactly what was paid. |
+| GV7 | One generic Governance window renders every package's sections (text, lines, meters, sliders, buttons). | Areas add sections without touching the window. |
+| FD1 | Villages grow at least 60% of a fief's peacetime food; in peace no fief has less food than in the game itself: food is moved from the lands and market to the villages, never removed. | The user: villages are the agricultural base and losing them causes famine. A first version cut town food and left 12 of 53 towns short at the start (lead review). |
+| FD2 | 7 food per 100 hearths by default (not 10). | A scarcity mod: with 10, 38 of 53 towns and every castle grew well above the game's food. With 7 the median town starts at the game's level. |
+| FD3 | Under siege the market keeps only its own part. | A siege starves a town faster than in the game, which is how the patient siege AI (SG3) takes towns. |
+| FD4 | Raid recovery −80% over 42 days; refugees 30% of the lost people, 2% settling a day; hoarding below 40 approval; requisition 80% for 10 approval every 30 days; meat spoils 10% a day. | The lead's design numbers for "several months", "a portion of the population", "low approval" and "spoils faster" (a year is 84 days). |
+| FD5 | Custom food flows are planned by the authority after each town's tick and applied by the game's next tick through the food model. | Stocks change only through the game's own tick, which Coop already synchronises. |
+| WD1 | Exhaustion from the game's own per-war statistics: town lost 25, castle 10, village looted 1, 1 per 1,000 casualties, 0.5 a week, −10 per fortification taken. | Saved by the game and synchronised by Coop, so every machine computes the same; town losses dominate so wars end with borders moved. |
+| WD2 | Claims: the attacker claims the 2 enemy towns nearest its towns and castles, the defender 1; picked on the authority, delivered to players by query. | "Claims on bordering cities" without map regions, deterministic. |
+| WD3 | Reunify the Empire by kingdom id (`empire`, `empire_w`, `empire_s`) on empire-built towns; no peace between them below 70, no alliances, back to war below 30 leftover exhaustion. | The user's civil war goal; robust to rulers changing. |
+| WD4 | AI biases are added to the game's own peace and war scores in units of its decision threshold, and refusals go through "is peace suitable". | The game still makes every decision; one consent check covers AI proposals, votes and the peace permission. |
+| WD5 | A player who started a war can propose peace; the AI won't offer it while that player's claims are untaken below 60. | Models can't tell machines' players apart; the game's peace permission checks the other side's consent only. |
+| WD6 | AI war goals: sieges of claimed towns ×1.5, raids ×1.3, defending own claimed towns ×1.4, unclaimed targets over a day from home ×0.6. | The user: war goals direct the AI and avoid overextension, on offence and defence. |
+| SG1 | Regular defenders in an assault get ×2 health at agent build on every machine; defending heroes take half damage instead. | Health set before Coop copies it is the same everywhere; heroes' health is written back to the campaign. |
+| SG2 | Defenders deal ×2 damage, applied after armour and cavalry rules; walls, gates, engines and shields unchanged. | "Twice as strong against an attacker unit"; the request is about units against units. |
+| SG3 | Auto-resolve runs an assault as a field battle against twice the defenders, replacing the game's wall bonus. | An even fight at exactly 2:1 for every army size (1,000 simulated battles per case); adding the walls on top would overshoot. |
+| SG4 | The AI assaults only at twice the defenders' strength with a ram, tower or breach; a Postfix that can only say no. | Engines and starvation matter, as the user described; Coop's own replacement of the check keeps working. |
+| SG5 | Players' heroes draw ammunition from the supply crates first; fractions of a crate carry over per party. | Bug #2: javelins refilled for free. A hero's full load costs about 4 denars. |
+| TW1 | Tournaments in every town: start chance 1, no early end; besieged and revolting towns keep the game's none. | "Running constantly" with the game's 15-day tournaments; Coop broadcasts the host's tournaments. |
+| TW2 | Development = building levels completed beyond each building's start level, on the map's names. | A fresh castle reads [0]; built from synchronised building levels. |
+| TW3 | Culture leaves the map's names by default for the Governance window and the Manage town screen. | The user asked; the setting stays for players who liked it on the map. |
 | CO1 | Co-op checks move to the first two-player playtest ([PLAYTEST.md](PLAYTEST.md)). | Steam serves Coop v0.1.7, the build for game v1.4.8, to this PC's v1.5.7 install, so no co-op game can start here. |
 | CO2 | (Replaced by CO3.) The docs told single-player players to switch Coop off. | With Coop enabled, every game except Coop's server ran this mod as a client, so the authority rules and skill spending didn't run. |
 | CO3 | The mod counts a game as co-op only while a Coop session runs (Coop's session container is active) or in Coop's server process. With Coop enabled but no session, it runs as single-player. If it can't find Coop's session state, it falls back to the old rule (Coop enabled = co-op client). Switching Coop off is still recommended for pure single-player play. | Coop's host screen lists only existing Sandbox saves, so the host creates the campaign in single-player first, and the old rule left the mod inert there. Coop's own patches are active whenever Coop is enabled (corrected in CO9: they start with a session). |
