@@ -39,6 +39,7 @@ namespace ScarcityAndSteel.Core.Settings
             RegisterSkills();
             RegisterControlGroups();
             RegisterCulture();
+            RegisterTowns();
             RegisterInterface();
         }
 
@@ -59,6 +60,7 @@ namespace ScarcityAndSteel.Core.Settings
         static partial void RegisterFood();
         static partial void RegisterDiplomacy();
         static partial void RegisterSiege();
+        static partial void RegisterTowns();
 
         public static IReadOnlyList<SettingDef> All => Defs;
 
@@ -129,6 +131,7 @@ namespace ScarcityAndSteel.Core.Settings
             public const string Food = "Food and stockpiles";
             public const string Diplomacy = "War and diplomacy";
             public const string Siege = "Sieges";
+            public const string Towns = "Towns";
             public const string Interface = "Interface";
         }
 

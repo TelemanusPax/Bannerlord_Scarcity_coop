@@ -114,6 +114,10 @@ namespace ScarcityAndSteel.Features.Recruitment
 
         private static bool Prefix(object __instance, object[] __args)
         {
+            // SnsNet's requests and queries (Infrastructure/SnsNetCoop): catches its own exceptions, never routed.
+            var snsNet = SnsNetCoop.Route(__instance, __args);
+            if (snsNet.HasValue) return snsNet.Value;
+
             // Catches its own exceptions; a message with a skill request tag is never routed.
             var skillRequest = SkillRequestServer.Route(__instance, __args);
             if (skillRequest.HasValue) return skillRequest.Value;

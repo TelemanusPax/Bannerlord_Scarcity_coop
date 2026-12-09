@@ -73,6 +73,9 @@ namespace ScarcityAndSteel.Infrastructure
         /// </summary>
         internal static Func<SnsWireMessage, string> SendToServer { get; set; }
 
+        /// <summary>Co-op transport: whether it can send right now (Coop's chat hooked and running).</summary>
+        internal static Func<bool> TransportReady { get; set; }
+
         /// <summary>Raised on the game thread when a query's answer arrives (topic, key).</summary>
         public static event Action<string, string> StateReceived;
 
@@ -80,7 +83,15 @@ namespace ScarcityAndSteel.Infrastructure
         /// True where <see cref="Send"/> and <see cref="Query"/> can reach the authority: always in single-player, and in
         /// a co-op player's game while Coop's chat is hooked.
         /// </summary>
-        public static bool Available => !NetworkRole.IsCoopClient || SendToServer != null;
+        public static bool Available
+        {
+            get
+            {
+                if (!NetworkRole.IsCoopClient) return !NetworkRole.IsCoopServer;
+                var ready = TransportReady;
+                return SendToServer != null && (ready == null || ready());
+            }
+        }
 
         public static void OnRequest(string topic, RequestHandler handler)
         {

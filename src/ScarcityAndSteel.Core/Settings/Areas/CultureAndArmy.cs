@@ -112,8 +112,8 @@ namespace ScarcityAndSteel.Core.Settings
                 "Militia, shopkeepers, tavern crowds and villagers follow the settlement's current culture.");
             Bool(a, K.CultureStones, true, "The stones stay",
                 "Menu backgrounds, meeting and conversation scenes and the settlement's weather keep the builders' culture when the people change.");
-            Bool(a, K.CultureNameplate, true, "Culture on the nameplate",
-                "Settlement nameplates show the culture mixture and how much it moved today.");
+            Bool(a, K.CultureNameplate, false, "Culture on the nameplate",
+                "Settlement names on the campaign map also show the culture mixture and how much it moved today. Off by default: the Governance window's Culture section and the Manage town screen show it instead.");
             Float(a, K.CultureNameplateMixedBelow, 0.995, 0.5, 1, "Show the mixture below this leading share",
                 "The nameplate lists the mixture when the leading culture holds less than this share of the settlement.");
             Float(a, K.CultureNameplateMovedFromPercent, 0.05, 0, 10, "Show the day's movement from (%)",
