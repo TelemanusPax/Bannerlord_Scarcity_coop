@@ -108,6 +108,26 @@ namespace ScarcityAndSteel.Core.CampaignAi
             return best;
         }
 
+        /// <summary>Distance from (x, y) to the nearest point of <paramref name="group"/>, or +infinity when it has none.</summary>
+        public static float NearestInGroupDistance(PointSet s, int group, float x, float y)
+        {
+            if (s == null || group < 0) return float.PositiveInfinity;
+            var bestD = float.MaxValue;
+            var found = false;
+            for (var i = 0; i < s.Count; i++)
+            {
+                if (s.Group[i] != group) continue;
+                var d = DistanceSq(s.X[i], s.Y[i], x, y);
+                if (d < bestD)
+                {
+                    bestD = d;
+                    found = true;
+                }
+            }
+
+            return found ? (float)Math.Sqrt(bestD) : float.PositiveInfinity;
+        }
+
         /// <summary>
         /// Distance from point <paramref name="index"/> to the nearest point whose group is related to its own group
         /// (e.g. the nearest settlement of a faction at war with this settlement's owner), or +infinity.

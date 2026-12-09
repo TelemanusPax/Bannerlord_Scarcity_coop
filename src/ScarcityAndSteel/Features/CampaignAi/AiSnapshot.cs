@@ -14,7 +14,9 @@ namespace ScarcityAndSteel.Features.CampaignAi
     ///  * anchors: every active lord party outside an army plus every army leader (weighing the whole army), with
     ///    position, destination and healthy troops;
     ///  * towns, castles and villages with their owner faction, and each one's distance to the nearest settlement
-    ///    of a faction at war with its owner (front line).
+    ///    of a faction at war with its owner (front line);
+    ///  * war goals: which kingdoms claim each settlement (a bit per kingdom group; villages carry their town's
+    ///    claims), from the war ledger, and on demand how deep an enemy settlement lies from a kingdom's own land.
     /// The receiver keeps two instances and swaps them after a rebuild, so readers always see a complete snapshot.
     /// Nothing here is saved.
     /// </summary>
@@ -23,10 +25,15 @@ namespace ScarcityAndSteel.Features.CampaignAi
         private readonly List<IFaction> _factions = new List<IFaction>(32);
         private readonly Dictionary<MobileParty, int> _anchorIndex = new Dictionary<MobileParty, int>(256);
         private readonly Dictionary<Settlement, int> _settlementIndex = new Dictionary<Settlement, int>(512);
+        private readonly List<KeyValuePair<Kingdom, Settlement>> _claims = new List<KeyValuePair<Kingdom, Settlement>>(64);
         private MobileParty[] _anchorParties = new MobileParty[256];
         private float[] _frontDistance = new float[512];
         private bool[] _war = new bool[0];
         private bool[] _atWarWithKingdom = new bool[0];
+        private ulong[] _claimMask = new ulong[512];
+        private float[] _depth = new float[0];
+        private int _depthStride;
+        private int _kingdomCount;
 
         public readonly PointSet Anchors = new PointSet(256);
         public readonly PointSet Settlements = new PointSet(512);
@@ -44,6 +51,9 @@ namespace ScarcityAndSteel.Features.CampaignAi
         public bool[] War => _war;
 
         public int KingdomsAtWar { get; private set; }
+
+        /// <summary>Settlements some kingdom claims (villages counted with their town).</summary>
+        public int ClaimedSettlements { get; private set; }
 
         public int GroupOf(IFaction faction)
         {
@@ -75,6 +85,31 @@ namespace ScarcityAndSteel.Features.CampaignAi
         public float FrontDistance(int settlementIndex) =>
             settlementIndex >= 0 && settlementIndex < Settlements.Count ? _frontDistance[settlementIndex] : float.PositiveInfinity;
 
+        /// <summary>Kingdom groups claiming the settlement (bit g = group g), or 0.</summary>
+        public ulong ClaimMask(int settlementIndex) =>
+            settlementIndex >= 0 && settlementIndex < Settlements.Count ? _claimMask[settlementIndex] : 0UL;
+
+        /// <summary>
+        /// Distance from the settlement to the nearest settlement of <paramref name="group"/> (how deep it lies from
+        /// that faction's land), computed on first use in this snapshot.
+        /// </summary>
+        public float DepthFrom(int group, int settlementIndex)
+        {
+            if (group < 0 || group >= _factions.Count || settlementIndex < 0 || settlementIndex >= Settlements.Count)
+                return float.PositiveInfinity;
+            if (group >= _kingdomCount)
+                return Proximity.NearestInGroupDistance(Settlements, group, Settlements.X[settlementIndex], Settlements.Y[settlementIndex]);
+            var k = group * _depthStride + settlementIndex;
+            var d = _depth[k];
+            if (float.IsNaN(d))
+            {
+                d = Proximity.NearestInGroupDistance(Settlements, group, Settlements.X[settlementIndex], Settlements.Y[settlementIndex]);
+                _depth[k] = d;
+            }
+
+            return d;
+        }
+
         /// <summary>Drops every reference to game objects (campaign ended).</summary>
         public void Clear()
         {
@@ -82,6 +117,9 @@ namespace ScarcityAndSteel.Features.CampaignAi
             _factions.Clear();
             _anchorIndex.Clear();
             _settlementIndex.Clear();
+            _claims.Clear();
+            _kingdomCount = 0;
+            ClaimedSettlements = 0;
             Anchors.Clear();
             Settlements.Clear();
             System.Array.Clear(_anchorParties, 0, _anchorParties.Length);
@@ -89,7 +127,8 @@ namespace ScarcityAndSteel.Features.CampaignAi
 
         /// <param name="campaign">The running campaign.</param>
         /// <param name="isAiDriven">Whether a party's own AI think runs (only such parties may be followed).</param>
-        public void Build(Campaign campaign, Func<MobileParty, bool> isAiDriven)
+        /// <param name="goals">Whether to collect war-goal claims (the war-goal rule is on).</param>
+        public void Build(Campaign campaign, Func<MobileParty, bool> isAiDriven, bool goals)
         {
             Clear();
             Hour = CampaignTime.Now.ToHours;
@@ -99,6 +138,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
             BuildWarMatrix();
             CollectAnchors(isAiDriven);
             CollectSettlements();
+            CollectClaims(goals);
 
             Valid = DayDistance > 0f && Settlements.Count > 0;
         }
@@ -110,6 +150,8 @@ namespace ScarcityAndSteel.Features.CampaignAi
             {
                 if (kingdom != null && !kingdom.IsEliminated) AddFaction(kingdom);
             }
+
+            _kingdomCount = _factions.Count;
 
             foreach (var party in MobileParty.AllLordParties)
             {
@@ -206,6 +248,45 @@ namespace ScarcityAndSteel.Features.CampaignAi
             for (var i = 0; i < Settlements.Count; i++)
             {
                 _frontDistance[i] = Proximity.NearestRelatedDistance(Settlements, _war, n, i);
+            }
+        }
+
+        /// <summary>
+        /// Claim masks from the war ledger (claims of ongoing wars, and reunify claims on towns held by an enemy at
+        /// war), villages inheriting their town's; and an empty depth cache for the kingdoms.
+        /// </summary>
+        private void CollectClaims(bool goals)
+        {
+            var count = Settlements.Count;
+            if (_claimMask.Length < count) _claimMask = new ulong[count * 2];
+            System.Array.Clear(_claimMask, 0, _claimMask.Length);
+
+            _depthStride = count;
+            var need = _kingdomCount * count;
+            if (_depth.Length < need) _depth = new float[need];
+            for (var i = 0; i < need; i++) _depth[i] = float.NaN;
+
+            if (!goals) return;
+            Diplomacy.WarState.CollectPursuedClaims(_claims);
+            foreach (var pair in _claims)
+            {
+                var si = SettlementIndexOf(pair.Value);
+                var g = GroupOf(pair.Key);
+                if (si >= 0 && g >= 0) _claimMask[si] |= AiGoalRules.Bit(g);
+            }
+
+            _claims.Clear();
+            foreach (var pair in _settlementIndex)
+            {
+                var settlement = pair.Key;
+                if (!settlement.IsVillage) continue;
+                var bound = SettlementIndexOf(settlement.Village?.Bound);
+                if (bound >= 0) _claimMask[pair.Value] |= _claimMask[bound];
+            }
+
+            for (var i = 0; i < count; i++)
+            {
+                if (_claimMask[i] != 0) ClaimedSettlements++;
             }
         }
 
