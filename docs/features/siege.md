@@ -125,7 +125,7 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 * Heroes' health stays normal on purpose (see 1). Coop's per-blow health report therefore stays correct.
 * The AI Postfix shares its method with Coop's Prefix (Coop replaces the vanilla check with the same rules written
   for its dedicated server). Harmony runs our Postfix on Coop's result, so the rule holds in co-op;
-  `check-coop.ps1` lists it among the shared methods (now 10, all passing). The Postfix never reads the main party
+  `check-coop.ps1` lists it among the shared methods (12 with 1.1.0's other packages, none skippable by us). The Postfix never reads the main party
   (absent on a dedicated server).
 * If another mod replaces the combat simulation or damage model without calling the previous one, our decorator may
   not be reached; the log says when the damage model could not be registered.

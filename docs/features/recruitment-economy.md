@@ -125,8 +125,8 @@ and kept. Their recruits come back if the mod returns.
   slot snapshot only up to the receiving array's length. Covered: loads, new games, heroes the game constructs, and
   heroes Coop creates on a client through `HeroRegistry.OnClientCreated` (v0.1.8, by reflection; if it isn't found
   the checker shows "Coop part not found" and such a notable's extra slots reach a client after the next load, or
-  once the client has opened his recruitment screen, which enlarges the array, and his slots next change on the
-  server). All machines must run the same mod version and settings
+  once the client has opened their recruitment screen, which enlarges the array, and the notable's slots next
+  change on the server). All machines must run the same mod version and settings
   (the host's settings apply, as for everything else).
 * More recruit slots patches two game loops by their constant 6 (2 in `UpdateVolunteersOfNotablesInSettlement`, 3 in
   `RecruitVolunteersFromNotable`) and the screen's movie name. A game version with different code fails these patch

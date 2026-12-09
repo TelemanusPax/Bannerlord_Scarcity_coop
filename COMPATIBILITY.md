@@ -14,10 +14,11 @@ were also checked outside the game against the DLLs of Coop v0.1.8, the build fo
 
 **Version 1.1.0** adds sections 10 to 14 (government and approval, food, war and diplomacy, sieges, towns), the skill
 tree, 30 recruit slots per notable, tavern mercenaries at three times the price, heroes' ammunition with *Restock
-ammunition*, and SnsNet, the channel that takes players' choices to the host's game. None of it has been used in play
-yet, alone or in co-op. It has run only in short automated runs during development (with `-UiShots` the automated
-test also opens the Governance window, the skill tree and the recruitment screen to save screenshots) and in the
-checks outside the game marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch classes.
+ammunition*, and SnsNet, the channel that takes players' choices to the host's game. None of it has been played by
+hand yet, alone or in co-op (1.0 was hosted as a Coop server, and the host reported that it worked well). 1.1.0 has run
+in automated runs of up to 90 in-game days, one with Coop loaded (with `-UiShots` the automated test also opens the
+Governance window, the skill tree and the recruitment screen to save screenshots), and in the checks outside the game
+marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch classes.
 
 | Check | Status |
 |---|---|
@@ -33,7 +34,7 @@ checks outside the game marked 1.1.0 below. The other rows record 1.0.0's builds
 | The same build with Coop v0.1.8 loaded and no session, as each player's game stands before hosting or joining (`tools\autotest.ps1 -WithCoop`): 1 in-game day, then 3 days plus 1 field battle | Passed both: 0 errors and 0 warnings in `ScarcityAndSteel_client.log`, role local with Coop enabled, all 35 Harmony patch classes applied through Coop's copy of 0Harmony, the battle won with 0 mission errors and all four mission logics attached, no exceptions in the game's log. Coop applies its game patches only when a session starts, so this covers running alongside Coop, not Coop's patches (checked outside the game, rows above). |
 | Battles in a live mission | The soak's 3 battles against looters (341 men against 256, lancers included) were all won, with 0 errors in the missions; the ammunition, cavalry, control-group and tactics mission logics were attached. How armour, charges, cavalry AI and battle plans look in play is still to be checked by eye. |
 | 1.1.0: the staged build's patches outside the game (`tools/dev/check-patches.ps1`, without and with `-CoopBin` pointing at Coop v0.1.8 as installed; 2026-12-09) | Passed: 52 Harmony patch classes, 0 failed. Without Coop's folder 45 apply and the 7 Coop-only ones are skipped; with it all 52 apply. The Coop-only ones bind to `ServerChatHandler.RouteMessage`, `ChatService.Initialize`, `ChatService.Receive` (two classes: the chat tags, and SnsNet's lines), `ChatVM.ActionSend`, `TroopRosterInterface.HandleOnRecruitmentDone` and, new, `HeroRegistry.OnClientCreated` (30 recruit slots for notables Coop creates on a player's game). |
-| 1.1.0: Coop v0.1.8 outside the game (`tools/dev/check-coop.ps1`, the same day) | Every Coop member the mod looks up is found, the session check reads false / true / false, and all 52 patch classes apply. Coop patches 3,122 game methods. This mod patches 12 of them too: the 9 of 1.0.0 (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu) and, new, `MakePeaceAction.ApplyInternal` (the war ledger's read-only prefix; Coop has a prefix and a postfix there), `BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical` (our postfix runs on the result of Coop's prefix) and `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp`. **The script reports FAIL** for the last one: the level-up alert's prefix (`skills.tree.hide_level_up_alert`) skips the game's method for the player's own character while flat learning is on. Coop's patch there is a postfix, which Harmony still runs when a prefix skips the original, and it only republishes the tracker's unchanged data ([docs/features/skills-ui.md](docs/features/skills-ui.md)), so the FAIL is expected. No other prefix of ours on a shared method can skip it. |
+| 1.1.0: Coop v0.1.8 outside the game (`tools/dev/check-coop.ps1`, the same day) | Every Coop member the mod looks up is found, the session check reads false / true / false, and all 52 patch classes apply. Coop patches 3,122 game methods. This mod patches 12 of them too: the 9 of 1.0.0 (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu) and, new, `MakePeaceAction.ApplyInternal` (the war ledger's read-only prefix; Coop has a prefix and a postfix there), `BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical` (our postfix runs on the result of Coop's prefix) and `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp` (the level-up alert). RESULT PASS: no prefix of ours on a shared method can skip it. The first run failed on the level-up alert, whose prefix skipped the game's method for the player's own character; it now lets the method run and puts the alert flag back afterwards, so Coop's postfix and the game's code always run. |
 | 1.1.0 in game: an automated soak of the merged build, also with Coop loaded (`-WithCoop`) | Not recorded yet |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
@@ -495,9 +496,9 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   - opening the tree instead of the game's character screen (prefixes on `MapScreen.OpenCharacterDevelopmentScreen`
     and the navigation bar's two `OpenCharacterDeveloperScreenAction` overloads): machines with a player. *Classic
     view* still opens the game's screen;
-  - the level-up alert (`skills.tree.hide_level_up_alert`, a prefix on
-    `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp`): every machine, only for that machine's own character while
-    flat learning is on;
+  - the level-up alert (`skills.tree.hide_level_up_alert`, a prefix and a postfix on
+    `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp` that put the alert flag back after the game's method): every
+    machine, only for that machine's own character while flat learning is on;
   - checking and carrying out requests: the Coop server only. It checks that the sender plays the hero, or leads the
     hero's clan while no other player plays the hero. For levels: the pool pays for the next level and the skill is
     below the cap. For a perk: its level is reached, a perk of the tier below is taken, and neither perk of the pair
@@ -517,9 +518,8 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   requests (a Coop mismatch on that machine), that player's window stays read-only, and under the default
   "Companions and family" nobody spends that player's own character: its XP stays in the pool. Then set
   `skills.pool.auto_invest` to Everyone, or switch `skills.pool.coop_requests` off, before hosting. The server
-  swallows every chat message that contains `[sns:skill:`. `check-coop.ps1` reports the alert prefix as a FAIL
-  because Coop also patches that method; Coop's patch there is a postfix and still runs (see
-  [Testing status](#testing-status)).
+  swallows every chat message that contains `[sns:skill:`. Coop also patches the level-up alert's method (a
+  postfix); ours never skips the game's method there, so both always run (`check-coop.ps1` passes).
 
 ### XP for winning (`skills.awards.*`)
 
@@ -897,10 +897,9 @@ the game skips the launcher, so this prompt doesn't appear.
 - Version 1.1.0's features have run only in short automated runs. The Governance window with its sliders and decree
   buttons, the skill tree and its perk cards, the 30-slot recruitment screen, *Restock ammunition* and the stronger
   siege defenders are untested in play.
-- `tools/dev/check-coop.ps1` reports FAIL for 1.1.0, for the level-up alert's prefix on a method Coop also patches;
-  that is expected (see [Testing status](#testing-status)).
 - Saving and loading with the mod, and removing it from a save, are untested in game.
-- Co-op has not been run at all (see [Testing status](#testing-status)).
+- 1.1.0 has not been run in co-op; 1.0 was hosted as a Coop server and the host reported that it worked well (see
+  [Testing status](#testing-status)).
 - The dedicated server is untested (see above).
 
 **Co-op limits**
