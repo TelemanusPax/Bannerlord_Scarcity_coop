@@ -2,12 +2,28 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Second feature list: version 1.1.0 in progress (2026-12-09 11:15)
+## Second feature list: version 1.1.0 done (2026-12-09 13:35)
 
-After the first co-op session the user asked for a second list of features, improvements and bug fixes. It is being
-built as Phase C: six work packages in parallel, each by an agent in its own git worktree, plus lead-owned items.
-Each package branch is `worktree-agent-<id>`, and its worktree is `.claude/worktrees/agent-<id>`. Uncommitted work
-survives there if a session stops.
+After the first co-op session the user asked for a second list of features, improvements and bug fixes. It was
+built as Phase C: six work packages in parallel, each by an agent in its own git worktree, plus lead-owned items, all
+merged into main. Version 1.1.0 is in Directory.Build.props and SubModule.xml, and the setup exe
+(`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt from main. Every decision is in DECISIONS.md (GV1–7, FD1–5,
+WD1–9, SG1–6, TW1–3, SK20–24, RE25–30, CO10).
+
+- Checks on the final build: 0 warnings, 1113 unit tests pass; check-patches 52 of 52 applied with Coop's folder
+  given; check-coop RESULT PASS (12 game methods shared with Coop, no prefix of ours can skip one); 45 in-game days
+  plus a battle with Coop loaded: PASS, 0 errors, 0 warnings (below).
+- Fixed after the soaks and the docs review: AI peace stalemates and no new wars (WD7–9); the level-up alert's
+  prefix, which could skip a method Coop also patches (now a prefix and postfix that put the flag back); co-op
+  players' new characters starting with empty quivers (SG6).
+- Docs: README, DECISIONS, COMPATIBILITY, PLAYTEST ("New in 1.1.0" lists the co-op checks), docs/features/*.md and
+  docs/DEV_GUIDE.md cover 1.1.0.
+- Not done (needs the user or a real session): nothing played by hand; no 1.1.0 co-op session, so Coop's own patches
+  together with ours (they apply only in a session) are untested; saving and loading untested in game; claims are
+  picked automatically, not by hand; the game's own screens still say "Loyalty".
+
+Package history (each built in a worktree on branch `worktree-agent-<id>`; all merged into main, then the worktrees
+and branches were removed):
 
 | Package | User's items | Branch id | State |
 |---|---|---|---|
@@ -43,17 +59,26 @@ survives there if a session stops.
     volunteers 7,000 to 9,600 (lords leave many unrecruited).
   - Approval average 50 to 59, 4 to 12 towns in unrest; 4 to 12 fiefs out of food; 5,208 refugees at the end.
   - The southern Empire stayed at war at 100 exhaustion with an Aserai holding both its claims: fixed (WD9, a winner
-    accepts peace once its goals are met). The patient siege AI never had to hold an assault back: the game's own
-    assault test, with the walls' advantage, already asks about as much.
-- Verification run with Coop loaded and a battle (45 days) after the WD9 fix: see below.
+    accepts peace once its goals are met). The patient siege AI never had to hold an assault back in that run: the
+    game's own assault test, with the walls' advantage, usually asks about as much.
+- Final build with Coop v0.1.8 loaded, no session (`-WithCoop`, 2026-12-09 13:26): 45 days plus 1 field battle: PASS,
+  0 errors and 0 warnings, Harmony 52 ok through Coop's 0Harmony, the battle won with 0 mission errors, no exceptions
+  in the game's log.
+  - The first two tries sat at the game's own "Mod change detected" box (shown when the module list changes, here by
+    adding Coop) until the timeout; the autotest now presses OK on that box itself (DECISIONS P9).
+  - The Empire civil war started in the first 16 days (all three pairs); 7 wars, 0 peaces in 45 days: the imperial
+    kingdoms make no peace with each other below 70 (WD3), and in the four other wars both sides still had claims
+    untaken and nobody had reached 60 exhaustion (WD7). 36 fief owner changes, 18 by siege; 43 villages looted; the
+    siege AI held 16 assaults back.
+  - Lord troops 23,600 → 12,100; garrisons 21,000 → 22,600; approval average 55 (8 towns in unrest, lowest 2, no
+    rebellion yet); 7 fiefs out of food; 3,965 refugees.
 - Soaks so far: a 4-day run on main before the war merge: 0 errors; 53 of 53 towns held a tournament at the start.
   The autotest's daily line now also reports tournaments, town loyalty and unrest, wars, peace treaties, looted
   villages and rebellions.
-- Left after the packages: merge and review each branch, in-game soaks (also `-WithCoop`), README, COMPATIBILITY,
-  PLAYTEST, DECISIONS, version 1.1.0 (Directory.Build.props and SubModule.xml), the rebuilt setup exe, and the report
-  to the user. Each package's notes are in `docs/features/<area>.md`.
-- Lead follow-ups: one shared Coop player lookup in Infrastructure (the food package's FoodPlayers repeats
-  recruitment's); move the packages' inline `{=sns_*}` texts into sns_strings.xml if wanted.
+- Each package's notes are in `docs/features/<area>.md`.
+- Optional lead follow-ups: one shared Coop player lookup in Infrastructure (FoodPlayers, GovPlayers and two
+  PlayerHeroes copies each look Coop's players up the same way); move the packages' inline `{=sns_*}` texts into
+  sns_strings.xml if wanted.
 
 ## Where things stand (2026-12-08 22:23)
 

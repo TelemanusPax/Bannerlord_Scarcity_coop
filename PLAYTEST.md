@@ -252,8 +252,9 @@ These need the real game but not both players.
 - [ ] **S3** In your own town: *Manage town*. **Expect:** a *Culture: <culture>* row whose tooltip shows the mixture.
 - [ ] **S3** With verbose logging on (see [Before the session](#before-the-session)), watch an AI siege. **Expect:** AI
   besiegers assault only with about twice the defenders' strength and a ram, a siege tower or a breach. The game's
-  own test usually asks about as much already, so a "[siege.ai] assault on X held back: attackers …" line in the
-  server log is rare (none in a 90-day automated run); `sns.status` counts them on the `siege.ai` line.
+  own test usually asks about as much already, so "[siege.ai] assault on X held back: attackers …" lines in the
+  server log are occasional (none in one 90-day automated run, 16 in a 45-day run); `sns.status` counts them on the
+  `siege.ai` line.
 - [ ] **S3** A siege assault left to *Send troops*, with about twice the defenders' numbers. **Expect:** a close
   result; with fewer, the assault usually fails.
 - [ ] **S3** A long war between AI realms (realm tab → *Wars*, exhaustion). **Expect:** peace soon after one side's

@@ -6,16 +6,18 @@ the save, and how much co-op risk each part carries. The features themselves are
 
 ## Testing status
 
-**Co-op has not been tested.** Steam serves Coop v0.1.7, the build for game v1.4.8, to the development PC's v1.5.7
-install. Coop v0.1.8 was installed there by hand from its GitHub release on 2026-12-08. With it loaded, the mod
-passed the automated in-game test, but no co-op game has been played yet. Every co-op statement on this page comes from reading Coop v0.1.8's source. The mod's hooks into Coop
-were also checked outside the game against the DLLs of Coop v0.1.8, the build for v1.5.7, and of Steam's v0.1.7
-(table below). The co-op checks move to the first two-player playtest: [PLAYTEST.md](PLAYTEST.md).
+**Co-op has been tried once, with 1.0.** The user hosted a Coop v0.1.8 server with version 1.0 and reported that it
+worked well; no details of that session were recorded. Steam serves Coop v0.1.7, the build for game v1.4.8, to the
+development PC's v1.5.7 install. Coop v0.1.8 was installed there by hand from its GitHub release on 2026-12-08. With
+it loaded, the mod passed the automated in-game test. Most co-op statements on this page come from reading Coop
+v0.1.8's source, not from play. The mod's hooks into Coop were also checked outside the game against the DLLs of Coop
+v0.1.8, the build for v1.5.7, and of Steam's v0.1.7 (table below). The co-op checks move to the first two-player
+playtest: [PLAYTEST.md](PLAYTEST.md).
 
 **Version 1.1.0** adds sections 10 to 14 (government and approval, food, war and diplomacy, sieges, towns), the skill
 tree, 30 recruit slots per notable, tavern mercenaries at three times the price, heroes' ammunition with *Restock
 ammunition*, and SnsNet, the channel that takes players' choices to the host's game. None of it has been played by
-hand yet, alone or in co-op (1.0 was hosted as a Coop server, and the host reported that it worked well). 1.1.0 has run
+hand yet, alone or in co-op. 1.1.0 has run
 in automated runs of up to 90 in-game days, one with Coop loaded (with `-UiShots` the automated test also opens the
 Governance window, the skill tree and the recruitment screen to save screenshots), and in the checks outside the game
 marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch classes.
@@ -35,7 +37,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | Battles in a live mission | The soak's 3 battles against looters (341 men against 256, lancers included) were all won, with 0 errors in the missions; the ammunition, cavalry, control-group and tactics mission logics were attached. How armour, charges, cavalry AI and battle plans look in play is still to be checked by eye. |
 | 1.1.0: the staged build's patches outside the game (`tools/dev/check-patches.ps1`, without and with `-CoopBin` pointing at Coop v0.1.8 as installed; 2026-12-09) | Passed: 52 Harmony patch classes, 0 failed. Without Coop's folder 45 apply and the 7 Coop-only ones are skipped; with it all 52 apply. The Coop-only ones bind to `ServerChatHandler.RouteMessage`, `ChatService.Initialize`, `ChatService.Receive` (two classes: the chat tags, and SnsNet's lines), `ChatVM.ActionSend`, `TroopRosterInterface.HandleOnRecruitmentDone` and, new, `HeroRegistry.OnClientCreated` (30 recruit slots for notables Coop creates on a player's game). |
 | 1.1.0: Coop v0.1.8 outside the game (`tools/dev/check-coop.ps1`, the same day) | Every Coop member the mod looks up is found, the session check reads false / true / false, and all 52 patch classes apply. Coop patches 3,122 game methods. This mod patches 12 of them too: the 9 of 1.0.0 (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu) and, new, `MakePeaceAction.ApplyInternal` (the war ledger's read-only prefix; Coop has a prefix and a postfix there), `BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical` (our postfix runs on the result of Coop's prefix) and `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp` (the level-up alert). RESULT PASS: no prefix of ours on a shared method can skip it. The first run failed on the level-up alert, whose prefix skipped the game's method for the player's own character; it now lets the method run and puts the alert flag back afterwards, so Coop's postfix and the game's code always run. |
-| 1.1.0 in game: an automated soak of the merged build, also with Coop loaded (`-WithCoop`) | Not recorded yet |
+| 1.1.0 in game: automated soaks of the merged build, also with Coop loaded (`-WithCoop`) | Passed. Without Coop (2026-12-09, before the last three fixes): 15 days with `-UiShots`, then 90 days; 0 errors, all 52 Harmony patch classes applied. The final build with Coop v0.1.8 loaded and no session: 45 days plus 1 field battle, 0 errors and 0 warnings in `ScarcityAndSteel_client.log`, all 52 patch classes applied through Coop's 0Harmony, the battle won with 0 mission errors and all five mission logics attached, no exceptions in the game's log. Coop applies its game patches only when a session starts, so Coop's patches working together with ours are still untested. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, *Restock ammunition*, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
