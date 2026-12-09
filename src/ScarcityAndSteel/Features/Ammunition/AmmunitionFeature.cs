@@ -13,7 +13,8 @@ namespace ScarcityAndSteel.Features.Ammunition
     /// Spec 3, arrow logistics. A lord's party (and the player's) carries "Ammunition Supplies" crates; one crate gives
     /// ammo.troops_per_supply ranged troops a full load, and the resulting percentage sets how much ammunition its
     /// ranged troops carry into battle. Crates are bought cheaply in towns, spent in battle, partly recovered after a
-    /// won battle and not at all after a lost one.
+    /// won battle and not at all after a lost one. The heroes of a player's party draw on the same crates, before the
+    /// troops (ammo.heroes.*), and a town menu option restocks just what is missing (<see cref="AmmunitionRestock"/>).
     /// </summary>
     public sealed class AmmunitionFeature : Feature
     {
@@ -31,6 +32,7 @@ namespace ScarcityAndSteel.Features.Ammunition
         public override void OnCampaignGameStart(Game game, CampaignGameStarter starter)
         {
             starter.AddBehavior(new AmmunitionCampaignBehavior());
+            AmmunitionRestock.Register();
         }
 
         public override void OnGameInitializationFinished(Game game)

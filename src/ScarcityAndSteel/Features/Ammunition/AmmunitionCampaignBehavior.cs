@@ -22,13 +22,18 @@ namespace ScarcityAndSteel.Features.Ammunition
     ///   retreating parties nothing;
     /// - towns restock their market every day; AI lords buy supplies in towns;
     /// - once per campaign, lords get starting supplies and the player a few crates.
-    /// Save data: one bool under a versioned key.
+    /// A player's party (ammo.heroes.enabled) also pays for its heroes' ammunition, and its crates are counted
+    /// exactly: the fraction of a crate a battle used is carried over until it adds up to a whole crate (AI lords keep
+    /// the stochastic rounding).
+    /// Save data: one bool and one string (the carried-over fractions, <see cref="AmmoDebts"/>) under versioned keys.
     /// </summary>
     internal sealed class AmmunitionCampaignBehavior : CampaignBehaviorBase
     {
         private const string StartGivenKey = "sns_ammo_start_v1";
+        private const string DebtKey = "sns_ammo_debt_v1";
 
         private bool _startGiven;
+        private AmmoDebts _debts = new AmmoDebts();
 
         public override void RegisterEvents()
         {
@@ -37,6 +42,7 @@ namespace ScarcityAndSteel.Features.Ammunition
             CampaignEvents.DailyTickTownEvent.AddNonSerializedListener(this, OnDailyTickTown);
             CampaignEvents.SettlementEntered.AddNonSerializedListener(this, OnSettlementEntered);
             CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this, OnDailyTickParty);
+            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -52,6 +58,36 @@ namespace ScarcityAndSteel.Features.Ammunition
                 // Unreadable: start fresh (lords may get their starting supplies once more).
                 _startGiven = false;
                 Log.Warn("Ammunition: could not read " + StartGivenKey + " from the save (" + ex.Message + "); starting fresh.");
+            }
+
+            try
+            {
+                var text = dataStore.IsSaving ? _debts.Serialize() : null;
+                dataStore.SyncData(DebtKey, ref text);
+                if (dataStore.IsLoading)
+                {
+                    _debts = AmmoDebts.Parse(text, out var problem);
+                    if (problem != null) Log.Warn("Ammunition: " + DebtKey + " in the save had " + problem + "; those parties start fresh.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Unreadable: nobody owes a fraction of a crate (at most one crate per player's party is lost).
+                _debts = new AmmoDebts();
+                Log.Warn("Ammunition: could not read " + DebtKey + " from the save (" + ex.Message + "); starting fresh.");
+            }
+        }
+
+        private static void OnSessionLaunched(CampaignGameStarter starter)
+        {
+            if (!NetworkRole.HasLocalPlayer) return;
+            try
+            {
+                AmmunitionRestock.AddMenuOption(starter);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(AmmunitionFeature.FeatureId, ex, "restock menu option");
             }
         }
 
@@ -98,7 +134,7 @@ namespace ScarcityAndSteel.Features.Ammunition
                      (main != null && playerCrates > 0 ? " and " + playerCrates + " crates to the player" : "") + ".");
         }
 
-        private static void OnMapEventEnded(MapEvent mapEvent)
+        private void OnMapEventEnded(MapEvent mapEvent)
         {
             if (mapEvent == null) return;
             var measured = AmmoLedger.Take(mapEvent);
@@ -115,7 +151,7 @@ namespace ScarcityAndSteel.Features.Ammunition
             }
         }
 
-        private static void Consume(MapEvent mapEvent, MapEventSide side, Dictionary<PartyBase, double> measured)
+        private void Consume(MapEvent mapEvent, MapEventSide side, Dictionary<PartyBase, double> measured)
         {
             if (side == null) return;
             var won = mapEvent.HasWinner && mapEvent.WinningSide == side.MissionSide;
@@ -128,6 +164,7 @@ namespace ScarcityAndSteel.Features.Ammunition
                 if (!PartySupply.KeepsStock(mobile)) continue;
                 var stock = PartySupply.Stock(mobile);
                 if (stock <= 0) continue;
+                var player = PartySupply.HeroesUseSupplies(mobile);
 
                 double loads;
                 if (measured != null)
@@ -136,17 +173,35 @@ namespace ScarcityAndSteel.Features.Ammunition
                 }
                 else
                 {
+                    // Estimate: heroes (player parties only) are supplied first, the troops share the rest.
                     var fought = RangedTroopsInBattle(mapEventParty);
-                    if (fought <= 0) continue;
-                    var carried = AmmoSupply.CarriedFraction(stock, fought, perItem, Settings.Double(K.AmmoMinPercent));
-                    loads = AmmoSupply.EstimateLoadsSpent(fought, carried, Settings.Double(K.AmmoBattleUsePercent));
+                    var heroes = player ? HeroesWithAmmoInBattle(mapEventParty) : 0;
+                    if (fought <= 0 && heroes <= 0) continue;
+                    var minPercent = Settings.Double(K.AmmoMinPercent);
+                    var usePercent = Settings.Double(K.AmmoBattleUsePercent);
+                    loads = AmmoSupply.EstimateLoadsSpent(heroes, AmmoSupply.HeroFraction(stock, perItem, heroes, minPercent), usePercent) +
+                            AmmoSupply.EstimateLoadsSpent(fought,
+                                AmmoSupply.TroopFractionAfterHeroes(stock, perItem, heroes, fought, minPercent), usePercent);
                 }
 
                 var spent = AmmoSupply.ItemsSpent(loads, perItem);
                 if (spent <= 0) continue;
-                var hash = ArmyTemplates.StableHash(mobile.StringId + "|" + (long)CampaignTime.Now.ToDays + "|" +
-                                                    mapEvent.StringId + "|" + (int)side.MissionSide);
-                var remove = AmmoSupply.ItemsToRemove(stock, spent, won, recovery, hash);
+                int remove;
+                var owed = 0.0;
+                if (player)
+                {
+                    // Exact: a hero's few arrows cost a fraction of a crate, paid once the fractions add up to a crate.
+                    remove = AmmoSupply.CratesToRemoveWithDebt(stock, _debts.Get(mobile.StringId),
+                        AmmoSupply.NetItemsConsumed(spent, won, recovery), out owed);
+                    _debts.Set(mobile.StringId, owed);
+                }
+                else
+                {
+                    var hash = ArmyTemplates.StableHash(mobile.StringId + "|" + (long)CampaignTime.Now.ToDays + "|" +
+                                                        mapEvent.StringId + "|" + (int)side.MissionSide);
+                    remove = AmmoSupply.ItemsToRemove(stock, spent, won, recovery, hash);
+                }
+
                 if (remove > 0) PartySupply.Change(mobile.ItemRoster, -remove);
 
                 if (mobile.IsMainParty && NetworkRole.HasLocalPlayer && Settings.On(K.AmmoNotify))
@@ -155,10 +210,27 @@ namespace ScarcityAndSteel.Features.Ammunition
                     InformationManager.DisplayMessage(new InformationMessage(
                         "Ammunition: about " + used + " crate(s) shot" + (measured != null ? "" : " (estimated)") +
                         (won ? ", part recovered from the field" : ", nothing recovered") + "; " + remove +
-                        " crate(s) used up, " + PartySupply.Stock(mobile) + " left.",
+                        " crate(s) used up, " + PartySupply.Stock(mobile) + " left" +
+                        (owed > 0 ? " (" + Math.Round(owed, 2) + " of a crate carried over)" : "") + ".",
                         remove > 0 ? Colors.Yellow : Colors.Green));
                 }
             }
+        }
+
+        /// <summary>Heroes of the party in this battle whose battle equipment holds ammunition.</summary>
+        private static int HeroesWithAmmoInBattle(MapEventParty mapEventParty)
+        {
+            var troops = mapEventParty?.Troops;
+            if (troops == null) return 0;
+            var thrown = Settings.On(K.AmmoHeroesThrown);
+            var count = 0;
+            foreach (var element in troops)
+            {
+                var troop = element.Troop;
+                if (troop != null && troop.IsHero && PartySupply.CarriesAmmo(troop.HeroObject, thrown)) count++;
+            }
+
+            return count;
         }
 
         private static int RangedTroopsInBattle(MapEventParty mapEventParty)

@@ -20,6 +20,9 @@ namespace ScarcityAndSteel.Core.Settings
         public const string AmmoCrateValue = "ammo.crate_value";
         public const string AmmoCrateWeight = "ammo.crate_weight";
         public const string AmmoNotify = "ammo.notify";
+        public const string AmmoHeroes = "ammo.heroes.enabled";
+        public const string AmmoHeroesThrown = "ammo.heroes.thrown";
+        public const string AmmoRestockMenu = "ammo.restock_menu";
 
         public const string Armour = "armour.enabled";
         public const string ArmourStrength = "armour.strength";
@@ -79,6 +82,12 @@ namespace ScarcityAndSteel.Core.Settings
             Float(a, K.AmmoCrateWeight, 4, 0, 100, "Weight of a crate", "Inventory weight of one crate of Ammunition Supplies.");
             Bool(a, K.AmmoNotify, true, "Ammunition messages",
                 "Shows your party's ammunition supply when a battle starts and the crates used after a battle.");
+            Bool(a, K.AmmoHeroes, true, "Heroes use supplies too",
+                "The heroes of a player's party (the player and companions; in co-op every player's party) take their arrows, bolts and throwing weapons from the party's crates, before the troops. Without supplies they start a battle with empty quivers. AI lords' heroes keep their own.");
+            Bool(a, K.AmmoHeroesThrown, true, "Heroes' throwing weapons use supplies",
+                "Javelins, throwing axes and knives of a player's heroes also come from the crates, whatever the troops' setting above.");
+            Bool(a, K.AmmoRestockMenu, true, "Restock option in towns",
+                "A town menu option buys just the crates your heroes and ranged troops need for full loads, at the market's price.");
         }
 
         static partial void RegisterArmour()
