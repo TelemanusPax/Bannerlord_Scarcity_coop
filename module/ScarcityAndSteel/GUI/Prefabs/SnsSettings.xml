@@ -140,7 +140,7 @@
                 </ButtonWidget>
                 <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="46" MarginRight="10" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteOpenSkillPool" IsVisible="@ShowCampaignTools">
                   <Children>
-                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="Skill pool" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="Skill tree" />
                   </Children>
                 </ButtonWidget>
                 <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="180" SuggestedHeight="46" MarginRight="10" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteOpenControlGroups" IsVisible="@ShowCampaignTools">

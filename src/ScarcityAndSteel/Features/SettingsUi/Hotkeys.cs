@@ -31,7 +31,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
             }
         }
 
-        /// <summary>"Press Ctrl+F9 to open the Skill pool." or how to reach it without a hotkey.</summary>
+        /// <summary>"Press Ctrl+F9 to open the skill tree." or how to reach it without a hotkey.</summary>
         public static string Describe(string settingKey, string what)
         {
             var name = KeyName(settingKey);

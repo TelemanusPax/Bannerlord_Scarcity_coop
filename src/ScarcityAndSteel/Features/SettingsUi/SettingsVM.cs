@@ -390,7 +390,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
             }
         }
 
-        /// <summary>Campaign mode: shows "Save as defaults" and the buttons to the skill pool and control groups.</summary>
+        /// <summary>Campaign mode: shows "Save as defaults" and the buttons to the skill tree and control groups.</summary>
         [DataSourceProperty]
         public bool ShowCampaignTools
         {
