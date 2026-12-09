@@ -11,8 +11,9 @@ using TaleWorlds.CampaignSystem.Settlements;
 namespace ScarcityAndSteel.Features.DevAutotest
 {
     /// <summary>
-    /// /sns_autotest_ui: before the day soak, opens the mod's windows one after another on the campaign map and saves a
-    /// screenshot of each next to the log (sns_ui_*.png), so a run shows the layouts without anyone clicking. A window
+    /// /sns_autotest_ui: before the day soak, opens the mod's windows one after another on the campaign map (the
+    /// Governance window's settlement and realm pages, the skill tree) and saves a screenshot of each next to the log
+    /// (sns_ui_*.png), so a run shows the layouts without anyone clicking. A window
     /// that fails to open logs an error, which fails the run like any other.
     /// </summary>
     internal sealed class AutotestUiShots
@@ -33,6 +34,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Add("governance_settlement", () => GovernancePanels.Open(settlement), 4, true);
             Add("governance_realm", () => (OverlayHost.Current as GovernanceVM)?.ExecuteShowRealm(), 2.5, true);
             Add("governance_close", OverlayHost.Close, 1, false);
+            Add("skill_tree", () => Skills.SkillTreeScreen.Open(null, false), 4, true);
+            Add("skill_tree_close", OverlayHost.Close, 1, false);
             Log.Info("[autotest] UI shots: " + _steps.Count + " step(s) in " + (settlement?.Name?.ToString() ?? "no town") + ", saving to " + folder);
         }
 
