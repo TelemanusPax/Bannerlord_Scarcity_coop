@@ -11,7 +11,7 @@ namespace ScarcityAndSteel.Features.Towns
 {
     /// <summary>
     /// What the campaign map's settlement names show besides the name: the development counter ("Pravend [12]",
-    /// <see cref="Development"/>) and, only when its setting is on, the culture mixture (culture.nameplate.enabled; off
+    /// <see cref="Development"/>) and, only when its setting is on, the culture mixture (culture.nameplate.on_map; off
     /// by default since the user asked for culture to move to the Governance window). Display only; runs where there
     /// is a player. Nameplates refresh on worker threads, so they read immutable snapshots the game thread publishes.
     /// </summary>

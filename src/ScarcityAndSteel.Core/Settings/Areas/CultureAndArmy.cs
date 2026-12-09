@@ -35,7 +35,9 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CultureNotablesRecruits = "culture.notables.recruits.enabled";
         public const string CulturePopulation = "culture.population.enabled";
         public const string CultureStones = "culture.stones.enabled";
-        public const string CultureNameplate = "culture.nameplate.enabled";
+        // Renamed from culture.nameplate.enabled when its default went from on to off (1.1.1): settings.ini and saves
+        // keep every key's value, so under the old name 1.0's "on" would have kept the culture on the map's names.
+        public const string CultureNameplate = "culture.nameplate.on_map";
         public const string CultureNameplateMixedBelow = "culture.nameplate.mixed_below";
         public const string CultureNameplateMovedFromPercent = "culture.nameplate.moved_from_percent";
         public const string CultureNameplateMaxCultures = "culture.nameplate.max_cultures";

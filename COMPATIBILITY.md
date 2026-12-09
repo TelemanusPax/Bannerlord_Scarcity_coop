@@ -38,6 +38,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.1.0: the staged build's patches outside the game (`tools/dev/check-patches.ps1`, without and with `-CoopBin` pointing at Coop v0.1.8 as installed; 2026-12-09) | Passed: 52 Harmony patch classes, 0 failed. Without Coop's folder 45 apply and the 7 Coop-only ones are skipped; with it all 52 apply. The Coop-only ones bind to `ServerChatHandler.RouteMessage`, `ChatService.Initialize`, `ChatService.Receive` (two classes: the chat tags, and SnsNet's lines), `ChatVM.ActionSend`, `TroopRosterInterface.HandleOnRecruitmentDone` and, new, `HeroRegistry.OnClientCreated` (30 recruit slots for notables Coop creates on a player's game). |
 | 1.1.0: Coop v0.1.8 outside the game (`tools/dev/check-coop.ps1`, the same day) | Every Coop member the mod looks up is found, the session check reads false / true / false, and all 52 patch classes apply. Coop patches 3,122 game methods. This mod patches 12 of them too: the 9 of 1.0.0 (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu) and, new, `MakePeaceAction.ApplyInternal` (the war ledger's read-only prefix; Coop has a prefix and a postfix there), `BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical` (our postfix runs on the result of Coop's prefix) and `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp` (the level-up alert). RESULT PASS: no prefix of ours on a shared method can skip it. The first run failed on the level-up alert, whose prefix skipped the game's method for the player's own character; it now lets the method run and puts the alert flag back afterwards, so Coop's postfix and the game's code always run. |
 | 1.1.0 in game: automated soaks of the merged build, also with Coop loaded (`-WithCoop`) | Passed. Without Coop (2026-12-09, before the last three fixes): 15 days with `-UiShots`, then 90 days; 0 errors, all 52 Harmony patch classes applied. The final build with Coop v0.1.8 loaded and no session: 45 days plus 1 field battle, 0 errors and 0 warnings in `ScarcityAndSteel_client.log`, all 52 patch classes applied through Coop's 0Harmony, the battle won with 0 mission errors and all five mission logics attached, no exceptions in the game's log. Coop applies its game patches only when a session starts, so Coop's patches working together with ours are still untested. |
+| 1.1.1 (the culture setting renamed, DECISIONS TW4): 1 day with Coop loaded, then setup `--check` on the development PC | Passed: 0 errors, all 52 patch classes applied, culture off the map's names, and the one expected warning for the old key in settings.ini. Setup reports the PC ready: Coop v0.1.8's 88 files and the mod's 24 files (build 514986e6) match. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, *Restock ammunition*, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -160,8 +161,8 @@ Each feature has four items:
 - **Save safety:** key `sns_settings_v1` (`key = value` lines). Without the mod the string is ignored. A save made
   before the mod was added uses the local defaults and stores them on the next save. 1.1.0 renamed the keys whose
   default changed (`recruit.slow_refill.days_per_slot`, `recruit.mercenaries.appear_chance` and `.size_mult`,
-  `skills.pool.auto_pick`), so a campaign saved with 1.0.0 gets the new defaults and skips the old keys, with a
-  warning in the log for each.
+  `skills.pool.auto_pick`), and 1.1.1 `culture.nameplate.on_map`, so a campaign saved with 1.0.0 gets the new
+  defaults and skips the old keys, with a warning in the log for each.
 - **Co-op risk: Low.** Clients can't edit the campaign's settings (the settings screen is read-only there, except
   the personal Interface tab); its note tells the host how to change them. To change a co-op campaign's settings,
   the host loads the save in single-player (Coop can stay enabled), changes them (Esc → *Scarcity & Steel*, or
@@ -585,7 +586,7 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   - recruits switching to their notable's new culture: authority;
   - the Governance window's *Culture* section, the *Culture* row in the game's Manage town screen (a postfix on
     `TownManagementVM.RefreshTownManagementStats`), the mixture on the map's names (only with
-    `culture.nameplate.enabled`, off by default since 1.1.0) and "the stones stay": display only.
+    `culture.nameplate.on_map`, off by default since 1.1.0) and "the stones stay": display only.
 - **How state reaches both players:** replay. Every machine starts from the same save and runs the same daily step
   (integer parts per million, fixed order, no randomness). Its inputs are synchronised game state: owners,
   governors, notables and their power. Militia, recruits and loyalty come from the server. `sns.culture` prints a
@@ -812,7 +813,7 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 
 - **Where it runs:** local UI on machines with a player: town and castle names show the building levels completed
   beyond the start, such as "Pravend [12]", through a postfix on `SettlementNameplateVM.RefreshDynamicProperties`
-  (which also adds the culture mixture when `culture.nameplate.enabled` is on). The Governance window's
+  (which also adds the culture mixture when `culture.nameplate.on_map` is on). The Governance window's
   *Development* section lists the buildings.
 - **How state reaches both players:** built from `Building.CurrentLevel`, which Coop syncs; rebuilt daily, when a
   building's level changes and when a session starts.

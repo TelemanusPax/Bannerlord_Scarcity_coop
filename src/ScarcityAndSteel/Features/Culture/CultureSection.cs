@@ -18,7 +18,7 @@ namespace ScarcityAndSteel.Features.Culture
 {
     /// <summary>
     /// "The Culture transition info should be in the manage Town/Castle Menu, not on the Name in the main world Map":
-    /// the culture mixture moved from the map's names (culture.nameplate.enabled, now off by default) to the
+    /// the culture mixture moved from the map's names (culture.nameplate.on_map, off by default) to the
     /// Governance window's "Culture" section and a "Culture" row in the game's Manage town screen. Display only: the
     /// mixture is replayed on every machine (docs/features/culture.md), so players' games read their own copy.
     /// </summary>

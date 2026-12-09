@@ -1,7 +1,7 @@
 # Towns: tournaments everywhere, development on the map, culture in the town windows
 
 Lead-owned items from the second feature list (Imp #1, Imp #2 and "City Upgrades aka Projects ... visible counter or
-icon that can be seen on the world map"). Settings area "Towns" (`towns.*`), plus `culture.nameplate.enabled`.
+icon that can be seen on the world map"). Settings area "Towns" (`towns.*`), plus `culture.nameplate.on_map`.
 
 ## Features and settings
 
@@ -13,7 +13,7 @@ icon that can be seen on the world map"). Settings area "Towns" (`towns.*`), plu
   the development, the number of building levels completed beyond the levels every town or castle starts with:
   "Pravend [12]". Daily projects (the town's "daily" defaults) don't count. The Governance window's *Development*
   section lists the buildings behind the number.
-- **Culture off the map, into the town windows** (`culture.nameplate.enabled`, now **off** by default). The culture
+- **Culture off the map, into the town windows** (`culture.nameplate.on_map`, now **off** by default; named `culture.nameplate.enabled` in 1.1.0). The culture
   mixture shows in the Governance window's *Culture* section (shares as meters, the culture the settlement shows,
   its builders, the realm's culture and tenure, the last day's movement, the notables by culture) and as a
   *Culture* row in the game's Manage town screen (leading culture and its share; the tooltip lists the mixture).

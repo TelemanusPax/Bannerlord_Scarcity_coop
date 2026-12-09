@@ -8,7 +8,7 @@ namespace ScarcityAndSteel.Features.Culture
     /// The culture mixture texts of the day for the map's settlement names, published by the main thread after each
     /// daily step as an immutable snapshot, read by the nameplate view models (which refresh on worker threads). The
     /// names are composed in Features/Towns/SettlementNameplatePatch.cs; culture shows there only when
-    /// culture.nameplate.enabled is on (off by default: the Governance window's Culture section shows it).
+    /// culture.nameplate.on_map is on (off by default: the Governance window's Culture section shows it).
     /// </summary>
     internal static class NameplateText
     {

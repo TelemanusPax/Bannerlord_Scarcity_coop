@@ -2,6 +2,21 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.1.1 for the first 1.1.0 playtest (2026-12-09 17:05)
+
+Checking the host's settings before the playtest found that Imp #2 never reached existing installs:
+`culture.nameplate.enabled` changed its default from on to off in 1.1.0 under the same name, and settings.ini and
+saves keep every key's value, so 1.0's "on" stayed. Renamed `culture.nameplate.on_map` (DECISIONS TW4); a scan of
+every key shared by 1.0 and 1.1 found no other default changed under an unchanged name. On the first start, the
+old key gives one "unknown setting … ignored" warning in the mod's log and leaves settings.ini. Version 1.1.1, the
+setup exe rebuilt (mod build 514986e6); 1115 unit tests pass.
+
+- 1 day with Coop loaded: PASS, 0 errors, Harmony 52 ok, `culture.nameplate` off; the one expected warning; the
+  user's settings.ini now holds `culture.nameplate.on_map = false`.
+- Setup `--check` on this PC: ready (Coop v0.1.8's 88 files and the mod's 24 match). A Coop crash reporter that
+  Coop starts with each game stays a minute or two after the game exits and makes setup report a running tool.
+- Next: the user's two-player playtest (PLAYTEST.md, "New in 1.1.0"); the friend needs the 1.1.1 exe.
+
 ## Second feature list: version 1.1.0 done (2026-12-09 13:35)
 
 After the first co-op session the user asked for a second list of features, improvements and bug fixes. It was

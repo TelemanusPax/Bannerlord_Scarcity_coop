@@ -232,7 +232,7 @@ For every hero of a player's clan (player, companions, family):
   culture one at a time, least powerful first, and their recruits follow (`culture.notables.*`).
 - **Where to see it:** the Governance window's *Culture* section and a *Culture* row in the game's Manage town
   screen. The map's names can show the mixture too, for example "Pravend (Vla 62% Emp 38%, moved 0.4% today)", if
-  `culture.nameplate.enabled` is on (off by default). The console command `sns.culture` shows the details.
+  `culture.nameplate.on_map` is on (off by default). The console command `sns.culture` shows the details.
 
 ### 10. Government and approval
 
@@ -763,7 +763,7 @@ Every setting, with its console key, default and range (generated from the mod's
 | Recruits change with their notable | `culture.notables.recruits.enabled` | on | on / off | When a notable adopts a new culture, the recruits he already offers become the matching troops of the new culture. |
 | The people change | `culture.population.enabled` | on | on / off | Militia, shopkeepers, tavern crowds and villagers follow the settlement's current culture. |
 | The stones stay | `culture.stones.enabled` | on | on / off | Menu backgrounds, meeting and conversation scenes and the settlement's weather keep the builders' culture when the people change. |
-| Culture on the nameplate | `culture.nameplate.enabled` | off | on / off | Settlement names on the campaign map also show the culture mixture and how much it moved today. Off by default: the Governance window's Culture section and the Manage town screen show it instead. |
+| Culture on the nameplate | `culture.nameplate.on_map` | off | on / off | Settlement names on the campaign map also show the culture mixture and how much it moved today. Off by default: the Governance window's Culture section and the Manage town screen show it instead. |
 | Show the mixture below this leading share | `culture.nameplate.mixed_below` | 0.995 | 0.5 to 1 | The nameplate lists the mixture when the leading culture holds less than this share of the settlement. |
 | Show the day's movement from (%) | `culture.nameplate.moved_from_percent` | 0.05 | 0 to 10 | The nameplate shows how much the mixture moved today when it moved at least this many percent. |
 | Cultures listed on the nameplate | `culture.nameplate.max_cultures` | 3 | 1 to 6 | At most this many cultures are listed on a nameplate, largest first. |

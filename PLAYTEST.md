@@ -38,11 +38,13 @@ Good to know:
 Both players:
 
 - [ ] **S1** A sends B `ScarcityAndSteel-Setup.exe`, and both of you run that same file
-  ([README](README.md#co-op-setup)). It checks the game (v1.5.7), Coop (v0.1.8) and Scarcity & Steel (v1.1.0), fixes
+  ([README](README.md#co-op-setup)). It checks the game (v1.5.7), Coop (v0.1.8) and Scarcity & Steel (v1.1.1), fixes
   what it can after asking, and lists as TODO what only you can do, such as unsubscribing from Coop's Workshop item.
   **Expect:** the same "mod build" in its first line on both PCs, then "Everything is ready". The first time, Windows
   may say it protected your PC, because the exe isn't signed: More info → Run anyway. If the game is under Program
-  Files, Windows asks for administrator rights while setup installs.
+  Files, Windows asks for administrator rights while setup installs. Right after you close the game, setup may still
+  list Coop's crash reporter (`Coop.CrashReporter`) as running: it closes by itself within a couple of minutes, so
+  wait and run setup again.
 - [ ] **S1** When setup asks whether you are hosting or joining, A answers H and B answers J. Setup starts the game
   with `Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, ScarcityAndSteel` and nothing else, whatever
   the launcher has ticked, and prints the steps for hosting or joining (the same as below). Start co-op this way
@@ -113,7 +115,7 @@ new one.
 - [ ] **S1** B joins through the Steam lobby or A's invite, and creates a character. **Expect:** no module error. If
   Coop refuses with "To join the server the module … is required", "Wrong version of module …" or "Server does not
   support module …", the module lists differ: fix them and join again.
-- [ ] **S1** Both, on reaching the map. **Expect:** a message "Scarcity & Steel 1.1.0: settings from the host's
+- [ ] **S1** Both, on reaching the map. **Expect:** a message "Scarcity & Steel 1.1.1: settings from the host's
   campaign (fingerprint …)". A's is green. B's is yellow and adds "; 1 value(s) differ from your local defaults and
   the host's apply" (verbose logging). Both show the same fingerprint.
 - [ ] **S1** Both: Alt + ~, `sns.status`. **Expect:** "Role: client (Coop session); authority: False", "Settings: the
@@ -456,7 +458,7 @@ are connected.
 - [ ] **S3** After two to four weeks: a border settlement's Governance window → *Culture* shows a mixture of cultures
   (for example Vlandia 96.0% and Battania 4.0%) and "Moved on the last day"; an inland one shows a single culture.
   Nothing changes culture without a conquest. Both see the same shares. (The mixture shows on the map's names only
-  with `culture.nameplate.enabled`, off by default since 1.1.0.)
+  with `culture.nameplate.on_map`, off by default since 1.1.0.)
 - [ ] **S3** A freshly conquered town of another culture: Governance → *Approval*. **Expect:** "Foreign rule" about
   −10, shrinking as the realm's culture spreads.
 - [ ] **S3** If the fingerprints ever differ: B leaves and rejoins. **Expect:** equal again.
