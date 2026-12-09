@@ -110,7 +110,7 @@ SettingsService's reason on co-op clients, except the personal Interface area.
 | `SkillPoolBehavior` hourly auto-spend | authority only (single-player, Coop server); in co-op it also logs once per campaign who spends pools |
 | Skill tree window (`SkillTreeScreen`, `SkillTreeVM`) | machines with a local player. Single-player: buys levels (`SkillPoolService`) and takes perks (`SkillPerks`, vanilla `HeroDeveloper.AddPerk`) itself. Co-op client: sends a request (`SkillRequestClient`) and changes nothing itself; read-only when requests are off or can't be sent |
 | Character screen redirect (prefixes on `MapScreen.OpenCharacterDevelopmentScreen` and both `CharacterDeveloperNavigationElement.OpenCharacterDeveloperScreenAction` overloads) | machines with a local player (`NetworkRole.HasLocalPlayer`); everywhere else the original runs |
-| Level-up alert (prefix on `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp`) | every machine; acts only for that machine's main hero |
+| Level-up alert (prefix and postfix on `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp`: the flag is put back) | every machine; acts only for that machine's main hero |
 | Request check, spending and perk picks (`SkillRequestServer`, prefix on Coop's `ServerChatHandler.RouteMessage`, shared with the recruiting-rights messages) | Coop server only |
 | Host answers to the window and refresh on synced values (prefix on Coop's `ChatService.Receive`, application tick) | co-op clients |
 | Daily reminder | single-player; co-op clients that spend by hand |
@@ -203,9 +203,10 @@ SettingsService's reason on co-op clients, except the personal Interface area.
   has it off while the host turned it on stays read-only (its character is then not spent automatically) until it
   rejoins.
 * The Coop server has no local player: no redirect and no window there (Coop blocks the game's character screen on
-  the server anyway). Coop's postfix on `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp` still runs when the alert
-  prefix skips the original; it only republishes unchanged view data. On clients, Coop replays the server's level-up
-  into the same tracker method, so the alert stays off there too.
+  the server anyway). Coop also has a postfix on `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp`, so our patch
+  never skips the original (check-coop.ps1 fails on a skippable prefix there): it remembers the alert flag before the
+  game's method and puts it back after. On clients, Coop replays the server's level-up into the same tracker method,
+  so the alert stays off there too.
 * Quest awards go to `Hero.MainHero` when the quest completes. Single-player that is the player; on the Coop server it
   is the player Coop swaps in as main hero while it completes that player's quest (read from Coop's source, not seen in
   a live session). Tournament awards need Coop to raise `TournamentFinished` on the server (not verified live).
@@ -302,7 +303,7 @@ SettingsService's reason on co-op clients, except the personal Interface area.
   game's: level reached, a perk of the tier below taken, alternative not taken.
 * Perk trees come from `PerkObject.All` (by skill and required level, pairs from `AlternativePerk`), so other modules'
   skills and perks show without a list; the families are the game's attributes, names only.
-* Only the level-up alert goes (prefix on the tracker's own `OnHeroLevelledUp`, main hero only): the points it asks
+* Only the level-up alert goes (the tracker's own `OnHeroLevelledUp` keeps the flag it had, main hero only): the points it asks
   for do nothing. The perk alert stays, since perks are what the tree is for; the "gained a level" line stays.
 * Battle awards scale with the defeated side's casualty strength, read at `MapEventEnded` (before the parties are
   released), and every player-clan hero in a winning party gets the full amount, so bringing companions pays. Awards
