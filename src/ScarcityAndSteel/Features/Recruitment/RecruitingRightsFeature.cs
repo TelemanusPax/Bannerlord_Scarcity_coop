@@ -162,7 +162,16 @@ namespace ScarcityAndSteel.Features.Recruitment
         }
     }
 
-    /// <summary>Disables the town/village "Recruit troops" menu option with the spec's message.</summary>
+    /// <summary>
+    /// Disables the town/village "Recruit troops" menu option with the reason in plain words.
+    /// <para>Bug fix (playtest: "You don't have high enough relation to acquire this troop. You have 0. You need 0."):
+    /// the option must be refused by returning <c>false</c> with <c>disableOption</c> set. MenuHelper.SetOptionProperties
+    /// (v1.5.7 IL) ignores <c>disableOption</c> and the text whenever the model returns <c>true</c>, so the option used to
+    /// stay enabled and the recruitment screen opened with every slot locked by <see cref="SnsRightsVolunteerModel"/>
+    /// (maximum index -1). The screen's vanilla hint only knows relation locks: "You have" is the relation with the
+    /// notable (0) and "You need" is the first relation in -100..99 that would unlock the slot, which stays at its
+    /// default 0 because no relation lifts a -1 lock.</para>
+    /// </summary>
     public sealed class SnsRecruitAccessModel : SettlementAccessModel
     {
         public override void CanMainHeroEnterSettlement(Settlement settlement, out AccessDetails accessDetails)
@@ -193,7 +202,8 @@ namespace ScarcityAndSteel.Features.Recruitment
                 var decision = RightsService.Decide(main, settlement, true);
                 if (decision.CanRecruit) return result;
                 disableOption = true;
-                disabledText = new TextObject("{=!}" + RefusalMessage(decision, settlement));
+                disabledText = new TextObject("{=!}" + RefusalMessage(decision, settlement, main));
+                return false; // shown, but disabled with the reason (true would keep it enabled)
             }
             catch (Exception ex)
             {
@@ -202,12 +212,47 @@ namespace ScarcityAndSteel.Features.Recruitment
             return result;
         }
 
-        internal static string RefusalMessage(RightsDecision decision, Settlement settlement)
+        /// <summary>The refusal in plain words: the clan-tier rule, or the lord's refusal and its reason.</summary>
+        internal static string RefusalMessage(RightsDecision decision, Settlement settlement, Hero requester)
         {
-            if (decision.Refusal == RightsRefusal.ClanTier)
-                return RecruitingRights.ClanTierMessage(Settings.Int(K.RecruitRightsPlayerMinTier));
-            var owner = settlement.OwnerClan?.Leader;
-            return RecruitingRights.NoRightsMessage(owner?.Name?.ToString() ?? "", owner != null && owner.IsFemale, settlement.IsVillage);
+            var owner = settlement?.OwnerClan?.Leader;
+            var relation = owner != null && requester != null && owner != requester ? owner.GetRelation(requester) : 0;
+            var partnerAnswered = decision.Refusal == RightsRefusal.PartnerRefuses && owner != null && requester != null
+                                  && Settings.On(K.RecruitRightsPartnerRequests)
+                                  && PartnerRights.Lookup(owner, requester, settlement) == PartnerDecision.Refused;
+            return RecruitingRights.RefusalMessage(decision.Refusal, owner?.Name?.ToString() ?? "", owner != null && owner.IsFemale,
+                settlement != null && settlement.IsVillage, relation, RightsService.CurrentRules(), requester?.Clan?.Tier ?? 0,
+                partnerAnswered);
+        }
+    }
+
+    /// <summary>
+    /// The recruitment screen's hint for a slot locked by recruiting rights names the real reason instead of vanilla's
+    /// relation text ("You have 0. You need 0."). Defence in depth: <see cref="SnsRecruitAccessModel"/> already keeps the
+    /// screen closed while the rights refuse, but other ways into the screen (other mods, the rights changing while it
+    /// is open) still get a truthful hint. UI only, local, no state changes.
+    /// </summary>
+    [HarmonyPatch(typeof(RecruitVolunteerTroopVM), nameof(RecruitVolunteerTroopVM.ExecuteBeginHint))]
+    internal static class RightsLockedHintPatch
+    {
+        private static void Postfix(RecruitVolunteerTroopVM __instance)
+        {
+            try
+            {
+                if (__instance == null || __instance.PlayerHasEnoughRelation || !Settings.On(K.RecruitRights)) return;
+                var main = Hero.MainHero;
+                var settlement = __instance.Owner?.OwnerHero?.CurrentSettlement;
+                if (main == null || settlement == null || !RightsService.Applies(true)) return;
+                var decision = RightsService.Decide(main, settlement, true);
+                if (decision.CanRecruit) return; // a real relation lock: vanilla's hint is right
+                var reason = SnsRecruitAccessModel.RefusalMessage(decision, settlement, main);
+                var name = __instance.Character?.Name?.ToString();
+                MBInformationManager.ShowHint(string.IsNullOrEmpty(name) ? reason : name + "\n" + reason);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(RecruitingRightsFeature.FeatureId, ex, "recruitment slot hint");
+            }
         }
     }
 

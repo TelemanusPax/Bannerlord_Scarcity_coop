@@ -164,8 +164,51 @@ namespace ScarcityAndSteel.Core.Recruitment
             => (ownerIsFemale ? "Lady " : "Lord ") + (ownerName ?? "") + " has not granted you the rights to recruit from this "
                + (isVillage ? "village" : "fief") + ".";
 
-        /// <summary>The separate message for the player clan-tier gate.</summary>
-        public static string ClanTierMessage(int requiredTier)
-            => "Your clan must reach tier " + requiredTier + " before you can recruit from towns and villages.";
+        /// <summary>
+        /// The separate message for the player clan-tier gate, in plain words and with the clan's current tier, so the
+        /// player sees that the mod's rule (not the notable's relation) is what blocks recruiting.
+        /// </summary>
+        public static string ClanTierMessage(int requiredTier, int currentTier)
+            => "Scarcity & Steel: your clan needs tier " + requiredTier + " to recruit in towns and villages; it is tier "
+               + currentTier + " now (renown raises the clan tier).";
+
+        /// <summary>
+        /// Why the settlement's lord refuses, in plain words (shown after <see cref="NoRightsMessage"/>). Empty for
+        /// <see cref="RightsRefusal.None"/> and <see cref="RightsRefusal.ClanTier"/> (that one has its own message).
+        /// </summary>
+        /// <param name="partnerAnswered">For <see cref="RightsRefusal.PartnerRefuses"/>: the other player refused in-game
+        /// (otherwise the partner-policy setting refuses).</param>
+        public static string RefusalReason(RightsRefusal refusal, bool ownerIsFemale, int relation, RightsRules rules,
+            bool partnerAnswered)
+        {
+            var he = ownerIsFemale ? "she" : "he";
+            var him = ownerIsFemale ? "her" : "him";
+            var his = ownerIsFemale ? "her" : "his";
+            switch (refusal)
+            {
+                case RightsRefusal.AtWar:
+                    return "Scarcity & Steel: you are at war with " + his + " realm.";
+                case RightsRefusal.Relation:
+                    return "Scarcity & Steel: your relation with " + him + " is " + relation + "; " + he
+                           + " sells recruiting rights from " + rules.PaidRelation + " and grants them free from "
+                           + rules.FreeRelation + ".";
+                case RightsRefusal.PartnerRefuses:
+                    return partnerAnswered
+                        ? "Scarcity & Steel: " + he + " refused your request for recruiting rights."
+                        : "Scarcity & Steel: the setting \"Rights at the other player's fiefs\" is \"Never grant\".";
+                default:
+                    return string.Empty;
+            }
+        }
+
+        /// <summary>The full refusal shown to a human player: the spec's message plus the reason, or the clan-tier message.</summary>
+        public static string RefusalMessage(RightsRefusal refusal, string ownerName, bool ownerIsFemale, bool isVillage,
+            int relation, RightsRules rules, int clanTier, bool partnerAnswered)
+        {
+            if (refusal == RightsRefusal.ClanTier) return ClanTierMessage(rules.PlayerMinTier, clanTier);
+            var message = NoRightsMessage(ownerName, ownerIsFemale, isVillage);
+            var reason = RefusalReason(refusal, ownerIsFemale, relation, rules, partnerAnswered);
+            return reason.Length == 0 ? message : message + " " + reason;
+        }
     }
 }
