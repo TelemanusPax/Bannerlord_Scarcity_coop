@@ -12,6 +12,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string UiHotkeySettings = "ui.hotkey_settings";
         public const string UiHotkeySkillPool = "ui.hotkey_skill_pool";
         public const string UiHotkeyControlGroups = "ui.hotkey_control_groups";
+        public const string UiHotkeyGovernance = "ui.hotkey_governance";
     }
 
     public static partial class SettingsCatalog
@@ -30,6 +31,8 @@ namespace ScarcityAndSteel.Core.Settings
                 "Opens the Skill pool screen on the campaign map. Personal: saved on this machine only.");
             Choice(a, K.UiHotkeyControlGroups, 7, keys, "Hotkey: control-group presets",
                 "Opens the control-group preset editor in the party screen or on the campaign map. Personal: saved on this machine only.");
+            Choice(a, K.UiHotkeyGovernance, 3, keys, "Hotkey: governance",
+                "Opens the Governance window on the campaign map: the settlement you are in (or your realm when you are in none), with approval, taxes, food and your realm's wars. Personal: saved on this machine only.");
         }
     }
 }

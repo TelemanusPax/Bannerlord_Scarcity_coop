@@ -215,6 +215,33 @@ Concrete `Feature` subclasses are discovered by reflection (public parameterless
 `Log.Info/Warn/Debug/Error(featureId, ex)`. File: `C:\ProgramData\Mount and Blade II Bannerlord\logs\ScarcityAndSteel_<local|client|server>.log`
 (falls back to Documents\...\Logs). Errors are also printed to the rgl log and shown once per feature on screen.
 
+### Player choices and the authority's state in co-op (SnsNet)
+`Infrastructure/SnsNet.cs` carries the mod's own data between a player's game and the authority (DECISIONS CO10).
+* **Requests** (a player's choice: a slider, a decree): register `SnsNet.OnRequest("area.topic", handler)` on every
+  machine (in `OnGameStart`/`OnCampaignGameStart`); call `SnsNet.Send(topic, key, body)` from the UI. The handler
+  runs only on the authority: check `request.Sender` may do it (for example the fief's owner clan leader), apply the
+  change with synchronised vanilla APIs or your own saved state, return null or a refusal text (the player sees it).
+  Single-player runs it inside `Send`.
+* **Queries** (state only the authority keeps, for a window): `SnsNet.OnQuery(topic, handler)` answers with a string;
+  the player's game calls `SnsNet.Query(topic, key)` (when its window opens) and reads `SnsNet.Cached(topic, key)`;
+  `SnsNet.StateReceived` fires when an answer arrives. Single-player answers inside the call.
+* No push: a player's game knows the authority's custom state from the save it loaded on joining, plus its queries'
+  answers. Models that must agree on every machine still need synchronised inputs (section 5).
+* In co-op the messages travel over Coop's chat (tagged, hidden, at most 256 characters a line, long answers split;
+  `Core/Coop/SnsWire.cs`). Keep requests short. `SnsNet.Available` is false in a co-op player's game when Coop's
+  chat can't be hooked: show the control read-only then.
+* Body formats are the area's own; keep them simple (`key=value;key=value`, invariant culture numbers).
+
+### The Governance window (GovernancePanels)
+`Infrastructure/GovernancePanels.cs`: the Governance window (Features/Governance) shows a settlement's page and a
+realm's page, built from sections that areas register: `GovernancePanels.Register(new MySection())` once (for
+example in `Feature.OnLoad`). A `GovernanceSection` has `Id`, `Title`, `Order` (approval 0, taxes 10, food 20,
+development 30, culture 40, war 50), `Scope` (Settlement or Realm), `AppliesTo`, `OnOpen` (send `SnsNet.Query`
+calls) and `Build(settlement or kingdom, PanelContent)`. `PanelContent` rows: `Text`, `Line`, `Meter`, `Slider`
+(its `commit` runs once when the player lets go: call `SnsNet.Send` there) and `Button` (optional confirmation).
+Build runs on players' games only and must never change campaign state. `GovernancePanels.NotifyChanged()` makes an
+open window rebuild; `GovernancePanels.Open(settlement, kingdom)` opens it.
+
 ### Save data
 Each area that needs persistent state adds its own `CampaignBehaviorBase` (registered in `OnCampaignGameStart`) and
 stores only strings/primitives with versioned keys, e.g. `dataStore.SyncData("sns_culture_v1", ref text)`.

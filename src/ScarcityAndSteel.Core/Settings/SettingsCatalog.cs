@@ -26,11 +26,15 @@ namespace ScarcityAndSteel.Core.Settings
             RegisterRecruitment();
             RegisterCaptivity();
             RegisterEconomy();
+            RegisterGovernance();
+            RegisterFood();
             RegisterCampaignAi();
+            RegisterDiplomacy();
             RegisterAmmunition();
             RegisterArmour();
             RegisterArmy();
             RegisterTactics();
+            RegisterSiege();
             RegisterCavalry();
             RegisterSkills();
             RegisterControlGroups();
@@ -51,6 +55,10 @@ namespace ScarcityAndSteel.Core.Settings
         static partial void RegisterControlGroups();
         static partial void RegisterCulture();
         static partial void RegisterInterface();
+        static partial void RegisterGovernance();
+        static partial void RegisterFood();
+        static partial void RegisterDiplomacy();
+        static partial void RegisterSiege();
 
         public static IReadOnlyList<SettingDef> All => Defs;
 
@@ -117,6 +125,10 @@ namespace ScarcityAndSteel.Core.Settings
             public const string Skills = "Skills";
             public const string ControlGroups = "Control groups";
             public const string Culture = "Settlement culture";
+            public const string Governance = "Government and approval";
+            public const string Food = "Food and stockpiles";
+            public const string Diplomacy = "War and diplomacy";
+            public const string Siege = "Sieges";
             public const string Interface = "Interface";
         }
 
