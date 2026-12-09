@@ -36,6 +36,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static readonly bool IsActive = HasFlag("/sns_autotest");
         private static readonly int TargetDays = ReadIntArg("/sns_autotest_days:", 30);
         private static readonly int TargetBattles = ReadIntArg("/sns_autotest_battles:", 0);
+        private static readonly bool UiShotsRequested = HasFlag("/sns_autotest_ui");
 
         private static double MaxRunMinutes => MaxRealMinutes + TargetBattles * MinutesPerBattle;
 
@@ -71,6 +72,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private int _peacesMade;
         private int _unrestStarted;
         private int _villagesLooted;
+        private AutotestUiShots _ui;
+        private bool _battlesConsidered;
 
         /// <summary>Campaign time standing still this long (real seconds) is reported once in the log.</summary>
         private const double StallReportSeconds = 120;
@@ -254,6 +257,23 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.DaysFromNow(TargetDays + 60));
                     WatchFiefOwners();
                     LogSnapshot("start");
+                    if (UiShotsRequested && !NetworkRole.IsCoopServer)
+                        _ui = new AutotestUiShots(System.IO.Path.GetDirectoryName(Log.FilePath));
+                }
+
+                // The UI screenshots come first (/sns_autotest_ui), with campaign time stopped by the windows.
+                if (_ui != null && !_ui.IsDone)
+                {
+                    CloseInterruptions();
+                    _ui.Tick();
+                    _lastProgressUtc = DateTime.UtcNow;
+                    if (!_ui.IsDone) return;
+                    Log.Info("[autotest] UI shots done: " + _ui.Summary);
+                }
+
+                if (!_battlesConsidered)
+                {
+                    _battlesConsidered = true;
                     if (StartBattles()) return;
                 }
 

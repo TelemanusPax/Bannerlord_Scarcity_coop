@@ -10,6 +10,8 @@
   against a hostile party next to the player, started through the encounter menu's "attack", Charge ordered, run at
   fast-forward until one side is beaten (5 real minutes at most), then the post-battle screens are closed and the day
   soak follows. Battles never run in a Coop process.
+  With -UiShots it first opens the mod's windows on the campaign map and saves a screenshot of each next to the
+  log (sns_ui_*.png; /sns_autotest_ui).
   With -WithCoop, Coop is loaded but no Coop session runs, as in each player's game before hosting or joining; the
   mod's log is then ScarcityAndSteel_client.log. Coop v0.1.8 applies its game patches only when a session starts
   (hosting or joining) and keeps them until the game closes, so this run plays like single-player with Coop's
@@ -25,6 +27,7 @@
 param(
     [int]$Days = 30,
     [int]$Battles = 0,
+    [switch]$UiShots,
     [switch]$CoopServer,
     [switch]$WithCoop,
     [int]$TimeoutMinutes = 75,
@@ -48,6 +51,7 @@ $gameArgs = @('/singleplayer')
 if ($CoopServer) { $gameArgs += '/server' }
 $gameArgs += @('/sns_autotest', "/sns_autotest_days:$Days")
 if ($Battles -gt 0) { $gameArgs += "/sns_autotest_battles:$Battles" }
+if ($UiShots) { $gameArgs += '/sns_autotest_ui' }
 $gameArgs += ('_MODULES_*' + ($modules -join '*') + '*_MODULES_')
 
 # The harness allows itself 12 more real minutes per battle; wait a little longer than that.
