@@ -287,9 +287,12 @@ For every hero of a player's clan (player, companions, family):
   defender 1 in return. The peace names the claims taken, and the tribute shrinks for each claimed town the winner
   took.
 - **Reunify the Empire** (`war.reunify.*`): the three imperial kingdoms claim every empire-built town held by someone
-  else, make no peace with each other below 70 exhaustion, go back to war soon after a peace, and never ally.
-- **AI war and peace** (`war.ai.*`): AI kingdoms seek peace from 60 exhaustion; an attacker with untaken claims holds
-  out until then. Exhaustion holds back new wars. A player who starts a war can always propose peace, but the AI
+  else, make no peace with each other below 70 exhaustion, go back to war soon after a peace, and never ally. They
+  declare war on each other even while fighting abroad, unless a war has worn them down to 60 exhaustion.
+- **AI war and peace** (`war.ai.*`): AI kingdoms seek peace from 60 exhaustion, whatever the game itself would do. An
+  attacker with untaken claims refuses peace until its own exhaustion reaches 60, or the enemy's reaches 80
+  (`war.ai.surrender_at`): a beaten enemy then gets its peace and pays a larger tribute for the claims not taken.
+  Exhaustion holds back new wars. A player who starts a war can always propose peace, but the AI
   won't offer it while the player's claims are untaken.
 - **AI war goals** (`ai.goals.*`): AI lords favour sieges and raids on claimed towns, defend their own claimed towns,
   and avoid enemy targets more than a day from their land.
