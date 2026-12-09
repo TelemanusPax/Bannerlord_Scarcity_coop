@@ -98,22 +98,29 @@ of that threshold, so they mean the same for small and large realms:
 | Exhaustion below 60 | − 1 (`fight_on_weight`) at 0, fading to 0 at 60 |
 | Its claims on the enemy (war claims and reunify claims) | from − 1 (all still held by the enemy) to + 1 (all taken) (`claims_weight`) |
 
-Both the kingdom score and the per-clan score used in votes get the same bias.
+Both the kingdom score and the per-clan score used in votes get the same bias. From 60 exhaustion the game's own
+score counts as no less than 0 before the bias is added: the game scores a fresh war's peace about 3 thresholds below
+zero, so without this an exhausted kingdom would propose peace only near 80 (soak of 2026-12-09).
 
 **Refusing peace** ("is peace suitable", the other side's consent, used by the AI's proposals, by votes and by the
 game's permission to propose peace at all):
 
 * Two empire kingdoms refuse peace while both are below 70 exhaustion (with Reunify on).
 * A side that started the war (its own claims, not counter-claims; both sides in a war whose start was not seen)
-  refuses peace while any of its claims is still held by the enemy and its exhaustion is below 60. A claim held by a
-  third realm no longer counts. So an attacker fights until it has its goals or is spent.
+  refuses peace while any of its claims is still held by the enemy, its exhaustion is below 60 and the enemy's is
+  below 80 (`surrender_at`). A claim held by a third realm no longer counts. So an attacker fights until it has its
+  goals, is spent, or has beaten the enemy (a 90-day soak held a 94-exhaustion Khuzait in its war for two months
+  before this limit).
 
 These refusals need exhaustion on, since exhaustion is what eventually ends such a war.
 
 **Declaring war** (`GetScoreOfDeclaringWar`):
 
-* An empire kingdom gets + 3 (`imperial_war_weight`) towards war with another empire kingdom while its exhaustion left
-  from their last war is below 30 (always, if exhaustion is off).
+* An empire kingdom wants war with another empire kingdom while its exhaustion left from their last war is below 30
+  and no war it is fighting has brought it to 60 (always, if exhaustion is off). It then gets + 3
+  (`imperial_war_weight`), and the game's own score counts as no less than 0 first: the game scores a war on an
+  imperial rival 2.5 to 5 thresholds below zero while the kingdom fights abroad, and in a 90-day soak no imperial war
+  started at all with the bias alone.
 * Exhaustion holds any kingdom back: − 1 (`exhausted_war_weight`) × the higher of its exhaustion left from the last war
   with the target and its worst ongoing war, / 100.
 
