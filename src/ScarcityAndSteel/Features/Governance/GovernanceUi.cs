@@ -108,7 +108,8 @@ namespace ScarcityAndSteel.Features.Governance
         {
             try
             {
-                GovernanceWindow.Open(Settlement.CurrentSettlement, null);
+                var settlement = Settlement.CurrentSettlement;
+                SettingsUi.ModScreens.Defer(() => GovernanceWindow.Open(settlement, null)); // next frame, outside the menu's click
             }
             catch (Exception ex)
             {

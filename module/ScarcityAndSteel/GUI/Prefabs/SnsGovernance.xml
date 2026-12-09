@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel Governance window. Data source: ScarcityAndSteel.Features.Governance.GovernanceVM
+     Sections (GovSectionVM) hold rows (GovRowVM); every row kind's widgets are here and the row's flags show one:
+     text, line, meter (480 wide: GovRowVM.MeterWidth), slider, button. -->
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.65">
+      <Children>
+
+        <!-- Frame and window -->
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1406" SuggestedHeight="866" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Sns.Frame" />
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1400" SuggestedHeight="860" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Sns.Panel">
+          <Children>
+
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="50" MarginTop="12" Brush="Sns.Title.Text" Text="@TitleText" />
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" MarginTop="64" MarginLeft="25" MarginRight="25" Brush="Sns.Text.Small" Text="@SubtitleText" />
+
+            <!-- Tabs: the settlement's page and the realm's page -->
+            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginTop="98" MarginLeft="20" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <Children>
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="380" SuggestedHeight="42" MarginRight="8" Brush="Sns.ListEntry" UpdateChildrenStates="true" IsSelected="@IsSettlementPage" IsVisible="@HasSettlementTab" Command.Click="ExecuteShowSettlement">
+                  <Children>
+                    <BrushWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Row" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="14" MarginRight="14" Brush="Sns.ListEntry.Text" Text="@SettlementTabText" />
+                  </Children>
+                </ButtonWidget>
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="380" SuggestedHeight="42" MarginRight="8" Brush="Sns.ListEntry" UpdateChildrenStates="true" IsSelected="@IsRealmPage" IsVisible="@HasRealmTab" Command.Click="ExecuteShowRealm">
+                  <Children>
+                    <BrushWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Row" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="14" MarginRight="14" Brush="Sns.ListEntry.Text" Text="@RealmTabText" />
+                  </Children>
+                </ButtonWidget>
+              </Children>
+            </ListPanel>
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="500" SuggestedHeight="44" HorizontalAlignment="Right" MarginRight="28" MarginTop="98" Brush="Sns.Text.Small.Right" Text="Hover a row for details." />
+
+            <!-- Sections -->
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="150" MarginBottom="100" MarginLeft="20" MarginRight="20">
+              <Children>
+                <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="SectionsClip" InnerPanel="SectionsClip\SectionsList" VerticalScrollbar="..\SectionsScrollbar">
+                  <Children>
+                    <Widget Id="SectionsClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="18" ClipContents="true">
+                      <Children>
+                        <ListPanel Id="SectionsList" DataSource="{Sections}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                          <ItemTemplate>
+
+                            <!-- One section: heading and rows -->
+                            <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="10" Brush="SnsGov.Section">
+                              <Children>
+                                <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="10" MarginRight="10" MarginTop="4" MarginBottom="10" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <Children>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" MarginLeft="4" Brush="SnsGov.Heading.Text" Text="@TitleText" />
+                                    <ListPanel DataSource="{Rows}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                      <ItemTemplate>
+
+                                        <!-- One row: the widgets of its kind are shown -->
+                                        <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="2" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                          <Children>
+
+                                            <!-- Text: a paragraph -->
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsText">
+                                              <Children>
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="12" MarginRight="12" MarginTop="6" MarginBottom="6" Brush="SnsGov.Text.Neutral" Text="@LabelText" IsVisible="@IsToneNeutral" />
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="12" MarginRight="12" MarginTop="6" MarginBottom="6" Brush="SnsGov.Text.Good" Text="@LabelText" IsVisible="@IsToneGood" />
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="12" MarginRight="12" MarginTop="6" MarginBottom="6" Brush="SnsGov.Text.Warning" Text="@LabelText" IsVisible="@IsToneWarning" />
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="12" MarginRight="12" MarginTop="6" MarginBottom="6" Brush="SnsGov.Text.Bad" Text="@LabelText" IsVisible="@IsToneBad" />
+                                              </Children>
+                                            </Widget>
+
+                                            <!-- Line: label and value -->
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="36" IsVisible="@IsLine">
+                                              <Children>
+                                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Row" />
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="12" MarginRight="440" Brush="SnsGov.Label" Text="@LabelText" />
+                                                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="420" HorizontalAlignment="Right" MarginRight="12" Brush="SnsGov.Value.Neutral" Text="@ValueText" IsVisible="@IsToneNeutral" />
+                                                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="420" HorizontalAlignment="Right" MarginRight="12" Brush="SnsGov.Value.Good" Text="@ValueText" IsVisible="@IsToneGood" />
+                                                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="420" HorizontalAlignment="Right" MarginRight="12" Brush="SnsGov.Value.Warning" Text="@ValueText" IsVisible="@IsToneWarning" />
+                                                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="420" HorizontalAlignment="Right" MarginRight="12" Brush="SnsGov.Value.Bad" Text="@ValueText" IsVisible="@IsToneBad" />
+                                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@HasHint">
+                                                  <Children>
+                                                    <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                                  </Children>
+                                                </Widget>
+                                              </Children>
+                                            </Widget>
+
+                                            <!-- Meter: label, bar (zones underneath, target mark) and value -->
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="46" IsVisible="@IsMeter">
+                                              <Children>
+                                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Row" />
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="12" MarginRight="720" Brush="SnsGov.Label" Text="@LabelText" />
+                                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="480" SuggestedHeight="28" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="220" ClipContents="true">
+                                                  <Children>
+                                                    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="480" SuggestedHeight="20" VerticalAlignment="Top" Brush="SnsGov.Meter.Bed" />
+                                                    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="480" SuggestedHeight="20" VerticalAlignment="Top" PositionXOffset="@MeterFillOffset" Brush="SnsGov.Meter.Fill.Neutral" IsVisible="@IsToneNeutral" />
+                                                    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="480" SuggestedHeight="20" VerticalAlignment="Top" PositionXOffset="@MeterFillOffset" Brush="SnsGov.Meter.Fill.Good" IsVisible="@IsToneGood" />
+                                                    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="480" SuggestedHeight="20" VerticalAlignment="Top" PositionXOffset="@MeterFillOffset" Brush="SnsGov.Meter.Fill.Warning" IsVisible="@IsToneWarning" />
+                                                    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="480" SuggestedHeight="20" VerticalAlignment="Top" PositionXOffset="@MeterFillOffset" Brush="SnsGov.Meter.Fill.Bad" IsVisible="@IsToneBad" />
+                                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@ShowZones">
+                                                      <Children>
+                                                        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@ZoneRebellionWidth" SuggestedHeight="5" VerticalAlignment="Bottom" Brush="SnsGov.Meter.Zone.Rebellion" />
+                                                        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@ZoneUnrestWidth" SuggestedHeight="5" VerticalAlignment="Bottom" PositionXOffset="@ZoneUnrestX" Brush="SnsGov.Meter.Zone.Unrest" />
+                                                        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@ZoneContentWidth" SuggestedHeight="5" VerticalAlignment="Bottom" PositionXOffset="@ZoneContentX" Brush="SnsGov.Meter.Zone.Content" />
+                                                      </Children>
+                                                    </Widget>
+                                                    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="4" SuggestedHeight="28" PositionXOffset="@MarkerOffset" Brush="SnsGov.Meter.Marker" IsVisible="@ShowMarker" />
+                                                  </Children>
+                                                </Widget>
+                                                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" HorizontalAlignment="Right" MarginRight="12" Brush="SnsGov.Value.Neutral" Text="@ValueText" IsVisible="@IsToneNeutral" />
+                                                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" HorizontalAlignment="Right" MarginRight="12" Brush="SnsGov.Value.Good" Text="@ValueText" IsVisible="@IsToneGood" />
+                                                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" HorizontalAlignment="Right" MarginRight="12" Brush="SnsGov.Value.Warning" Text="@ValueText" IsVisible="@IsToneWarning" />
+                                                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" HorizontalAlignment="Right" MarginRight="12" Brush="SnsGov.Value.Bad" Text="@ValueText" IsVisible="@IsToneBad" />
+                                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@HasHint">
+                                                  <Children>
+                                                    <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                                  </Children>
+                                                </Widget>
+                                              </Children>
+                                            </Widget>
+
+                                            <!-- Slider: label, slider and the chosen value (committed when let go) -->
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="50" IsVisible="@IsSlider">
+                                              <Children>
+                                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Row" />
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="12" MarginRight="720" Brush="SnsGov.Label" Text="@LabelText" />
+                                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="720" IsVisible="@HasHint">
+                                                  <Children>
+                                                    <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                                  </Children>
+                                                </Widget>
+                                                <SliderWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="480" SuggestedHeight="30" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="220" DoNotUpdateHandleSize="true" Filler="Filler" Handle="SliderHandle" IsDiscrete="true" DiscreteIncrementInterval="1" MinValueInt="0" MaxValueInt="@SliderMax" ValueInt="@SliderValue" IsEnabled="@IsEnabled" UpdateChildrenStates="true">
+                                                  <Children>
+                                                    <BrushWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" Brush="SnsGov.Slider.Bed" />
+                                                    <BrushWidget Id="Filler" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" Brush="SnsGov.Slider.Fill" />
+                                                    <BrushWidget Id="SliderHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="30" HorizontalAlignment="Left" VerticalAlignment="Center" Brush="SnsGov.Slider.Handle" />
+                                                  </Children>
+                                                </SliderWidget>
+                                                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" HorizontalAlignment="Right" MarginRight="12" Brush="SnsGov.Value.Neutral" Text="@ValueText" />
+                                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="480" SuggestedHeight="30" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="220" IsVisible="@ShowDisabledHint">
+                                                  <Children>
+                                                    <HintWidget DataSource="{DisabledHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                                  </Children>
+                                                </Widget>
+                                              </Children>
+                                            </Widget>
+
+                                            <!-- Button (asks first when the section gave a confirmation text) -->
+                                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="50" IsVisible="@IsButton">
+                                              <Children>
+                                                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="400" SuggestedHeight="40" MarginLeft="12" VerticalAlignment="Center" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteButton" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" IsEnabled="@IsEnabled">
+                                                  <Children>
+                                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8" Brush="Sns.Button.Text" Text="@LabelText" />
+                                                  </Children>
+                                                </ButtonWidget>
+                                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="400" SuggestedHeight="40" MarginLeft="12" VerticalAlignment="Center" IsVisible="@ShowDisabledHint">
+                                                  <Children>
+                                                    <HintWidget DataSource="{DisabledHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                                  </Children>
+                                                </Widget>
+                                              </Children>
+                                            </Widget>
+
+                                          </Children>
+                                        </ListPanel>
+
+                                      </ItemTemplate>
+                                    </ListPanel>
+                                  </Children>
+                                </ListPanel>
+                              </Children>
+                            </BrushWidget>
+
+                          </ItemTemplate>
+                        </ListPanel>
+                      </Children>
+                    </Widget>
+                  </Children>
+                </ScrollablePanel>
+                <ScrollbarWidget Id="SectionsScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="6" HorizontalAlignment="Right" MarginRight="4" AlignmentAxis="Vertical" Handle="SectionsScrollbarHandle" MaxValue="100" MinValue="0">
+                  <Children>
+                    <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Scrollbar.Bed" />
+                    <BrushWidget Id="SectionsScrollbarHandle" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" Brush="Sns.Scrollbar.Handle" />
+                  </Children>
+                </ScrollbarWidget>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="60" VerticalAlignment="Center" Brush="Sns.Text.Center" Text="@EmptyText" IsVisible="@HasEmptyText" />
+              </Children>
+            </Widget>
+
+            <!-- Status line and buttons -->
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" VerticalAlignment="Bottom" MarginBottom="66" MarginLeft="25" MarginRight="25" Brush="Sns.Text.Status" Text="@StatusText" />
+            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="46" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="14" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <Children>
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="46" MarginRight="10" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteRefresh">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="Refresh" />
+                  </Children>
+                </ButtonWidget>
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="46" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteClose">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="Close" />
+                  </Children>
+                </ButtonWidget>
+              </Children>
+            </ListPanel>
+
+          </Children>
+        </BrushWidget>
+
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

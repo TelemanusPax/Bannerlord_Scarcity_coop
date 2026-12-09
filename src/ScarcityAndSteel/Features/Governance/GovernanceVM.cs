@@ -478,7 +478,7 @@ namespace ScarcityAndSteel.Features.Governance
 
     /// <summary>
     /// One row. Every kind's widgets are in the prefab; the flags show one. A slider commits once, when the player
-    /// lets go of it (or a quarter second after a wheel turn), and shows the formatted value meanwhile.
+    /// lets go of it (a quarter second later; the mouse wheel does not move it), and shows the formatted value meanwhile.
     /// </summary>
     internal sealed class GovRowVM : ViewModel
     {
@@ -491,6 +491,7 @@ namespace ScarcityAndSteel.Features.Governance
         private int _steps;
         private float _stepSize;
         private bool _pending;
+        private bool _announced;
         private float _lastChange;
         private float _now;
 
@@ -569,6 +570,15 @@ namespace ScarcityAndSteel.Features.Governance
         public void Tick(float now)
         {
             _now = now;
+            if (IsSlider && !_announced)
+            {
+                // Once the widget is bound: send the range and position again, so a slider whose bindings were
+                // applied value-first (clamped to an unset maximum) shows the right position. Echoes are ignored.
+                _announced = true;
+                OnPropertyChangedWithValue(_sliderMax, nameof(SliderMax));
+                OnPropertyChangedWithValue(_sliderValue, nameof(SliderValue));
+            }
+
             if (!_pending) return;
             if (Input.IsKeyDown(InputKey.LeftMouseButton) || now - _lastChange < CommitDelay) return;
             _pending = false;

@@ -201,13 +201,15 @@ namespace ScarcityAndSteel.Features.Governance
 
         private void ApplyNobleTax(Clan clan, ref ExplainedNumber result, bool real, bool includeDescriptions)
         {
-            if (!Settings.On(K.GovNobleTax) || clan == null) return;
+            if (clan == null) return;
             var kingdom = clan.Kingdom;
             if (kingdom == null || kingdom.IsEliminated) return;
             var state = GovernanceBehavior.CurrentState;
+            var on = Settings.On(K.GovNobleTax);
 
             if (Gov.IsTaxedVassal(clan))
             {
+                if (!on) return;
                 var due = NobleTax.Charge(Gov.NobleRate(kingdom), result.ResultNumber);
                 if (due <= 0) return;
                 if (real && state == null) return; // nowhere to keep it for the ruler: charge nothing
@@ -220,11 +222,13 @@ namespace ScarcityAndSteel.Features.Governance
             int amount;
             if (real)
             {
+                // What the vassals already paid is delivered even if the tax was switched off since.
                 if (state == null || state.Owed(kingdom.StringId) <= 0 || !RulerCanReceive(clan.Leader)) return;
                 amount = state.TakeFromLedger(kingdom.StringId);
             }
             else
             {
+                if (!on) return;
                 amount = EstimateForRuler(kingdom);
             }
 
