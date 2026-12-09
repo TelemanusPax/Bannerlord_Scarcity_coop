@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: one notable in SnsRecruitmentPopup. The game's RecruitVolunteerTuple (v1.5.7) with the recruits in a
+     wrapping grid of 10 columns (rows grow with the slots: 3 rows for 30) instead of one row of 6.
+     Data source: the game's RecruitVolunteerVM. -->
+<Prefab>
+  <Parameters>
+    <Parameter Name="IsDividerEnabled" DefaultValue="true"/>
+  </Parameters>
+  <Constants>
+    <Constant Name="Recruitment.Owner.Width" BrushName="Recruitment.Owner.Brush" BrushLayer="Default" BrushValueType="Width"/>
+    <Constant Name="Recruitment.Owner.Height" BrushName="Recruitment.Owner.Brush" BrushLayer="Default" BrushValueType="Height"/>
+
+    <Constant Name="Recruitment.Owner.Padding" Value="10"/>
+    <Constant Name="SnsRecruitment.Grid.Top" Value="10"/>
+    <Constant Name="SnsRecruitment.Name.Top" Value="110"/>
+  </Constants>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
+      <Children>
+
+        <NavigationTargetSwitcher FromTarget="..\." ToTarget="..\NavigatableList" />
+        <NavigatableListPanel Id="NavigatableList" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" UseSelfIndexForMinimum="true" MarginBottom="24">
+          <Children>
+
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="!Recruitment.Owner.Height" SuggestedWidth="!Recruitment.Owner.Width" Sprite="SPGeneral\SPRecruitment\portrait_patron" VerticalAlignment="Top" MarginTop="!SnsRecruitment.Grid.Top">
+              <Children>
+
+                <GameMenuPartyItemButtonWidget Id="PartyItemWidget" DoNotPassEventsToChildren="true" DataSource="{Owner}" Command.AlternateClick="ExecuteOpenEncyclopedia" Command.HoverBegin="ExecuteFocus" Command.HoverEnd="ExecuteUnfocus" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="!Recruitment.Owner.Height" SuggestedWidth="!Recruitment.Owner.Width" VerticalAlignment="Top" HorizontalAlignment="Left" Relation="@RelationToPlayer" RelationBackgroundWidget="RelationBackgroundWidget" PartyBackgroundBrush="GameMenu.Tableau.Background.Party" CharacterBackgroundBrush="GameMenu.Tableau.Background.Character" BackgroundImageWidget="BackgroundImageWidget">
+                  <Children>
+                    <ImageWidget Id="BackgroundImageWidget" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="4" MarginTop="4" MarginBottom="4"/>
+                    <ImageIdentifierWidget DataSource="{ImageIdentifier}" ImageId="@Id" AdditionalArgs="@AdditionalArgs" TextureProviderName="@TextureProviderName" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="!Recruitment.Owner.Padding" MarginBottom="5" MarginLeft="!Recruitment.Owner.Padding" MarginRight="!Recruitment.Owner.Padding" IsDisabled="true" IsPartyItem="false"/>
+                    <HintWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" IsDisabled="true"/>
+                  </Children>
+                </GameMenuPartyItemButtonWidget>
+
+              </Children>
+            </Widget>
+
+            <!-- 10 columns of 84 px fit the 843 px the game's single row of 6 used. -->
+            <NavigatableGridWidget DataSource="{Troops}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" ColumnCount="10" DefaultCellWidth="84" DefaultCellHeight="82" VerticalAlignment="Top" HorizontalAlignment="Left" MarginLeft="45" MarginTop="!SnsRecruitment.Grid.Top" UseSelfIndexForMinimum="true">
+              <ItemTemplate>
+                <SnsRecruitmentTroopPanel/>
+              </ItemTemplate>
+            </NavigatableGridWidget>
+
+          </Children>
+        </NavigatableListPanel>
+
+        <TextWidget DataSource="{Owner}" Text="@NameText" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="28" SuggestedWidth="180" Brush="Recruitment.Notable.Name.Text" VerticalAlignment="Top" Brush.FontSize="15" MarginTop="!SnsRecruitment.Name.Top" PositionXOffset="-20" IsDisabled="true">
+        </TextWidget>
+
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="14" VerticalAlignment="Bottom" Sprite="SPGeneral\SPRecruitment\divider_horizontal" PositionYOffset="10" IsDisabled="true" IsVisible="*IsDividerEnabled">
+        </Widget>
+
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

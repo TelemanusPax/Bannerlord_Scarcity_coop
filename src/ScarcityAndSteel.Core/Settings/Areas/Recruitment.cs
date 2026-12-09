@@ -4,7 +4,11 @@ namespace ScarcityAndSteel.Core.Settings
     public static partial class K
     {
         public const string RecruitSlowRefill = "recruit.slow_refill.enabled";
-        public const string RecruitDaysPerRecruit = "recruit.slow_refill.days_per_recruit";
+        // Renamed from days_per_recruit (63) when the default became one in-game year (84), for the same reason as the
+        // mercenary keys below.
+        public const string RecruitDaysPerSlot = "recruit.slow_refill.days_per_slot";
+        public const string RecruitSlots = "recruit.slots.enabled";
+        public const string RecruitSlotsMult = "recruit.slots.mult";
         public const string RecruitNoSpawn = "recruit.no_spawn.enabled";
         public const string RecruitMercenaries = "recruit.mercenaries.enabled";
         // Renamed from chance_mult / count_mult when their defaults went back to vanilla (1.0): saves and settings.ini
@@ -29,8 +33,12 @@ namespace ScarcityAndSteel.Core.Settings
             const string a = AreaNames.Recruitment;
             Bool(a, K.RecruitSlowRefill, true, "Slow recruit replenishment",
                 "Town and village recruits refill over months instead of days.");
-            Float(a, K.RecruitDaysPerRecruit, 63, 1, 400, "Days to refill one recruit slot",
-                "Average in-game days for one empty volunteer slot of a notable to refill. An in-game year is 84 days.");
+            Float(a, K.RecruitDaysPerSlot, 84, 1, 400, "Days to refill one recruit slot",
+                "Average in-game days for one empty recruit slot of a notable to refill (84 = one in-game year).");
+            Bool(a, K.RecruitSlots, true, "More recruits per notable",
+                "Each notable in towns and villages offers several times vanilla's 6 recruit slots (the next setting); the recruitment screen shows them in a grid.");
+            Int(a, K.RecruitSlotsMult, 5, 1, 10, "Recruit slots per vanilla slot",
+                "Each of a notable's 6 vanilla recruit slots becomes this many (5 = 30 slots). Every slot refills on its own; relation and perks open them in groups, as vanilla opens single slots; AI parties take up to this many recruits per notable when they recruit.");
             Bool(a, K.RecruitNoSpawn, true, "AI can't spawn troops",
                 "After the starting armies, lords, clans, kingdoms and their garrisons only gain troops by recruiting volunteers, hiring mercenaries, taking garrison troops or recruiting prisoners. Bandits, caravans, villagers and militia spawn as usual.");
             Bool(a, K.RecruitMercenaries, true, "Tavern mercenary changes",

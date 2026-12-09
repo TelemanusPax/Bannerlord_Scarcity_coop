@@ -10,10 +10,11 @@ using TaleWorlds.Core;
 namespace ScarcityAndSteel.Features.Recruitment
 {
     /// <summary>
-    /// Spec 1, slow replenishment: an empty volunteer slot refills in <c>recruit.slow_refill.days_per_recruit</c> days
-    /// on average (63) instead of a few days. Model decorator; the only consumer
+    /// Spec 1, slow replenishment: an empty volunteer slot refills in <c>recruit.slow_refill.days_per_slot</c> days on
+    /// average (84, one in-game year) instead of a few days. Every slot counts on its own, so with the extra slots of
+    /// <see cref="RecruitSlotsFeature"/> a notable regains about 30 recruits a year. Model decorator; the only consumer
     /// (RecruitmentCampaignBehavior.UpdateVolunteersOfNotablesInSettlement) runs on the authority, and Coop replicates
-    /// the resulting volunteer slots to clients.
+    /// the resulting volunteer slots to clients. It wraps the slots decorator, so it sees the real slot index.
     /// </summary>
     public sealed class SlowRefillFeature : Feature
     {
@@ -25,7 +26,7 @@ namespace ScarcityAndSteel.Features.Recruitment
 
         public override string Describe()
         {
-            var days = Settings.Double(K.RecruitDaysPerRecruit);
+            var days = Settings.Double(K.RecruitDaysPerSlot);
             return "refill " + days.ToString("0") + " days/slot (vanilla "
                    + VolunteerRefill.MeanExpectedRefillDays(VolunteerRefill.BaseNum).ToString("0.0") + " in a large realm)";
         }
@@ -58,7 +59,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                 // A filled slot rolls for an upgrade with the same chance: keep that vanilla.
                 if (slots == null || index < 0 || index >= slots.Length || slots[index] != null) return probability;
                 var num = VolunteerRefill.RealmNum(RealmScore(hero), hero.CurrentSettlement != null);
-                var factor = VolunteerRefill.FillFactor(num, Settings.Double(K.RecruitDaysPerRecruit));
+                var factor = VolunteerRefill.FillFactor(num, Settings.Double(K.RecruitDaysPerSlot));
                 return VolunteerRefill.ScaleFillProbability(probability, factor);
             }
             catch (Exception ex)

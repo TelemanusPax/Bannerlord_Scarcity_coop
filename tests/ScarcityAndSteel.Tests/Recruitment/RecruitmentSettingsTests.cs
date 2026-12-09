@@ -26,5 +26,24 @@ namespace ScarcityAndSteel.Tests.Recruitment
             Assert.Equal(1.0, parsed.Get(K.RecruitMercenaryAppearChance), 6);
             Assert.Equal(1.0, parsed.Get(K.RecruitMercenarySizeMult), 6);
         }
+
+        [Fact]
+        public void Slot_and_refill_defaults_match_the_playtest_request()
+        {
+            // Imp #4: an empty slot refills in one in-game year on average; five times vanilla's 6 slots per notable.
+            var defaults = SettingsValues.Defaults();
+            Assert.True(defaults.GetBool(K.RecruitSlowRefill));
+            Assert.Equal(84.0, defaults.Get(K.RecruitDaysPerSlot), 6);
+            Assert.True(defaults.GetBool(K.RecruitSlots));
+            Assert.Equal(5, defaults.GetInt(K.RecruitSlotsMult));
+        }
+
+        [Fact]
+        public void Old_refill_key_is_gone_so_an_old_63_cannot_override_the_new_default()
+        {
+            Assert.Null(SettingsCatalog.Find("recruit.slow_refill.days_per_recruit"));
+            var parsed = SettingsValues.Parse("recruit.slow_refill.days_per_recruit = 63\n");
+            Assert.Equal(84.0, parsed.Get(K.RecruitDaysPerSlot), 6);
+        }
     }
 }
