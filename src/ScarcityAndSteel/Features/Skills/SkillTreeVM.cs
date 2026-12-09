@@ -247,9 +247,9 @@ namespace ScarcityAndSteel.Features.Skills
                   + (next > 0 ? "  Next node: " + next.ToString(CultureInfo.InvariantCulture) + "." : "  At the level cap.");
             SkillPicksText = picks == 0 ? string.Empty : picks == 1 ? "1 perk ready to take in this skill." : picks.ToString(CultureInfo.InvariantCulture) + " perks ready to take in this skill.";
 
-            // Buy buttons: each buys exactly what it says, when the pool pays for all of it.
-            ShowBuy = poolOn;
+            // Buy buttons: each buys exactly what it says, when the pool pays for all of it. None at the cap.
             var atMax = level >= max;
+            ShowBuy = poolOn && !atMax;
             _buyOneTarget = atMax ? -1 : level + 1;
             _buyFiveTarget = atMax ? -1 : Math.Min(level + 5, max);
             _buyToTarget = next;
