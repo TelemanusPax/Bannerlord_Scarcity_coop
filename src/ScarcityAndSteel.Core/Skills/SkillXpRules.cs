@@ -20,6 +20,20 @@ namespace ScarcityAndSteel.Core.Skills
             return (float)(baseMultiplier * boost);
         }
 
+        /// <summary>Vanilla's base learning rate (before attributes, focus and the learning limit).</summary>
+        public const float VanillaBaseLearningRate = 1.25f;
+
+        /// <summary>
+        /// The learning rate of player-like heroes with the skill tree's flat rate: the configured value whatever their
+        /// attributes, focus or skill level (so no learning limit either). A value that is not a positive number falls
+        /// back to vanilla's base rate rather than stopping all learning.
+        /// </summary>
+        public static float FlatLearningRate(double configured)
+        {
+            if (double.IsNaN(configured) || double.IsInfinity(configured) || configured <= 0) return VanillaBaseLearningRate;
+            return (float)configured;
+        }
+
         /// <summary>
         /// The skill value to hand to the game's learning-rate formula so that it never applies the penalty for being
         /// over the learning limit. In v1.5.7 the skill value is used ONLY for that penalty (rate falls by 0.1 x base

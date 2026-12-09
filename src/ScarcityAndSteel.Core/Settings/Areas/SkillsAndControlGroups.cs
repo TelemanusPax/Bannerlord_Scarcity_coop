@@ -6,10 +6,19 @@ namespace ScarcityAndSteel.Core.Settings
         public const string SkillsPool = "skills.pool.enabled";
         public const string SkillsPoolAutoInvest = "skills.pool.auto_invest";
         public const string SkillsPoolCoopRequests = "skills.pool.coop_requests";
-        public const string SkillsPoolAutoMode = "skills.pool.auto_mode";
+        public const string SkillsPoolAutoMode = "skills.pool.auto_pick";
         public const string SkillsPoolReminder = "skills.pool.reminder";
+        public const string SkillsTreeReplaceCharacterScreen = "skills.tree.replace_character_screen";
+        public const string SkillsTreeHideLevelUpAlert = "skills.tree.hide_level_up_alert";
+        public const string SkillsTreeMilestoneStep = "skills.tree.milestone_step";
+        public const string SkillsAwards = "skills.awards.enabled";
+        public const string SkillsAwardXpPerStrength = "skills.awards.xp_per_enemy_strength";
+        public const string SkillsAwardTournamentXp = "skills.awards.tournament_xp";
+        public const string SkillsAwardQuestXp = "skills.awards.quest_xp";
         public const string SkillsXpBoost = "skills.xp_boost.enabled";
         public const string SkillsXpMult = "skills.xp_mult";
+        public const string SkillsFlatLearning = "skills.flat_learning.enabled";
+        public const string SkillsLearningRate = "skills.learning_rate";
         public const string SkillsNoLearningDecay = "skills.no_learning_decay";
         public const string SkillsMaxLevelOn = "skills.max_level.enabled";
         public const string SkillsMaxLevel = "skills.max_level";
@@ -24,20 +33,38 @@ namespace ScarcityAndSteel.Core.Settings
         {
             const string a = AreaNames.Skills;
             Bool(a, K.SkillsPool, true, "Skill XP pool",
-                "Player, companions and family put all skill XP into one pool that can be spent on any skill (XP earned riding can buy Trade and the other way round). Their skills no longer level up by themselves.");
+                "Player, companions and family put all skill XP into one pool that buys levels in any skill on the skill tree (XP earned riding can buy Trade and the other way round; a level costs what it costs in vanilla). Their skills no longer level up by themselves.");
             Choice(a, K.SkillsPoolAutoInvest, 0, new[] { "Companions and family", "Everyone", "Nobody" }, "Who spends the pool automatically",
-                "Heroes listed here have their pool spent automatically every hour; the rest spend it by hand in the Skill pool screen. In co-op this applies while players can spend by hand (next setting); otherwise the host spends every pool automatically (players steer it with focus points).");
-            Bool(a, K.SkillsPoolCoopRequests, true, "Co-op: players spend their pools by hand",
-                "Co-op: players spend their own character's and their clan's pools in the Skill pool screen, as in single-player; each click is sent to the host through Coop's chat, and the host checks it and spends. Who is spent automatically then follows the setting above. Off, or if Coop's chat can't be used: the host spends every pool automatically every hour (players steer it with focus points).");
-            Choice(a, K.SkillsPoolAutoMode, 0, new[] { "By focus points", "Skill that earned it" }, "How the pool is spent automatically",
-                "By focus points: skills with more focus get more levels (heroes without focus fall back to the skill that earned the XP). Skill that earned it: like vanilla, each skill levels from its own XP.");
+                "Heroes listed here have their pool spent automatically every hour; the rest spend it by hand on the skill tree. In co-op this applies while players can spend by hand (next setting); otherwise the host spends every pool automatically.");
+            Bool(a, K.SkillsPoolCoopRequests, true, "Co-op: players develop their heroes by hand",
+                "Co-op: players buy levels and pick perks for their own character and their clan on the skill tree, as in single-player; each click is sent to the host through Coop's chat, and the host checks it and applies it. Who is spent automatically then follows the setting above. Off, or if Coop's chat can't be used: the host spends every pool automatically every hour, and perks are picked in the game's own character screen (Classic view).");
+            Choice(a, K.SkillsPoolAutoMode, 0, new[] { "Skill that earned it", "Best three skills" }, "How the pool is spent automatically",
+                "Skill that earned it: like vanilla, each skill levels from its own XP (victory awards are spread over a hero's skills by their levels, so they follow what the hero uses). Best three skills: everything goes to the hero's three highest skills, the lowest of them first.");
             Bool(a, K.SkillsPoolReminder, true, "Daily reminder of unspent XP",
-                "Once a day, tells you when your own pool can buy a level and how to open the Skill pool screen (single-player, and co-op players who spend their pool by hand).");
+                "Once a day, tells you when your own pool can buy a level and how to open the skill tree (single-player, and co-op players who spend their pool by hand).");
+            Bool(a, K.SkillsTreeReplaceCharacterScreen, true, "Skill tree replaces the character screen",
+                "The character screen (C key and the character button on the campaign map, also when switching over from another screen) opens the skill tree instead; its Classic view button still opens the game's own screen. Inside scenes (towns, battles) the game's screen stays.");
+            Bool(a, K.SkillsTreeHideLevelUpAlert, true, "No level-up alert",
+                "Character level-ups no longer light up the character button: their attribute and focus points do nothing with the skill tree. New perks to pick still do.");
+            Int(a, K.SkillsTreeMilestoneStep, 250, 50, 1000, "Mastery milestone spacing",
+                "Above the last perk tier the skill tree shows a mastery stretch up to the level cap, with a marker every this many levels.");
+            Bool(a, K.SkillsAwards, true, "Skill XP for victories",
+                "Winning battles (field battles, sieges, raids, hideouts), tournaments and quests puts skill XP into the pool of the player clan's heroes who took part. Needs the skill XP pool.");
+            Float(a, K.SkillsAwardXpPerStrength, 400, 0, 5000, "XP per enemy strength",
+                "Battle award for every hero of yours in the winning parties: the strength of the enemies defeated (the game's own troop power of every enemy killed or wounded, a tenth of it for those who fled: a recruit about 0.7, a tier-3 soldier 1.3, a tier-6 elite 2.6, lords more) times this. Beating a party of about 50 ordinary troops gives roughly 15,000 to 25,000 XP: a few levels in a skill around 100. Not multiplied by the XP multiplier.");
+            Int(a, K.SkillsAwardTournamentXp, 6000, 0, 1000000, "Tournament win XP",
+                "Skill XP for a hero of yours who wins a tournament.");
+            Int(a, K.SkillsAwardQuestXp, 4000, 0, 1000000, "Quest XP",
+                "Skill XP for your character when a quest ends successfully.");
             Bool(a, K.SkillsXpBoost, true, "Faster skill XP for your clan",
                 "Multiplies skill XP for the player, companions and family by the value below.");
             Float(a, K.SkillsXpMult, 4, 1, 50, "XP multiplier", "Multiplier on skill XP for the player, companions and family.");
+            Bool(a, K.SkillsFlatLearning, true, "Learning rate ignores attributes and focus",
+                "Player, companions and family learn every skill at the rate below, whatever their attributes, focus points or skill level (no learning limit). Off: vanilla learning rates.");
+            Float(a, K.SkillsLearningRate, 5, 0.5, 20, "Learning rate",
+                "Learning rate of the player, companions and family when the setting above is on (vanilla gives 5.25 for a skill with attribute 3 and two focus points).");
             Bool(a, K.SkillsNoLearningDecay, true, "No learning-rate decay",
-                "The learning rate no longer falls as skills level up past the learning limit (player, companions and family).");
+                "With vanilla learning rates (setting above off): the rate no longer falls as skills level up past the learning limit (player, companions and family).");
             Bool(a, K.SkillsMaxLevelOn, true, "Raise the skill level cap",
                 "Skills can rise up to the maximum below; the XP curve continues the vanilla curve smoothly past level 1024.");
             Int(a, K.SkillsMaxLevel, 2332, 300, 2334, "Maximum skill level",

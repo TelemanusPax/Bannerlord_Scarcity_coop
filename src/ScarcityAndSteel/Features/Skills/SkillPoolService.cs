@@ -70,7 +70,7 @@ namespace ScarcityAndSteel.Features.Skills
             for (var i = 0; i < skills.Count; i++)
             {
                 var skill = skills[i];
-                slots[i] = new SkillSlot(skill.StringId, hero.GetSkillValue(skill), developer?.GetSkillXp(skill) ?? 0f, developer?.GetFocus(skill) ?? 0);
+                slots[i] = new SkillSlot(skill.StringId, hero.GetSkillValue(skill), developer?.GetSkillXp(skill) ?? 0f);
             }
 
             return slots;
@@ -111,9 +111,9 @@ namespace ScarcityAndSteel.Features.Skills
             return raised;
         }
 
-        /// <summary>How automatic spending picks skills (skills.pool.auto_mode).</summary>
+        /// <summary>How automatic spending picks skills (skills.pool.auto_pick).</summary>
         public static AutoInvestMode CurrentAutoMode()
-            => Settings.Int(K.SkillsPoolAutoMode) == 1 ? AutoInvestMode.EarningSkill : AutoInvestMode.ByFocus;
+            => Settings.Int(K.SkillsPoolAutoMode) == 1 ? AutoInvestMode.BestSkills : AutoInvestMode.EarningSkill;
 
         /// <summary>Spends the hero's pool automatically. Authority only; returns the number of levels raised.</summary>
         public static int AutoInvest(Hero hero, bool notify)
@@ -149,7 +149,7 @@ namespace ScarcityAndSteel.Features.Skills
 
             if (!NetworkRole.IsAuthority)
             {
-                reason = "In co-op the host spends the pool automatically; put focus points into the skills you want to train.";
+                reason = "In co-op the host spends the pool (your requests go to it from the skill tree).";
                 return false;
             }
 

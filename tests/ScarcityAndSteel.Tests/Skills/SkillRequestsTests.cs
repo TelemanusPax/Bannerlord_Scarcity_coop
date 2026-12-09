@@ -13,7 +13,7 @@ namespace ScarcityAndSteel.Tests.Skills
 
         private static double Req(int level) => SkillXpCurve.XpRequired(level, false);
 
-        private static SkillSlot Slot(string id, int level, double extra, int focus = 0) => new SkillSlot(id, level, Req(level) + extra, focus);
+        private static SkillSlot Slot(string id, int level, double extra) => new SkillSlot(id, level, Req(level) + extra);
 
         /// <summary>Everything the server checks is fine: the sender's own character, pooled, skill known and affordable.</summary>
         private static readonly SkillRequestFacts AllGood = new SkillRequestFacts
@@ -162,7 +162,10 @@ namespace ScarcityAndSteel.Tests.Skills
         [InlineData("5", 5)]
         [InlineData("99", 99)]
         [InlineData("100", 100)]
-        public void Level_counts_from_1_to_100_are_read(string levels, int expected)
+        [InlineData("101", 101)]
+        [InlineData("1000", 1000)]
+        [InlineData("2334", 2334)]
+        public void Level_counts_from_1_to_the_highest_level_are_read(string levels, int expected)
         {
             Assert.True(SkillRequests.TryParse("[sns:skill:Player_1:Riding:" + levels + "]", out var parsed));
             Assert.Equal(expected, parsed.Levels);
@@ -172,9 +175,10 @@ namespace ScarcityAndSteel.Tests.Skills
         [InlineData("0")]
         [InlineData("00")]
         [InlineData("05")]
-        [InlineData("101")]
-        [InlineData("999")]
-        [InlineData("1000")]
+        [InlineData("2335")]
+        [InlineData("9999")]
+        [InlineData("10000")]
+        [InlineData("02334")]
         [InlineData("99999999999")]
         [InlineData("+5")]
         [InlineData("-1")]
@@ -233,7 +237,7 @@ namespace ScarcityAndSteel.Tests.Skills
         [Theory]
         [InlineData(0)]
         [InlineData(-1)]
-        [InlineData(101)]
+        [InlineData(2335)]
         [InlineData(int.MaxValue)]
         [InlineData(int.MinValue)]
         public void Requests_outside_the_level_bounds_cannot_be_formatted(int levels)
@@ -291,8 +295,8 @@ namespace ScarcityAndSteel.Tests.Skills
         [Theory]
         [InlineData(0)]
         [InlineData(-3)]
-        [InlineData(101)]
-        public void Raises_outside_1_to_100_levels_are_refused(int levels)
+        [InlineData(2335)]
+        public void Raises_outside_1_to_the_highest_level_are_refused(int levels)
         {
             var facts = AllGood;
             facts.HeroFound = false;
@@ -398,7 +402,7 @@ namespace ScarcityAndSteel.Tests.Skills
         {
             var step = Req(21) - Req(20);
             var slots = new[] { Slot("Riding", 20, 0), Slot("Trade", 50, step + 1) };
-            var facts = SkillRequests.WithPoolFacts(AllGood, RidingPlusOne, slots, Req, Max, AutoInvestMode.ByFocus);
+            var facts = SkillRequests.WithPoolFacts(AllGood, RidingPlusOne, slots, Req, Max, AutoInvestMode.EarningSkill);
             Assert.True(facts.SkillKnown);
             Assert.False(facts.AtMaxLevel);
             Assert.True(facts.Affordable);
@@ -411,7 +415,7 @@ namespace ScarcityAndSteel.Tests.Skills
         {
             var step = Req(21) - Req(20);
             var slots = new[] { Slot("Riding", 20, 0), Slot("Trade", 50, step * 0.5) };
-            var facts = SkillRequests.WithPoolFacts(AllGood, RidingPlusOne, slots, Req, Max, AutoInvestMode.ByFocus);
+            var facts = SkillRequests.WithPoolFacts(AllGood, RidingPlusOne, slots, Req, Max, AutoInvestMode.EarningSkill);
             Assert.True(facts.SkillKnown);
             Assert.False(facts.Affordable);
             Assert.Equal(SkillRequestProblem.NotEnoughXp, SkillRequests.Check(RidingPlusOne, facts));
@@ -421,7 +425,7 @@ namespace ScarcityAndSteel.Tests.Skills
         public void A_skill_at_the_cap_is_refused_as_such()
         {
             var slots = new[] { Slot("Riding", Max, 0), Slot("Trade", 50, 1e9) };
-            var facts = SkillRequests.WithPoolFacts(AllGood, RidingPlusOne, slots, Req, Max, AutoInvestMode.ByFocus);
+            var facts = SkillRequests.WithPoolFacts(AllGood, RidingPlusOne, slots, Req, Max, AutoInvestMode.EarningSkill);
             Assert.True(facts.AtMaxLevel);
             Assert.False(facts.Affordable);
             Assert.Equal(SkillRequestProblem.AtMaxLevel, SkillRequests.Check(RidingPlusOne, facts));
@@ -431,7 +435,7 @@ namespace ScarcityAndSteel.Tests.Skills
         public void Skill_ids_match_exactly()
         {
             var slots = new[] { Slot("Riding", 20, 1e9) };
-            var facts = SkillRequests.WithPoolFacts(AllGood, SkillSpendRequest.Raise("Player_1", "riding", 1), slots, Req, Max, AutoInvestMode.ByFocus);
+            var facts = SkillRequests.WithPoolFacts(AllGood, SkillSpendRequest.Raise("Player_1", "riding", 1), slots, Req, Max, AutoInvestMode.EarningSkill);
             Assert.False(facts.SkillKnown);
             Assert.Equal(SkillRequestProblem.UnknownSkill, SkillRequests.Check(SkillSpendRequest.Raise("Player_1", "riding", 1), facts));
             Assert.Equal(0, SkillRequests.IndexOf(slots, "Riding"));
@@ -443,7 +447,7 @@ namespace ScarcityAndSteel.Tests.Skills
         [Fact]
         public void Pool_facts_never_keep_stale_answers()
         {
-            var facts = SkillRequests.WithPoolFacts(AllGood, RidingPlusOne, null, Req, Max, AutoInvestMode.ByFocus);
+            var facts = SkillRequests.WithPoolFacts(AllGood, RidingPlusOne, null, Req, Max, AutoInvestMode.EarningSkill);
             Assert.False(facts.SkillKnown);
             Assert.False(facts.AtMaxLevel);
             Assert.False(facts.Affordable);
@@ -455,9 +459,9 @@ namespace ScarcityAndSteel.Tests.Skills
         public void Automatic_spending_is_affordable_when_it_would_buy_a_level_and_the_slots_stay_untouched()
         {
             var step = Req(31) - Req(30);
-            var slots = new List<SkillSlot> { Slot("Riding", 30, 0, focus: 2), Slot("Trade", 50, step + 10) };
+            var slots = new List<SkillSlot> { Slot("Riding", 30, 0), Slot("Trade", 50, step + 10) };
             var before = slots.Select(s => s.Clone()).ToList();
-            var facts = SkillRequests.WithPoolFacts(AllGood, SkillSpendRequest.Auto("Player_1"), slots, Req, Max, AutoInvestMode.ByFocus);
+            var facts = SkillRequests.WithPoolFacts(AllGood, SkillSpendRequest.Auto("Player_1"), slots, Req, Max, AutoInvestMode.BestSkills);
             Assert.True(facts.Affordable);
             Assert.Equal(SkillRequestProblem.None, SkillRequests.Check(SkillSpendRequest.Auto("Player_1"), facts));
             for (var i = 0; i < slots.Count; i++)
@@ -471,8 +475,8 @@ namespace ScarcityAndSteel.Tests.Skills
         public void Automatic_spending_with_nothing_affordable_is_refused()
         {
             var step = Req(31) - Req(30);
-            var slots = new[] { Slot("Riding", 30, 0, focus: 2), Slot("Trade", 50, step * 0.5) };
-            var facts = SkillRequests.WithPoolFacts(AllGood, SkillSpendRequest.Auto("Player_1"), slots, Req, Max, AutoInvestMode.ByFocus);
+            var slots = new[] { Slot("Riding", 30, 0), Slot("Trade", 50, step * 0.5) };
+            var facts = SkillRequests.WithPoolFacts(AllGood, SkillSpendRequest.Auto("Player_1"), slots, Req, Max, AutoInvestMode.BestSkills);
             Assert.False(facts.Affordable);
             Assert.Equal(SkillRequestProblem.NothingToSpend, SkillRequests.Check(SkillSpendRequest.Auto("Player_1"), facts));
         }
@@ -480,13 +484,13 @@ namespace ScarcityAndSteel.Tests.Skills
         [Fact]
         public void Automatic_spending_follows_the_mode()
         {
-            // Trade holds enough of its own XP for its next level, the focused skill can't be paid for.
+            // Trade holds enough of its own XP for its next level; the lowest of the three best skills can't be paid for.
             var tradeStep = Req(51) - Req(50);
-            Assert.True(Req(201) - Req(200) > tradeStep + 1); // the curve gets steeper
-            var slots = new[] { Slot("Riding", 200, 0, focus: 1), Slot("Trade", 50, tradeStep + 1) };
-            var byFocus = SkillRequests.WithPoolFacts(AllGood, SkillSpendRequest.Auto("Player_1"), slots, Req, Max, AutoInvestMode.ByFocus);
+            Assert.True(Req(181) - Req(180) > tradeStep + 1); // the curve gets steeper
+            var slots = new[] { Slot("Riding", 200, 0), Slot("Bow", 190, 0), Slot("Athletics", 180, 0), Slot("Trade", 50, tradeStep + 1) };
+            var best = SkillRequests.WithPoolFacts(AllGood, SkillSpendRequest.Auto("Player_1"), slots, Req, Max, AutoInvestMode.BestSkills);
             var earning = SkillRequests.WithPoolFacts(AllGood, SkillSpendRequest.Auto("Player_1"), slots, Req, Max, AutoInvestMode.EarningSkill);
-            Assert.False(byFocus.Affordable); // focus mode saves the XP for Riding
+            Assert.False(best.Affordable); // best-skills mode saves the XP for Athletics
             Assert.True(earning.Affordable); // earning mode levels Trade from its own XP
         }
 
@@ -515,23 +519,23 @@ namespace ScarcityAndSteel.Tests.Skills
         [Fact]
         public void Notes_name_the_hero_and_skill_when_known()
         {
-            Assert.Equal("Skill pool: Rolf's pool can't pay for the next level of Riding yet.",
+            Assert.Equal("Skill tree: Rolf's pool can't pay for the next level of Riding yet.",
                 SkillRequests.ProblemText(SkillRequestProblem.NotEnoughXp, "Rolf", "Riding"));
-            Assert.Equal("Skill pool: that character's pool can't pay for the next level of that skill yet.",
+            Assert.Equal("Skill tree: that character's pool can't pay for the next level of that skill yet.",
                 SkillRequests.ProblemText(SkillRequestProblem.NotEnoughXp));
-            Assert.Equal("Skill pool: Rolf's Riding is already at the maximum level.",
+            Assert.Equal("Skill tree: Rolf's Riding is already at the maximum level.",
                 SkillRequests.ProblemText(SkillRequestProblem.AtMaxLevel, " Rolf ", "Riding"));
-            Assert.Equal("Skill pool: nothing affordable to spend for Rolf right now.",
+            Assert.Equal("Skill tree: nothing affordable to spend for Rolf right now.",
                 SkillRequests.ProblemText(SkillRequestProblem.NothingToSpend, "Rolf"));
         }
 
         [Fact]
         public void Result_notes_read_naturally()
         {
-            Assert.Equal("Skill pool: Rolf: Riding +2 (now 57).", SkillRequests.RaisedText("Rolf", "Riding", 2, 57));
-            Assert.Equal("Skill pool: ?: ? +1 (now 21).", SkillRequests.RaisedText(null, " ", 1, 21));
-            Assert.Equal("Skill pool: Rolf: spent automatically, 1 level.", SkillRequests.AutoSpentText("Rolf", 1));
-            Assert.Equal("Skill pool: Rolf: spent automatically, 3 levels.", SkillRequests.AutoSpentText("Rolf", 3));
+            Assert.Equal("Skill tree: Rolf: Riding +2 (now 57).", SkillRequests.RaisedText("Rolf", "Riding", 2, 57));
+            Assert.Equal("Skill tree: ?: ? +1 (now 21).", SkillRequests.RaisedText(null, " ", 1, 21));
+            Assert.Equal("Skill tree: Rolf: spent automatically, 1 level.", SkillRequests.AutoSpentText("Rolf", 1));
+            Assert.Equal("Skill tree: Rolf: spent automatically, 3 levels.", SkillRequests.AutoSpentText("Rolf", 3));
             Assert.True(SkillRequests.IsNote(SkillRequests.RaisedText("Rolf", "Riding", 2, 57)));
         }
 
@@ -547,13 +551,16 @@ namespace ScarcityAndSteel.Tests.Skills
                      {
                          SkillRequestProblem.Unreadable, SkillRequestProblem.BadLevels, SkillRequestProblem.UnknownHero,
                          SkillRequestProblem.NotYours, SkillRequestProblem.NotPooled, SkillRequestProblem.UnknownSkill,
-                         SkillRequestProblem.AtMaxLevel, SkillRequestProblem.NotEnoughXp, SkillRequestProblem.NothingToSpend
+                         SkillRequestProblem.AtMaxLevel, SkillRequestProblem.NotEnoughXp, SkillRequestProblem.NothingToSpend,
+                         SkillRequestProblem.UnknownPerk, SkillRequestProblem.PerkAlreadyPicked, SkillRequestProblem.PerkOtherChosen,
+                         SkillRequestProblem.PerkSkillTooLow, SkillRequestProblem.PerkEarlierTierFirst
                      })
             {
                 Assert.False(SkillRequests.ClosesRequests(SkillRequests.ProblemText(problem, "Rolf", "Riding")), problem.ToString());
             }
 
             Assert.False(SkillRequests.ClosesRequests(SkillRequests.RaisedText("Rolf", "Riding", 1, 2)));
+            Assert.False(SkillRequests.ClosesRequests(SkillRequests.PerkPickedText("Rolf", "Nomadic Traditions")));
             Assert.False(SkillRequests.ClosesRequests(null));
             Assert.False(SkillRequests.ClosesRequests(string.Empty));
         }
@@ -561,14 +568,214 @@ namespace ScarcityAndSteel.Tests.Skills
         [Fact]
         public void Notes_are_recognised_by_their_exact_prefix()
         {
-            Assert.True(SkillRequests.IsNote("Skill pool: anything"));
-            Assert.False(SkillRequests.IsNote("skill pool: anything"));
-            Assert.False(SkillRequests.IsNote("[Chat] Skill pool: anything"));
+            Assert.True(SkillRequests.IsNote("Skill tree: anything"));
+            Assert.False(SkillRequests.IsNote("skill tree: anything"));
+            Assert.False(SkillRequests.IsNote("Skill pool: anything")); // the old window's prefix
+            Assert.False(SkillRequests.IsNote("[Chat] Skill tree: anything"));
             Assert.False(SkillRequests.IsNote(null));
-            Assert.Equal("anything", SkillRequests.WithoutPrefix("Skill pool: anything"));
+            Assert.Equal("anything", SkillRequests.WithoutPrefix("Skill tree: anything"));
             Assert.Equal("other text", SkillRequests.WithoutPrefix("other text"));
             Assert.Equal(string.Empty, SkillRequests.WithoutPrefix(null));
             Assert.True(SkillRequests.IsNote(SkillRequests.HostIgnoredText));
+        }
+
+        // ---------------------------------------------------------------- perk picks
+
+        private static readonly SkillSpendRequest PickNomadic = SkillSpendRequest.Perk("Player_1", "RidingNomadicTraditions");
+
+        /// <summary>Everything the server checks for a perk pick is fine.</summary>
+        private static SkillRequestFacts PerkGood()
+        {
+            var facts = AllGood;
+            facts.CanPickPerks = true;
+            facts.PerkKnown = true;
+            facts.PerkCheck = PerkPickProblem.None;
+            return facts;
+        }
+
+        /// <summary>Two tiers of a made-up skill: 25 (A or B), 50 (C or D).</summary>
+        private static IReadOnlyList<PerkTier> Tiers() => SkillTree.BuildTiers(new[]
+        {
+            new PerkInfo("A", 25, "B"), new PerkInfo("B", 25, "A"), new PerkInfo("C", 50, "D"), new PerkInfo("D", 50, "C")
+        });
+
+        [Fact]
+        public void Perk_tags_are_short_and_round_trip()
+        {
+            var tag = SkillRequests.FormatTag(PickNomadic);
+            Assert.Equal("[sns:skill:Player_1:+RidingNomadicTraditions]", tag);
+            Assert.True(SkillRequests.MightContainRequest(tag));
+            Assert.True(SkillRequests.TryParse(tag, out var parsed));
+            Assert.True(parsed.IsPerk);
+            Assert.False(parsed.IsAuto);
+            Assert.Equal("Player_1", parsed.HeroId);
+            Assert.Equal("RidingNomadicTraditions", parsed.PerkId);
+            Assert.Equal(SkillRequests.PerkSkill, parsed.SkillId);
+            Assert.Equal(0, parsed.Levels);
+        }
+
+        [Fact]
+        public void The_longest_perk_tag_fits_coops_chat_limit()
+        {
+            var id = new string('a', SkillRequests.MaxIdLength);
+            var tag = SkillRequests.FormatTag(SkillSpendRequest.Perk(id, id));
+            Assert.NotNull(tag);
+            Assert.True(tag.Length <= RightsChat.ClientMessageLength, tag.Length + " characters");
+            Assert.True(SkillRequests.TryParse(tag, out var parsed));
+            Assert.Equal(id, parsed.PerkId);
+        }
+
+        [Theory]
+        [InlineData("[sns:skill:Player_1:+]")]
+        [InlineData("[sns:skill:Player_1:++Perk]")]
+        [InlineData("[sns:skill:Player_1:+Perk:5]")]
+        [InlineData("[sns:skill:Player_1:+Per k]")]
+        [InlineData("[sns:skill:Player_1:+*]")]
+        [InlineData("[sns:skill:Player_1:Perk+]")]
+        [InlineData("[sns:skill:Player_1: +Perk]")]
+        [InlineData("[sns:skill:*:+Perk]")]
+        [InlineData("[sns:skill:+Perk]")]
+        [InlineData("[sns:skill:Player_1:+Perk] thanks")]
+        public void Malformed_perk_tags_are_rejected(string message)
+        {
+            Assert.False(SkillRequests.TryParse(message, out _));
+        }
+
+        [Fact]
+        public void Odd_perk_requests_cannot_be_formatted()
+        {
+            Assert.Null(SkillRequests.FormatTag(SkillSpendRequest.Perk("Player_1", null)));
+            Assert.Null(SkillRequests.FormatTag(SkillSpendRequest.Perk("Player_1", "Per k")));
+            Assert.Null(SkillRequests.FormatTag(SkillSpendRequest.Perk("Player 1", "Perk")));
+            var withLevels = SkillSpendRequest.Perk("Player_1", "Perk");
+            withLevels.Levels = 2;
+            Assert.False(SkillRequests.IsValid(withLevels));
+            var raiseWithPerk = SkillSpendRequest.Raise("Player_1", "Riding", 2);
+            raiseWithPerk.PerkId = "Perk";
+            Assert.False(SkillRequests.IsValid(raiseWithPerk));
+            Assert.True(SkillRequests.IsValid(PickNomadic));
+        }
+
+        [Fact]
+        public void Perk_tags_never_parse_as_rights_tags()
+        {
+            var tag = SkillRequests.FormatTag(PickNomadic);
+            Assert.False(RightsChat.TryParse(tag, out _, out _));
+            Assert.False(RightsChat.TryParse("Some words. " + tag, out _, out _));
+        }
+
+        [Fact]
+        public void A_good_perk_pick_passes_without_pool_facts()
+        {
+            var facts = PerkGood();
+            facts.PoolOn = false; // perks are picked in the tree whether or not the pool is on
+            facts.CanSpend = false;
+            facts.HeroPooled = false;
+            facts.SkillKnown = false;
+            facts.Affordable = false;
+            Assert.Equal(SkillRequestProblem.None, SkillRequests.Check(PickNomadic, facts));
+        }
+
+        [Fact]
+        public void Perk_picks_check_requests_then_authority_then_hero_then_perk()
+        {
+            var facts = PerkGood();
+            facts.RequestsOn = false;
+            facts.CanPickPerks = false;
+            facts.HeroFound = false;
+            facts.PerkKnown = false;
+            Assert.Equal(SkillRequestProblem.RequestsOff, SkillRequests.Check(PickNomadic, facts));
+            facts.RequestsOn = true;
+            Assert.Equal(SkillRequestProblem.CannotSpend, SkillRequests.Check(PickNomadic, facts));
+            facts.CanPickPerks = true;
+            Assert.Equal(SkillRequestProblem.UnknownHero, SkillRequests.Check(PickNomadic, facts));
+            facts.HeroFound = true;
+            Assert.Equal(SkillRequestProblem.UnknownPerk, SkillRequests.Check(PickNomadic, facts));
+        }
+
+        [Fact]
+        public void Perk_picks_follow_the_same_ownership_rules()
+        {
+            var facts = PerkGood();
+            facts.SenderPlaysHero = false;
+            facts.HeroIsOtherPlayer = false;
+            facts.SenderLeadsHeroClan = true;
+            Assert.Equal(SkillRequestProblem.None, SkillRequests.Check(SkillSpendRequest.Perk("companion_1", "Perk"), facts));
+            facts.SenderLeadsHeroClan = false;
+            Assert.Equal(SkillRequestProblem.NotYours, SkillRequests.Check(SkillSpendRequest.Perk("lord_1_1", "Perk"), facts));
+            facts.SenderLeadsHeroClan = true;
+            facts.HeroIsOtherPlayer = true;
+            Assert.Equal(SkillRequestProblem.NotYours, SkillRequests.Check(SkillSpendRequest.Perk("Player_2", "Perk"), facts));
+        }
+
+        [Theory]
+        [InlineData(PerkPickProblem.AlreadyPicked, SkillRequestProblem.PerkAlreadyPicked)]
+        [InlineData(PerkPickProblem.OtherChosen, SkillRequestProblem.PerkOtherChosen)]
+        [InlineData(PerkPickProblem.SkillTooLow, SkillRequestProblem.PerkSkillTooLow)]
+        [InlineData(PerkPickProblem.EarlierTierFirst, SkillRequestProblem.PerkEarlierTierFirst)]
+        [InlineData(PerkPickProblem.UnknownPerk, SkillRequestProblem.UnknownPerk)]
+        public void The_trees_verdict_becomes_the_answer(PerkPickProblem verdict, SkillRequestProblem expected)
+        {
+            var facts = PerkGood();
+            facts.PerkCheck = verdict;
+            Assert.Equal(expected, SkillRequests.Check(PickNomadic, facts));
+        }
+
+        [Fact]
+        public void Perk_facts_come_from_the_tree()
+        {
+            var picked = new HashSet<string>();
+            var request = SkillSpendRequest.Perk("Player_1", "C");
+            var facts = SkillRequests.WithPerkFacts(PerkGood(), request, Tiers(), 60, picked.Contains);
+            Assert.True(facts.PerkKnown);
+            Assert.Equal(PerkPickProblem.EarlierTierFirst, facts.PerkCheck); // tier 25 has no pick yet
+
+            picked.Add("B");
+            facts = SkillRequests.WithPerkFacts(PerkGood(), request, Tiers(), 60, picked.Contains);
+            Assert.Equal(PerkPickProblem.None, facts.PerkCheck);
+            Assert.Equal(SkillRequestProblem.None, SkillRequests.Check(request, facts));
+
+            facts = SkillRequests.WithPerkFacts(PerkGood(), request, Tiers(), 49, picked.Contains);
+            Assert.Equal(SkillRequestProblem.PerkSkillTooLow, SkillRequests.Check(request, facts));
+
+            facts = SkillRequests.WithPerkFacts(PerkGood(), SkillSpendRequest.Perk("Player_1", "A"), Tiers(), 60, picked.Contains);
+            Assert.Equal(SkillRequestProblem.PerkOtherChosen, SkillRequests.Check(SkillSpendRequest.Perk("Player_1", "A"), facts));
+
+            facts = SkillRequests.WithPerkFacts(PerkGood(), SkillSpendRequest.Perk("Player_1", "Z"), Tiers(), 60, picked.Contains);
+            Assert.False(facts.PerkKnown);
+            Assert.Equal(SkillRequestProblem.UnknownPerk, SkillRequests.Check(SkillSpendRequest.Perk("Player_1", "Z"), facts));
+        }
+
+        [Fact]
+        public void Perk_facts_never_keep_stale_answers()
+        {
+            var facts = SkillRequests.WithPerkFacts(PerkGood(), PickNomadic, null, 60, _ => false);
+            Assert.False(facts.PerkKnown);
+            Assert.Equal(PerkPickProblem.UnknownPerk, facts.PerkCheck);
+            facts = SkillRequests.WithPerkFacts(PerkGood(), RidingPlusOne, Tiers(), 60, _ => false);
+            Assert.False(facts.PerkKnown);
+            Assert.True(facts.HeroFound); // the other facts are left alone
+        }
+
+        [Fact]
+        public void Pool_facts_ignore_perk_picks()
+        {
+            var slots = new[] { Slot("Riding", 20, 1e9) };
+            var facts = SkillRequests.WithPoolFacts(PerkGood(), PickNomadic, slots, Req, Max, AutoInvestMode.EarningSkill);
+            Assert.False(facts.SkillKnown);
+            Assert.False(facts.Affordable);
+            Assert.True(facts.PerkKnown);
+        }
+
+        [Fact]
+        public void Perk_notes_name_the_hero_and_perk()
+        {
+            Assert.Equal("Skill tree: Rolf took Nomadic Traditions.", SkillRequests.PerkPickedText("Rolf", "Nomadic Traditions"));
+            Assert.Equal("Skill tree: Rolf already has Nomadic Traditions.",
+                SkillRequests.ProblemText(SkillRequestProblem.PerkAlreadyPicked, "Rolf", "Nomadic Traditions"));
+            Assert.Equal("Skill tree: that character's skill is still too low for that perk.",
+                SkillRequests.ProblemText(SkillRequestProblem.PerkSkillTooLow));
+            Assert.True(SkillRequests.IsNote(SkillRequests.PerkPickedText("Rolf", "Nomadic Traditions")));
         }
     }
 }

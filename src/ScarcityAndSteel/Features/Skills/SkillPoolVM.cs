@@ -131,7 +131,7 @@ namespace ScarcityAndSteel.Features.Skills
             {
                 var slot = slots[i];
                 var atMax = slot.Level >= max;
-                Skills[i].Update(slot.Level, slot.Focus, SkillPool.Excess(slot, curve),
+                Skills[i].Update(slot.Level, hero.HeroDeveloper.GetFocus(skills[i]), SkillPool.Excess(slot, curve),
                     atMax ? -1 : SkillPool.CostOfNextLevel(slot, curve), CanSpend && SkillPool.CanRaise(slots, i, curve, max));
             }
 
