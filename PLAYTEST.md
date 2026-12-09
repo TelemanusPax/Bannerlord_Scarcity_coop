@@ -1,8 +1,8 @@
 # Co-op playtest checklist
 
 For the first two-player sessions of Scarcity & Steel with Bannerlord Coop. **A** is the host and **B** the friend
-who joins. Nothing in co-op has been tested yet (see [COMPATIBILITY.md](COMPATIBILITY.md#testing-status)), so every
-item here is a first check.
+who joins. Version 1.0 was hosted once and worked; 1.1.0 has not been played in co-op yet (see
+[COMPATIBILITY.md](COMPATIBILITY.md#testing-status)), so every item here is a first check.
 
 Plan for two or three sessions, after an optional rehearsal:
 
@@ -251,12 +251,14 @@ These need the real game but not both players.
   groups of five; hovering a locked slot names the relation that opens it.
 - [ ] **S3** In your own town: *Manage town*. **Expect:** a *Culture: <culture>* row whose tooltip shows the mixture.
 - [ ] **S3** With verbose logging on (see [Before the session](#before-the-session)), watch an AI siege. **Expect:** AI
-  besiegers assault only with about twice the defenders' strength and a ram, a siege tower or a breach; the server
-  log has "[siege.ai] assault on X held back: attackers …" lines while they wait.
+  besiegers assault only with about twice the defenders' strength and a ram, a siege tower or a breach. The game's
+  own test usually asks about as much already, so a "[siege.ai] assault on X held back: attackers …" line in the
+  server log is rare (none in a 90-day automated run); `sns.status` counts them on the `siege.ai` line.
 - [ ] **S3** A siege assault left to *Send troops*, with about twice the defenders' numbers. **Expect:** a close
   result; with fewer, the assault usually fails.
 - [ ] **S3** A long war between AI realms (realm tab → *Wars*, exhaustion). **Expect:** peace soon after one side's
-  exhaustion reaches about 60; between two empire realms, only once one of them reaches 70.
+  exhaustion reaches about 60, or once the winner holds every town it claimed; a side at 80 gets its peace even with
+  the winner's claims untaken. Between two empire realms, only once one of them reaches 70.
 - [ ] **S3** After a village is raided: its town's *Food & stockpiles*. **Expect:** *Refugees* with "From <village>: N"
   on hover, and the village as "<village> (raided)": "Looted" until it is rebuilt, then "N% of normal" while its
   fields recover.
