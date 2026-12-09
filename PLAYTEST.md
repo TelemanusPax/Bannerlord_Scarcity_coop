@@ -4,8 +4,10 @@ For the first two-player sessions of Scarcity & Steel with Bannerlord Coop. **A*
 who joins. Nothing in co-op has been tested yet (see [COMPATIBILITY.md](COMPATIBILITY.md#testing-status)), so every
 item here is a first check.
 
-Plan for two or three sessions:
+Plan for two or three sessions, after an optional rehearsal:
 
+- **S0**, optional, A alone on one PC before S1 (about 30 minutes): [a rehearsal](#rehearsal-on-one-pc-optional) of
+  hosting and joining.
 - **S1**, the first session (about two hours): setting up, joining, settings, logs and every item marked **S1**.
   These are the essentials.
 - **S2**, once a player's clan has reached tier 2 and has troops: recruiting, battles with archers and cavalry,
@@ -20,10 +22,10 @@ Good to know:
 
 - The developer console opens with Alt + ~. The `sns.*` commands work without cheats. Coop switches the game's own
   cheat commands off for players, so the checks below use ordinary play.
-- Both A and B play in a Coop client. The campaign itself runs in a separate server process on A's PC, which has no
-  window to play in. So A sees what B sees: campaign settings are read-only for both of you. To change them between
-  sessions, A loads the save in single-player, changes them and saves (see
-  [Save, host again, rejoin](#save-host-again-rejoin)).
+- Both A and B play in a Coop client. The campaign itself runs in a second game window on A's PC, titled "Coop
+  Server", which nobody plays in. The server also saves the campaign, so players' Esc menus have no Save. So A sees
+  what B sees: campaign settings are read-only for both of you. To change them between sessions, A loads the save in
+  single-player, changes them and saves (see [Save, host again, rejoin](#save-host-again-rejoin)).
 - Logs are in `C:\ProgramData\Mount and Blade II Bannerlord\logs`: `ScarcityAndSteel_client.log` on both PCs, and
   `ScarcityAndSteel_server.log` on A's PC. Each game start keeps only the previous run (as `.prev.log`), so copy the
   logs before you start the game a second time.
@@ -60,17 +62,41 @@ A only, before creating the campaign:
   session runs yet, so the mod runs as single-player), and Esc → *Scarcity & Steel* lets you change the campaign's
   settings. If it says `client` and `authority: False`, the mod didn't find Coop's session state: note it and carry
   on. Then save and exit to the main menu.
-- [ ] **S1** *Host Co-op Sandbox* → pick that save → Steam Lobbies: Friends Only → optional password → Host.
+- [ ] **S1** *Host Co-op Sandbox* → select that save → Load → Server visibility: Friends Only → Continue → optional
+  password → Host. **Expect:** "Starting the co-op server; you will join it automatically once it is up", and a
+  second window, "Coop Server", which loads the save. Leave it open and switch back to your game (Alt+Tab): it joins
+  on its own within 5 minutes. The first time you join a campaign, Coop has you create a character for it. If
+  Windows asks whether Bannerlord may use the network, Coop's `Server Instructions.md` (step 4) says to allow it.
 - [ ] Optional, from S2: Coop applies its own difficulty from `Documents\Mount and Blade II
   Bannerlord\CoopData\mod-config.json`, which appears the first time you host. Its `recruitmentDifficulty` defaults to
   `VeryEasy`, which lets players recruit from two more of each notable's slots than `Realistic`. Set `Realistic` (game
   closed) for vanilla access.
 
+## Rehearsal on one PC (optional)
+
+A can rehearse hosting alone, any time before S1. A's PC then runs two copies of the game: the Coop Server, and A's
+own game, which joins it the way B will. Nobody else can find the server. Use a campaign just for this; S1 starts a
+new one.
+
+- [ ] A: the steps above for A, up to saving the campaign. Save it under a name of its own (Esc → Save As), such as
+  `sns-rehearsal`.
+- [ ] *Host Co-op Sandbox* → select `sns-rehearsal` → Load → Server visibility: None → Continue → leave the password
+  blank → Host. **Expect:** as in the hosting step above: the Coop Server window loads the save, and A's game joins it
+  and asks for a character. If Windows asks about network access, the rehearsal works whatever you answer, because
+  A's game reaches the server on the same PC.
+- [ ] On the map, A's checks from [Joining and settings](#joining-and-settings) and [Logs](#logs): the green message,
+  `sns.status`, the read-only settings window and the server log.
+- [ ] Play a few in-game days: travel, enter a town and its tavern, hover *Recruit troops*, and fight looters if you
+  meet some.
+- [ ] Optional: in the Coop Server window, Esc → Save. Exit the game, close the Coop Server window and host
+  `sns-rehearsal` again. **Expect:** no character creation this time, and the same settings fingerprint as before.
+- [ ] At the end, exit the game, then close the Coop Server window: closing the game doesn't stop the server.
+
 ## Joining and settings
 
-- [ ] **S1** B joins through the Steam lobby or A's invite. **Expect:** no module error. If Coop refuses with "To join
-  the server the module … is required", "Wrong version of module …" or "Server does not support module …", the module
-  lists differ: fix them and join again.
+- [ ] **S1** B joins through the Steam lobby or A's invite, and creates a character. **Expect:** no module error. If
+  Coop refuses with "To join the server the module … is required", "Wrong version of module …" or "Server does not
+  support module …", the module lists differ: fix them and join again.
 - [ ] **S1** Both, on reaching the map. **Expect:** a message "Scarcity & Steel 1.0.0: settings from the host's
   campaign (fingerprint …)". A's is green. B's is yellow and adds "; 1 value(s) differ from your local defaults and
   the host's apply" (verbose logging). Both show the same fingerprint.
@@ -282,9 +308,10 @@ are connected.
 
 ## Save, host again, rejoin
 
-- [ ] **S1** At the end of the session: A saves, both exit, A hosts the same save again, B rejoins. **Expect:** the
-  same settings fingerprint as before, equal `sns.culture` fingerprints, no second "starting supplies" line in the
-  server log, and skill levels and pools as they were. Keep the save's `.sav` and `.json` files together.
+- [ ] **S1** At the end of the session: A saves in the Coop Server window (Esc → Save), both exit the game, A closes
+  the Coop Server window and hosts the same save again, and B rejoins. **Expect:** the same settings fingerprint as
+  before, equal `sns.culture` fingerprints, no second "starting supplies" line in the server log, and skill levels
+  and pools as they were. Keep the save's `.sav` and `.json` files together.
 - [ ] **S3** Change a setting between sessions. A backs up the save's `.sav` and `.json`, loads the co-op save in
   single-player (Coop can stay enabled), changes a setting (Esc → *Scarcity & Steel*, or Ctrl+F10 on the map), saves
   under the same name and hosts that save again; B rejoins. **Expect:** the new value applies for both (`sns.settings <key>`), both see the same new

@@ -2,7 +2,7 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Where things stand (2026-12-08 18:10)
+## Where things stand (2026-12-08 19:40)
 
 - **Done, except the co-op checks and the upload.** Every Done-when item that can run on this PC passes. Coop
   v0.1.8 is now installed by hand on this PC, and the mod passed the in-game test with it loaded (soaks 8 and 9),
@@ -84,9 +84,15 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     Scarcity & Steel yet. The user sets it as PLAYTEST S1 says; the launcher was not opened here.
 - **Not done; needs the user:**
   - **Co-op tests:** no longer blocked on this PC, now that Coop v0.1.8 is installed (above), and the mod passed the
-    in-game test with it loaded (soaks 8 and 9). Still to do: the two-player playtest (PLAYTEST.md); the friend's PC
-    needs the same Coop copy, and PLAYTEST S1 says how. `tools\autotest.ps1 -CoopServer` (Coop's server process) has
-    never run: that server hosts only when given a save, and hosting opens a Steam lobby.
+    in-game test with it loaded (soaks 8 and 9). Next: the one-PC rehearsal (PLAYTEST S0, added 2026-12-08 at the
+    user's request), in which the user hosts alone and their own game joins; then the two-player playtest. When the
+    user reports the rehearsal, read the logs PLAYTEST's "What to send back" lists, straight from this PC.
+    - PLAYTEST's hosting steps now follow Coop v0.1.8's source: the "Server visibility" dialog, the "Coop Server"
+      window, the automatic join, and character creation on a player's first join. Saving from the Coop Server window
+      (Esc → Save) is read from the source (Coop hides Save only in players' games) and not yet seen in game.
+    - The friend's PC needs the same Coop copy, and PLAYTEST S1 says how.
+    - `tools\autotest.ps1 -CoopServer` (Coop's server process) has never run: that server hosts only when given a
+      save, and hosting opens a Steam lobby.
   - **Launcher:** not opened. It needs the screen, and it would rewrite the user's launcher selection, which still
     lists many 1.4.8-era mods. Static checks: our dependencies match the installed v1.5.7 modules exactly, and the
     DLLs carry no download block.
