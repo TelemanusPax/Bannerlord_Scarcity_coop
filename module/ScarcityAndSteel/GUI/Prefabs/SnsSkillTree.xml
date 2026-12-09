@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel skill tree. Data source: ScarcityAndSteel.Features.Skills.SkillTreeVM (SkillTreeItemVMs.cs).
+     Brushes: Sns.* (SnsBrushes.xml) and Sns.Tree.* (SnsSkillTreeBrushes.xml).
+     The tree area is 1344 x 704; its rows, marks, level marker and caption are placed from its bottom edge with
+     PositionYOffset values the view model computes. Heights here must match SkillTreeVM's constants:
+     row 40, node 30, mark 20, level marker 24, caption 40; level 0 sits 22 above the bottom, the cap 688. -->
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.7">
+      <Children>
+
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1826" SuggestedHeight="1046" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Sns.Frame" />
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1820" SuggestedHeight="1040" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Sns.Panel">
+          <Children>
+
+            <!-- Title and hero selector -->
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginTop="8" Brush="Sns.Title.Text" Text="@TitleText" />
+            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" MarginTop="54" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <Children>
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="44" SuggestedHeight="40" VerticalAlignment="Center" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecutePreviousHero" IsEnabled="@CanCycle">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="&lt;" />
+                  </Children>
+                </ButtonWidget>
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="460" Brush="Sns.Text.Big" Text="@HeroText" />
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="44" SuggestedHeight="40" VerticalAlignment="Center" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteNextHero" IsEnabled="@CanCycle">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="&gt;" />
+                  </Children>
+                </ButtonWidget>
+              </Children>
+            </ListPanel>
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="900" SuggestedHeight="24" HorizontalAlignment="Center" MarginTop="96" Brush="Sns.Text.Center" Text="@HeroInfoText" />
+
+            <!-- Pool balance -->
+            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="330" SuggestedHeight="92" HorizontalAlignment="Right" MarginTop="16" MarginRight="24" Brush="Sns.Section">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24" MarginTop="8" Brush="Sns.Tree.Pool.Label" Text="@PoolLabelText" />
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="48" MarginTop="34" Brush="Sns.Tree.Pool.Text" Text="@PoolText" />
+              </Children>
+            </BrushWidget>
+
+            <!-- What the window does here (and why it is read-only, when it is) -->
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="46" MarginTop="124" MarginLeft="30" MarginRight="30" Brush="Sns.Text.Note" Text="@NoteText" />
+
+            <!-- Overview: every skill by family, with its level, the way to its next node and perks waiting -->
+            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="420" MarginLeft="20" MarginTop="176" MarginBottom="64" Brush="Sns.Section">
+              <Children>
+                <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="OverviewClip" InnerPanel="OverviewClip\OverviewList" VerticalScrollbar="..\OverviewScrollbar">
+                  <Children>
+                    <Widget Id="OverviewClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="4" MarginBottom="4" MarginLeft="6" MarginRight="16" ClipContents="true">
+                      <Children>
+                        <ListPanel Id="OverviewList" DataSource="{Families}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                          <ItemTemplate>
+                            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="4" StackLayout.LayoutMethod="VerticalTopToBottom">
+                              <Children>
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="32" MarginLeft="8" Brush="Sns.Tree.Family.Text" Text="@NameText" />
+                                <ListPanel DataSource="{Skills}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <ItemTemplate>
+                                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="48" MarginBottom="2" Brush="Sns.ListEntry" UpdateChildrenStates="true" IsSelected="@IsSelected" Command.Click="ExecuteSelect">
+                                      <Children>
+                                        <SkillIconVisualWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="36" SuggestedHeight="36" VerticalAlignment="Center" MarginLeft="6" SkillId="@SkillId" UseSmallVariation="true" />
+                                        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="210" SuggestedHeight="24" MarginLeft="50" MarginTop="3" Brush="Sns.Tree.Entry.Name" Text="@NameText" />
+                                        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="220" SuggestedHeight="5" MarginLeft="50" MarginTop="34" Brush="Sns.Tree.Bar.Bed">
+                                          <Children>
+                                            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="@ProgressWidth" Brush="Sns.Tree.Bar.Fill" />
+                                          </Children>
+                                        </BrushWidget>
+                                        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="26" HorizontalAlignment="Right" MarginRight="38" MarginTop="1" Brush="Sns.Tree.Entry.Level" Text="@LevelText" />
+                                        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="90" SuggestedHeight="18" HorizontalAlignment="Right" MarginRight="38" MarginTop="27" Brush="Sns.Tree.Entry.Next" Text="@NextText" />
+                                        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="22" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="6" Brush="Sns.Tree.Badge" IsVisible="@HasPicks">
+                                          <Children>
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Badge.Text" Text="@PicksText" />
+                                          </Children>
+                                        </BrushWidget>
+                                      </Children>
+                                    </ButtonWidget>
+                                  </ItemTemplate>
+                                </ListPanel>
+                              </Children>
+                            </ListPanel>
+                          </ItemTemplate>
+                        </ListPanel>
+                      </Children>
+                    </Widget>
+                  </Children>
+                </ScrollablePanel>
+                <ScrollbarWidget Id="OverviewScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="6" HorizontalAlignment="Right" MarginRight="4" MarginTop="6" MarginBottom="6" AlignmentAxis="Vertical" Handle="OverviewScrollbarHandle" MaxValue="100" MinValue="0">
+                  <Children>
+                    <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Scrollbar.Bed" />
+                    <BrushWidget Id="OverviewScrollbarHandle" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" Brush="Sns.Scrollbar.Handle" />
+                  </Children>
+                </ScrollbarWidget>
+              </Children>
+            </BrushWidget>
+
+            <!-- The selected skill: header, buy buttons and its tree -->
+            <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="456" MarginRight="20" MarginTop="176" MarginBottom="64" Brush="Sns.Section">
+              <Children>
+                <SkillIconVisualWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="56" SuggestedHeight="56" MarginLeft="12" MarginTop="6" SkillId="@SkillId" />
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="520" SuggestedHeight="36" MarginLeft="80" MarginTop="4" Brush="Sns.Tree.Skill.Name" Text="@SkillNameText" />
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="520" SuggestedHeight="24" MarginLeft="80" MarginTop="40" Brush="Sns.Text.Small" Text="@SkillInfoText" />
+
+                <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="42" HorizontalAlignment="Right" MarginRight="12" MarginTop="12" StackLayout.LayoutMethod="HorizontalLeftToRight" IsVisible="@ShowBuy">
+                  <Children>
+                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="236" SuggestedHeight="42" MarginRight="8" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteBuyOne" IsEnabled="@CanBuyOne">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Button.Text" Text="@BuyOneText" />
+                      </Children>
+                    </ButtonWidget>
+                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="236" SuggestedHeight="42" MarginRight="8" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteBuyFive" IsEnabled="@CanBuyFive">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Button.Text" Text="@BuyFiveText" />
+                      </Children>
+                    </ButtonWidget>
+                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="236" SuggestedHeight="42" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteBuyTo" IsEnabled="@CanBuyTo" IsVisible="@ShowBuyTo">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Button.Text" Text="@BuyToText" />
+                      </Children>
+                    </ButtonWidget>
+                  </Children>
+                </ListPanel>
+
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24" MarginLeft="14" MarginRight="420" MarginTop="68" Brush="Sns.Text.Small" Text="@SkillHeldText" />
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="400" SuggestedHeight="24" HorizontalAlignment="Right" MarginRight="14" MarginTop="68" Brush="Sns.Tree.Picks.Text" Text="@SkillPicksText" />
+
+                <!-- Tree area (1344 x 704) -->
+                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="96" Brush="Sns.Tree.Area">
+                  <Children>
+
+                    <!-- Trunk from level 0 to the cap, filled up to the current level -->
+                    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="10" SuggestedHeight="@TrunkHeight" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="22" Brush="Sns.Tree.Track" />
+                    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="10" SuggestedHeight="@FillHeight" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="22" Brush="Sns.Tree.Fill" />
+
+                    <!-- Current level: a line from the marker to the trunk (under the rows) and a notch on the trunk -->
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="494" SuggestedHeight="24" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="174" PositionYOffset="@LevelOffset">
+                      <Children>
+                        <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Center" Brush="Sns.Tree.Pill" AlphaFactor="0.45" />
+                      </Children>
+                    </Widget>
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="30" SuggestedHeight="24" HorizontalAlignment="Center" VerticalAlignment="Bottom" PositionYOffset="@LevelOffset">
+                      <Children>
+                        <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="4" VerticalAlignment="Center" Brush="Sns.Tree.Pill" />
+                      </Children>
+                    </Widget>
+
+                    <!-- Root node: level 0 -->
+                    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="34" SuggestedHeight="34" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="5" Brush="Sns.Tree.Node.Rim">
+                      <Children>
+                        <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Brush="Sns.Tree.Node.Reached" />
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Node.Text.Reached" Text="0" />
+                      </Children>
+                    </BrushWidget>
+
+                    <!-- Mastery caption beside the stretch above the last perk tier -->
+                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="400" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Bottom" PositionXOffset="-230" PositionYOffset="@MasteryOffset" Brush="Sns.Tree.Caption.Text" Text="Mastery: past the last perk, every level still adds to the skill's effects." IsVisible="@ShowMastery" />
+
+                    <!-- Milestones of the mastery stretch and the cap -->
+                    <Widget DataSource="{Marks}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+                      <ItemTemplate>
+                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="20" VerticalAlignment="Bottom" PositionYOffset="@Offset">
+                          <Children>
+                            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="3" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Sns.Tree.Mark.Tick" IsVisible="@ShowTick" />
+                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="180" HorizontalAlignment="Center" PositionXOffset="108" Brush="Sns.Tree.Mark.Text.Reached" Text="@ValueText" IsVisible="@ShowReachedLabel" />
+                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="180" HorizontalAlignment="Center" PositionXOffset="108" Brush="Sns.Tree.Mark.Text" Text="@ValueText" IsVisible="@ShowPendingLabel" />
+                          </Children>
+                        </Widget>
+                      </ItemTemplate>
+                    </Widget>
+
+                    <!-- Perk tiers: a node on the trunk with its perks on either side -->
+                    <Widget DataSource="{TierRows}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+                      <ItemTemplate>
+                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" VerticalAlignment="Bottom" PositionYOffset="@Offset">
+                          <Children>
+
+                            <!-- Branches -->
+                            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="56" SuggestedHeight="4" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="-60" Brush="Sns.Tree.Branch" />
+                            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="56" SuggestedHeight="4" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="-60" Brush="Sns.Tree.Branch.Linked" IsVisible="@LeftLinked" />
+                            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="56" SuggestedHeight="4" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="60" Brush="Sns.Tree.Branch" IsVisible="@HasRight" />
+                            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="56" SuggestedHeight="4" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="60" Brush="Sns.Tree.Branch.Linked" IsVisible="@RightLinked" />
+
+                            <!-- Node: the skill value of the tier (green ring: the next node) -->
+                            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="72" SuggestedHeight="36" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Sns.Tree.Node.Next" IsVisible="@IsNext" />
+                            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="66" SuggestedHeight="30" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Sns.Tree.Node.Rim">
+                              <Children>
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Brush="Sns.Tree.Node" />
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Brush="Sns.Tree.Node.Reached" IsVisible="@IsReached" />
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Node.Text" Text="@RequiredText" IsVisible="@IsNotReached" />
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Node.Text.Reached" Text="@RequiredText" IsVisible="@IsReached" />
+                              </Children>
+                            </BrushWidget>
+
+                            <!-- Left perk: icon next to the trunk, Take button on the outside -->
+                            <Widget DataSource="{Left}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="380" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="-278" IsVisible="@IsShown">
+                              <Children>
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Perk.Rim" />
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Perk.Rim.Available" IsVisible="@IsAvailable" />
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Perk.Rim.Picked" IsVisible="@IsPicked" />
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Brush="Sns.Tree.Perk.Inside" />
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Brush="Sns.Tree.Perk.Inside.Picked" IsVisible="@IsPicked" />
+                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="32" SuggestedHeight="32" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="6" Sprite="@IconSprite" AlphaFactor="@Alpha" />
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="22" MarginLeft="84" MarginRight="46" MarginTop="1" Brush="Sns.Tree.Perk.Name.Right" Text="@NameText" AlphaFactor="@Alpha" />
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="17" MarginLeft="84" MarginRight="46" MarginTop="21" Brush="Sns.Tree.Perk.State.Right" Text="@StateText" AlphaFactor="@Alpha" />
+                                <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="80" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="68" SuggestedHeight="28" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="6" Brush="Sns.Tree.Take" UpdateChildrenStates="true" Command.Click="ExecuteTake" IsVisible="@ShowTake" IsEnabled="@CanTake">
+                                  <Children>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Button.Text" Text="Take" />
+                                  </Children>
+                                </ButtonWidget>
+                              </Children>
+                            </Widget>
+
+                            <!-- Right perk: the mirror image -->
+                            <Widget DataSource="{Right}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="380" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Center" PositionXOffset="278" IsVisible="@IsShown">
+                              <Children>
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Perk.Rim" />
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Perk.Rim.Available" IsVisible="@IsAvailable" />
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Perk.Rim.Picked" IsVisible="@IsPicked" />
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Brush="Sns.Tree.Perk.Inside" />
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Brush="Sns.Tree.Perk.Inside.Picked" IsVisible="@IsPicked" />
+                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="32" SuggestedHeight="32" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="6" Sprite="@IconSprite" AlphaFactor="@Alpha" />
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="22" MarginLeft="46" MarginRight="84" MarginTop="1" Brush="Sns.Tree.Perk.Name" Text="@NameText" AlphaFactor="@Alpha" />
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="17" MarginLeft="46" MarginRight="84" MarginTop="21" Brush="Sns.Tree.Perk.State" Text="@StateText" AlphaFactor="@Alpha" />
+                                <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="80" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="68" SuggestedHeight="28" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="6" Brush="Sns.Tree.Take" UpdateChildrenStates="true" Command.Click="ExecuteTake" IsVisible="@ShowTake" IsEnabled="@CanTake">
+                                  <Children>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Button.Text" Text="Take" />
+                                  </Children>
+                                </ButtonWidget>
+                              </Children>
+                            </Widget>
+
+                          </Children>
+                        </Widget>
+                      </ItemTemplate>
+                    </Widget>
+
+                    <!-- Current level marker (left edge) -->
+                    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="24" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="24" PositionYOffset="@LevelOffset" Brush="Sns.Tree.Pill">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Tree.Pill.Text" Text="@LevelText" />
+                      </Children>
+                    </BrushWidget>
+
+                  </Children>
+                </BrushWidget>
+              </Children>
+            </BrushWidget>
+
+            <!-- Status line (results, the host's answers) and buttons -->
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" VerticalAlignment="Bottom" MarginBottom="10" MarginLeft="30" MarginRight="610" Brush="Sns.Tree.Status.Text" Text="@StatusText" />
+            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="44" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="24" MarginBottom="10" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <Children>
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="230" SuggestedHeight="44" MarginRight="10" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteAutoSpend" IsEnabled="@CanAutoSpend">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="Spend automatically" />
+                  </Children>
+                </ButtonWidget>
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="170" SuggestedHeight="44" MarginRight="10" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteClassic" IsEnabled="@CanClassic">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="Classic view" />
+                  </Children>
+                </ButtonWidget>
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="44" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteClose">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="Close" />
+                  </Children>
+                </ButtonWidget>
+              </Children>
+            </ListPanel>
+
+          </Children>
+        </BrushWidget>
+
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

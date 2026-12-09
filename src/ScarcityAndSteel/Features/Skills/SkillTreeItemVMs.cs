@@ -49,7 +49,7 @@ namespace ScarcityAndSteel.Features.Skills
     internal sealed class SkillTreeEntryVM : ViewModel
     {
         /// <summary>Width of the progress bar in the prefab (SnsSkillTree.xml, overview entry).</summary>
-        internal const float ProgressBarWidth = 300f;
+        internal const float ProgressBarWidth = 220f;
 
         private readonly Action<SkillObject> _select;
         private string _skillId;
@@ -577,24 +577,22 @@ namespace ScarcityAndSteel.Features.Skills
         }
     }
 
-    /// <summary>A milestone of the mastery stretch (or the cap) on the trunk.</summary>
+    /// <summary>A milestone of the mastery stretch (or the cap) on the trunk: a tick across it and a label beside it.</summary>
     internal sealed class SkillTreeMarkVM : ViewModel
     {
         private float _offset;
         private string _valueText;
-        private bool _showLabel;
+        private bool _showReachedLabel;
+        private bool _showPendingLabel;
         private bool _showTick;
-        private bool _isReached;
-        private bool _isCap;
 
         public void Update(double centre, int value, bool isCap, bool showLabel, bool showTick, bool reached)
         {
             Offset = (float)-(centre - SkillTreeVM.MarkHeight / 2);
-            ValueText = value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + (isCap ? "  max" : string.Empty);
-            IsCap = isCap;
-            ShowLabel = showLabel;
+            ValueText = value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + (isCap ? "  (level cap)" : string.Empty);
+            ShowReachedLabel = showLabel && reached;
+            ShowPendingLabel = showLabel && !reached;
             ShowTick = showTick;
-            IsReached = reached;
         }
 
         [DataSourceProperty]
@@ -621,15 +619,29 @@ namespace ScarcityAndSteel.Features.Skills
             }
         }
 
+        /// <summary>The label shows, in the reached colour.</summary>
         [DataSourceProperty]
-        public bool ShowLabel
+        public bool ShowReachedLabel
         {
-            get => _showLabel;
+            get => _showReachedLabel;
             set
             {
-                if (value == _showLabel) return;
-                _showLabel = value;
-                OnPropertyChangedWithValue(value, nameof(ShowLabel));
+                if (value == _showReachedLabel) return;
+                _showReachedLabel = value;
+                OnPropertyChangedWithValue(value, nameof(ShowReachedLabel));
+            }
+        }
+
+        /// <summary>The label shows, in the not-reached colour.</summary>
+        [DataSourceProperty]
+        public bool ShowPendingLabel
+        {
+            get => _showPendingLabel;
+            set
+            {
+                if (value == _showPendingLabel) return;
+                _showPendingLabel = value;
+                OnPropertyChangedWithValue(value, nameof(ShowPendingLabel));
             }
         }
 
@@ -645,32 +657,5 @@ namespace ScarcityAndSteel.Features.Skills
             }
         }
 
-        [DataSourceProperty]
-        public bool IsReached
-        {
-            get => _isReached;
-            set
-            {
-                if (value == _isReached) return;
-                _isReached = value;
-                OnPropertyChangedWithValue(value, nameof(IsReached));
-                OnPropertyChangedWithValue(!value, nameof(IsNotReached));
-            }
-        }
-
-        [DataSourceProperty]
-        public bool IsNotReached => !_isReached;
-
-        [DataSourceProperty]
-        public bool IsCap
-        {
-            get => _isCap;
-            set
-            {
-                if (value == _isCap) return;
-                _isCap = value;
-                OnPropertyChangedWithValue(value, nameof(IsCap));
-            }
-        }
     }
 }

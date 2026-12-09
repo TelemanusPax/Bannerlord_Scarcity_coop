@@ -25,17 +25,20 @@ namespace ScarcityAndSteel.Features.Skills
     /// </summary>
     internal sealed class SkillTreeVM : ViewModel
     {
-        // Tree area geometry in the prefab's pixels (SnsSkillTree.xml: the tree area is 1350 x 814).
-        internal const double RootY = 24;
-        internal const double TopY = 792;
-        private const double MinMastery = 214;
+        // Tree area geometry in the prefab's pixels (SnsSkillTree.xml: the tree area is 1344 x 704; positions are
+        // measured up from its bottom edge). Heights must match the prefab's row, node, mark, pill and caption heights.
+        internal const double RootY = 22;
+        internal const double TopY = 688;
+        private const double MinMastery = 150;
         private const double MaxSpacing = 56;
-        internal const double RowHeight = 44;
-        internal const double NodeHeight = 34;
+        internal const double RowHeight = 40;
+        internal const double NodeHeight = 30;
         internal const double MarkHeight = 20;
         internal const double PillHeight = 24;
-        private const double LabelGap = 22;
+        private const double CaptionHeight = 40;
+        private const double LabelGap = 20;
         private const double TickGap = 6;
+        private const double MinCaptionStretch = 70;
 
         private const string NoAnswerText =
             "No answer from the host yet; the window updates when the change arrives (the answer also shows in the chat).";
@@ -86,6 +89,8 @@ namespace ScarcityAndSteel.Features.Skills
         private float _fillHeight;
         private float _levelOffset;
         private string _levelText;
+        private float _masteryOffset;
+        private bool _showMastery;
         private MBBindingList<SkillTreeFamilyVM> _families;
         private MBBindingList<SkillTreeTierVM> _tierRows;
         private MBBindingList<SkillTreeMarkVM> _marks;
@@ -262,7 +267,10 @@ namespace ScarcityAndSteel.Features.Skills
             var levelY = layout.PositionOf(level);
             FillHeight = (float)Math.Max(0, levelY - RootY);
             LevelOffset = (float)-(levelY - PillHeight / 2);
-            LevelText = level.ToString(CultureInfo.InvariantCulture);
+            LevelText = "Level " + level.ToString("N0", CultureInfo.InvariantCulture);
+            var stretch = layout.Top - layout.LastTierPosition;
+            ShowMastery = tiers.Count > 0 && stretch >= MinCaptionStretch;
+            MasteryOffset = (float)-((layout.LastTierPosition + layout.Top) / 2 - CaptionHeight / 2);
 
             Resize(TierRows, tiers.Count, () => new SkillTreeTierVM(Pick));
             for (var t = 0; t < tiers.Count; t++)
@@ -275,8 +283,9 @@ namespace ScarcityAndSteel.Features.Skills
             }
 
             var positions = milestones.Select(m => layout.PositionOf(m)).ToList();
-            var labels = SkillTreeLayout.Thin(positions, LabelGap, layout.LastTierPosition + RowHeight / 2 + 4);
-            var ticks = SkillTreeLayout.Thin(positions, TickGap, layout.LastTierPosition + NodeHeight / 2);
+            // Labels sit beside the trunk where the right-hand perk cards are, ticks across it where the nodes are.
+            var labels = SkillTreeLayout.Thin(positions, LabelGap, layout.LastTierPosition + RowHeight / 2 + MarkHeight / 2 + 2);
+            var ticks = SkillTreeLayout.Thin(positions, TickGap, layout.LastTierPosition + NodeHeight / 2 + 2);
             Resize(Marks, milestones.Count, () => new SkillTreeMarkVM());
             for (var m = 0; m < milestones.Count; m++)
                 Marks[m].Update(positions[m], milestones[m], milestones[m] == max, labels[m], ticks[m], level >= milestones[m]);
@@ -340,7 +349,8 @@ namespace ScarcityAndSteel.Features.Skills
             var text = !poolOn
                 ? "The skill XP pool is off: skills level up by themselves as in the game."
                 : canBuy
-                    ? "XP earned in any skill buys levels in any skill (a level costs what it costs in the game); victories add XP to the pool."
+                    ? "XP earned in any skill buys levels in any skill (a level costs what it costs in the game)"
+                      + (Settings.On(K.SkillsAwards) ? "; victories, tournaments and quests add XP to the pool." : ".")
                     : buyReason ?? string.Empty;
             if (!canPick && !string.IsNullOrEmpty(pickReason) && pickReason != buyReason) text += " " + pickReason;
             if (_requests && (canBuy || canPick)) text += " The host checks and applies every click; its answer shows below and in the chat.";
@@ -887,6 +897,31 @@ namespace ScarcityAndSteel.Features.Skills
                 if (value == _levelText) return;
                 _levelText = value;
                 OnPropertyChangedWithValue(value, nameof(LevelText));
+            }
+        }
+
+        /// <summary>PositionYOffset of the mastery caption (beside the trunk, halfway up the stretch above the last tier).</summary>
+        [DataSourceProperty]
+        public float MasteryOffset
+        {
+            get => _masteryOffset;
+            set
+            {
+                if (Math.Abs(value - _masteryOffset) < 0.01f) return;
+                _masteryOffset = value;
+                OnPropertyChangedWithValue(value, nameof(MasteryOffset));
+            }
+        }
+
+        [DataSourceProperty]
+        public bool ShowMastery
+        {
+            get => _showMastery;
+            set
+            {
+                if (value == _showMastery) return;
+                _showMastery = value;
+                OnPropertyChangedWithValue(value, nameof(ShowMastery));
             }
         }
 
