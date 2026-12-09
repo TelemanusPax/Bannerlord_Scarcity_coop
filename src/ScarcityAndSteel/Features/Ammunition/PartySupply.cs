@@ -1,7 +1,9 @@
 using System;
 using ScarcityAndSteel.Core.Ammunition;
 using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Features.Recruitment;
 using ScarcityAndSteel.Infrastructure;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.Core;
@@ -47,12 +49,75 @@ namespace ScarcityAndSteel.Features.Ammunition
             return item == null || roster == null ? 0 : Math.Max(0, roster.GetItemNumber(item));
         }
 
-        /// <summary>Share of a full load the party's ranged troops carry into battle.</summary>
+        /// <summary>
+        /// Share of a full load the party's ranged troops carry into battle. In a player's party the heroes are
+        /// supplied first (<see cref="HeroFraction"/>) and the troops share what is left.
+        /// </summary>
         public static double CarriedFraction(MobileParty party)
         {
             if (!KeepsStock(party) || SupplyItem.Item == null) return UnsuppliedFraction;
-            return AmmoSupply.CarriedFraction(Stock(party), HealthyRangedTroops(party),
-                Settings.Double(K.AmmoTroopsPerSupply), Settings.Double(K.AmmoMinPercent));
+            var heroes = HeroesUseSupplies(party) ? HeroesNeedingAmmo(party) : 0;
+            return AmmoSupply.TroopFractionAfterHeroes(Stock(party), Settings.Double(K.AmmoTroopsPerSupply), heroes,
+                HealthyRangedTroops(party), Settings.Double(K.AmmoMinPercent));
+        }
+
+        /// <summary>
+        /// A player's party (single-player main party, or in co-op any player's party): its heroes take their
+        /// ammunition from the party's crates (ammo.heroes.enabled). AI lords' heroes keep their own kit.
+        /// </summary>
+        public static bool HeroesUseSupplies(MobileParty party)
+        {
+            if (party == null || !Settings.On(K.AmmoHeroes) || !KeepsStock(party)) return false;
+            if (party.IsMainParty) return true;
+            var leader = party.LeaderHero;
+            return leader != null && PlayerHeroes.IsHumanPlayer(leader);
+        }
+
+        /// <summary>Healthy heroes of the party whose battle equipment holds ammunition (<see cref="CarriesAmmo"/>).</summary>
+        public static int HeroesNeedingAmmo(MobileParty party)
+        {
+            var roster = party?.MemberRoster;
+            if (roster == null) return 0;
+            var thrown = Settings.On(K.AmmoHeroesThrown);
+            var count = 0;
+            for (var i = 0; i < roster.Count; i++)
+            {
+                var element = roster.GetElementCopyAtIndex(i);
+                var troop = element.Character;
+                if (troop == null || !troop.IsHero || element.Number - element.WoundedNumber <= 0) continue;
+                if (CarriesAmmo(troop.HeroObject, thrown)) count++;
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// The hero's battle equipment holds arrows, bolts or other ammunition, or (with <paramref name="thrown"/>)
+        /// throwing weapons: the same test the battle applies to the agent's weapons (IsAnyAmmo, IsAnyConsumable).
+        /// </summary>
+        public static bool CarriesAmmo(Hero hero, bool thrown)
+        {
+            var equipment = hero?.BattleEquipment;
+            if (equipment == null) return false;
+            for (var slot = EquipmentIndex.Weapon0; slot <= EquipmentIndex.Weapon3; slot++)
+            {
+                var weapons = equipment[slot].Item?.WeaponComponent?.Weapons;
+                if (weapons == null) continue;
+                foreach (var weapon in weapons)
+                {
+                    if (weapon != null && (weapon.IsAmmo || (thrown && weapon.IsConsumable))) return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Share of a full load each hero of a player's party carries; 1 (own kit) for every other party.</summary>
+        public static double HeroFraction(MobileParty party)
+        {
+            if (SupplyItem.Item == null || !HeroesUseSupplies(party)) return 1;
+            return AmmoSupply.HeroFraction(Stock(party), Settings.Double(K.AmmoTroopsPerSupply), HeroesNeedingAmmo(party),
+                Settings.Double(K.AmmoMinPercent));
         }
 
         /// <summary>Share of a full load carried by parties without a stock (and in custom battles).</summary>
@@ -78,8 +143,11 @@ namespace ScarcityAndSteel.Features.Ammunition
             if (party == null || SupplyItem.Item == null) return "no supplies item";
             var stock = Stock(party);
             var ranged = HealthyRangedTroops(party);
-            return stock + " crate(s) for " + ranged + " ranged troop(s), " +
-                   Math.Round(CarriedFraction(party) * 100, MidpointRounding.AwayFromZero) + "% of a full load";
+            var text = stock + " crate(s) for " + ranged + " ranged troop(s), " +
+                       Math.Round(CarriedFraction(party) * 100, MidpointRounding.AwayFromZero) + "% of a full load";
+            if (!HeroesUseSupplies(party)) return text;
+            return text + "; " + HeroesNeedingAmmo(party) + " hero(es) with ammunition, " +
+                   Math.Round(HeroFraction(party) * 100, MidpointRounding.AwayFromZero) + "% of a full load";
         }
     }
 }

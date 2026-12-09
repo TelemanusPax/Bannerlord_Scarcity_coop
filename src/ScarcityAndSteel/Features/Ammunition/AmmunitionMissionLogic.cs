@@ -14,8 +14,11 @@ namespace ScarcityAndSteel.Features.Ammunition
 {
     /// <summary>
     /// Mission side of arrow logistics, on every machine for the agents that machine simulates: when a soldier is
-    /// built, his arrows/bolts (and, with ammo.thrown, throwing weapons) are cut to his party's supply share. On the
-    /// single-player authority it also counts the shots per party for <see cref="AmmoLedger"/>.
+    /// built, his arrows/bolts (and, with ammo.thrown, throwing weapons) are cut to his party's supply share. Heroes of
+    /// a player's party (ammo.heroes.enabled) are cut to the heroes' share, which the crates fill first; their throwing
+    /// weapons follow ammo.heroes.thrown. AI lords' heroes keep their kit. On the single-player authority it also
+    /// counts the shots per party (troops and heroes) for <see cref="AmmoLedger"/>; at the start of the player's
+    /// battle it says how full the troops' and the heroes' quivers are.
     /// </summary>
     internal sealed class AmmunitionMissionLogic : MissionLogic
     {
@@ -27,6 +30,7 @@ namespace ScarcityAndSteel.Features.Ammunition
         }
 
         private readonly Dictionary<PartyBase, double> _fractions = new Dictionary<PartyBase, double>();
+        private readonly Dictionary<PartyBase, double> _heroFractions = new Dictionary<PartyBase, double>();
         private readonly Dictionary<Agent, Tracked> _tracked = new Dictionary<Agent, Tracked>();
         private bool _started;
         private bool _measure;
@@ -44,11 +48,24 @@ namespace ScarcityAndSteel.Features.Ammunition
                 EnsureStarted();
                 if (MissionAgents.IsRemotePuppet(agent)) return; // its owner's machine sets its ammunition
                 var troop = agent.Character;
-                if (troop == null || troop.IsHero) return; // heroes (the player, companions, lords) keep their kit
+                if (troop == null) return;
 
                 var party = agent.Origin?.BattleCombatant as PartyBase;
-                var fraction = FractionFor(party);
-                var thrown = Settings.On(K.AmmoThrown);
+                double fraction;
+                bool thrown;
+                if (troop.IsHero)
+                {
+                    // The player and companions draw on the party's crates; AI lords and custom-battle heroes keep their kit.
+                    if (!HeroesUseSupplies(party)) return;
+                    fraction = HeroFractionFor(party);
+                    thrown = Settings.On(K.AmmoHeroesThrown);
+                }
+                else
+                {
+                    fraction = FractionFor(party);
+                    thrown = Settings.On(K.AmmoThrown);
+                }
+
                 var equipment = agent.Equipment;
                 if (equipment == null) return;
 
@@ -100,6 +117,7 @@ namespace ScarcityAndSteel.Features.Ammunition
         {
             _tracked.Clear();
             _fractions.Clear();
+            _heroFractions.Clear();
         }
 
         private void EnsureStarted()
@@ -117,12 +135,20 @@ namespace ScarcityAndSteel.Features.Ammunition
 
                 var main = MobileParty.MainParty;
                 if (main == null || !NetworkRole.HasLocalPlayer || !Settings.On(K.AmmoNotify)) return;
-                if (PartySupply.HealthyRangedTroops(main) <= 0) return;
-                var fraction = PartySupply.CarriedFraction(main);
+                if (PartySupply.HealthyRangedTroops(main) > 0)
+                {
+                    var fraction = PartySupply.CarriedFraction(main);
+                    InformationManager.DisplayMessage(new InformationMessage(
+                        "Ammunition: your ranged troops carry " + Percent(fraction) + "% of a full load (" + PartySupply.Stock(main) +
+                        " crate(s) of Ammunition Supplies).", ColorFor(fraction)));
+                }
+
+                // Once per battle: the player's own (and companions') quivers, when they are not full.
+                if (!PartySupply.HeroesUseSupplies(main) || PartySupply.HeroesNeedingAmmo(main) <= 0) return;
+                var heroFraction = PartySupply.HeroFraction(main);
+                if (heroFraction >= 1) return;
                 InformationManager.DisplayMessage(new InformationMessage(
-                    "Ammunition: your ranged troops carry " + Math.Round(fraction * 100, MidpointRounding.AwayFromZero) +
-                    "% of a full load (" + PartySupply.Stock(main) + " crate(s) of Ammunition Supplies).",
-                    fraction < 0.5 ? Colors.Red : fraction < 1 ? Colors.Yellow : Colors.Green));
+                    "Your quivers are at " + Percent(heroFraction) + "%: buy Ammunition Supplies in a town.", ColorFor(heroFraction)));
             }
             catch (Exception ex)
             {
@@ -138,6 +164,23 @@ namespace ScarcityAndSteel.Features.Ammunition
             _fractions[party] = fraction;
             return fraction;
         }
+
+        private static bool HeroesUseSupplies(PartyBase party)
+        {
+            return Campaign.Current != null && party != null && PartySupply.HeroesUseSupplies(party.MobileParty);
+        }
+
+        private double HeroFractionFor(PartyBase party)
+        {
+            if (_heroFractions.TryGetValue(party, out var cached)) return cached;
+            var fraction = PartySupply.HeroFraction(party.MobileParty);
+            _heroFractions[party] = fraction;
+            return fraction;
+        }
+
+        private static double Percent(double fraction) => Math.Round(fraction * 100, MidpointRounding.AwayFromZero);
+
+        private static Color ColorFor(double fraction) => fraction < 0.5 ? Colors.Red : fraction < 1 ? Colors.Yellow : Colors.Green;
 
         /// <summary>Arrows, bolts and other ammunition; throwing weapons only when ammo.thrown is on.</summary>
         private static bool Scaled(MissionWeapon weapon, bool thrown)

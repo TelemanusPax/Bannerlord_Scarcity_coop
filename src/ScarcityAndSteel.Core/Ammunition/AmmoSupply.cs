@@ -115,6 +115,71 @@ namespace ScarcityAndSteel.Core.Ammunition
             return (int)whole + (frac > roll ? 1 : 0);
         }
 
+        // ---- Heroes of a player's party ------------------------------------------------------------------------
+        // The player and his companions (in co-op every player's party) draw their arrows, bolts and throwing weapons
+        // from the party's crates too, before the troops: heroes take full loads while the stock lasts, the troops
+        // share what is left. AI lords' heroes keep their own kit (they pass heroes = 0 and get the old rule).
+
+        /// <summary>Full loads a party's crates hold: crates x troops per crate.</summary>
+        public static double LoadsInStock(int supplyItems, double troopsPerItem)
+        {
+            if (supplyItems <= 0 || troopsPerItem <= 0 || double.IsNaN(troopsPerItem) || double.IsInfinity(troopsPerItem)) return 0;
+            return supplyItems * troopsPerItem;
+        }
+
+        /// <summary>
+        /// Share of a full load each hero carries: the stock's loads over the heroes who need ammunition (capped at
+        /// 100 %), never below <paramref name="minimumPercent"/>. 1 when no hero needs any.
+        /// </summary>
+        public static double HeroFraction(int supplyItems, double troopsPerItem, int heroes, double minimumPercent)
+        {
+            if (heroes <= 0) return 1;
+            var f = LoadsInStock(supplyItems, troopsPerItem) / heroes;
+            if (f > 1) f = 1;
+            var min = Clamp01(minimumPercent / 100);
+            return f < min ? min : f;
+        }
+
+        /// <summary>
+        /// Share each ranged troop carries once the heroes have their full loads: the loads left over the ranged troops
+        /// (capped at 100 %), never below <paramref name="minimumPercent"/>. With no heroes this is
+        /// <see cref="CarriedFraction"/>. 1 when there are no ranged troops.
+        /// </summary>
+        public static double TroopFractionAfterHeroes(int supplyItems, double troopsPerItem, int heroes, int rangedTroops, double minimumPercent)
+        {
+            if (rangedTroops <= 0) return 1;
+            var left = LoadsInStock(supplyItems, troopsPerItem) - Math.Max(0, heroes);
+            var f = left <= 0 ? 0 : left / rangedTroops;
+            if (f > 1) f = 1;
+            var min = Clamp01(minimumPercent / 100);
+            return f < min ? min : f;
+        }
+
+        /// <summary>Crates to buy so that the heroes and the ranged troops all carry full loads.</summary>
+        public static int CratesToFillUp(int heroes, int rangedTroops, double troopsPerItem, int supplyItems)
+        {
+            var needed = ItemsNeeded(Math.Max(0, heroes) + Math.Max(0, rangedTroops), troopsPerItem, 100);
+            return Math.Max(0, needed - Math.Max(0, supplyItems));
+        }
+
+        /// <summary>
+        /// Exact crate accounting (player parties): the crates' worth used up in a battle (<paramref name="netItems"/>,
+        /// see <see cref="NetItemsConsumed"/>) is added to what the party already owed, a fraction of a crate. Whole
+        /// crates are removed, at most the stock; the fraction is carried to the next battle in
+        /// <paramref name="owedAfter"/> (0 &lt;= owedAfter &lt; 1). Whole crates the stock cannot cover are forgiven.
+        /// </summary>
+        public static int CratesToRemoveWithDebt(int supplyItems, double owed, double netItems, out double owedAfter)
+        {
+            var total = (double.IsNaN(owed) || owed < 0 ? 0 : owed) + (double.IsNaN(netItems) || netItems < 0 ? 0 : netItems);
+            if (double.IsInfinity(total) || total >= int.MaxValue) total = int.MaxValue;
+            var whole = Math.Floor(total + 1e-9);
+            owedAfter = total - whole;
+            if (!(owedAfter > 1e-9) || owedAfter >= 1) owedAfter = 0;
+            var remove = (int)whole;
+            if (remove > supplyItems) remove = supplyItems;
+            return remove < 0 ? 0 : remove;
+        }
+
         /// <summary>Crates a town adds today: up to <paramref name="perDay"/>, never above <paramref name="targetStock"/>.</summary>
         public static int TownRestock(int currentStock, int targetStock, int perDay)
         {
