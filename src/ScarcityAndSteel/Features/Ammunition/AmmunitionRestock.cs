@@ -62,7 +62,8 @@ namespace ScarcityAndSteel.Features.Ammunition
                 if (plan.Needed <= 0) return false; // every quiver can be filled already
 
                 args.optionLeaveType = GameMenuOption.LeaveType.Trade;
-                MBTextManager.SetTextVariable(PriceVariable, plan.Cost);
+                // What the purchase costs; with an empty market, what the missing crates would cost.
+                MBTextManager.SetTextVariable(PriceVariable, plan.Count > 0 ? plan.Cost : plan.Needed * plan.UnitPrice);
                 if (plan.Count <= 0) return Disabled(args, "The market has no Ammunition Supplies left.");
                 var gold = Hero.MainHero?.Gold ?? 0;
                 if (gold < plan.Cost) return Disabled(args, "You need " + plan.Cost + " denars for " + plan.Count + " crate(s).");
