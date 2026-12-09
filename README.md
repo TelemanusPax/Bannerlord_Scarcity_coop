@@ -133,8 +133,12 @@ Together with no free troops, slow refills and expensive upgrades, a defeat is c
 - **Ammunition Supplies** is a new trade good, sold cheaply in town markets. One crate gives 5 ranged troops a full
   load (`ammo.troops_per_supply`).
 - Your ranged troops go into battle with arrows, bolts and stones in proportion to your crates (crates × 5 ÷ ranged
-  troops, at most 100%). With none, their quivers are empty. Heroes keep their own. Parties without supplies (bandits,
-  caravans, garrisons) carry full quivers (`ammo.unsupplied_percent`). Throwing weapons only with `ammo.thrown`.
+  troops, at most 100%). With none, their quivers are empty. Parties without supplies (bandits, caravans, garrisons)
+  carry full quivers (`ammo.unsupplied_percent`). Troops' throwing weapons only with `ammo.thrown`.
+- **Your heroes too** (`ammo.heroes.*`): you and your companions draw on the crates first, javelins and throwing axes
+  included (`ammo.heroes.thrown`). A hero's full load is a fifth of a crate, about 4 denars, and the unpaid part of a
+  crate carries over to the next battle. A message at battle start says when the quivers aren't full, and towns offer
+  *Restock ammunition* after *Trade*, which buys just the missing crates (`ammo.restock_menu`).
 - Battles use crates up: counted in your own single-player battles, estimated elsewhere (60% of the load,
   `ammo.battle_use_percent`). The winners get half of their spent crates back (`ammo.win_recovery_percent`).
 - Towns restock 5 crates a day, up to 25. AI lords buy their own and don't sell them as loot. Every lord gets
@@ -215,8 +219,89 @@ For every hero of a player's clan (player, companions, family):
   builders' culture (`culture.population.enabled`, `culture.stones.enabled`).
 - **Conquest:** the loyalty penalty fades as the realm's culture grows (`culture.loyalty.*`). Notables adopt the new
   culture one at a time, least powerful first, and their recruits follow (`culture.notables.*`).
-- **Nameplates** show mixed settlements, for example "Pravend (Vla 62% Emp 38%, moved 0.4% today)"
-  (`culture.nameplate.*`). The console command `sns.culture` shows the details.
+- **Where to see it:** the Governance window's *Culture* section and a *Culture* row in the game's Manage town
+  screen. The map's names can show the mixture too, for example "Pravend (Vla 62% Emp 38%, moved 0.4% today)", if
+  `culture.nameplate.enabled` is on (off by default). The console command `sns.culture` shows the details.
+
+### 10. Government and approval
+
+- **Approval** is the settlement's loyalty, shown as a meter in the Governance window. Each day it moves toward a
+  target (`gov.approval.*`) made of:
+  - living conditions: 46 in the poorest towns to 78 in the richest;
+  - food: low stores take up to 40% off, starvation 90%;
+  - security;
+  - taxes, which cost approval only as far as they keep people from affording necessities;
+  - policies and the game's other effects, at half strength;
+  - foreign rule: up to −10 until the realm's culture takes over.
+  A fed town never comes near unrest; a starving one falls toward rebellion within about two weeks.
+- **Unrest and rebellion** (`gov.rebellion.*`): unrest at 30 or below. The game's own rebellion becomes possible at 15
+  or below, but only after 14 days in a row there; garrison and militia still hold rebels down. Owners get warnings
+  for their own towns.
+- **Tax sliders** (`gov.tax.*`): the lord of each town, castle and village sets its tax from 0% to 200% in steps of
+  10%. Village rates above 100% slow hearth growth, low ones speed it. AI lords lower taxes in unhappy or hungry fiefs
+  and raise them in content, fed ones.
+- **Noble tax** (`gov.noble_tax.*`): the ruler takes 0–10% (default 3%) of each vassal clan's daily income, shown as
+  *Crown tax* and *Taxes from nobles*. Mercenaries and the ruling clan pay nothing.
+- **The Governance window** (`gov.window.*`): Ctrl+F7 on the map (`ui.hotkey_governance`), or *Governance* in a town,
+  castle or village menu, which also shows the approval ("Governance (approval 63, content)"). The settlement page
+  has approval, taxes, food, development, culture and war goals; the realm page has the noble tax, the approval of
+  the realm's fiefs and its wars. In co-op your friend's window asks the host for its numbers.
+
+### 11. Food and stockpiles
+
+- **Villages feed the towns** (`food.villages`, `food.village_*`, `food.lands_mult`, `food.market_mult`): in peace,
+  villages grow at least 60% of a town's or castle's food (farming villages in full, others 60%), while the lands
+  around and the market count for less. No town or castle has less food in peace than in the game itself. A raided
+  village loses its whole part, and a siege all of it: every village raided takes a typical town from −15 to −61 food
+  a day, a siege from −30 to −68.
+- **Raid recovery** (`food.raid_*`): a looted village grows 20% of its food right after and recovers over 42 days.
+- **Refugees** (`food.refugee_*`): 30% of the people a looting drives off flee to the nearest friendly town, where they
+  eat without working. 2% a day settle, half going home and half joining the town.
+- **Hoarding and requisition** (`food.hoard_*`, `food.requisition*`): below 40 approval, townsfolk hoard up to 3% of
+  the stores a day; from 60 it comes back. The owner can requisition 80% of the hoard for 10 approval, once every 30
+  days.
+- **Livestock** (`food.livestock*`, `food.slaughter`, `food.meat_*`): towns and castles keep herds outside the stores,
+  filled by herding villages and fed with fodder. During a siege or a shortage the owner or the governor can
+  slaughter 25%, 50% or 100% for meat, which spoils at 10% a day. AI fiefs slaughter when besieged with under 5 days
+  of food.
+- The Governance window's *Food & stockpiles* section shows all of this, with the decrees as buttons; `sns.food` in
+  the console.
+
+### 12. War and diplomacy
+
+- **War exhaustion** (`war.exhaustion.*`): 0–100 per side and war, mostly from lost towns (+25 each), then castles
+  (+10), looted villages (+1), casualties (+1 per 1,000) and time (+0.5 a week). Retaking a town or castle takes 10
+  off.
+- **Claims** (`war.claims.*`): when a war starts, the attacker claims the 2 enemy towns nearest its border and the
+  defender 1 in return. The peace names the claims taken, and the tribute shrinks for each claimed town the winner
+  took.
+- **Reunify the Empire** (`war.reunify.*`): the three imperial kingdoms claim every empire-built town held by someone
+  else, make no peace with each other below 70 exhaustion, go back to war soon after a peace, and never ally.
+- **AI war and peace** (`war.ai.*`): AI kingdoms seek peace from 60 exhaustion; an attacker with untaken claims holds
+  out until then. Exhaustion holds back new wars. A player who starts a war can always propose peace, but the AI
+  won't offer it while the player's claims are untaken.
+- **AI war goals** (`ai.goals.*`): AI lords favour sieges and raids on claimed towns, defend their own claimed towns,
+  and avoid enemy targets more than a day from their land.
+- Messages announce each war's claims and each peace's outcome (`war.messages.enabled`). The Governance window's
+  *Wars* and *War goals* sections and the console command `sns.wars` show the details.
+
+### 13. Sieges
+
+- **Defenders are stronger** (`siege.defender.*`): in an assault on the walls (and the lord's hall after it), regular
+  defenders have ×2 health and deal ×2 damage to attackers. Defending heroes take half damage instead, since their
+  health carries back to the campaign. Sally-outs and battles outside the walls are unchanged.
+- **Auto-resolve at 1:2** (`siege.autoresolve.*`): a simulated assault is an even fight when the attackers are twice
+  the defenders.
+- **Patient AI** (`siege.ai.*`): AI besiegers assault only with twice the defenders' strength and a ram or siege tower
+  built (or a breach). Otherwise they keep the siege up and let the town starve.
+
+### 14. Towns
+
+- **A tournament in every town** (`towns.tournaments.*`): each runs its full 15 days and the next starts the day after.
+  Besieged towns and towns in unrest have none, as in the game.
+- **Development on the map** (`towns.development.nameplate`): town and castle names show the building levels completed
+  beyond what they started with, for example "Pravend [12]". The Governance window's *Development* section lists the
+  buildings.
 <!-- FEATURES:END -->
 
 ## Settings
