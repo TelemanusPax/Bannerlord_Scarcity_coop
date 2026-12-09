@@ -103,6 +103,9 @@ day soak; the days are counted after them.
   campaign is created and as the days pass). They are harmless: Coop's start-up patch on minor-faction hero spawning
   (`ConfiguredMinorFactionHeroSpawner`) asks for a session that doesn't exist, logs this, and then treats the game as
   the authority, so the game's own spawning runs for every clan except Coop's own `coop_team`.
+* Switching between runs with and without Coop changes the game's module list, so the game's next start shows an
+  OK-only "Mod change detected" box (it clears its runtime shader cache) and waits. The script presses OK on that
+  exact box and prints a "Game start-up:" line (DECISIONS P9).
 
 ### Co-op setup (ScarcityAndSteel-Setup.exe)
 

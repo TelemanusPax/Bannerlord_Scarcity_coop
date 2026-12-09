@@ -14,6 +14,7 @@ Choices made where the brief left room, with the reason. Newest at the bottom of
 | P6 | Binaries go in both `bin\Win64_Shipping_Client` and `bin\Win64_Shipping_Server`. | The Coop dedicated server runs its own engine copy, which may load modules from the server bin folder. |
 | P7 | Projects: Core (netstandard2.0, no game refs), the mod (net472, refs to the installed game DLLs, `Private=false`), tests (net8.0, xunit). | Pure maths can be tested without the game and is portable to the .NET Core server. The mod is compiled against exactly the installed assemblies. |
 | P8 | Decompiling: ildasm (Windows SDK) and a reflection dumper instead of ILSpy. | Installing ilspycmd was refused by the environment's safety check, so I used the tools already installed. |
+| P9 | `tools\autotest.ps1` presses OK on the game's "Mod change detected" notice, and only on that box: its title, one OK button and the game's text, in the game the script started. | The game shows this OK-only message box whenever the loaded modules differ from its last start (with and without `-WithCoop`, say), and waits. On 2026-12-09 two `-WithCoop` runs sat at it until the timeout. The box offers no choice: the game then clears its runtime shader cache. |
 
 ## Settings and co-op architecture
 
