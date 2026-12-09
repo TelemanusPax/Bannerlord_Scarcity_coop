@@ -22,8 +22,9 @@ Good to know:
 
 - The developer console opens with Alt + ~. The `sns.*` commands work without cheats. Coop switches the game's own
   cheat commands off for players, so the checks below use ordinary play.
-- Both A and B play in a Coop client. The campaign itself runs in a second game window on A's PC, titled "Coop
-  Server", which nobody plays in. The server also saves the campaign, so players' Esc menus have no Save. So A sees
+- Both A and B play in a Coop client. The campaign itself runs in Coop's server: a second Bannerlord window on A's
+  PC, with the same name as A's own game, which nobody plays in. Its map stays paused until a player has joined. The
+  server also saves the campaign, so players' Esc menus have no Save. So A sees
   what B sees: campaign settings are read-only for both of you. To change them between sessions, A loads the save in
   single-player, changes them and saves (see [Save, host again, rejoin](#save-host-again-rejoin)).
 - Logs are in `C:\ProgramData\Mount and Blade II Bannerlord\logs`: `ScarcityAndSteel_client.log` on both PCs, and
@@ -71,10 +72,15 @@ A only, before creating the campaign:
   settings. If it says `client` and `authority: False`, the mod didn't find Coop's session state: note it and carry
   on. Then save and exit to the main menu.
 - [ ] **S1** *Host Co-op Sandbox* → select that save → Load → Server visibility: Friends Only → Continue → optional
-  password → Host. **Expect:** "Starting the co-op server; you will join it automatically once it is up", and a
-  second window, "Coop Server", which loads the save. Leave it open and switch back to your game (Alt+Tab): it joins
-  on its own within 5 minutes. The first time you join a campaign, Coop has you create a character for it. If
-  Windows asks whether Bannerlord may use the network, Coop's `Server Instructions.md` (step 4) says to allow it.
+  password → Host. **Expect:** "Starting the co-op server; you will join it automatically once it is up". Your game
+  then shows "Waiting for the server to load the campaign save...", and a second Bannerlord window opens: Coop's
+  server. Both windows have the same name (Coop labels them only in its debug builds). The server's window loads the
+  save, then shows the campaign map, paused until a player joins. Nobody plays in it: don't exit its campaign or host
+  from it, which drops everyone. Switch back to your own game (Alt+Tab), the window that is waiting, and don't press
+  Stop Waiting: it joins on its own within 5 minutes. The first time you join a campaign, Coop has you create a
+  character for it. If your game stops waiting or loses the server, join from its main menu: *Join Co-op Sandbox* →
+  Direct → Server Address `127.0.0.1` → Join. If Windows asks whether Bannerlord may use the network, Coop's
+  `Server Instructions.md` (step 4) says to allow it.
 - [ ] Optional, from S2: Coop applies its own difficulty from `Documents\Mount and Blade II
   Bannerlord\CoopData\mod-config.json`, which appears the first time you host. Its `recruitmentDifficulty` defaults to
   `VeryEasy`, which lets players recruit from two more of each notable's slots than `Realistic`. Set `Realistic` (game
@@ -82,23 +88,23 @@ A only, before creating the campaign:
 
 ## Rehearsal on one PC (optional)
 
-A can rehearse hosting alone, any time before S1. A's PC then runs two copies of the game: the Coop Server, and A's
+A can rehearse hosting alone, any time before S1. A's PC then runs two copies of the game: Coop's server, and A's
 own game, which joins it the way B will. Nobody else can find the server. Use a campaign just for this; S1 starts a
 new one.
 
 - [ ] A: run setup and answer H, then the steps above for A, up to saving the campaign. Save it under a name of its
   own (Esc → Save As), such as `sns-rehearsal`.
 - [ ] *Host Co-op Sandbox* → select `sns-rehearsal` → Load → Server visibility: None → Continue → leave the password
-  blank → Host. **Expect:** as in the hosting step above: the Coop Server window loads the save, and A's game joins it
-  and asks for a character. If Windows asks about network access, the rehearsal works whatever you answer, because
+  blank → Host. **Expect:** as in the hosting step above: the server's window loads the save, and A's own game (Alt+Tab
+  back to it) joins it and asks for a character. If Windows asks about network access, the rehearsal works whatever you answer, because
   A's game reaches the server on the same PC.
 - [ ] On the map, A's checks from [Joining and settings](#joining-and-settings) and [Logs](#logs): the green message,
   `sns.status`, the read-only settings window and the server log.
 - [ ] Play a few in-game days: travel, enter a town and its tavern, hover *Recruit troops*, and fight looters if you
   meet some.
-- [ ] Optional: in the Coop Server window, Esc → Save. Exit the game, close the Coop Server window and host
+- [ ] Optional: in the server's window, Esc → Save. Exit the game, close the server's window and host
   `sns-rehearsal` again. **Expect:** no character creation this time, and the same settings fingerprint as before.
-- [ ] At the end, exit the game, then close the Coop Server window: closing the game doesn't stop the server.
+- [ ] At the end, exit the game, then close the server's window: closing the game doesn't stop the server.
 
 ## Joining and settings
 
@@ -316,8 +322,8 @@ are connected.
 
 ## Save, host again, rejoin
 
-- [ ] **S1** At the end of the session: A saves in the Coop Server window (Esc → Save), both exit the game, A closes
-  the Coop Server window and hosts the same save again, and B rejoins. **Expect:** the same settings fingerprint as
+- [ ] **S1** At the end of the session: A saves in the server's window (Esc → Save), both exit the game, A closes
+  the server's window and hosts the same save again, and B rejoins. **Expect:** the same settings fingerprint as
   before, equal `sns.culture` fingerprints, no second "starting supplies" line in the server log, and skill levels
   and pools as they were. Keep the save's `.sav` and `.json` files together.
 - [ ] **S3** Change a setting between sessions. A backs up the save's `.sav` and `.json`, loads the co-op save in

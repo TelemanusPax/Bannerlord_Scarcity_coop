@@ -75,7 +75,8 @@ namespace ScarcityAndSteel.Setup
         }
 
         /// <summary>
-        /// Running game processes: the game, the Coop Server window, Coop's crash reporter, the official launcher or BLSE.
+        /// Running game processes: the game (Coop's server is a second Bannerlord.exe), Coop's crash reporter, the official
+        /// launcher or BLSE.
         /// </summary>
         public static List<string> RunningGameProcesses()
         {

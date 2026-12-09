@@ -130,9 +130,17 @@ Live status so a later session can pick up where this one stopped. Newest entrie
     user's request), in which the user hosts alone and their own game joins, started through the co-op setup; then
     the two-player playtest, with the friend running the same setup exe. When the user reports the rehearsal, read
     the logs PLAYTEST's "What to send back" lists, straight from this PC.
-    - PLAYTEST's hosting steps now follow Coop v0.1.8's source: the "Server visibility" dialog, the "Coop Server"
-      window, the automatic join, and character creation on a player's first join. Saving from the Coop Server window
+    - PLAYTEST's hosting steps now follow Coop v0.1.8's source: the "Server visibility" dialog, the server's window,
+      the automatic join, and character creation on a player's first join. Saving from the server's window
       (Esc → Save) is read from the source (Coop hides Save only in players' games) and not yet seen in game.
+    - Rehearsal, first try (2026-12-08, about 22:02): the host's game joined its server on its own (the server
+      accepted it at 22:04:04, two minutes after Host). But the user was then in the server's window, whose map was
+      paused, and exited and hosted the campaign again from there. That dropped the game's connection, and it didn't
+      reconnect. Two things in Coop v0.1.8's release made this easy: both windows have the same name (Coop titles them
+      "Coop Server"/"Coop Client" only in debug builds), and the server's map stays paused until a player has joined
+      (`PlayersConnectedPolicy`). Setup's host steps and PLAYTEST now say how to tell the windows apart and how to
+      rejoin from the game: Join Co-op Sandbox → Direct → `127.0.0.1` (read from the source, not yet confirmed in
+      game).
     - The friend's PC needs the same Coop and mod copies: the setup installs both (PLAYTEST S1).
     - `tools\autotest.ps1 -CoopServer` (Coop's server process) has never run: that server hosts only when given a
       save, and hosting opens a Steam lobby.

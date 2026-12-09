@@ -236,7 +236,8 @@ namespace ScarcityAndSteel.Setup
             {
                 var running = new Finding(Level.Todo, "Bannerlord or one of its tools is running (" +
                                                       string.Join(", ", state.RunningGame) + ").");
-                running.Details.Add("Close it, and any Coop Server window, so setup can check files and start the game.");
+                running.Details.Add("Close every Bannerlord window (when you host, Coop's server is a second one), so " +
+                                    "setup can check files and start the game.");
                 findings.Add(running);
             }
 

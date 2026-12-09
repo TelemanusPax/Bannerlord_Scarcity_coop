@@ -24,12 +24,18 @@ namespace ScarcityAndSteel.Setup.Core
                 "Save As -> give it a name -> Exit to Main Menu.",
             "Host Co-op Sandbox -> select the save -> Load -> Server visibility: Friends Only -> Continue -> " +
                 "a password if you want one -> Host.",
-            "A second window, \"Coop Server\", opens and loads the save. Leave it open: nobody plays in it. " +
-                "Switch back to your game (Alt+Tab); it joins the server on its own within 5 minutes.",
-            "The first time you join a campaign, Coop has you create a character for it.",
+            "Your game shows \"Waiting for the server to load the campaign save...\" while a second Bannerlord window " +
+                "opens: Coop's server. Both windows have the same name. The server's window loads the save, then shows " +
+                "the campaign map, paused until a player joins. Nobody plays in it: don't exit its campaign or host " +
+                "from it, which drops everyone.",
+            "Switch back to your own game (Alt+Tab), the window that is waiting, and don't press Stop Waiting: it " +
+                "joins on its own within 5 minutes. The first time you join a campaign, Coop has you create a " +
+                "character for it.",
+            "If your game stops waiting or loses the server: Join Co-op Sandbox -> Direct -> " +
+                "Server Address 127.0.0.1 -> Join.",
             "Tell your friend to join now (Join Co-op Sandbox -> Steam Lobbies).",
-            "To save: Esc -> Save in the Coop Server window (your own game has no Save in co-op). " +
-                "When you're done, exit your game, then close the Coop Server window.",
+            "To save: Esc -> Save in the server's window (your own game has no Save in co-op). When you're done, " +
+                "exit your game, then close the server's window too: closing your game doesn't stop it.",
         };
 
         /// <summary>The friend's steps in the game.</summary>

@@ -359,8 +359,9 @@ namespace ScarcityAndSteel.Setup
                 old = FolderOps.UnusedPath(Path.Combine(WorkFolder(gameDir), id + "-old"));
                 if (!FolderOps.TryMove(target, old))
                 {
-                    throw new IOException("A file in " + target + " is in use, so setup left the folder as it was. Close the " +
-                                          "game, the Coop Server window and anything else that may have it open, then run setup again.");
+                    throw new IOException("A file in " + target + " is in use, so setup left the folder as it was. Close " +
+                                          "every Bannerlord window (when you host, Coop's server is a second one) and " +
+                                          "anything else that may have it open, then run setup again.");
                 }
             }
 
