@@ -18,15 +18,121 @@ namespace ScarcityAndSteel.Tests.Food
         [Fact]
         public void A_median_town_gets_most_of_its_food_from_its_villages_and_runs_a_deficit_without_them()
         {
-            // Median v1.5.7 town at the campaign's start: prosperity 3700 (eats 92.5) and 200 garrison (10); three
-            // villages of about 300 hearths, two farming; the market brings about 60 food a day.
-            var villages = FoodMath.VillageFood(300, VillageFoodKind.Farming, R) * 2 + FoodMath.VillageFood(300, VillageFoodKind.Other, R);
-            var lands = 15 * R.LandsMult;
-            var market = 60 * FoodMath.MarketFactor(villages, lands, 60, R);
-            var consumption = 3700 / 40.0 + 200 / 20.0;
-            Assert.True(villages / (villages + lands + market) >= R.VillageMinShare);
-            Assert.True(villages + lands + market > consumption - 5);
-            Assert.True(lands + market - consumption < -60);
+            // Median v1.5.7 town at the campaign's start: prosperity 3700 (eats 92.5) and 269 garrison (13.5); three
+            // villages of about 300 hearths (the game: 12 each), two farming; the market brings about 69 food a day.
+            var potential = FoodMath.VillageFood(300, VillageFoodKind.Farming, R) * 2 + FoodMath.VillageFood(300, VillageFoodKind.Other, R);
+            var split = FoodMath.Split(36, 15, 69, potential, true, 0, R);
+            var consumption = 3700 / 40.0 + 269 / 20.0;
+            Assert.True(split.VillageShare >= R.VillageMinShare);
+            Assert.True(split.Total >= 36 + 15 + 69);
+            Assert.True(split.Total > consumption);
+            Assert.True(split.Lands + split.Market - consumption < -60);
+        }
+
+        [Fact]
+        public void Peacetime_split_when_the_game_gives_more_than_the_villages_and_own_food_moves_food_to_the_villages()
+        {
+            // Small villages (P > V + N): P = 12 + 15 + 95.5 = 122.5; N = 7.5 + 47.75 = 55.25; V + N = 89.25.
+            var split = FoodMath.Split(12, 15, 95.5, 34, true, 0, R);
+            Assert.False(split.KeepVanilla);
+            Assert.Equal(122.5, split.Vanilla, 6);
+            Assert.Equal(122.5, split.Total, 6);
+            Assert.Equal(7.5, split.Lands, 6);
+            Assert.Equal(122.5 * 0.4 - 7.5, split.Market, 6);
+            Assert.Equal(122.5 * 0.6, split.Villages, 6);
+            Assert.Equal(122.5 * 0.6 / 34, split.VillageScale, 6);
+            Assert.Equal(0.5, split.LandsFactor, 6);
+            Assert.Equal(41.5 / 95.5, split.MarketFactor, 6);
+            Assert.Equal(0.6, split.VillageShare, 6);
+
+            // Without the share cap binding: the multipliers' cut goes to the villages, nothing is lost.
+            split = FoodMath.Split(30, 15, 40, 40, true, 0, R);
+            Assert.Equal(85, split.Total, 6);
+            Assert.Equal(7.5, split.Lands, 6);
+            Assert.Equal(20, split.Market, 6);
+            Assert.Equal(57.5, split.Villages, 6);
+        }
+
+        [Fact]
+        public void Peacetime_split_when_the_villages_and_own_food_give_more_than_the_game_keeps_the_villages_own_food()
+        {
+            // Strong villages (P < V + N): P = 36 + 15 + 60 = 111; V + N = 104 + 7.5 + 30 = 141.5.
+            var split = FoodMath.Split(36, 15, 60, 104, true, 0, R);
+            Assert.Equal(111, split.Vanilla, 6);
+            Assert.Equal(141.5, split.Total, 6);
+            Assert.Equal(104, split.Villages, 6);
+            Assert.Equal(1, split.VillageScale, 6);
+            Assert.Equal(7.5, split.Lands, 6);
+            Assert.Equal(30, split.Market, 6);
+            Assert.Equal(0.5, split.MarketFactor, 6);
+
+            // A big market beside big villages: P = 327 < V + N = 357.5, and the lands and market keep at most 40%.
+            split = FoodMath.Split(12, 15, 300, 200, true, 0, R);
+            Assert.Equal(357.5, split.Total, 6);
+            Assert.Equal(357.5 * 0.4 - 7.5, split.Market, 6);
+            Assert.Equal(357.5 * 0.6, split.Villages, 6);
+        }
+
+        [Fact]
+        public void Without_villages_the_game_s_amounts_stand()
+        {
+            var split = FoodMath.Split(0, 15, 60, 0, false, 2, R);
+            Assert.True(split.KeepVanilla);
+            Assert.Equal(75, split.Total, 6);
+            Assert.Equal(15, split.Lands, 6);
+            Assert.Equal(60, split.Market, 6);
+            Assert.Equal(1, split.LandsFactor, 6);
+            Assert.Equal(1, split.MarketFactor, 6);
+
+            Assert.True(FoodMath.Split(12, 15, 60, 0, true, 0, R).KeepVanilla);
+        }
+
+        [Fact]
+        public void The_herd_s_fodder_is_covered_in_peacetime()
+        {
+            var split = FoodMath.Split(12, 15, 95.5, 34, true, 2.2, R);
+            Assert.Equal(124.7, split.Total, 6);
+            Assert.Equal(124.7 * 0.6, split.Villages, 6);
+
+            // Strong villages pay it from their surplus.
+            Assert.Equal(141.5, FoodMath.Split(36, 15, 60, 104, true, 2.2, R).Total, 6);
+        }
+
+        [Fact]
+        public void The_share_setting_moves_more_or_less_but_never_removes_food()
+        {
+            var none = FoodMath.Split(12, 15, 95.5, 34, true, 0, new FoodRules { VillageMinShare = 0 });
+            Assert.Equal(122.5, none.Total, 6);
+            Assert.Equal(55.25, none.Lands + none.Market, 6);
+            Assert.Equal(122.5 - 55.25, none.Villages, 6);
+
+            var all = FoodMath.Split(12, 15, 95.5, 34, true, 0, new FoodRules { VillageMinShare = 1 });
+            Assert.Equal(122.5, all.Total, 6);
+            Assert.Equal(0, all.Lands + all.Market, 6);
+            Assert.Equal(122.5, all.Villages, 6);
+        }
+
+        [Fact]
+        public void Peacetime_split_never_falls_below_the_game_and_keeps_the_villages_share()
+        {
+            foreach (var share in new[] { 0.0, 0.3, 0.6, 0.9, 1.0 })
+            foreach (var mult in new[] { 0.0, 0.5, 1.0, 2.0 })
+            foreach (var villages in new[] { 0.0, 6.0, 36.0, 90.0 })
+            foreach (var lands in new[] { 0.0, 10.0, 15.0 })
+            foreach (var market in new[] { 0.0, 20.0, 100.0, 300.0 })
+            foreach (var potential in new[] { 1.0, 34.0, 104.0, 400.0 })
+            foreach (var upkeep in new[] { 0.0, 2.5 })
+            {
+                var r = new FoodRules { VillageMinShare = share, LandsMult = mult, MarketMult = mult };
+                var split = FoodMath.Split(villages, lands, market, potential, true, upkeep, r);
+                var vanilla = villages + lands + market;
+                Assert.True(split.Total >= vanilla + upkeep - 1e-9);
+                Assert.True(split.Villages >= share * split.Total - 1e-9);
+                Assert.True(split.Villages >= potential - 1e-9);
+                Assert.True(split.Lands <= lands * mult + 1e-9 && split.Lands >= 0);
+                Assert.True(split.Market <= market * mult + 1e-9 && split.Market >= 0);
+                Assert.Equal(split.Total, split.Villages + split.Lands + split.Market, 6);
+            }
         }
 
         [Theory]
@@ -49,17 +155,6 @@ namespace ScarcityAndSteel.Tests.Food
             Assert.Equal(0, FoodMath.RaidDaysLeft(50, R), 6);
             Assert.Equal(0, FoodMath.RaidDaysLeft(double.NaN, R), 6);
             Assert.Equal(1, FoodMath.RaidFactor(5, new FoodRules { RaidRecoveryDays = 0 }), 6);
-        }
-
-        [Fact]
-        public void Market_food_is_cut_so_villages_keep_their_share()
-        {
-            // Allowed beside the villages: 60 * 0.4 / 0.6 = 40, of which the lands use 7.5.
-            Assert.Equal(0.325, FoodMath.MarketFactor(60, 7.5, 100, R), 6);
-            Assert.Equal(0.5, FoodMath.MarketFactor(60, 7.5, 40, R), 6);
-            Assert.Equal(0, FoodMath.MarketFactor(5, 7.5, 40, R), 6);
-            Assert.Equal(0.5, FoodMath.MarketFactor(0, 7.5, 40, new FoodRules { VillageMinShare = 0 }), 6);
-            Assert.Equal(0.5, FoodMath.MarketFactor(60, 7.5, 0, R), 6);
         }
 
         [Theory]

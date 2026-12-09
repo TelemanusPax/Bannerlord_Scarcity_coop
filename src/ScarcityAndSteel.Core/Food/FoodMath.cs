@@ -21,6 +21,42 @@ namespace ScarcityAndSteel.Core.Food
         Major,
     }
 
+    /// <summary>A fief's own food in peacetime, shared out by <see cref="FoodMath.Split"/>.</summary>
+    public sealed class FoodSplit
+    {
+        /// <summary>No bound villages (or none that can grow food): the game's own amounts stand.</summary>
+        public bool KeepVanilla;
+
+        /// <summary>The game's own food: villages + lands + market (P).</summary>
+        public double Vanilla;
+
+        /// <summary>The villages' own food by this mod's formula, undamaged (V).</summary>
+        public double Potential;
+
+        /// <summary>The fief's total from villages, lands and market (T, at least <see cref="Vanilla"/>).</summary>
+        public double Total;
+
+        /// <summary>Grown by the villages when all of them work (V*).</summary>
+        public double Villages;
+
+        /// <summary>From the lands around.</summary>
+        public double Lands;
+
+        /// <summary>From the market.</summary>
+        public double Market;
+
+        /// <summary>A working village yields its own food × this (V* / V).</summary>
+        public double VillageScale = 1;
+
+        /// <summary><see cref="Lands"/> as a share of the game's lands (1 when there are none).</summary>
+        public double LandsFactor = 1;
+
+        /// <summary><see cref="Market"/> as a share of the game's market food (1 when there is none).</summary>
+        public double MarketFactor = 1;
+
+        public double VillageShare => Total > 0 ? Villages / Total : 0;
+    }
+
     /// <summary>The food formulas. Pure: numbers in, numbers out.</summary>
     public static class FoodMath
     {
@@ -60,21 +96,54 @@ namespace ScarcityAndSteel.Core.Food
         }
 
         /// <summary>
-        /// The multiplier for market food: <see cref="FoodRules.MarketMult"/>, lowered when needed so the villages'
-        /// peacetime food (<paramref name="villagePotential"/>) is at least <see cref="FoodRules.VillageMinShare"/> of
-        /// villages + lands (already scaled) + market. 0 when lands alone use up the allowance.
+        /// The peacetime rule: how a fief's own food is shared between its villages and its lands and market, with
+        /// every village working and none recovering from a raid. With P the game's own amounts (villages + lands +
+        /// market), V the villages' food by <see cref="VillageFood"/> and N the lands and market after their
+        /// multipliers: total T = max(P + upkeep, V + N), so the fief never gets less than the game gives (the herd's
+        /// fodder, <paramref name="upkeep"/>, included); the lands and market keep at most 1 - min share of T, the
+        /// market cut first; the villages grow the rest, shared in proportion to their own food. Food is moved to
+        /// the villages, never removed. Without villages (or none that can grow food) the game's amounts stand.
         /// </summary>
-        public static double MarketFactor(double villagePotential, double lands, double market, FoodRules r)
+        /// <param name="vanillaVillages">The game's food for every bound village as if all were working.</param>
+        /// <param name="lands">The game's food from the lands around (not besieged).</param>
+        /// <param name="market">The game's food from the market today (0 where it isn't counted).</param>
+        /// <param name="potential">The villages' food by this mod's formula, undamaged (V).</param>
+        /// <param name="hasVillages">The fief has bound villages.</param>
+        /// <param name="upkeep">Food the fief must also find in peacetime: the herd's fodder.</param>
+        public static FoodSplit Split(double vanillaVillages, double lands, double market, double potential, bool hasVillages,
+            double upkeep, FoodRules r)
         {
-            var mult = Math.Max(0, r.MarketMult);
-            if (market <= 0 || mult <= 0) return mult;
-            var share = Clamp01(r.VillageMinShare);
-            if (share <= 0) return mult;
-            if (share >= 1) return 0;
-            var allowed = Math.Max(0, villagePotential) * (1 - share) / share - Math.Max(0, lands);
-            if (market * mult <= allowed) return mult;
-            return Math.Max(0, allowed) / market;
+            vanillaVillages = Positive(vanillaVillages);
+            lands = Positive(lands);
+            market = Positive(market);
+            potential = Positive(potential);
+            var vanilla = vanillaVillages + lands + market;
+            var split = new FoodSplit { Vanilla = vanilla, Potential = potential };
+            if (!hasVillages || potential <= 0)
+            {
+                split.KeepVanilla = true;
+                split.Total = vanilla;
+                split.Villages = vanillaVillages;
+                split.Lands = lands;
+                split.Market = market;
+                return split;
+            }
+
+            var ownLands = lands * Positive(r.LandsMult);
+            var ownMarket = market * Positive(r.MarketMult);
+            var total = Math.Max(vanilla + Positive(upkeep), potential + ownLands + ownMarket);
+            var own = Math.Min(ownLands + ownMarket, (1 - Clamp01(r.VillageMinShare)) * total);
+            split.Total = total;
+            split.Lands = Math.Min(ownLands, own);
+            split.Market = own - split.Lands;
+            split.Villages = total - own;
+            split.VillageScale = split.Villages / potential;
+            split.LandsFactor = lands > 0 ? split.Lands / lands : 1;
+            split.MarketFactor = market > 0 ? split.Market / market : 1;
+            return split;
         }
+
+        private static double Positive(double value) => value > 0 && !double.IsInfinity(value) ? value : 0;
 
         // ------------------------------------------------------------------ hoarding
 

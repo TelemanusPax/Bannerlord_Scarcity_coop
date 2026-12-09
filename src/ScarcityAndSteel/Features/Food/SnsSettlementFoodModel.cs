@@ -20,13 +20,19 @@ namespace ScarcityAndSteel.Features.Food
         /// <summary>Not raided, looted or pressed: the game counts its food only then.</summary>
         public bool Working;
 
-        /// <summary>The game's own food for it.</summary>
+        /// <summary>The game's own food for it today (0 unless working).</summary>
         public double Vanilla;
 
-        /// <summary>Food at full production today (0 unless working; the game's amount when "villages" is off).</summary>
+        /// <summary>The game's food for it if it were working (its hearth level as it is now).</summary>
+        public double VanillaWorking;
+
+        /// <summary>
+        /// Food at full production today: 0 unless working and not besieged; its part of the villages' peacetime food
+        /// (<see cref="FoodSplit.Villages"/>, by its own food); the game's amount when "villages" is off.
+        /// </summary>
         public double Full;
 
-        /// <summary>This mod's food for it when working (any state), for the villages' peacetime share.</summary>
+        /// <summary>This mod's own formula for it, undamaged (any state): its weight in the villages' share.</summary>
         public double Potential;
 
         /// <summary>Raid recovery: share of <see cref="Full"/> it yields now (1 = recovered).</summary>
@@ -46,15 +52,34 @@ namespace ScarcityAndSteel.Features.Food
     {
         public readonly List<VillageTerm> Villages = new List<VillageTerm>();
         public bool Besieged;
+
+        /// <summary>The game's lands-around food today (0 under siege).</summary>
         public double LandsVanilla;
+
+        /// <summary>This mod's lands-around food today.</summary>
         public double Lands;
+
+        /// <summary>The game's market food today (0 when the caller leaves the market out).</summary>
         public double MarketVanilla;
+
+        /// <summary>This mod's market food = the game's × this (1 under siege and when "villages" is off).</summary>
         public double MarketFactor = 1;
+
+        /// <summary>The villages' own food by this mod's formula, undamaged (V).</summary>
         public double VillagePotential;
+
+        /// <summary>The peacetime rule's numbers (null when "villages" is off).</summary>
+        public FoodSplit Split;
+
         public double HerdFill;
         public double RefugeeFood;
+
+        /// <summary>The day's plan this machine knows; null when there is none or (authority) it is stale.</summary>
+        public DayPlan Plan;
+
         public FoodView View;
 
+        /// <summary>Food from the villages today, after raids and sieges.</summary>
         public double VillageFood
         {
             get
@@ -65,12 +90,26 @@ namespace ScarcityAndSteel.Features.Food
             }
         }
 
+        /// <summary>Food the villages send when all of them work and none is raided.</summary>
+        public double PeaceVillages
+        {
+            get
+            {
+                if (Split != null && !Split.KeepVanilla) return Split.Villages;
+                var sum = 0.0;
+                foreach (var v in Villages) sum += v.VanillaWorking;
+                return sum;
+            }
+        }
+
         public double Market => MarketVanilla * MarketFactor;
 
         public static FoodTerms Compute(Town town, FoodRules r, bool includeMarket)
         {
             var terms = new FoodTerms { View = FoodView.For(town), Besieged = town.IsUnderSiege };
+            terms.Plan = CurrentPlan(terms.View);
             var now = FoodGame.Now();
+            var vanillaWorking = 0.0;
             var bound = town.Settlement?.BoundVillages;
             if (bound != null)
             {
@@ -85,9 +124,9 @@ namespace ScarcityAndSteel.Features.Food
                         Herd = kind.Herd,
                         Working = village.VillageState == Village.VillageStates.Normal,
                         Vanilla = FoodGame.VanillaVillageFood(village),
+                        VanillaWorking = FoodGame.VanillaVillageFoodWorking(village),
                         Potential = FoodMath.VillageFood(village.Hearth, kind.Food, r),
                     };
-                    if (term.Working) term.Full = r.Villages ? term.Potential : term.Vanilla;
                     var record = terms.View.Village(village.Settlement?.StringId);
                     if (record != null && !double.IsNaN(record.LootDay))
                     {
@@ -95,22 +134,15 @@ namespace ScarcityAndSteel.Features.Food
                         if (r.RaidRecovery) term.Factor = FoodMath.RaidFactor(term.DaysSinceLoot, r);
                     }
 
-                    if (terms.Besieged)
-                    {
-                        term.Full = 0;
-                    }
-                    else if (term.Working && r.Livestock)
-                    {
+                    if (!terms.Besieged && term.Working && r.Livestock)
                         terms.HerdFill += FoodMath.HerdFill(village.Hearth, term.Herd, term.Factor, r);
-                    }
 
+                    vanillaWorking += term.VanillaWorking;
                     terms.VillagePotential += term.Potential;
                     terms.Villages.Add(term);
                 }
             }
 
-            terms.LandsVanilla = terms.Besieged ? 0 : FoodGame.VanillaLands(town);
-            terms.Lands = terms.LandsVanilla * (r.Villages ? Math.Max(0, r.LandsMult) : 1);
             if (includeMarket && town.IsTown)
             {
                 var sold = town.SoldItems;
@@ -124,20 +156,53 @@ namespace ScarcityAndSteel.Features.Food
                 }
             }
 
-            // The villages' share is a peacetime rule: it uses the lands' food as if not besieged.
-            terms.MarketFactor = r.Villages
-                ? FoodMath.MarketFactor(terms.VillagePotential, FoodGame.VanillaLands(town) * Math.Max(0, r.LandsMult), terms.MarketVanilla, r)
-                : 1;
+            // The peacetime rule: worked out as if every village worked and nothing were besieged, so a raid or a
+            // siege loses the villages' whole share instead of moving it back to the lands and the market.
+            var landsPeace = FoodGame.VanillaLands(town);
+            if (r.Villages)
+            {
+                var upkeep = r.Livestock && terms.Plan != null ? terms.Plan.Fodder : 0;
+                terms.Split = FoodMath.Split(vanillaWorking, landsPeace, terms.MarketVanilla, terms.VillagePotential, terms.Villages.Count > 0,
+                    upkeep, r);
+            }
+
+            var split = terms.Split != null && !terms.Split.KeepVanilla ? terms.Split : null;
+            foreach (var term in terms.Villages)
+            {
+                if (!term.Working || terms.Besieged) continue;
+                term.Full = split != null ? term.Potential * split.VillageScale : term.Vanilla;
+            }
+
+            terms.LandsVanilla = terms.Besieged ? 0 : landsPeace;
+            terms.Lands = terms.Besieged ? 0 : split != null ? split.Lands : landsPeace;
+
+            // Under siege the market counts in full, as in the game: no village could have grown that food, and the
+            // game's own siege rationing takes from it.
+            terms.MarketFactor = split != null && !terms.Besieged ? split.MarketFactor : 1;
             if (r.Refugees && town.IsTown) terms.RefugeeFood = FoodMath.RefugeeFood(terms.View.Town.RefugeeTotal, r);
             return terms;
+        }
+
+        /// <summary>
+        /// The day's plan (worked out by the authority right after the town's daily tick, applied by its next tick).
+        /// On the authority a plan older than that means the step failed for this town: it is not applied again day
+        /// after day. Players' games use the latest plan they know of.
+        /// </summary>
+        private static DayPlan CurrentPlan(FoodView view)
+        {
+            var plan = view.Town.Plan;
+            if (plan == null) return null;
+            if (view.Source == FoodDataSource.Live && plan.Day >= 0 && plan.Day < FoodGame.Today() - 2) return null;
+            return plan;
         }
     }
 
     /// <summary>
-    /// The settlement food model, decorated (lead design 1-5): bound villages grow most of a town's or castle's
-    /// food (by hearths and kind, only while working and not besieged), the lands around and the market count for
-    /// less, looted villages recover slowly, and the day's refugees, fodder, meat spoiling and hoarding show and
-    /// apply as their own lines. The game's consumption terms (prosperity, garrison, perks, buildings) are kept.
+    /// The settlement food model, decorated (lead design 1-5): in peacetime the bound villages grow most of a town's
+    /// or castle's own food (part of the lands' and market's food is counted as theirs; the total never falls below
+    /// the game's, see <see cref="FoodMath.Split"/>), only while working and not besieged; looted villages recover
+    /// slowly; the day's refugees, fodder, meat spoiling and hoarding show and apply as their own lines. The game's
+    /// consumption terms (prosperity, garrison, perks, buildings) are kept.
     /// Lines that replace the game's own amounts are added under the same names, so the tooltip shows one line each.
     /// Deterministic: synchronised state, settings and the machine's best food state (see <see cref="FoodView"/>).
     /// </summary>
@@ -212,12 +277,8 @@ namespace ScarcityAndSteel.Features.Food
 
             if (r.Refugees && town.IsTown) Add(ref result, -terms.RefugeeFood, describe ? RefugeesText : null);
 
-            // The day's plan (worked out by the authority right after the town's daily tick) is applied by the
-            // town's next tick. On the authority a plan older than that means the step failed for this town, and an
-            // old plan is not applied again day after day. Players' games show the latest plan they know of.
-            var plan = terms.View.Town.Plan;
+            var plan = terms.Plan;
             if (plan == null) return;
-            if (terms.View.Source == FoodDataSource.Live && plan.Day >= 0 && plan.Day < FoodGame.Today() - 2) return;
             if (r.Livestock)
             {
                 Add(ref result, -plan.Fodder, describe ? FodderText : null);

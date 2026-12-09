@@ -239,7 +239,8 @@ namespace ScarcityAndSteel.Core.Food
                     "The bound villages send {VILLAGES} food a day ({POTENTIAL} when none is raided); the lands around and the market add {OTHER}.")
                 .With("VILLAGES", p.VillageFood).With("POTENTIAL", p.VillagePotential).With("OTHER", p.OtherFood));
             if (r.VillageMinShare > 0)
-                row.Tooltip.Add(new Txt("sns_food_village_min_tip", "Market food is cut so the villages grow at least {PERCENT}% of the food in peacetime.")
+                row.Tooltip.Add(new Txt("sns_food_village_min_tip",
+                        "In peacetime the villages grow at least {PERCENT}% of the food: part of what the lands and the market bring counts as theirs, and the total is never below the game's own. A raided village loses its whole part of it, a siege all of it.")
                     .With("PERCENT", Fmt.Percent(r.VillageMinShare)));
             if (p.Besieged)
                 row.Tooltip.Add(new Txt("sns_food_village_siege_tip", "Under siege nothing comes from the villages or the lands around."));
