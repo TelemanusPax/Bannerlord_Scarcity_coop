@@ -43,8 +43,8 @@ Both players:
   `Server Instructions.md` (in that folder) says how to unblock them. Both PCs need the same copy. Once Steam serves
   v0.1.8, delete `Modules\Coop` and subscribe again on both PCs.
 - [ ] **S1** In the launcher, the same modules in the same order and nothing else:
-  `Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, Scarcity & Steel`. War Sails, Birth and Aging Options
-  and Fast Mode are off.
+  `Native, SandBox Core, Sandbox, StoryMode, CustomBattle, Bannerlord Co-op, Scarcity & Steel` (the names the
+  launcher shows). War Sails, Birth and Aging Options and Fast Mode are off, and so is every other mod.
 - [ ] **S1** Start the game. **Expect:** the launcher asks you to confirm "unverified code" (normal for every mod with
   code; confirm). On the main menu Coop asks "Automatic Crash Reports" and "Share Co-op Diagnostic Logs?" until you
   answer them; the answers are each player's own choice. Then, at every start, it shows "Additional Modules
