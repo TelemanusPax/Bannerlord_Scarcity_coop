@@ -1,0 +1,201 @@
+using System.Collections.Generic;
+using ScarcityAndSteel.Core.Diplomacy;
+using ScarcityAndSteel.Core.Settings;
+using Xunit;
+
+namespace ScarcityAndSteel.Tests.Diplomacy
+{
+    public class WarDecisionsTests
+    {
+        private static readonly WarTuning Defaults = WarTuning.From(SettingsValues.Defaults());
+
+        private static WarTuning With(string key, double value) => WarTuning.From(SettingsValues.Defaults().With(key, value));
+
+        private static WarRecord War()
+        {
+            var w = new WarRecord("vlandia", "sturgia", 0, "CausedByKingdomDecision") { ClaimsChosen = true };
+            w.Claims.Add(new WarClaim("vlandia", "s1", ClaimKind.War, "sturgia"));
+            w.Claims.Add(new WarClaim("vlandia", "s2", ClaimKind.War, "sturgia"));
+            w.Claims.Add(new WarClaim("sturgia", "v1", ClaimKind.Counter, "vlandia"));
+            return w;
+        }
+
+        private static ClaimTally Tally(int total, int open, int taken, int openDeclared) =>
+            new ClaimTally { Total = total, Open = open, Taken = taken, OpenDeclared = openDeclared };
+
+        [Fact]
+        public void Tally_counts_one_sides_claims_against_the_current_owners()
+        {
+            var owners = new Dictionary<string, string> { ["s1"] = "vlandia", ["s2"] = "sturgia", ["v1"] = "vlandia" };
+            var attacker = WarDecisions.Tally("vlandia", "sturgia", War(), null, id => owners[id]);
+            Assert.Equal(2, attacker.Total);
+            Assert.Equal(1, attacker.Taken);
+            Assert.Equal(1, attacker.Open);
+            Assert.Equal(1, attacker.OpenDeclared);
+
+            var defender = WarDecisions.Tally("sturgia", "vlandia", War(), null, id => owners[id]);
+            Assert.Equal(1, defender.Total);
+            Assert.Equal(1, defender.Open);
+            Assert.Equal(0, defender.OpenDeclared);
+        }
+
+        [Fact]
+        public void Tally_leaves_out_towns_a_third_realm_holds()
+        {
+            var attacker = WarDecisions.Tally("vlandia", "sturgia", War(), null, id => "battania");
+            Assert.Equal(2, attacker.Total);
+            Assert.Equal(0, attacker.Open);
+            Assert.Equal(0, attacker.Taken);
+        }
+
+        [Fact]
+        public void Tally_adds_reunify_claims_once()
+        {
+            var w = new WarRecord("empire", "empire_s", 0, "x") { ClaimsChosen = true };
+            w.Claims.Add(new WarClaim("empire", "t1", ClaimKind.War, "empire_s"));
+            var tally = WarDecisions.Tally("empire", "empire_s", w, new[] { "t1", "t2", "t3" }, id => "empire_s");
+            Assert.Equal(3, tally.Total);
+            Assert.Equal(3, tally.Open);
+            Assert.Equal(1, tally.OpenDeclared);
+
+            var noWar = WarDecisions.Tally("empire", "empire_s", null, new[] { "t1" }, id => "empire_s");
+            Assert.Equal(1, noWar.Total);
+            Assert.Equal(0, noWar.OpenDeclared);
+        }
+
+        [Fact]
+        public void Tally_ignores_a_war_between_other_kingdoms()
+        {
+            var tally = WarDecisions.Tally("vlandia", "battania", War(), null, id => "sturgia");
+            Assert.Equal(0, tally.Total);
+        }
+
+        [Fact]
+        public void Exhausted_kingdoms_seek_peace_and_fresh_ones_fight_on()
+        {
+            var none = default(ClaimTally);
+            Assert.Equal(-1f, WarDecisions.PeaceBias(0f, none, Defaults), 3);
+            Assert.Equal(-0.5f, WarDecisions.PeaceBias(30f, none, Defaults), 3);
+            Assert.Equal(2f, WarDecisions.PeaceBias(60f, none, Defaults), 3);
+            Assert.Equal(3f, WarDecisions.PeaceBias(80f, none, Defaults), 3);
+            Assert.Equal(4f, WarDecisions.PeaceBias(100f, none, Defaults), 3);
+        }
+
+        [Fact]
+        public void Untaken_claims_hold_a_kingdom_in_the_war_and_taken_ones_let_it_go()
+        {
+            Assert.Equal(-1.5f, WarDecisions.PeaceBias(30f, Tally(2, 2, 0, 2), Defaults), 3);
+            Assert.Equal(-0.5f, WarDecisions.PeaceBias(30f, Tally(2, 1, 1, 1), Defaults), 3);
+            Assert.Equal(0.5f, WarDecisions.PeaceBias(30f, Tally(2, 0, 2, 0), Defaults), 3);
+        }
+
+        [Fact]
+        public void Peace_bias_is_zero_when_the_ai_part_is_off()
+        {
+            Assert.Equal(0f, WarDecisions.PeaceBias(90f, Tally(2, 2, 0, 2), With(K.WarAi, 0)));
+            Assert.Equal(0f, WarDecisions.PeaceBias(90f, Tally(2, 2, 0, 2), null));
+        }
+
+        [Fact]
+        public void Without_exhaustion_only_claims_bend_peace()
+        {
+            var t = With(K.WarExhaustion, 0);
+            Assert.Equal(0f, WarDecisions.PeaceBias(90f, default, t));
+            Assert.Equal(-1f, WarDecisions.PeaceBias(0f, Tally(1, 1, 0, 1), t), 3);
+        }
+
+        [Fact]
+        public void Empire_kingdoms_make_no_peace_until_one_is_badly_exhausted()
+        {
+            var none = default(ClaimTally);
+            Assert.True(WarDecisions.RefusesPeace(true, 65f, 20f, none, Defaults));
+            Assert.True(WarDecisions.RefusesPeace(true, 20f, 69f, none, Defaults));
+            Assert.False(WarDecisions.RefusesPeace(true, 70f, 20f, none, Defaults));
+            Assert.False(WarDecisions.RefusesPeace(true, 20f, 75f, none, Defaults));
+            Assert.False(WarDecisions.RefusesPeace(false, 20f, 20f, none, Defaults));
+            Assert.False(WarDecisions.RefusesPeace(true, 20f, 20f, none, With(K.WarReunify, 0)));
+        }
+
+        [Fact]
+        public void An_attacker_with_untaken_claims_refuses_peace_until_exhausted()
+        {
+            Assert.True(WarDecisions.RefusesPeace(false, 80f, 40f, Tally(2, 1, 1, 1), Defaults));
+            Assert.False(WarDecisions.RefusesPeace(false, 80f, 60f, Tally(2, 1, 1, 1), Defaults));
+            Assert.False(WarDecisions.RefusesPeace(false, 80f, 40f, Tally(2, 0, 2, 0), Defaults));
+            // Counter-claims don't hold a defender in the war.
+            Assert.False(WarDecisions.RefusesPeace(false, 80f, 10f, Tally(1, 1, 0, 0), Defaults));
+            Assert.False(WarDecisions.RefusesPeace(false, 80f, 40f, Tally(2, 1, 1, 1), With(K.WarClaims, 0)));
+        }
+
+        [Fact]
+        public void Refusals_need_exhaustion_and_the_ai_part()
+        {
+            Assert.False(WarDecisions.RefusesPeace(true, 0f, 0f, Tally(2, 2, 0, 2), With(K.WarExhaustion, 0)));
+            Assert.False(WarDecisions.RefusesPeace(true, 0f, 0f, Tally(2, 2, 0, 2), With(K.WarAi, 0)));
+            Assert.False(WarDecisions.RefusesPeace(true, 0f, 0f, Tally(2, 2, 0, 2), null));
+        }
+
+        [Fact]
+        public void Empire_kingdoms_want_war_again_once_rested()
+        {
+            Assert.Equal(3f - 0.1f, WarDecisions.WarBias(true, 10f, 0f, Defaults), 3);
+            Assert.Equal(-0.5f, WarDecisions.WarBias(true, 50f, 0f, Defaults), 3);
+            Assert.Equal(0f, WarDecisions.WarBias(false, 0f, 0f, Defaults), 3);
+        }
+
+        [Fact]
+        public void Exhaustion_holds_any_kingdom_back_from_new_wars()
+        {
+            Assert.Equal(-0.8f, WarDecisions.WarBias(false, 20f, 80f, Defaults), 3);
+            Assert.Equal(-0.4f, WarDecisions.WarBias(false, 40f, 10f, Defaults), 3);
+        }
+
+        [Fact]
+        public void Without_exhaustion_empire_kingdoms_always_want_war()
+        {
+            var t = With(K.WarExhaustion, 0);
+            Assert.Equal(3f, WarDecisions.WarBias(true, 90f, 90f, t), 3);
+            Assert.Equal(0f, WarDecisions.WarBias(false, 90f, 90f, t), 3);
+            Assert.Equal(0f, WarDecisions.WarBias(true, 0f, 0f, With(K.WarAi, 0)));
+            Assert.Equal(0f, WarDecisions.WarBias(true, 0f, 0f, With(K.WarReunify, 0)), 3);
+        }
+
+        [Fact]
+        public void Biases_are_measured_in_the_decision_threshold()
+        {
+            Assert.Equal(400000f, WarDecisions.Unit(400000f));
+            Assert.Equal(WarDecisions.MinUnit, WarDecisions.Unit(0f));
+            Assert.Equal(WarDecisions.MinUnit, WarDecisions.Unit(-5f));
+            Assert.Equal(WarDecisions.MinUnit, WarDecisions.Unit(float.NaN));
+        }
+
+        [Theory]
+        [InlineData(0, 1f)]
+        [InlineData(1, 0.5f)]
+        [InlineData(2, 0f)]
+        [InlineData(3, 0f)]
+        public void Each_claimed_town_taken_cuts_the_tribute(int taken, float factor)
+        {
+            Assert.Equal(factor, WarDecisions.TributeFactor(taken, Defaults), 3);
+        }
+
+        [Fact]
+        public void Tribute_is_untouched_without_war_goals()
+        {
+            Assert.Equal(1f, WarDecisions.TributeFactor(2, With(K.WarClaims, 0)));
+            Assert.Equal(1f, WarDecisions.TributeFactor(2, null));
+        }
+
+        [Theory]
+        [InlineData(450, 0.5f, 220)]
+        [InlineData(450, 1f, 450)]
+        [InlineData(450, 0f, 0)]
+        [InlineData(0, 0.5f, 0)]
+        [InlineData(-40, 0.5f, -40)]
+        [InlineData(15, 0.5f, 0)]
+        public void Scaled_tribute_rounds_down_to_tens(int tribute, float factor, int expected)
+        {
+            Assert.Equal(expected, WarDecisions.ScaleTribute(tribute, factor));
+        }
+    }
+}

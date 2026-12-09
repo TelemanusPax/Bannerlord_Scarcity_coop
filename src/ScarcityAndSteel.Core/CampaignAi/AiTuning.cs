@@ -31,6 +31,13 @@ namespace ScarcityAndSteel.Core.CampaignAi
             EnemyLandPenalty = v.GetFloat(K.AiSmallPartyEnemyLandPenalty);
             FollowWeight = v.GetFloat(K.AiSmallPartyFollowWeight);
             FollowMaxDays = v.GetFloat(K.AiSmallPartyFollowMaxDays);
+
+            Goals = v.GetBool(K.AiGoals);
+            ClaimSiegeMult = v.GetFloat(K.AiGoalsClaimSiegeMult);
+            ClaimRaidMult = v.GetFloat(K.AiGoalsClaimRaidMult);
+            DefendClaimedMult = v.GetFloat(K.AiGoalsDefendClaimedMult);
+            OverextensionDays = v.GetFloat(K.AiGoalsOverextensionDays);
+            OverextensionMult = v.GetFloat(K.AiGoalsOverextensionMult);
         }
 
         /// <summary>The settings snapshot these values were read from (used to detect changes).</summary>
@@ -57,7 +64,19 @@ namespace ScarcityAndSteel.Core.CampaignAi
         public float FollowWeight { get; }
         public float FollowMaxDays { get; }
 
+        /// <summary>War goals: claimed targets first, own claimed towns defended, deep unclaimed targets held back.</summary>
+        public bool Goals { get; }
+        public float ClaimSiegeMult { get; }
+        public float ClaimRaidMult { get; }
+        public float DefendClaimedMult { get; }
+        public float OverextensionDays { get; }
+        public float OverextensionMult { get; }
+
+        /// <summary>Any of the three original rules (cohesion, front line, small parties).</summary>
         public bool AnyEnabled => Cohesion || Frontline || SmallParty;
+
+        /// <summary>Any rule at all, war goals included: whether the receiver has work to do.</summary>
+        public bool AnyActive => AnyEnabled || Goals;
 
         public static AiTuning From(SettingsValues values) => new AiTuning(values ?? SettingsValues.Defaults());
     }
@@ -73,6 +92,7 @@ namespace ScarcityAndSteel.Core.CampaignAi
             Border = t.BorderDepthDays * dayDistance;
             Support = t.SupportRadiusDays * dayDistance;
             Follow = t.FollowMaxDays * dayDistance;
+            Overextension = t.OverextensionDays * dayDistance;
         }
 
         /// <summary>Friends within this distance of a place (or heading there) are company.</summary>
@@ -90,5 +110,8 @@ namespace ScarcityAndSteel.Core.CampaignAi
         public float Support { get; }
 
         public float Follow { get; }
+
+        /// <summary>Enemy settlements further than this from every own settlement are deep (overextension).</summary>
+        public float Overextension { get; }
     }
 }

@@ -56,6 +56,8 @@ namespace ScarcityAndSteel.Features.CampaignAi
         private long _scoresChanged;
         private long _followsAdded;
         private long _regroupsAdded;
+        private long _armyThinks;
+        private long _goalScoresChanged;
 
         public CampaignAiReceiver(string featureId)
         {
@@ -69,7 +71,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
             try
             {
                 PruneThinkers();
-                if (!Tuning().AnyEnabled) return;
+                if (!Tuning().AnyActive) return;
                 Rebuild();
 
                 // Daily status line in the log (verbose logging only), so the Coop server's work can be checked.
@@ -114,14 +116,16 @@ namespace ScarcityAndSteel.Features.CampaignAi
             var t = Tuning();
             var snap = _current;
             return "cohesion " + OnOff(t.Cohesion) + ", front line " + OnOff(t.Frontline) + ", small parties " +
-                   OnOff(t.SmallParty) + " (under " + t.SmallThreshold + "); role " + NetworkRole.Name +
+                   OnOff(t.SmallParty) + " (under " + t.SmallThreshold + "), war goals " + OnOff(t.Goals) + "; role " +
+                   NetworkRole.Name +
                    (snap.Valid
                        ? "; map snapshot at hour " + snap.Hour.ToString("0") + ": " + snap.Anchors.Count + " lord groups, " +
-                         snap.KingdomsAtWar + " kingdoms at war"
+                         snap.KingdomsAtWar + " kingdoms at war, " + snap.ClaimedSettlements + " settlements claimed"
                        : "; no map snapshot yet") +
                    "; AI lords seen thinking " + _lastThink.Count +
-                   "; thinks judged " + _thinks + ", scores changed " + _scoresChanged + ", follow-army options " +
-                   _followsAdded + ", regroup options " + _regroupsAdded + ", errors " + _errors;
+                   "; thinks judged " + _thinks + " (army leaders " + _armyThinks + "), scores changed " + _scoresChanged +
+                   " (by war goals " + _goalScoresChanged + "), follow-army options " + _followsAdded + ", regroup options " +
+                   _regroupsAdded + ", errors " + _errors;
         }
 
         private static string OnOff(bool on) => on ? "on" : "off";
@@ -144,7 +148,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
             var campaign = Campaign.Current;
             if (campaign == null) return;
             var next = _spare;
-            next.Build(campaign, _isAiDriven);
+            next.Build(campaign, _isAiDriven, Tuning().Goals);
             _spare = _current;
             _current = next;
         }
@@ -184,24 +188,39 @@ namespace ScarcityAndSteel.Features.CampaignAi
         {
             if (party == null || p == null || !party.IsLordParty) return;
             var t = Tuning();
-            if (!t.AnyEnabled || p.DoNotChangeBehavior) return;
+            if (!t.AnyActive || p.DoNotChangeBehavior) return;
 
-            // Independent AI lords only: armies are steered by the army logic, players by players, quest parties by
-            // their quest.
-            if (party.IsMainParty || party.Army != null || party.MapEvent != null || party.IsDisbanding ||
-                party.IsCurrentlyAtSea || !party.HasLandNavigationCapability || party.IsCurrentlyUsedByAQuest) return;
+            // AI lords only (players steer their own parties, quest parties follow their quest). Independent lords get
+            // every rule; an army leader only the war goals (the army logic keeps its army together); army members
+            // follow their leader.
+            if (party.IsMainParty || party.MapEvent != null || party.IsDisbanding || party.IsCurrentlyAtSea ||
+                !party.HasLandNavigationCapability || party.IsCurrentlyUsedByAQuest) return;
             var hero = party.LeaderHero;
             if (hero == null || hero.IsHumanPlayerCharacter) return;
             var faction = party.MapFaction;
             if (faction == null || !faction.IsKingdomFaction) return;
             var here = party.CurrentSettlement;
             if (here != null && here.SiegeEvent != null) return;
+            var army = party.Army;
+            if (army != null && army.LeaderParty != party) return;
+            var armyLeader = army != null;
+            if (armyLeader && !t.Goals) return;
 
             var snap = Snapshot();
             if (snap == null) return;
             var group = snap.GroupOf(faction);
             // Every rule is a wartime rule.
             if (!snap.AtWarWithKingdom(group)) return;
+
+            // A siege under way is left to the siege logic: the goals pick targets, they don't call off sieges.
+            var goals = t.Goals && party.BesiegedSettlement == null;
+            if (armyLeader)
+            {
+                if (goals) ThinkArmyGoals(party, p, snap, group, t);
+                return;
+            }
+
+            if (!t.AnyEnabled && !goals) return;
 
             _thinks++;
             List<(AIBehaviorData, float)> scores = p.AIBehaviorScores;
@@ -231,16 +250,40 @@ namespace ScarcityAndSteel.Features.CampaignAi
             var n = snap.GroupCount;
             var debug = Settings.On(K.GeneralDebugLog);
 
-            // Pass 2: reweight the existing options. Army-gathering options are never touched.
+            // Pass 2: reweight the existing options. Army-gathering options only follow the war goals, and a boost
+            // never lifts one above the best gathering score (the goals pick the target, not whether to gather).
             var changed = 0;
+            var goalChanged = 0;
             for (var i = 0; i < count; i++)
             {
                 var entry = scores[i];
                 var data = entry.Item1;
-                if (data.WillGatherArmy || entry.Item2 <= 0f) continue;
+                if (entry.Item2 <= 0f) continue;
                 var kind = KindOf(data.AiBehavior);
                 if (kind == AiOptionKind.Other || kind == AiOptionKind.Escort) continue;
                 if (!TryGetTarget(data, out var x, out var y, out var settlement)) continue;
+
+                var goal = goals ? GoalMultiplier(snap, group, kind, settlement, ranges, t) : 1f;
+                if (data.WillGatherArmy)
+                {
+                    var gathered = AiGoalRules.ApplyToGather(entry.Item2, goal, bestGather);
+                    if (Math.Abs(gathered - entry.Item2) < 1e-6f) continue;
+                    scores[i] = (data, gathered);
+                    changed++;
+                    goalChanged++;
+                    continue;
+                }
+
+                if (!t.AnyEnabled)
+                {
+                    if (Math.Abs(goal - 1f) < 1e-6f) continue;
+                    var goalOnly = AiRules.Apply(entry.Item2, goal, bestGather);
+                    if (Math.Abs(goalOnly - entry.Item2) < 1e-6f) continue;
+                    scores[i] = (data, goalOnly);
+                    changed++;
+                    goalChanged++;
+                    continue;
+                }
 
                 bool enemyLand, ownBorder = false, village = false;
                 if (settlement != null)
@@ -262,14 +305,17 @@ namespace ScarcityAndSteel.Features.CampaignAi
                     ? AiRules.Survey(snap.Anchors, snap.War, n, group, self, x, y, ranges, t.SmallThreshold, enemyLand,
                         ownBorder, village)
                     : new PlaceFacts { EnemyLand = enemyLand, OwnBorder = ownBorder, IsVillage = village };
-                var multiplier = AiRules.OptionMultiplier(kind, facts, own, small, true, t);
+                var multiplier = AiRules.OptionMultiplier(kind, facts, own, small, true, t) * goal;
                 var newScore = AiRules.Apply(entry.Item2, multiplier, bestGather);
                 if (Math.Abs(newScore - entry.Item2) < 1e-6f) continue;
                 scores[i] = (data, newScore);
                 changed++;
+                if (Math.Abs(goal - 1f) >= 1e-6f) goalChanged++;
             }
 
             _scoresChanged += changed;
+            _goalScoresChanged += goalChanged;
+            if (!t.AnyEnabled) return;
 
             // Pass 3: small parties follow a nearby army without joining it.
             var px = party.Position.X;
@@ -318,6 +364,69 @@ namespace ScarcityAndSteel.Features.CampaignAi
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// An army leader's think: only the war goals apply (claimed towns and their villages first, deep unclaimed
+        /// targets held back, claimed own towns defended first). An army has no gathering options to protect.
+        /// </summary>
+        private void ThinkArmyGoals(MobileParty party, PartyThinkParams p, AiSnapshot snap, int group, AiTuning t)
+        {
+            _armyThinks++;
+            List<(AIBehaviorData, float)> scores = p.AIBehaviorScores;
+            var count = scores.Count;
+            var ranges = new AiRanges(t, snap.DayDistance);
+            float bestGather = 0f;
+            for (var i = 0; i < count; i++)
+            {
+                if (scores[i].Item1.WillGatherArmy && scores[i].Item2 > bestGather) bestGather = scores[i].Item2;
+            }
+
+            var changed = 0;
+            for (var i = 0; i < count; i++)
+            {
+                var entry = scores[i];
+                var data = entry.Item1;
+                if (entry.Item2 <= 0f) continue;
+                var kind = KindOf(data.AiBehavior);
+                if (kind != AiOptionKind.Besiege && kind != AiOptionKind.Raid && kind != AiOptionKind.Defend &&
+                    kind != AiOptionKind.Patrol) continue;
+                if (!(data.Party is Settlement settlement)) continue;
+                var goal = GoalMultiplier(snap, group, kind, settlement, ranges, t);
+                if (Math.Abs(goal - 1f) < 1e-6f) continue;
+                var newScore = data.WillGatherArmy
+                    ? AiGoalRules.ApplyToGather(entry.Item2, goal, bestGather)
+                    : AiRules.Apply(entry.Item2, goal, bestGather);
+                if (Math.Abs(newScore - entry.Item2) < 1e-6f) continue;
+                scores[i] = (data, newScore);
+                changed++;
+            }
+
+            _scoresChanged += changed;
+            _goalScoresChanged += changed;
+            if (changed > 0 && Settings.On(K.GeneralDebugLog))
+                Log.Debug("[" + _featureId + "] army of " + party.StringId + ": " + changed + " options reweighted by war goals");
+        }
+
+        /// <summary>The war-goal multiplier of one option of a party of <paramref name="group"/> (1 when none applies).</summary>
+        private static float GoalMultiplier(AiSnapshot snap, int group, AiOptionKind kind, Settlement settlement, in AiRanges ranges,
+            AiTuning t)
+        {
+            if (settlement == null) return 1f;
+            if (kind != AiOptionKind.Besiege && kind != AiOptionKind.Raid && kind != AiOptionKind.Defend && kind != AiOptionKind.Patrol)
+                return 1f;
+            var si = snap.SettlementIndexOf(settlement);
+            if (si < 0) return 1f;
+            var n = snap.GroupCount;
+            var targetGroup = snap.Settlements.Group[si];
+            var mask = snap.ClaimMask(si);
+            // Depth is measured only where it can matter: an enemy siege or raid target the realm does not claim.
+            var depth = 0f;
+            if ((kind == AiOptionKind.Besiege || kind == AiOptionKind.Raid) && targetGroup != group &&
+                !AiGoalRules.HasClaim(mask, group) && AiRules.IsAtWar(snap.War, n, group, targetGroup))
+                depth = snap.DepthFrom(group, si);
+            var facts = AiGoalRules.Facts(mask, group, targetGroup, snap.War, n, depth, ranges.Overextension);
+            return AiGoalRules.Multiplier(kind, facts, t);
         }
 
         private static AiOptionKind KindOf(AiBehavior behavior)

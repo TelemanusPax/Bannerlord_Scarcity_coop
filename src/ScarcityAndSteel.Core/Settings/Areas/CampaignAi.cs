@@ -24,6 +24,14 @@ namespace ScarcityAndSteel.Core.Settings
         public const string AiSmallPartyEnemyLandPenalty = "ai.small_party.enemy_land_penalty";
         public const string AiSmallPartyFollowWeight = "ai.small_party.follow_weight";
         public const string AiSmallPartyFollowMaxDays = "ai.small_party.follow_max_days";
+
+        // War goals (claims) steer targets; the claims themselves come from the war and diplomacy area (war.*).
+        public const string AiGoals = "ai.goals.enabled";
+        public const string AiGoalsClaimSiegeMult = "ai.goals.claim_siege_mult";
+        public const string AiGoalsClaimRaidMult = "ai.goals.claim_raid_mult";
+        public const string AiGoalsDefendClaimedMult = "ai.goals.defend_claimed_mult";
+        public const string AiGoalsOverextensionDays = "ai.goals.overextension_days";
+        public const string AiGoalsOverextensionMult = "ai.goals.overextension_mult";
     }
 
     public static partial class SettingsCatalog
@@ -70,6 +78,19 @@ namespace ScarcityAndSteel.Core.Settings
                 "Score for a small party following a nearby friendly army without joining it, relative to its best field action; 0 = never.");
             Float(a, K.AiSmallPartyFollowMaxDays, 1.5, 0.1, 10, "Follow range (days)",
                 "Furthest friendly army (in days of travel) a small party will ride to follow.");
+
+            Bool(a, K.AiGoals, true, "Lords pursue war goals",
+                "In wartime, lords and armies prefer besieging and raiding the towns their realm claims (and those towns' villages), defend their own towns the enemy claims, and hold back from targets deep in enemy land that nobody claims. Army leaders follow it too.");
+            Float(a, K.AiGoalsClaimSiegeMult, 1.5, 0.1, 5, "Claimed town siege priority",
+                "Score multiplier for besieging a town the realm claims (also for gathering an army to do so). Never lifts army gathering above its best option.");
+            Float(a, K.AiGoalsClaimRaidMult, 1.3, 0.1, 5, "Claimed land raid priority",
+                "Score multiplier for raiding a village of a town the realm claims.");
+            Float(a, K.AiGoalsDefendClaimedMult, 1.4, 0.1, 5, "Defend claimed towns priority",
+                "Score multiplier for defending or patrolling around own towns (and their villages) that an enemy at war claims.");
+            Float(a, K.AiGoalsOverextensionDays, 1.0, 0.1, 10, "Overextension depth (days)",
+                "Enemy settlements further than this many days of travel from any of the realm's own settlements count as deep.");
+            Float(a, K.AiGoalsOverextensionMult, 0.6, 0, 1, "Deep target penalty",
+                "Score multiplier for besieging or raiding a deep enemy target the realm does not claim. Lower = less overextension; 1 = off.");
         }
     }
 }
