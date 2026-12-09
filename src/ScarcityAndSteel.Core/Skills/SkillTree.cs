@@ -272,5 +272,31 @@ namespace ScarcityAndSteel.Core.Skills
 
             return next;
         }
+
+        /// <summary>
+        /// The highest node at or below <paramref name="level"/>: a perk tier or milestone value, or 0 (the root). Where the
+        /// overview's progress bar towards <see cref="NextNode"/> starts.
+        /// </summary>
+        public static int PreviousNode(int level, IReadOnlyList<PerkTier> tiers, IReadOnlyList<int> milestones)
+        {
+            var previous = 0;
+            if (tiers != null)
+            {
+                foreach (var tier in tiers)
+                {
+                    if (tier.Required <= level && tier.Required > previous) previous = tier.Required;
+                }
+            }
+
+            if (milestones != null)
+            {
+                foreach (var value in milestones)
+                {
+                    if (value <= level && value > previous) previous = value;
+                }
+            }
+
+            return previous;
+        }
     }
 }

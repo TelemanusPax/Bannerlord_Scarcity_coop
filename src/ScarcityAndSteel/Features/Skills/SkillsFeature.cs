@@ -9,8 +9,11 @@ namespace ScarcityAndSteel.Features.Skills
     /// <summary>
     /// Spec 7: skills for the player, companions and family. XP x4 (SnsGenericXpModel), one XP pool spendable on any
     /// skill (SnsCharacterDevelopmentModel stops their automatic level-ups, SkillPoolService/SkillPoolBehavior spend
-    /// it), no learning-rate decay and a level cap of 2,332 (SnsCharacterDevelopmentModel). Perks and skill effects
-    /// are vanilla. Models and behaviour are registered unconditionally; every part checks its own toggle at run time.
+    /// it), a flat learning rate without attributes, focus or learning limit and a level cap of 2,332
+    /// (SnsCharacterDevelopmentModel), pool XP for victories, tournaments and quests (SkillAwardBehavior), and the
+    /// skill tree window where levels are bought and perks picked (SkillTreeVM, SkillTreeScreen; it replaces the
+    /// game's character screen on the map, SkillTreePatches). Perk effects and skill effects are vanilla. Models and
+    /// behaviours are registered unconditionally; every part checks its own toggle at run time.
     /// </summary>
     public sealed class SkillsFeature : Feature
     {
@@ -21,15 +24,24 @@ namespace ScarcityAndSteel.Features.Skills
             starter.AddModel(new SnsCharacterDevelopmentModel());
             starter.AddModel(new SnsGenericXpModel());
             starter.AddBehavior(new SkillPoolBehavior());
+            starter.AddBehavior(new SkillAwardBehavior());
             if (!SkillPoolService.Available) Log.Warn("Skills: the skill pool cannot spend XP in this game version (see above).");
         }
+
+        public override void OnApplicationTick(float dt) => SkillTreeScreen.Tick();
 
         public override string Describe()
         {
             return "pool " + (Settings.On(K.SkillsPool) ? "on" : "off") +
                    ", XP x" + (Settings.On(K.SkillsXpBoost) ? Settings.Double(K.SkillsXpMult).ToString("0.##", CultureInfo.InvariantCulture) : "1") +
-                   ", learning decay " + (Settings.On(K.SkillsNoLearningDecay) ? "off" : "vanilla") +
+                   ", learning " + (Settings.On(K.SkillsFlatLearning)
+                       ? "flat " + Settings.Double(K.SkillsLearningRate).ToString("0.##", CultureInfo.InvariantCulture)
+                       : "vanilla, decay " + (Settings.On(K.SkillsNoLearningDecay) ? "off" : "on")) +
                    ", max level " + SnsCharacterDevelopmentModel.CurrentMaxLevel().ToString(CultureInfo.InvariantCulture) +
+                   ", awards " + (Settings.On(K.SkillsAwards)
+                       ? Settings.Double(K.SkillsAwardXpPerStrength).ToString("0.##", CultureInfo.InvariantCulture) + " XP per enemy strength"
+                       : "off") +
+                   ", skill tree " + (Settings.On(K.SkillsTreeReplaceCharacterScreen) ? "replaces the character screen" : "on its hotkey") +
                    (Hero.MainHero != null ? ", your pool " + SkillPoolService.PoolOf(Hero.MainHero).ToString("N0", CultureInfo.InvariantCulture) + " XP" : string.Empty);
         }
     }

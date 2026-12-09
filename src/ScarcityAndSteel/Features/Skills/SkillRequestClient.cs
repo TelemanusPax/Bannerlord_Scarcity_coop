@@ -8,13 +8,13 @@ using TaleWorlds.CampaignSystem;
 namespace ScarcityAndSteel.Features.Skills
 {
     /// <summary>
-    /// A co-op client's side of manual spending. The Skill pool window's "+1 level" and "Spend automatically" become
-    /// a request tag sent through Coop's chat (direct channel, no recipient: only the server's hook takes it); nothing
-    /// is ever spent on the client. The host answers with a system chat line starting with "Skill pool: ", which is
-    /// shown in the window; the new levels and XP arrive through Coop's normal sync and the window refreshes when they
-    /// change. One request at a time (or until <see cref="AnswerTimeout"/> passes). When the host says requests are
-    /// off, or Coop's own router bounces the request because the host has no hook, the window turns read-only for the
-    /// rest of the session.
+    /// A co-op client's side of the skill tree. The window's level buttons, "Spend automatically" and perk "Take"
+    /// buttons become a request tag sent through Coop's chat (direct channel, no recipient: only the server's hook
+    /// takes it); nothing is ever spent or picked on the client. The host answers with a system chat line starting
+    /// with "Skill tree: ", which is shown in the window; the new levels, XP and perks arrive through Coop's normal
+    /// sync and the window refreshes when they change. One request at a time (or until <see cref="AnswerTimeout"/>
+    /// passes). When the host says requests are off, or Coop's own router bounces the request because the host has no
+    /// hook, the window turns read-only for the rest of the session.
     /// </summary>
     internal static class SkillRequestClient
     {
@@ -65,7 +65,7 @@ namespace ScarcityAndSteel.Features.Skills
                 }
                 catch (Exception ex)
                 {
-                    CoopChat.ErrorOnce("skill pool requests: local controller id", ex, SkillRequestServer.FeatureId);
+                    CoopChat.ErrorOnce("skill tree requests: local controller id", ex, SkillRequestServer.FeatureId);
                     return false;
                 }
             }
@@ -76,21 +76,29 @@ namespace ScarcityAndSteel.Features.Skills
             "Your game can't send spending requests to the host right now (Coop's chat isn't ready; see the Scarcity & Steel log).";
 
         /// <summary>
-        /// Whether the local player may ask for this hero's pool: their own character, or a hero of their clan that no
-        /// other player plays (the host checks the same, and the cost, again).
+        /// Whether the local player may ask to spend this hero's pool: the pool is on, and the hero is their own
+        /// character or a hero of their clan that no other player plays (the host checks the same, and the cost, again).
         /// </summary>
         internal static bool CanRequest(Hero hero, out string reason)
+        {
+            if (!Settings.On(K.SkillsPool) && hero?.HeroDeveloper != null && hero.IsAlive)
+            {
+                reason = "The skill XP pool is switched off in the settings.";
+                return false;
+            }
+
+            return MayDevelop(hero, "spend this pool", out reason);
+        }
+
+        /// <summary>Whether the local player may ask for a perk for this hero (same ownership rules; no pool needed).</summary>
+        internal static bool CanRequestPerk(Hero hero, out string reason) => MayDevelop(hero, "pick its perks", out reason);
+
+        private static bool MayDevelop(Hero hero, string what, out string reason)
         {
             reason = null;
             if (hero?.HeroDeveloper == null || !hero.IsAlive)
             {
                 reason = "No hero selected.";
-                return false;
-            }
-
-            if (!Settings.On(K.SkillsPool))
-            {
-                reason = "The skill XP pool is switched off in the settings.";
                 return false;
             }
 
@@ -102,7 +110,7 @@ namespace ScarcityAndSteel.Features.Skills
             }
             catch (Exception ex)
             {
-                CoopChat.ErrorOnce("skill pool requests: player registry", ex, SkillRequestServer.FeatureId);
+                CoopChat.ErrorOnce("skill tree requests: player registry", ex, SkillRequestServer.FeatureId);
                 reason = CannotSendText;
                 return false;
             }
@@ -110,20 +118,20 @@ namespace ScarcityAndSteel.Features.Skills
             var own = hero == Hero.MainHero || (controller != null && controller == local);
             if (!own && controller != null)
             {
-                reason = "Another player plays " + hero.Name + "; only they can spend this pool.";
+                reason = "Another player plays " + hero.Name + "; only they can " + what + ".";
                 return false;
             }
 
             var clan = Clan.PlayerClan;
             if (!own && (clan == null || hero.Clan != clan))
             {
-                reason = "Only your own clan's pools can be spent here.";
+                reason = "Only your own clan's heroes can be developed here.";
                 return false;
             }
 
             if (!SkillRequests.IsSafeId(hero.StringId))
             {
-                reason = "This character's id can't be sent to the host, so its pool can't be spent from here.";
+                reason = "This character's id can't be sent to the host, so it can't be developed from here.";
                 return false;
             }
 
@@ -143,7 +151,7 @@ namespace ScarcityAndSteel.Features.Skills
             var tag = SkillRequests.FormatTag(request);
             if (tag == null)
             {
-                problem = "That request can't be sent (unusual character or skill id).";
+                problem = "That request can't be sent (unusual character, skill or perk id).";
                 return false;
             }
 
@@ -161,7 +169,7 @@ namespace ScarcityAndSteel.Features.Skills
 
         /// <summary>
         /// Coop's ChatService.Receive (client, game thread), before the chat box shows the line. The host's answers
-        /// ("Skill pool: ...") go to the window; a bounce from Coop's own router while a request is waiting means the
+        /// ("Skill tree: ...") go to the window; a bounce from Coop's own router while a request is waiting means the
         /// host has no hook: requests stop for the session and the bounce line is replaced by an explanation.
         /// </summary>
         internal static void OnReceive(object[] args)
@@ -175,7 +183,7 @@ namespace ScarcityAndSteel.Features.Skills
             {
                 _waiting = false;
                 if (SkillRequests.ClosesRequests(text)) Close(text, "the host answered \"" + text + "\"");
-                SkillPoolVM.ShowHostAnswer(text);
+                SkillTreeVM.ShowHostAnswer(text);
                 return;
             }
 
@@ -183,7 +191,7 @@ namespace ScarcityAndSteel.Features.Skills
             _waiting = false;
             Close(SkillRequests.HostIgnoredText, "Coop's own router answered \"" + text + "\" (the host's chat hook isn't running)");
             args[0] = CoopChat.WithChatText(message, SkillRequests.HostIgnoredText);
-            SkillPoolVM.ShowHostAnswer(SkillRequests.HostIgnoredText);
+            SkillTreeVM.ShowHostAnswer(SkillRequests.HostIgnoredText);
         }
 
         /// <summary>Every frame on a co-op client: answer timeout, and the open window's refresh when synced values change.</summary>
@@ -194,20 +202,20 @@ namespace ScarcityAndSteel.Features.Skills
                 if (_waiting && DateTime.UtcNow - _sentAt >= AnswerTimeout)
                 {
                     _waiting = false;
-                    SkillPoolVM.ShowHostAnswer(null);
+                    SkillTreeVM.ShowHostAnswer(null);
                 }
 
-                SkillPoolVM.RefreshOpenIfChanged();
+                SkillTreeVM.RefreshOpenIfChanged();
             }
             catch (Exception ex)
             {
-                CoopChat.ErrorOnce("skill pool requests tick", ex, SkillRequestServer.FeatureId);
+                CoopChat.ErrorOnce("skill tree requests tick", ex, SkillRequestServer.FeatureId);
             }
         }
 
         private static void Close(string note, string why)
         {
-            if (_refusal == null) Log.Warn("[" + SkillRequestServer.FeatureId + "] spending requests are off for this session: " + why + ".");
+            if (_refusal == null) Log.Warn("[" + SkillRequestServer.FeatureId + "] skill tree requests are off for this session: " + why + ".");
             _refusal = note;
         }
     }

@@ -181,5 +181,100 @@ namespace ScarcityAndSteel.Tests.Skills
             Assert.Equal(300, SkillTree.NextNode(280, tiers, null, 300));
             Assert.Equal(60, SkillTree.NextNode(10, null, null, 60));
         }
+
+        [Fact]
+        public void Previous_node_is_the_highest_tier_or_milestone_reached()
+        {
+            var tiers = VanillaLike();
+            var milestones = SkillTree.Milestones(275, 2332, 250);
+            Assert.Equal(0, SkillTree.PreviousNode(0, tiers, milestones));
+            Assert.Equal(0, SkillTree.PreviousNode(24, tiers, milestones));
+            Assert.Equal(25, SkillTree.PreviousNode(25, tiers, milestones));
+            Assert.Equal(275, SkillTree.PreviousNode(499, tiers, milestones));
+            Assert.Equal(500, SkillTree.PreviousNode(500, tiers, milestones));
+            Assert.Equal(2332, SkillTree.PreviousNode(2332, tiers, milestones));
+            Assert.Equal(0, SkillTree.PreviousNode(100, null, null));
+        }
+    }
+
+    public class SkillTreeLayoutTests
+    {
+        private static readonly int[] Vanilla = { 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275 };
+
+        [Fact]
+        public void Tiers_are_evenly_spaced_and_the_mastery_keeps_its_minimum()
+        {
+            var layout = new SkillTreeLayout(Vanilla, 2332, 20, 800, 180, 60);
+            Assert.Equal(11, layout.TierCount);
+            Assert.Equal((800 - 20 - 180) / 11.0, layout.Spacing, 6);
+            for (var i = 0; i < 11; i++) Assert.Equal(20 + (i + 1) * layout.Spacing, layout.TierPosition(i), 6);
+            Assert.True(800 - layout.LastTierPosition >= 180 - 1e-9);
+            Assert.Equal(800, layout.Top);
+        }
+
+        [Fact]
+        public void Spacing_never_exceeds_the_maximum_and_the_mastery_takes_the_rest()
+        {
+            var layout = new SkillTreeLayout(new[] { 25, 50, 75 }, 2332, 0, 800, 100, 50);
+            Assert.Equal(50, layout.Spacing);
+            Assert.Equal(150, layout.LastTierPosition);
+            Assert.Equal(800, layout.PositionOf(2332));
+        }
+
+        [Fact]
+        public void Levels_map_linearly_between_nodes()
+        {
+            var layout = new SkillTreeLayout(new[] { 25, 50 }, 1050, 0, 1000, 500, 100);
+            Assert.Equal(0, layout.PositionOf(0));
+            Assert.Equal(0, layout.PositionOf(-5));
+            Assert.Equal(48, layout.PositionOf(12), 6);
+            Assert.Equal(100, layout.PositionOf(25));
+            Assert.Equal(148, layout.PositionOf(37), 6);
+            Assert.Equal(200, layout.PositionOf(50));
+            Assert.Equal(600, layout.PositionOf(550), 6);
+            Assert.Equal(1000, layout.PositionOf(1050));
+            Assert.Equal(1000, layout.PositionOf(5000));
+        }
+
+        [Fact]
+        public void A_cap_on_the_last_tier_leaves_no_mastery_stretch()
+        {
+            var layout = new SkillTreeLayout(new[] { 100, 200, 300 }, 300, 10, 610, 200, 1000);
+            Assert.Equal(200, layout.Spacing);
+            Assert.Equal(610, layout.LastTierPosition);
+            Assert.Equal(610, layout.Top);
+            Assert.Equal(610, layout.PositionOf(300));
+            Assert.Equal(610, layout.PositionOf(400));
+        }
+
+        [Fact]
+        public void A_skill_without_perks_is_all_mastery()
+        {
+            var layout = new SkillTreeLayout(new int[0], 1000, 0, 500, 100, 50);
+            Assert.Equal(0, layout.TierCount);
+            Assert.Equal(0, layout.LastTierPosition);
+            Assert.Equal(250, layout.PositionOf(500));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => layout.TierPosition(0));
+        }
+
+        [Fact]
+        public void Repeated_or_unordered_tier_values_are_dropped()
+        {
+            var layout = new SkillTreeLayout(new[] { 0, 25, 25, 10, 50 }, 300, 0, 300, 100, 1000);
+            Assert.Equal(2, layout.TierCount);
+            Assert.Equal(100, layout.Spacing);
+            Assert.Equal(100, layout.TierPosition(0));
+            Assert.Equal(200, layout.TierPosition(1));
+        }
+
+        [Fact]
+        public void Thinning_keeps_the_top_marker_and_the_gaps()
+        {
+            var show = SkillTreeLayout.Thin(new[] { 100.0, 110, 125, 130, 160, 200 }, 20, 105);
+            Assert.Equal(new[] { false, true, false, true, true, true }, show);
+            Assert.Equal(new[] { true }, SkillTreeLayout.Thin(new[] { 5.0 }, 100, 0));
+            Assert.Equal(new[] { false }, SkillTreeLayout.Thin(new[] { 5.0 }, 1, 10));
+            Assert.Empty(SkillTreeLayout.Thin(new double[0], 10, 0));
+        }
     }
 }

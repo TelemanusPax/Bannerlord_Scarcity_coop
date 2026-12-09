@@ -6,6 +6,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.Core;
+using TaleWorlds.Localization;
 
 namespace ScarcityAndSteel.Features.Skills
 {
@@ -14,13 +15,21 @@ namespace ScarcityAndSteel.Features.Skills
     ///  * XP curve continues past level 1024 up to the maximum level (vanilla stops at 1023/1024).
     ///  * Skill level-ups from XP stop at the configured maximum; pooled heroes never level up by themselves
     ///    (their XP banks in the pool and is spent by <see cref="SkillPoolService"/>).
-    ///  * Learning rate of player-like heroes ignores the over-limit penalty ("no decay").
-    /// Everything else is delegated to the previous model unchanged.
+    ///  * Learning rate of player-like heroes: a flat rate from the settings that ignores attributes, focus and the
+    ///    learning limit (skills.flat_learning.enabled, skills.learning_rate), so attribute and focus points no longer
+    ///    matter; with the flat rate off, vanilla's rate without the over-limit penalty ("no decay").
+    ///  * Learning limit of player-like heroes with the flat rate: none (the level cap), as the screens show it.
+    /// The hero comes from <see cref="SkillContext.LearningHero"/> (the model methods don't receive it); without one the
+    /// previous model answers. Everything else is delegated to the previous model unchanged.
     /// </summary>
     internal sealed class SnsCharacterDevelopmentModel : CharacterDevelopmentModel
     {
         /// <summary>Vanilla's GetSkillLevelChange never goes past this level.</summary>
         public const int VanillaMaxLevel = 1023;
+
+        private static readonly TextObject FlatRateText = new TextObject("{=!}Scarcity & Steel: flat learning rate (attributes and focus play no part)");
+
+        private static readonly TextObject NoLimitText = new TextObject("{=!}Scarcity & Steel: no learning limit");
 
         public override int MaxAttribute => BaseModel.MaxAttribute;
 
@@ -95,7 +104,19 @@ namespace ScarcityAndSteel.Features.Skills
 
         public override ExplainedNumber CalculateLearningLimit(IReadOnlyPropertyOwner<CharacterAttribute> characterAttributes, int focusValue,
             SkillObject skill, bool includeDescriptions = false)
-            => BaseModel.CalculateLearningLimit(characterAttributes, focusValue, skill, includeDescriptions);
+        {
+            try
+            {
+                if (FlatLearningFor(SkillContext.LearningHero))
+                    return new ExplainedNumber(CurrentMaxLevel(), includeDescriptions, NoLimitText);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("skills", ex, "CalculateLearningLimit");
+            }
+
+            return BaseModel.CalculateLearningLimit(characterAttributes, focusValue, skill, includeDescriptions);
+        }
 
         public override ExplainedNumber CalculateLearningRate(IReadOnlyPropertyOwner<CharacterAttribute> characterAttributes, int focusValue,
             int skillValue, SkillObject skill, bool includeDescriptions = false)
@@ -103,6 +124,8 @@ namespace ScarcityAndSteel.Features.Skills
             try
             {
                 var hero = SkillContext.LearningHero;
+                if (FlatLearningFor(hero))
+                    return new ExplainedNumber(SkillXpRules.FlatLearningRate(Settings.Double(K.SkillsLearningRate)), includeDescriptions, FlatRateText);
                 if (hero != null && Settings.On(K.SkillsNoLearningDecay) && PlayerHeroes.IsPlayerLike(hero))
                 {
                     var limit = CalculateLearningLimit(characterAttributes, focusValue, skill).ResultNumber;
@@ -116,6 +139,9 @@ namespace ScarcityAndSteel.Features.Skills
 
             return BaseModel.CalculateLearningRate(characterAttributes, focusValue, skillValue, skill, includeDescriptions);
         }
+
+        /// <summary>The flat learning rate applies: the setting is on and the hero is of a player clan.</summary>
+        public static bool FlatLearningFor(Hero hero) => hero != null && Settings.On(K.SkillsFlatLearning) && PlayerHeroes.IsPlayerLike(hero);
 
         public override SkillObject GetNextSkillToAddFocus(Hero hero) => BaseModel.GetNextSkillToAddFocus(hero);
 

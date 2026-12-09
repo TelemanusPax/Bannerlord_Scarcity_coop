@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Core.Skills;
+using ScarcityAndSteel.Infrastructure;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.MapEvents;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
+using TaleWorlds.Library;
+
+namespace ScarcityAndSteel.Features.Skills
+{
+    /// <summary>
+    /// Skill XP for winning (skills.awards.*), put into the pool of the player clans' heroes on the authority only:
+    ///  * Battles (field battles, sieges, raids, hideouts, any map event with a winner): MapEventEnded fires in
+    ///    MapEvent.FinalizeEventAux before the sides release their parties, so the winning side's parties and the
+    ///    defeated side's casualty strength (vanilla's troop power of every enemy killed or wounded, a tenth for the
+    ///    routed) are still there. Every alive hero of a player clan in a winning party gets the full award.
+    ///  * Tournaments: the winner, if a hero of a player clan.
+    ///  * Quests: a successful quest's hero, Hero.MainHero at that moment. Single-player that is the player; on the Coop
+    ///    server Coop completes a player's quest with its main hero swapped for that player's hero, so it is the owner.
+    /// The XP goes in through <see cref="SkillPoolService.Deposit"/> (HeroDeveloper.SetSkillXp, which Coop replicates),
+    /// so both players see it in the skill tree. Nothing is stored here.
+    /// </summary>
+    internal sealed class SkillAwardBehavior : CampaignBehaviorBase
+    {
+        private const int NamesShown = 4;
+
+        public override void RegisterEvents()
+        {
+            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnMapEventEnded);
+            CampaignEvents.TournamentFinished.AddNonSerializedListener(this, OnTournamentFinished);
+            CampaignEvents.OnQuestCompletedEvent.AddNonSerializedListener(this, OnQuestCompleted);
+        }
+
+        public override void SyncData(IDataStore dataStore)
+        {
+        }
+
+        private static bool AwardsOn => NetworkRole.IsAuthority && Settings.On(K.SkillsAwards) && Settings.On(K.SkillsPool);
+
+        private static void OnMapEventEnded(MapEvent mapEvent)
+        {
+            if (mapEvent == null || !AwardsOn) return;
+            try
+            {
+                if (!mapEvent.HasWinner || mapEvent.DiplomaticallyFinished) return;
+                var defeated = mapEvent.GetMapEventSide(mapEvent.DefeatedSide);
+                var xp = SkillAwards.BattleXp(defeated?.CasualtyStrength ?? 0, Settings.Double(K.SkillsAwardXpPerStrength));
+                if (xp <= 0) return;
+
+                var heroes = new List<Hero>();
+                foreach (var party in mapEvent.PartiesOnSide(mapEvent.WinningSide))
+                {
+                    var roster = party?.Party?.MemberRoster;
+                    if (roster == null) continue;
+                    for (var i = 0; i < roster.Count; i++)
+                    {
+                        var hero = roster.GetElementCopyAtIndex(i).Character?.HeroObject;
+                        if (hero != null && !heroes.Contains(hero) && Eligible(hero)) heroes.Add(hero);
+                    }
+                }
+
+                if (heroes.Count == 0) return;
+                var given = new List<Hero>();
+                foreach (var hero in heroes)
+                {
+                    if (SkillPoolService.Deposit(hero, xp) > 0) given.Add(hero);
+                }
+
+                if (given.Count == 0) return;
+                Log.Info("Skills: battle won (" + mapEvent.EventType + ", enemy strength "
+                         + defeated.CasualtyStrength.ToString("0.#", CultureInfo.InvariantCulture) + "): " + xp.ToString(CultureInfo.InvariantCulture)
+                         + " skill XP each for " + Ids(given) + ".");
+                Tell("Victory: +" + Number(xp) + " skill XP" + (given.Count > 1 ? " each" : string.Empty) + " for " + Names(given) + ".", given);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("skills", ex, "battle award");
+            }
+        }
+
+        private static void OnTournamentFinished(CharacterObject winner, MBReadOnlyList<CharacterObject> participants, Town town, ItemObject prize)
+        {
+            if (!AwardsOn) return;
+            try
+            {
+                var hero = winner?.HeroObject;
+                if (hero == null || !Eligible(hero)) return;
+                Award(hero, SkillAwards.Flat(Settings.Int(K.SkillsAwardTournamentXp)), "tournament won");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("skills", ex, "tournament award");
+            }
+        }
+
+        private static void OnQuestCompleted(QuestBase quest, QuestBase.QuestCompleteDetails detail)
+        {
+            if (detail != QuestBase.QuestCompleteDetails.Success || !AwardsOn) return;
+            try
+            {
+                var hero = Hero.MainHero;
+                if (hero == null || !PlayerHeroes.IsPlayerCharacter(hero) || !Eligible(hero)) return;
+                Award(hero, SkillAwards.Flat(Settings.Int(K.SkillsAwardQuestXp)), "quest done (" + (quest?.StringId ?? "?") + ")");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("skills", ex, "quest award");
+            }
+        }
+
+        private static void Award(Hero hero, int xp, string why)
+        {
+            if (xp <= 0 || SkillPoolService.Deposit(hero, xp) <= 0) return;
+            Log.Info("Skills: " + why + ": " + xp.ToString(CultureInfo.InvariantCulture) + " skill XP for " + hero.StringId + ".");
+            var what = why.StartsWith("quest", StringComparison.Ordinal) ? "Quest done" : "Tournament won";
+            Tell(what + ": +" + Number(xp) + " skill XP for " + Names(new List<Hero> { hero }) + ".", new List<Hero> { hero });
+        }
+
+        /// <summary>A hero of a player clan who keeps a skill pool.</summary>
+        private static bool Eligible(Hero hero) => hero.IsAlive && hero.HeroDeveloper != null && PlayerHeroes.IsPlayerLike(hero);
+
+        /// <summary>A line for the local player when the award is theirs (single-player; the co-op server has no player).</summary>
+        private static void Tell(string text, List<Hero> heroes)
+        {
+            if (!NetworkRole.HasLocalPlayer) return;
+            var own = Clan.PlayerClan;
+            if (own == null || !heroes.Exists(h => h.Clan == own)) return;
+            try
+            {
+                InformationManager.DisplayMessage(new InformationMessage("Scarcity & Steel: " + text, Colors.Green));
+            }
+            catch
+            {
+                // UI not ready
+            }
+        }
+
+        private static string Names(List<Hero> heroes)
+        {
+            var text = new StringBuilder();
+            var shown = Math.Min(heroes.Count, NamesShown);
+            for (var i = 0; i < shown; i++)
+            {
+                if (i > 0) text.Append(i == shown - 1 && heroes.Count <= NamesShown ? " and " : ", ");
+                text.Append(heroes[i] == Hero.MainHero ? "you" : heroes[i].Name?.ToString() ?? heroes[i].StringId);
+            }
+
+            if (heroes.Count > NamesShown) text.Append(" and ").Append(heroes.Count - NamesShown).Append(" more");
+            return text.ToString();
+        }
+
+        private static string Ids(List<Hero> heroes)
+        {
+            var ids = new string[heroes.Count];
+            for (var i = 0; i < heroes.Count; i++) ids[i] = heroes[i].StringId;
+            return string.Join(", ", ids);
+        }
+
+        private static string Number(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
+    }
+}
