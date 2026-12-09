@@ -10,10 +10,12 @@ Plan for two or three sessions, after an optional rehearsal:
   hosting and joining.
 - **S1**, the first session (about two hours): setting up, joining, settings, logs and every item marked **S1**.
   These are the essentials.
-- **S2**, once a player's clan has reached tier 2 and has troops: recruiting, battles with archers and cavalry,
-  battle tactics, control groups, companions.
-- **S3**, later: rights between the two players (one of you must own a fief), and the checks that need weeks of game
-  time.
+- **S2**, once a player's clan has reached tier 2 and has troops: recruiting (30 slots per notable), battles with
+  archers and cavalry, battle tactics, control groups, companions.
+- **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
+  checks that need weeks of game time.
+
+Version 1.1.0's new features have their own section, [New in 1.1.0](#new-in-110), with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
 See [What to send back](#what-to-send-back).
@@ -36,7 +38,7 @@ Good to know:
 Both players:
 
 - [ ] **S1** A sends B `ScarcityAndSteel-Setup.exe`, and both of you run that same file
-  ([README](README.md#co-op-setup)). It checks the game (v1.5.7), Coop (v0.1.8) and Scarcity & Steel (v1.0.0), fixes
+  ([README](README.md#co-op-setup)). It checks the game (v1.5.7), Coop (v0.1.8) and Scarcity & Steel (v1.1.0), fixes
   what it can after asking, and lists as TODO what only you can do, such as unsubscribing from Coop's Workshop item.
   **Expect:** the same "mod build" in its first line on both PCs, then "Everything is ready". The first time, Windows
   may say it protected your PC, because the exe isn't signed: More info → Run anyway. If the game is under Program
@@ -83,8 +85,8 @@ A only, before creating the campaign:
   `Server Instructions.md` (step 4) says to allow it.
 - [ ] Optional, from S2: Coop applies its own difficulty from `Documents\Mount and Blade II
   Bannerlord\CoopData\mod-config.json`, which appears the first time you host. Its `recruitmentDifficulty` defaults to
-  `VeryEasy`, which lets players recruit from two more of each notable's slots than `Realistic`. Set `Realistic` (game
-  closed) for vanilla access.
+  `VeryEasy`, which opens two more of each notable's groups of five slots for players than `Realistic` (10 of the 30).
+  Set `Realistic` (game closed) for the game's normal access.
 
 ## Rehearsal on one PC (optional)
 
@@ -111,21 +113,23 @@ new one.
 - [ ] **S1** B joins through the Steam lobby or A's invite, and creates a character. **Expect:** no module error. If
   Coop refuses with "To join the server the module … is required", "Wrong version of module …" or "Server does not
   support module …", the module lists differ: fix them and join again.
-- [ ] **S1** Both, on reaching the map. **Expect:** a message "Scarcity & Steel 1.0.0: settings from the host's
+- [ ] **S1** Both, on reaching the map. **Expect:** a message "Scarcity & Steel 1.1.0: settings from the host's
   campaign (fingerprint …)". A's is green. B's is yellow and adds "; 1 value(s) differ from your local defaults and
   the host's apply" (verbose logging). Both show the same fingerprint.
 - [ ] **S1** Both: Alt + ~, `sns.status`. **Expect:** "Role: client (Coop session); authority: False", "Settings: the
   host's campaign, fingerprint …" with the same fingerprint as the other player, "Harmony patch classes: … applied, 0
-  failed", and every feature `[on]`. The `recruit.rights.partner` line starts "chat hooks: server on, client on
-  (ready)" and ends "fee pass-through for Coop purchases on". If it says "off" anywhere, send `sns.status` and the
-  mod's log: the requests between players and skill spending by hand need those hooks.
+  failed", and every feature `[on]` except `culture.nameplate` (off by default since 1.1.0). The
+  `recruit.rights.partner` line starts "chat hooks: server on, client on (ready)" and ends "fee pass-through for Coop
+  purchases on"; the `net` line reads "co-op over Coop's chat: chat hooks: server on, client on (ready)". If it says
+  "off" anywhere, send `sns.status` and the mod's log: the requests between players, the skill tree's requests and
+  the Governance window's sliders and numbers need those hooks.
 - [ ] **S1** Both: Esc → *Scarcity & Steel* (second entry), then Ctrl+F10 on the map. **Expect:** the campaign's
   settings, read-only, with a note that the host's settings apply and how the host changes them. The Interface tab
   can still be changed. The same key closes the window.
 - [ ] **S2** B changes a hotkey in the Interface tab, then leaves and rejoins. **Expect:** the yellow note's count
   stays the same: personal Interface settings don't count as differences.
-- [ ] **S1** Both on the map: Ctrl+F9 opens the Skill pool and Ctrl+F11 the control-group presets; the same key
-  closes them.
+- [ ] **S1** Both on the map: Ctrl+F7 opens the Governance window, Ctrl+F9 the skill tree and Ctrl+F11 the
+  control-group presets; the same key closes them.
 
 ## Logs
 
@@ -133,25 +137,145 @@ new one.
   Role server." with the players' fingerprint, and "Harmony … : N patch classes applied, 0 failed." (the path in that
   line shows which `0Harmony.dll` is in use).
 - [ ] **S1** Both logs (and the server log): no line with "not found" or "was not found". Those mean a Coop part the
-  mod looks for is missing: partner rights, the rights fee or skill-pool requests would then fall back.
+  mod looks for is missing: partner rights, the rights fee, the skill tree's requests, the Governance window's
+  requests and numbers, *Restock ammunition* or the 30 slots of notables created during the session would then fall
+  back.
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
 
+## New in 1.1.0
+
+Version 1.1.0 adds the Governance window (approval, taxes, food, wars, development, culture), the skill tree with
+perks, 30 recruit slots per notable, heroes' ammunition with *Restock ammunition*, stronger siege defenders, a patient
+siege AI, AI war and peace with claims, and a tournament in every town. Other sections of this page were updated for
+it too: recruitment (the clan tier message, mercenaries at three times the price, the refill of 30 slots), arrow
+logistics (heroes first), skills (the skill tree) and settlement culture.
+
+In co-op, each choice in these windows (a tax slider, the noble tax, a food decree, *Restock ammunition*) is a request
+to Coop's server, and the numbers only the server keeps (tax rates, rebellion days, refugees, hoards, herds, war
+claims) come back as answers, all as hidden lines in Coop's chat. A's own game asks the server just as B's does. A
+refused request shows in red: "Scarcity & Steel: <reason>". The server log has one line per request:
+`[net] <player> <topic> <key> '<value>': applied` or `refused (<reason>)`.
+
+### Co-op: two players
+
+- [ ] **S1** Both enter the same town and choose *Governance* in its menu (it shows the approval, such as
+  "Governance (approval 63, content)"). **Expect:** the town's page (Approval, Taxes, Food & stockpiles, Development,
+  Culture) and a tab for its realm, with the same numbers on both screens. Esc, *Close* or Ctrl+F7 closes it.
+- [ ] **S1** Both, in that town: hover the *Tax rate* slider. **Expect:** greyed out, "Only <lord>, the leader of the
+  clan that holds <town>, sets its taxes." On the realm tab, the *Noble tax* slider says "Only the ruler, <name>, sets
+  the noble tax."
+- [ ] **S1** Both open *Food & stockpiles* there. **Expect:** after a short note that the host's game is being asked,
+  the same food stocks, refugees, hoard and livestock on both screens. *Requisition hoarded food* and the *Slaughter*
+  buttons are greyed out: "Only the leader of the clan that owns <town> can issue this decree." (slaughter: "… or its
+  governor can order this.").
+- [ ] **S1** Both: the realm tab's *Wars* section, if that realm is at war. **Expect:** the same wars and claims on both
+  screens ("Our claim: …", "Their claim: …", each held, taken or lost). A war that began during the session may show
+  "Claims: asking the host..." for a moment. Then `sns.status` on both: the `war` line says "host's state received"
+  and ends with the same fingerprint.
+- [ ] **S1** An AI realm declares war or makes peace during the session. **Expect:** both see the same message, such
+  as "Vlandia declares war on Sturgia. Claims: Sargot, Tyal. Sturgia claims Ocs Hall in return." or "Vlandia and
+  Sturgia make peace. Claims taken: … Exhaustion: …", a second or two after the game's own notice. The server log has
+  a "[war] … declares war on …" or "[war] … make peace" line.
+- [ ] **S1** Both on the map. **Expect:** town and castle names end with the same development number on both screens,
+  such as "Pravend [3]"; the town's Governance window → *Development* shows the same number and the buildings behind
+  it.
+- [ ] **S1** B's character carries a bow, a crossbow or throwing weapons, and B has no *Ammunition Supplies* (a new
+  character without ranged troops starts with none): fight a battle. **Expect:** "Your quivers are at 0%: buy Ammunition Supplies in a town." on B's screen, and B's character
+  starts with empty quivers and no javelins or throwing axes. One crate fills the quivers of up to five heroes.
+- [ ] **S1** B, in a town, with fewer crates than B's heroes and ranged troops need: *Restock ammunition (N denars)*,
+  right after *Trade*. **Expect:** green "Ammunition: buying K crate(s) of Ammunition Supplies for N denars (the host
+  makes the trade).", then within a second or two B's gold drops by N and the crates are in B's inventory. A, in the
+  same town, sees the market's stock K lower. The server log has "Ammunition: <B's name> bought K crate(s) of
+  Ammunition Supplies in <town>." and a `[net] … ammo.restock …: applied` line.
+- [ ] **S1** B, in the skill tree: a perk card marked "Ready to take" → *Take*. **Expect:** "Request sent to the host:
+  <perk>. Waiting for its answer...", then "<your name> took <perk>."; the card turns *Taken*, and the other perk of
+  its pair says "The other perk was chosen". *Classic view* shows the perk taken too. The server log has a
+  `[skills.pool.requests]` line "… picked perk …". A repeats it.
+- [ ] **S1** After a battle won together. **Expect:** both players' "Skill XP to spend" grows (a few thousand XP for a
+  band of looters, 400 per point of the enemies' strength), with no chat message in co-op. The server log has
+  "Skills: battle won …" lines.
+- [ ] **S1** Either player's character levels up (the game's level-up message). **Expect:** the character button on
+  the map doesn't light up for it (`skills.tree.hide_level_up_alert`), and no new errors in that player's log or the
+  server log. It still lights up when a perk is ready to take.
+- [ ] **S2** A and B (clans at tier 2 or more) open *Recruit troops* in the same village. **Expect:** each notable shows
+  30 slots in three rows of 10, the same troops on both screens.
+- [ ] **S2** B buys a recruit from the second row (slots 11 to 20) of a notable who has that row open for B, then
+  *Done*. **Expect:** as in single-player: B's gold drops once by the price shown, the recruit joins B's party, and the
+  slot is empty on both screens. No red message, and no new warning in B's log or the server log.
+- [ ] **S2** If B wins a tournament. **Expect:** B's "Skill XP to spend" grows by 6,000, and the town holds a new
+  tournament from the next day.
+- [ ] **S3** B, owning a fief X: Governance → *Taxes*, drag *Tax rate* to 150% and let go. **Expect:** the slider stays
+  at 150%; A opens X's Governance window (or presses *Refresh*) and sees 150%; the *Taxes* line under *Approval* says
+  "(rate 150%)". The server log has "[governance] <B's name> set the tax rate of X to 150%." and a
+  `[net] … gov.tax … '150': applied` line.
+- [ ] **S3** A, in B's fief X. **Expect:** the *Tax rate* slider is greyed out: "Only <B's name>, the leader of the clan
+  that holds X, sets its taxes."
+- [ ] **S3** If one of you rules a realm: realm tab → *Noble tax*, set 6%. **Expect:** the other player sees 6% after
+  *Refresh*, and the server log has "[governance] <name> set the noble tax of <realm> to 6%." Vassal clans' daily
+  income gets a "Crown tax" line and the ruler's a "Taxes from nobles" line; a player ruler's share arrives on a day
+  the ruler is out on the map (Coop pauses a player clan's daily gold in settlements and battles).
+- [ ] **S3** B's town X is besieged or has food for fewer than 10 days: Governance → *Food & stockpiles* → *Slaughter
+  25% of the livestock*, confirm. **Expect:** no message on B's screen (expected in co-op); the section refreshes with
+  more food ("Fresh meat") and a smaller herd, and A sees the same. The server log has "[food] … slaughtered N animals
+  for M food in …" and a `[net] … food.slaughter …: applied` line.
+- [ ] **S3** B's town X with food *Hoarded by townsfolk* (they hoard while approval is below 40): *Requisition hoarded
+  food*, confirm. **Expect:** 80% of the hoard goes into the stores (as much as fits) and approval falls by 10; the
+  button then says "The townsfolk won't stand another requisition for 30 days." The server log has "[food] …
+  requisitioned N food in …".
+- [ ] **S3** A and B assault a town or castle together. **Expect:** both see "Siege assault: the defenders fight with
+  2x health and deal 2x damage to the attackers." at the start. Defenders take about twice the usual hits to fall and
+  hit twice as hard, the same on both screens; no new errors in any log.
+- [ ] **S3** A town of B's falls to approval 30 or below (for example at a 200% tax while poor or hungry). **Expect:**
+  only B gets "Unrest in X: approval N (at or below 30). …"; A gets nothing. At 15 or below B gets "X may rebel: …",
+  and both see the same *Days at or below 15* "N of 14" in its *Approval* section (the hover ends "Counted by the
+  host; refreshed when this window opens.").
+
+### Either player (real game)
+
+These need the real game but not both players.
+
+- [ ] **S1** The Governance window: hover each line of *Approval* and *Taxes*. **Expect:** every line explains itself;
+  "Heading toward" shows the target and its main reason, such as "58 (fed, modest living)". Nothing overlaps or runs
+  out of the window.
+- [ ] **S1** A village's *Governance*. **Expect:** "The villagers share the approval of <town>, …" and the village's
+  own *Tax rate* slider.
+- [ ] **S1** The skill tree: click through the skills. **Expect:** each shows its perk tiers on a trunk with your level
+  marked, cards that say "Needs N", "Ready to take", "Taken" or "The other perk was chosen", and the cost in XP on
+  each buy button. *Classic view* opens the game's character screen for the same hero. In a town or battle scene, C
+  opens the game's screen.
+- [ ] **S2** *Recruit troops* with a notable at a low relation, then again after raising it. **Expect:** slots open in
+  groups of five; hovering a locked slot names the relation that opens it.
+- [ ] **S3** In your own town: *Manage town*. **Expect:** a *Culture: <culture>* row whose tooltip shows the mixture.
+- [ ] **S3** With verbose logging on (see [Before the session](#before-the-session)), watch an AI siege. **Expect:** AI
+  besiegers assault only with about twice the defenders' strength and a ram, a siege tower or a breach; the server
+  log has "[siege.ai] assault on X held back: attackers …" lines while they wait.
+- [ ] **S3** A siege assault left to *Send troops*, with about twice the defenders' numbers. **Expect:** a close
+  result; with fewer, the assault usually fails.
+- [ ] **S3** A long war between AI realms (realm tab → *Wars*, exhaustion). **Expect:** peace soon after one side's
+  exhaustion reaches about 60; between two empire realms, only once one of them reaches 70.
+- [ ] **S3** After a village is raided: its town's *Food & stockpiles*. **Expect:** *Refugees* with "From <village>: N"
+  on hover, and the village as "<village> (raided)": "Looted" until it is rebuilt, then "N% of normal" while its
+  fields recover.
+
 ## Recruitment and recruiting rights
 
-- [ ] **S1** Both, clan tier 0 or 1: in a town and a village, hover *Recruit troops*. **Expect:** disabled with "Your
-  clan must reach tier 2 before you can recruit from towns and villages." Until tier 2 your troops come from taverns
-  and prisoners.
-- [ ] **S1** Both: visit the same town's tavern at the same time. **Expect:** both see the same mercenaries (or none).
-  Over a few days of travel, many towns have none, and groups are about half the usual size.
+- [ ] **S1** Both, clan tier 0 or 1: in a town and a village, hover *Recruit troops*. **Expect:** disabled with
+  "Scarcity & Steel: your clan needs tier 2 to recruit in towns and villages; it is tier 0 now (renown raises the clan
+  tier)." (your own tier). Until tier 2 your troops come from taverns and prisoners.
+- [ ] **S1** Both: visit the same town's tavern at the same time. **Expect:** both see the same mercenaries at the same
+  price, about three times the usual. Over a few days of travel, taverns have groups of the usual size, as in the
+  game. B hires one: B's gold drops by the price shown, once.
 - [ ] **S2** Tier 2 or more, a town whose lord has a relation from −10 to 9 with you. **Expect:** recruit prices
   doubled; the price tooltip has a "Recruiting rights fee" line. Buy one: your gold drops by the price shown, once.
 - [ ] **S2** Relation 10 or more, or your own fief. **Expect:** normal prices.
 - [ ] **S2** Relation below −10, or a kingdom at war with yours. **Expect:** disabled with "Lord X has not granted you
-  the rights to recruit from this fief." ("Lady" for a woman, "village" in villages).
-- [ ] **S3** Empty one notable's recruits, then look again every week for a month. **Expect:** the slots refill one
-  at a time over weeks to months (on average about 3 weeks for the fastest slot, about 4 months for the slowest).
-  Both players see the same slots.
+  the rights to recruit from this fief." ("Lady" for a woman, "village" in villages), followed by the reason, such as
+  "Scarcity & Steel: your relation with him is -15; he sells recruiting rights from -10 and grants them free from
+  10." or "Scarcity & Steel: you are at war with his realm."
+- [ ] **S3** Empty one notable's open slots, then look again after 30 days and after a year (84 days). **Expect:** the
+  slots refill one at a time: about a third of the 30 after 30 days, about two thirds after a year. The first five
+  slots refill fastest (4 to 9 weeks), the last five slowest (1 to 2 years). Both players see the same slots.
 - [ ] **S3** Beat an AI lord, then follow him after his release or escape. **Expect:** his new party starts with only
   him and grows slowly.
 - [ ] **S3** Watch the size of AI lords' parties after 60 or more in-game days (encyclopedia, or the parties you
@@ -176,7 +300,8 @@ are connected.
 - [ ] **S3** A: *Grant rights at X*. **Expect:** green notes for both. B's *Recruit troops* in X works at once, at the
   normal price, and the *Ask* option is gone.
 - [ ] **S3** A: *Refuse rights at X*. **Expect:** a red note for B. B's *Recruit troops* in X is disabled with "Lord A
-  has not granted you the rights to recruit from this fief." ("Lady", "village" as above). B can ask again.
+  has not granted you the rights to recruit from this fief. Scarcity & Steel: he refused your request for recruiting
+  rights." ("Lady", "she", "village" as above). B can ask again.
 - [ ] **S3** A: *Grant rights at all my fiefs*, then in one village's menu, *Recruiting rights for other players* →
   refuse there. **Expect:** free at every fief of A's except that village.
 - [ ] **S3** A, in a direct chat with B (pick B's name in the chat), types in turn:
@@ -226,12 +351,15 @@ are connected.
 - [ ] **S1** Both: in a town market, buy a few *Ammunition Supplies* (about 20 denars each). A new character without
   ranged troops starts with none. **Expect:** the crates appear in your inventory. The town's stock drops by the same
   number on the other player's trade screen. The next day the town has restocked by 5, up to 25.
-- [ ] **S1** Both: `sns.status`. **Expect:** the ammunition line shows your party's crates.
+- [ ] **S1** Both: `sns.status`. **Expect:** the ammunition line shows your party's crates, and, when your character
+  or a companion has a bow, a crossbow or throwing weapons, those heroes' share of a full load.
 - [ ] **S2** With ranged troops, start a battle. **Expect:** on your own screen, "Ammunition: your ranged troops carry
-  N% of a full load (X crate(s) of Ammunition Supplies)", where N = crates × 5 ÷ healthy ranged troops, at most 100%.
-  Quivers hold that share. With 0 crates, archers have no arrows and draw melee weapons.
-- [ ] **S2** After a co-op battle with casualties. **Expect:** the crates drop by an estimate (60% of the carried load
-  is counted as shot; after a win, half of that comes back). There is no after-battle message in co-op.
+  N% of a full load (X crate(s) of Ammunition Supplies)". Your heroes take full loads first, so N = (crates × 5 − your
+  heroes with ranged or throwing weapons) ÷ healthy ranged troops, at most 100%. Quivers hold that share. With 0
+  crates, archers have no arrows and draw melee weapons.
+- [ ] **S2** After a co-op battle with casualties. **Expect:** the crates drop by an estimate (60% of the carried load,
+  heroes included, is counted as shot; after a win, half of that comes back). There is no after-battle message in
+  co-op.
 - [ ] **S2** An AI lord's party (encyclopedia, or after fighting him) carries crates, and still has them after
   entering a town.
 
@@ -269,28 +397,33 @@ are connected.
 
 ## Skills
 
-- [ ] **S1** Both: ride and fight for a while. **Expect:** skills don't level up by themselves. Ctrl+F9: "Unspent XP"
-  grows.
-- [ ] **S1** Both: Ctrl+F9, your own character. **Expect:** the hero line ends with " - you spend it here", and the
-  note ends with "The host checks and spends each request; its answer shows here and in the chat." The other player's
-  character is not listed.
-- [ ] **S1** B, with enough unspent XP: "+1 level" on Trade. **Expect:** the status line says "Request sent to the
-  host: Trade +1. Waiting for its answer...", then "<your name>: Trade +1 (now N)." A chat line "[Chat] Skill pool: …"
-  appears on B's screen only. Within about a second, Trade's level and the unspent XP update. A sees B's new Trade
-  level in the encyclopedia. The server log has one `[skills.pool.requests]` line for the click. This is the first
-  real test of this chat round trip.
-- [ ] **S1** B: Shift + "+1 level" buys up to 5 levels; "Spend automatically" answers "… spent automatically, N
-  levels." A repeats the "+1 level" check on A's own character.
-- [ ] **S1** A: the server log has, once, "Skills (co-op server): players spend their own pools by hand …".
+- [ ] **S1** Both: ride and fight for a while. **Expect:** skills don't level up by themselves. The skill tree (C on the
+  map, or Ctrl+F9) shows "Skill XP to spend" growing.
+- [ ] **S1** Both: C on the map. **Expect:** the skill tree opens instead of the game's character screen, on your own
+  character. The line under your name reads "You", and the note ends "The host checks and applies every click; its
+  answer shows below and in the chat." Only your clan's heroes are listed, never the other player's character.
+- [ ] **S1** B, with enough XP to spend: select Trade, "+1 level". **Expect:** the status line says "Request sent to
+  the host: Trade +1. Waiting for its answer...", then "<your name>: Trade +1 (now N)." The chat line "[Chat] Skill
+  tree: <your name>: Trade +1 (now N)." appears on B's screen only. Within about a second, Trade's level and "Skill XP
+  to spend" update. A sees B's new Trade level in the encyclopedia. The server log has one `[skills.pool.requests]`
+  line for the click. This is the first real test of this chat round trip.
+- [ ] **S1** B: "+5 levels" buys five levels and "Up to N" up to the skill's next node; each button shows its cost in
+  XP and is greyed out when the pool can't pay all of it. "Spend automatically" answers "<your name>: spent
+  automatically, N levels." A repeats the "+1 level" check on A's own character.
+- [ ] **S1** A: the server log has, once, "Skills (co-op server): players spend their own pools and pick perks in the
+  skill tree (requests over Coop's chat, checked by the host); automatic spending follows skills.pool.auto_invest =
+  Companions and family."
 - [ ] **S1** Next in-game day, both. **Expect:** a reminder "Scarcity & Steel: you have N unspent skill XP. …" if your
   pool can buy a level.
-- [ ] **S2** With a companion: the companion's pool is spent automatically each hour (levels rise in their focus
-  skills). The Skill pool spends a companion's levels by request too. Your own character is not spent automatically
-  (default `skills.pool.auto_invest` = Companions and family).
+- [ ] **S2** With a companion: the line under the companion's name reads "Companion - the pool is spent automatically
+  every hour", and each hour its levels rise in the skills that earned the XP (`skills.pool.auto_pick`). The skill tree
+  buys a companion's levels by request too. Your own character is not spent automatically (default
+  `skills.pool.auto_invest` = Companions and family).
 - [ ] **S3** A switches `skills.pool.coop_requests` off between sessions (load the save in single-player, Esc →
-  *Scarcity & Steel* → Skills, save, host again). **Expect:** the Skill pool is read-only with the note "In co-op the
-  host spends the pool automatically; put focus points into the skills you want to train.", and the server spends
-  every pool each hour by focus points.
+  *Scarcity & Steel* → Skills, save, host again). **Expect:** the skill tree is read-only, with the note "In this co-op
+  campaign the host spends every pool automatically. Perks: take them in the Classic view (the game's character
+  screen), which Coop sends to the host." The server spends every pool each hour. A perk taken in *Classic view*
+  shows as *Taken* in the skill tree soon after.
 
 ## Party size and economy
 
@@ -314,18 +447,21 @@ are connected.
 
 - [ ] **S1** Both: `sns.culture` right after joining, and again a few days later. **Expect:** both PCs show the same
   fingerprint each time.
-- [ ] **S3** After two to four weeks: border settlements have nameplates such as "Pravend (Vla 96% Bat 4%, moved 0.1%
-  today)"; inland ones show their plain name. Nothing changes culture without a conquest. Both see the same
-  nameplates.
-- [ ] **S3** A freshly conquered town's loyalty tooltip. **Expect:** "Owner Culture" about −3, shrinking day by day.
+- [ ] **S3** After two to four weeks: a border settlement's Governance window → *Culture* shows a mixture of cultures
+  (for example Vlandia 96.0% and Battania 4.0%) and "Moved on the last day"; an inland one shows a single culture.
+  Nothing changes culture without a conquest. Both see the same shares. (The mixture shows on the map's names only
+  with `culture.nameplate.enabled`, off by default since 1.1.0.)
+- [ ] **S3** A freshly conquered town of another culture: Governance → *Approval*. **Expect:** "Foreign rule" about
+  −10, shrinking as the realm's culture spreads.
 - [ ] **S3** If the fingerprints ever differ: B leaves and rejoins. **Expect:** equal again.
 
 ## Save, host again, rejoin
 
 - [ ] **S1** At the end of the session: A saves in the server's window (Esc → Save), both exit the game, A closes
   the server's window and hosts the same save again, and B rejoins. **Expect:** the same settings fingerprint as
-  before, equal `sns.culture` fingerprints, no second "starting supplies" line in the server log, and skill levels
-  and pools as they were. Keep the save's `.sav` and `.json` files together.
+  before, equal `sns.culture` fingerprints, no second "starting supplies" line in the server log, skill levels, pools
+  and perks as they were, and in the Governance window the same tax rates, food numbers and war claims as before the
+  save. Keep the save's `.sav` and `.json` files together.
 - [ ] **S3** Change a setting between sessions. A backs up the save's `.sav` and `.json`, loads the co-op save in
   single-player (Coop can stay enabled), changes a setting (Esc → *Scarcity & Steel*, or Ctrl+F10 on the map), saves
   under the same name and hosts that save again; B rejoins. **Expect:** the new value applies for both (`sns.settings <key>`), both see the same new
