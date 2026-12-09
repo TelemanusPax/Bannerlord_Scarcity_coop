@@ -15,12 +15,13 @@ survives there if a session stops.
 | Lead: towns | Imp #1 a tournament in every town; city projects as a counter on the map ("Pravend [12]"); Imp #2 culture into the town windows | main | merged (docs/features/towns.md) |
 | War and diplomacy | exhaustion from lost towns, claims (war goals), Reunify the Empire, AI peace and war, AI focus on claims | a645df131eb2823b1 | merged into main (903ec5c) |
 | Food and stockpiles | villages feed the towns, raid recovery, refugees, hoarding and requisition, livestock and slaughter | a7b55c8e50b513e7d | merged into main; peacetime food never below vanilla, villages at least 60%, 7 food per 100 hearths |
-| Government and approval | approval meter (Town.Loyalty), unrest and rebellion, fief tax sliders, noble tax, the Governance window | a96f79f9ccc2e23f3 | in progress |
+| Government and approval | approval meter (Town.Loyalty), unrest and rebellion, fief tax sliders, noble tax, the Governance window | a96f79f9ccc2e23f3 | merged into main; window layout not yet seen in game |
 | Sieges and ammunition | defenders x2 health and damage, 1:2 auto-resolve, AI siege choices, Bug #2 player ammunition | a88db46c2d2f56f8a | merged into main |
 | Recruitment | Bug #1 "You need 0", Imp #3 taverns, Imp #4 5x slots and a 1-year refill | ae23833b45d297c3a | in progress |
 | Skill tree | Imp #5 a real skill tree screen, no attribute or focus points, XP from battles | a5d154782077c68f8 | in progress |
 
-- Main: 0 warnings, 886 tests pass. check-patches: 39 classes, all 39 applied with Coop's folder given.
+- Main: 0 warnings, 966 tests pass. check-patches: 40 classes, all 40 applied with Coop's folder given.
+- `toolsutotest.ps1 -UiShots` saves screenshots of the Governance window (sns_ui_*.png next to the log).
 - Soaks so far: a 4-day run on main before the war merge: 0 errors; 53 of 53 towns held a tournament at the start.
   The autotest's daily line now also reports tournaments, town loyalty and unrest, wars, peace treaties, looted
   villages and rebellions.
