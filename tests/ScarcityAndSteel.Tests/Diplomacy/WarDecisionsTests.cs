@@ -157,6 +157,42 @@ namespace ScarcityAndSteel.Tests.Diplomacy
         }
 
         [Fact]
+        public void An_empire_kingdom_worn_out_by_another_war_wants_no_new_imperial_war()
+        {
+            Assert.True(WarDecisions.WantsImperialWar(true, 0f, 59f, Defaults));
+            Assert.False(WarDecisions.WantsImperialWar(true, 0f, 60f, Defaults));
+            Assert.False(WarDecisions.WantsImperialWar(true, 30f, 0f, Defaults));
+            Assert.False(WarDecisions.WantsImperialWar(false, 0f, 0f, Defaults));
+            Assert.Equal(-0.6f, WarDecisions.WarBias(true, 0f, 60f, Defaults), 3);
+        }
+
+        [Fact]
+        public void A_wanted_imperial_war_sets_the_games_objections_aside()
+        {
+            // The 15-day soak: each empire kingdom, already at war abroad, scored -0.7M to -1.5M for war on another
+            // against a threshold of about 0.3M, so +3 thresholds never got a war proposed.
+            const float unit = 300000f;
+            Assert.Equal(2.9f * unit, WarDecisions.WarScore(-1500000f, unit, true, 0f, 10f, Defaults), 0);
+            Assert.Equal(200000f + 2.9f * unit, WarDecisions.WarScore(200000f, unit, true, 0f, 10f, Defaults), 0);
+            // Not wanted (worn out, or not an imperial pair): the game's score plus the bias.
+            Assert.Equal(-1500000f - 0.7f * unit, WarDecisions.WarScore(-1500000f, unit, true, 0f, 70f, Defaults), 0);
+            Assert.Equal(-1500000f - 0.1f * unit, WarDecisions.WarScore(-1500000f, unit, false, 0f, 10f, Defaults), 0);
+        }
+
+        [Fact]
+        public void An_exhausted_kingdom_proposes_peace_whatever_the_game_thinks()
+        {
+            const float unit = 300000f;
+            var none = default(ClaimTally);
+            Assert.Equal(2f * unit, WarDecisions.PeaceScore(-900000f, unit, 60f, none, Defaults), 0);
+            Assert.Equal(-900000f - unit / 60f, WarDecisions.PeaceScore(-900000f, unit, 59f, none, Defaults), 0);
+            Assert.Equal(100000f + 2f * unit, WarDecisions.PeaceScore(100000f, unit, 60f, none, Defaults), 0);
+            // Untaken claims hold it back by up to a threshold: from 65 an attacker with none taken still proposes.
+            Assert.True(WarDecisions.PeaceScore(-900000f, unit, 65f, Tally(2, 2, 0, 2), Defaults) > unit);
+            Assert.False(WarDecisions.SeeksPeace(90f, With(K.WarExhaustion, 0)));
+        }
+
+        [Fact]
         public void Exhaustion_holds_any_kingdom_back_from_new_wars()
         {
             Assert.Equal(-0.8f, WarDecisions.WarBias(false, 20f, 80f, Defaults), 3);

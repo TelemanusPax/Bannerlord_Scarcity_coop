@@ -547,11 +547,11 @@ namespace ScarcityAndSteel.Features.Diplomacy
 
                         var score = model.GetScoreOfDeclaringWar(a, b, a.RulingClan, out _);
                         var threshold = model.GetDecisionMakingThreshold(b);
-                        var bias = WarDecisions.WarBias(WarState.IsImperialPair(a, b), WarState.Residual(a, b),
-                            WarState.WorstOngoingExhaustion(a), t) * WarDecisions.Unit(threshold);
+                        var wants = WarDecisions.WantsImperialWar(WarState.IsImperialPair(a, b), WarState.Residual(a, b),
+                            WarState.WorstOngoingExhaustion(a), t);
                         var days = a.GetStanceWith(b)?.PeaceDeclarationDate.ElapsedDaysUntilNow ?? 0f;
-                        sb.Append("; war on ").Append(b.StringId).Append(' ').Append(Short(score)).Append(" [")
-                            .Append(Short(bias)).Append("] of ").Append(Short(threshold));
+                        sb.Append("; war on ").Append(b.StringId).Append(' ').Append(Short(score))
+                            .Append(wants ? " [reunify]" : "").Append(" of ").Append(Short(threshold));
                         if (days <= 20f) sb.Append(" (truce)");
                     }
 

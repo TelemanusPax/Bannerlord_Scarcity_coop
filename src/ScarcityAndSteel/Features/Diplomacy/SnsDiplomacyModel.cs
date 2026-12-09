@@ -135,9 +135,8 @@ namespace ScarcityAndSteel.Features.Diplomacy
                 var t = WarState.Tuning();
                 if (!t.AiDecisions || IsSentinel(baseScore)) return 0f;
                 if (!(declares is Kingdom a) || !(declared is Kingdom b) || a == b || !a.IsAtWarWith(b)) return 0f;
-                var bias = WarDecisions.PeaceBias(WarState.Exhaustion(a, b), WarState.Tally(a, b), t);
-                if (bias == 0f) return 0f;
-                return bias * WarDecisions.Unit(BaseModel.GetDecisionMakingThreshold(a));
+                var unit = WarDecisions.Unit(BaseModel.GetDecisionMakingThreshold(a));
+                return WarDecisions.PeaceScore(baseScore, unit, WarState.Exhaustion(a, b), WarState.Tally(a, b), t) - baseScore;
             }
             catch (Exception ex)
             {
@@ -163,9 +162,9 @@ namespace ScarcityAndSteel.Features.Diplomacy
                 var t = WarState.Tuning();
                 if (!t.AiDecisions || IsSentinel(baseScore)) return 0f;
                 if (!(declares is Kingdom a) || !(declared is Kingdom b) || a == b || a.IsAtWarWith(b)) return 0f;
-                var bias = WarDecisions.WarBias(WarState.IsImperialPair(a, b), WarState.Residual(a, b), WarState.WorstOngoingExhaustion(a), t);
-                if (bias == 0f) return 0f;
-                return bias * WarDecisions.Unit(BaseModel.GetDecisionMakingThreshold(b));
+                var unit = WarDecisions.Unit(BaseModel.GetDecisionMakingThreshold(b));
+                return WarDecisions.WarScore(baseScore, unit, WarState.IsImperialPair(a, b), WarState.Residual(a, b),
+                    WarState.WorstOngoingExhaustion(a), t) - baseScore;
             }
             catch (Exception ex)
             {

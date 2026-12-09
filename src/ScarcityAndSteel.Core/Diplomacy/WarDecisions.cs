@@ -125,19 +125,60 @@ namespace ScarcityAndSteel.Core.Diplomacy
         }
 
         /// <summary>
-        /// Bias (in threshold units) added to a kingdom's score of declaring war on another. An empire kingdom wants
-        /// war with another empire kingdom while the exhaustion left from their last war is low; exhaustion (left
-        /// from a recent war with the target, or from the kingdom's worst ongoing war) holds any kingdom back.
+        /// Whether an empire kingdom wants war with another empire kingdom (Reunify the Empire): while the exhaustion
+        /// left from their last war is below the new-war line and no war it is fighting has brought it to the
+        /// seek-peace exhaustion. Without exhaustion it always does.
+        /// </summary>
+        public static bool WantsImperialWar(bool imperialPair, float residualVsTarget, float worstOngoingExhaustion, WarTuning t)
+        {
+            if (t == null || !t.AiDecisions || !imperialPair || !t.Reunify) return false;
+            if (!t.Exhaustion) return true;
+            return WarExhaustion.Clamp(residualVsTarget) < t.ImperialRewarBelow
+                   && WarExhaustion.Clamp(worstOngoingExhaustion) < t.PeaceAt;
+        }
+
+        /// <summary>
+        /// Bias (in threshold units) added to a kingdom's score of declaring war on another. An empire kingdom that
+        /// <see cref="WantsImperialWar">wants war</see> with another gets the imperial weight; exhaustion (left from
+        /// a recent war with the target, or from the kingdom's worst ongoing war) holds any kingdom back.
         /// </summary>
         public static float WarBias(bool imperialPair, float residualVsTarget, float worstOngoingExhaustion, WarTuning t)
         {
             if (t == null || !t.AiDecisions) return 0f;
             var b = 0f;
-            var residual = WarExhaustion.Clamp(residualVsTarget);
-            if (imperialPair && t.Reunify && (!t.Exhaustion || residual < t.ImperialRewarBelow)) b += t.ImperialWarWeight;
+            if (WantsImperialWar(imperialPair, residualVsTarget, worstOngoingExhaustion, t)) b += t.ImperialWarWeight;
             if (t.Exhaustion)
-                b -= t.ExhaustedWarWeight * Math.Max(residual, WarExhaustion.Clamp(worstOngoingExhaustion)) / WarExhaustion.Max;
+                b -= t.ExhaustedWarWeight * Math.Max(WarExhaustion.Clamp(residualVsTarget), WarExhaustion.Clamp(worstOngoingExhaustion))
+                     / WarExhaustion.Max;
             return b;
+        }
+
+        /// <summary>
+        /// The score of declaring war after our rules. When an empire kingdom wants war with another, the game's
+        /// reasons against it (another war it is fighting, the rival's strength) are set aside: a negative game
+        /// score counts as 0, so the bias alone clears the game's threshold. Otherwise the bias is added to the
+        /// game's score. <paramref name="unit"/> is the game's decision threshold (<see cref="Unit"/>).
+        /// </summary>
+        public static float WarScore(float baseScore, float unit, bool imperialPair, float residualVsTarget, float worstOngoingExhaustion,
+            WarTuning t)
+        {
+            if (WantsImperialWar(imperialPair, residualVsTarget, worstOngoingExhaustion, t) && baseScore < 0f) baseScore = 0f;
+            return baseScore + WarBias(imperialPair, residualVsTarget, worstOngoingExhaustion, t) * unit;
+        }
+
+        /// <summary>Whether a kingdom seeks peace in a war: its exhaustion in it has reached the seek-peace line.</summary>
+        public static bool SeeksPeace(float ownExhaustion, WarTuning t) =>
+            t != null && t.AiDecisions && t.Exhaustion && WarExhaustion.Clamp(ownExhaustion) >= t.PeaceAt;
+
+        /// <summary>
+        /// The score of making peace after our rules. From the seek-peace exhaustion the game's reasons to fight on
+        /// are set aside (a negative game score counts as 0), so an exhausted kingdom proposes peace even in a war
+        /// the game would carry on; below it the bias is added to the game's score.
+        /// </summary>
+        public static float PeaceScore(float baseScore, float unit, float ownExhaustion, in ClaimTally own, WarTuning t)
+        {
+            if (SeeksPeace(ownExhaustion, t) && baseScore < 0f) baseScore = 0f;
+            return baseScore + PeaceBias(ownExhaustion, own, t) * unit;
         }
 
         /// <summary>Share of the game's daily tribute still paid when the receiver has taken claimed towns from the payer.</summary>
