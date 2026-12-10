@@ -31,9 +31,11 @@ namespace ScarcityAndSteel.Features.ControlGroups
         private ControlGroupPreset _preset;
         private int _moved;
 
-        public override void OnBehaviorInitialize()
+        // Not OnBehaviorInitialize: the game calls that before it asks the modules for their behaviours, so a logic
+        // added in OnMissionBehaviorInitialize never gets it. EarlyStart runs for every behaviour after that step.
+        public override void EarlyStart()
         {
-            base.OnBehaviorInitialize();
+            base.EarlyStart();
             try
             {
                 _preset = PresetStore.Current;

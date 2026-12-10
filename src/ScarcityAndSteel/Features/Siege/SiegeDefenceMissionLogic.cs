@@ -23,9 +23,11 @@ namespace ScarcityAndSteel.Features.Siege
         private bool _lordsHall;
         private bool _announced;
 
-        public override void OnBehaviorInitialize()
+        // Not OnBehaviorInitialize: the game calls that before it asks the modules for their behaviours, so a logic
+        // added in OnMissionBehaviorInitialize never gets it. EarlyStart runs for every behaviour after that step.
+        public override void EarlyStart()
         {
-            base.OnBehaviorInitialize();
+            base.EarlyStart();
             _current = this;
             try
             {

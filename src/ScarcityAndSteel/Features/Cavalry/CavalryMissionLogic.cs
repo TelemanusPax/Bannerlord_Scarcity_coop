@@ -81,9 +81,11 @@ namespace ScarcityAndSteel.Features.Cavalry
             public bool FullSpeed;
         }
 
-        public override void OnBehaviorInitialize()
+        // Not OnBehaviorInitialize: the game calls that before it asks the modules for their behaviours, so a logic
+        // added in OnMissionBehaviorInitialize never gets it. EarlyStart runs for every behaviour after that step.
+        public override void EarlyStart()
         {
-            base.OnBehaviorInitialize();
+            base.EarlyStart();
             try
             {
                 CavalrySpeedFlags.Begin();
