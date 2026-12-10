@@ -43,10 +43,11 @@ namespace ScarcityAndSteel.Features.Skills
                 }
             }
 
-            // A client always knows its own clan; other players' clans are only needed for display there.
+            // A client always knows its own clan; other players' clans are only needed for display there. The main
+            // hero's current clan: Clan.PlayerClan stays the old one after Coop's "join clan" until rejoining (CO23).
             if (NetworkRole.IsCoopClient)
             {
-                var own = Clan.PlayerClan;
+                var own = Hero.MainHero?.Clan ?? Clan.PlayerClan;
                 return own != null && clan == own;
             }
 

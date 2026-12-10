@@ -351,6 +351,21 @@ namespace ScarcityAndSteel.Tests.Skills
         }
 
         [Fact]
+        public void A_player_who_joined_another_players_clan_develops_its_companions_and_family()
+        {
+            var facts = AllGood;
+            facts.SenderPlaysHero = false;
+            facts.HeroIsOtherPlayer = false;
+            facts.SenderLeadsHeroClan = false;
+            facts.SenderInHeroClan = true;
+            Assert.Equal(SkillRequestProblem.None, SkillRequests.Check(SkillSpendRequest.Raise("companion_1", "Medicine", 5), facts));
+            Assert.Equal(SkillRequestProblem.None, SkillRequests.Check(SkillSpendRequest.Auto("companion_1"), facts));
+            // ...but never the other player's own character, even in the same clan.
+            facts.HeroIsOtherPlayer = true;
+            Assert.Equal(SkillRequestProblem.NotYours, SkillRequests.Check(SkillSpendRequest.Raise("companion_1", "Medicine", 5), facts));
+        }
+
+        [Fact]
         public void Another_players_character_is_never_yours_even_in_your_clan()
         {
             var facts = AllGood;

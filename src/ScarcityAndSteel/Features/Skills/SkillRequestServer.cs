@@ -132,6 +132,7 @@ namespace ScarcityAndSteel.Features.Skills
         {
             var heroController = hero == null ? null : CoopChat.ControllerOf(hero);
             var clanController = hero?.Clan == null ? null : CoopChat.ControllerOfClan(hero.Clan);
+            var senderHero = CoopChat.HeroOfController(sender);
             var facts = new SkillRequestFacts
             {
                 RequestsOn = Settings.On(K.SkillsPoolCoopRequests),
@@ -143,6 +144,7 @@ namespace ScarcityAndSteel.Features.Skills
                 SenderPlaysHero = heroController != null && heroController == sender,
                 HeroIsOtherPlayer = heroController != null && heroController != sender,
                 SenderLeadsHeroClan = clanController != null && clanController == sender,
+                SenderInHeroClan = hero?.Clan != null && senderHero?.Clan == hero.Clan,
                 HeroPooled = hero != null && PlayerHeroes.IsPlayerLike(hero)
             };
             if (!facts.HeroFound) return facts;

@@ -77,8 +77,8 @@ Coop's *join clan* makes the joining player (B) a member of the other player's (
 
 | Area | What happens for B | Status |
 |---|---|---|
-| `Clan.PlayerClan` on B's game | Coop sets it only when a player joins the session, so until B rejoins it still names B's old clan. | War claims panel fixed here; skills uses listed in the handoff |
-| Skills (`SkillTreeVM`, `SkillRequestClient`, `SkillAwardBehavior` use `Clan.PlayerClan`) | Until B rejoins, B's skill window lists only B (the old clan is empty). After rejoining it lists A's clan, but the server refuses B's requests for those heroes: only the clan leader's player (A) may spend on companions and family (`SkillRequestServer`, `CoopChat.ControllerOfClan`). Each player still spends on their own hero. | Listed for the skills package |
+| `Clan.PlayerClan` on B's game | Coop sets it only when a player joins the session, so until B rejoins it still names B's old clan. | War claims panel and skills windows use the current clan |
+| Skills (`SkillTreeVM`, `SkillRequestClient`, `SkillAwardBehavior`, `PlayerHeroes`) | The skills windows use the local hero's current clan, not `Clan.PlayerClan` (which stays B's old clan until B rejoins), and never list the other player's character. Coop moves B's companions and family into A's clan; the server now lets a player develop every companion and family member of the clan their own character belongs to, so both A and B develop the merged clan's people (CO23). Each player's own character stays theirs alone. | Fixed by the lead |
 | Party size (`party.size`) | B is no longer the clan leader, but every human player's hero counts as a leader for the clan-tier bonus (CO20), so B keeps a leader's party size at A's clan tier. | Fixed by the lead |
 | Governance and food | Only A (the clan's leader) sets tax rates and food decrees at the clan's fiefs; B sees the usual "only <lord>…" explanation, unless B governs the town (food). | As designed |
 | Recruiting rights | B recruits at the clan's fiefs as the owner clan (no *Ask* option there); answers recorded earlier stay in the table and apply again only if B leaves the clan. | As designed |

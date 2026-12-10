@@ -118,16 +118,21 @@ namespace ScarcityAndSteel.Features.Skills
 
         public Hero CurrentHero => _heroIndex >= 0 && _heroIndex < _heroes.Count ? _heroes[_heroIndex] : null;
 
-        /// <summary>The local player's hero first, then the rest of the player's clan (companions, family).</summary>
+        /// <summary>
+        /// The local player's hero first, then the rest of the hero's current clan (companions, family), never another
+        /// player's character. The current clan, not Clan.PlayerClan, which stays the old clan after Coop's "join clan"
+        /// until the player rejoins; with two players in one clan each develops its companions and family (CO23).
+        /// </summary>
         private static List<Hero> ClanHeroes()
         {
             var list = new List<Hero>();
             var main = Hero.MainHero;
             if (main != null && main.IsAlive && main.HeroDeveloper != null) list.Add(main);
-            var clan = Clan.PlayerClan;
+            var clan = main?.Clan ?? Clan.PlayerClan;
             if (clan == null) return list;
             var others = Hero.AllAliveHeroes
-                .Where(h => h != null && h != main && h.Clan == clan && h.HeroDeveloper != null && PlayerHeroes.IsPlayerLike(h))
+                .Where(h => h != null && h != main && h.Clan == clan && h.HeroDeveloper != null && PlayerHeroes.IsPlayerLike(h)
+                            && !PlayerHeroes.IsPlayerCharacter(h))
                 .OrderBy(h => h.IsChild ? 1 : 0)
                 .ThenBy(h => h.Name?.ToString() ?? h.StringId, StringComparer.CurrentCulture);
             list.AddRange(others);

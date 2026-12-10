@@ -122,7 +122,9 @@ namespace ScarcityAndSteel.Features.Skills
                 return false;
             }
 
-            var clan = Clan.PlayerClan;
+            // The local hero's current clan: after Coop's "join clan" Clan.PlayerClan names the old one until the
+            // player rejoins (CO23).
+            var clan = Hero.MainHero?.Clan ?? Clan.PlayerClan;
             if (!own && (clan == null || hero.Clan != clan))
             {
                 reason = "Only your own clan's heroes can be developed here.";

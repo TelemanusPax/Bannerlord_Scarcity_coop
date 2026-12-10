@@ -128,7 +128,7 @@ namespace ScarcityAndSteel.Features.Skills
         private static void Tell(string text, List<Hero> heroes)
         {
             if (!NetworkRole.HasLocalPlayer) return;
-            var own = Clan.PlayerClan;
+            var own = Hero.MainHero?.Clan ?? Clan.PlayerClan; // the current clan, also after Coop's "join clan" (CO23)
             if (own == null || !heroes.Exists(h => h.Clan == own)) return;
             try
             {

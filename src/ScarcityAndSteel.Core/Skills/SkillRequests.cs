@@ -85,6 +85,12 @@ namespace ScarcityAndSteel.Core.Skills
         /// </summary>
         public bool SenderLeadsHeroClan;
 
+        /// <summary>
+        /// The sender's own character belongs to the hero's clan: after Coop's "join clan" both players of the merged
+        /// clan develop its companions and family, the joined player's own included (DECISIONS CO23).
+        /// </summary>
+        public bool SenderInHeroClan;
+
         /// <summary>The hero pools its skill XP (a hero of a player clan).</summary>
         public bool HeroPooled;
 
@@ -304,7 +310,8 @@ namespace ScarcityAndSteel.Core.Skills
             if (!facts.CanSpend) return SkillRequestProblem.CannotSpend;
             if (request.IsAuto ? request.Levels != 0 : (request.Levels < 1 || request.Levels > MaxLevels)) return SkillRequestProblem.BadLevels;
             if (!IsSafeId(request.HeroId) || !facts.HeroFound) return SkillRequestProblem.UnknownHero;
-            if (!facts.SenderPlaysHero && (facts.HeroIsOtherPlayer || !facts.SenderLeadsHeroClan)) return SkillRequestProblem.NotYours;
+            if (!facts.SenderPlaysHero && (facts.HeroIsOtherPlayer || !(facts.SenderLeadsHeroClan || facts.SenderInHeroClan)))
+                return SkillRequestProblem.NotYours;
             if (!facts.HeroPooled) return SkillRequestProblem.NotPooled;
             if (request.IsAuto) return facts.Affordable ? SkillRequestProblem.None : SkillRequestProblem.NothingToSpend;
             if (!IsSafeId(request.SkillId) || !facts.SkillKnown) return SkillRequestProblem.UnknownSkill;
@@ -324,7 +331,8 @@ namespace ScarcityAndSteel.Core.Skills
 
             if (request.Levels != 0 || request.Cost < 0 || request.Cost > MaxPerkCost) return SkillRequestProblem.BadLevels;
             if (!IsSafeId(request.HeroId) || !facts.HeroFound) return SkillRequestProblem.UnknownHero;
-            if (!facts.SenderPlaysHero && (facts.HeroIsOtherPlayer || !facts.SenderLeadsHeroClan)) return SkillRequestProblem.NotYours;
+            if (!facts.SenderPlaysHero && (facts.HeroIsOtherPlayer || !(facts.SenderLeadsHeroClan || facts.SenderInHeroClan)))
+                return SkillRequestProblem.NotYours;
             if (second && !facts.HeroPooled) return SkillRequestProblem.NotPooled;
             if (!IsSafeId(request.PerkId) || !facts.PerkKnown) return SkillRequestProblem.UnknownPerk;
             switch (facts.PerkCheck)
