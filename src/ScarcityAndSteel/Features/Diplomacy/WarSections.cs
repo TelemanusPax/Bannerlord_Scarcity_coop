@@ -335,7 +335,9 @@ namespace ScarcityAndSteel.Features.Diplomacy
             try
             {
                 if (settlement == null) return;
-                var viewer = Clan.PlayerClan?.MapFaction;
+                // The local player's current clan: after Coop's "join clan" Clan.PlayerClan keeps naming the clan the
+                // player started the session in (Coop sets it only when the player joins), so ask the hero.
+                var viewer = ((NetworkRole.HasLocalPlayer ? Hero.MainHero?.Clan : null) ?? Clan.PlayerClan)?.MapFaction;
                 var holder = settlement.MapFaction;
                 foreach (var claim in ClaimsOn(settlement))
                 {
