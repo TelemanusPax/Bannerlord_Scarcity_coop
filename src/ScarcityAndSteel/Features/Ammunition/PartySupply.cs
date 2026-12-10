@@ -49,21 +49,28 @@ namespace ScarcityAndSteel.Features.Ammunition
             return item == null || roster == null ? 0 : Math.Max(0, roster.GetItemNumber(item));
         }
 
+        /// <summary>Full loads in one supply (ammo.soldiers_per_supply, 1 by default).</summary>
+        public static double SoldiersPerSupply => Settings.Double(K.AmmoSoldiersPerSupply);
+
+        /// <summary>The exact price of one supply in denars (ammo.supply_price, at least 1): the item's value and the restock price.</summary>
+        public static int SupplyPrice => Math.Max(1, Settings.Int(K.AmmoSupplyPrice));
+
         /// <summary>
         /// Share of a full load the party's ranged troops carry into battle. In a player's party the heroes are
-        /// supplied first (<see cref="HeroFraction"/>) and the troops share what is left.
+        /// supplied first (<see cref="HeroFraction"/>) and the troops share what is left. <paramref name="loadsSpent"/>:
+        /// loads the party already shot in an earlier mission of the same battle, not deducted yet (single player).
         /// </summary>
-        public static double CarriedFraction(MobileParty party)
+        public static double CarriedFraction(MobileParty party, double loadsSpent = 0)
         {
             if (!KeepsStock(party) || SupplyItem.Item == null) return UnsuppliedFraction;
             var heroes = HeroesUseSupplies(party) ? HeroesNeedingAmmo(party) : 0;
-            return AmmoSupply.TroopFractionAfterHeroes(Stock(party), Settings.Double(K.AmmoTroopsPerSupply), heroes,
+            return AmmoSupply.TroopFractionOfLoads(AmmoSupply.LoadsLeft(Stock(party), SoldiersPerSupply, loadsSpent), heroes,
                 HealthyRangedTroops(party), Settings.Double(K.AmmoMinPercent));
         }
 
         /// <summary>
         /// A player's party (single-player main party, or in co-op any player's party): its heroes take their
-        /// ammunition from the party's crates (ammo.heroes.enabled). AI lords' heroes keep their own kit.
+        /// ammunition from the party's supplies (ammo.heroes.enabled). AI lords' heroes keep their own kit.
         /// </summary>
         public static bool HeroesUseSupplies(MobileParty party)
         {
@@ -112,12 +119,15 @@ namespace ScarcityAndSteel.Features.Ammunition
             return false;
         }
 
-        /// <summary>Share of a full load each hero of a player's party carries; 1 (own kit) for every other party.</summary>
-        public static double HeroFraction(MobileParty party)
+        /// <summary>
+        /// Share of a full load each hero of a player's party carries; 1 (own kit) for every other party.
+        /// <paramref name="loadsSpent"/> as in <see cref="CarriedFraction"/>.
+        /// </summary>
+        public static double HeroFraction(MobileParty party, double loadsSpent = 0)
         {
             if (SupplyItem.Item == null || !HeroesUseSupplies(party)) return 1;
-            return AmmoSupply.HeroFraction(Stock(party), Settings.Double(K.AmmoTroopsPerSupply), HeroesNeedingAmmo(party),
-                Settings.Double(K.AmmoMinPercent));
+            return AmmoSupply.HeroFractionOfLoads(AmmoSupply.LoadsLeft(Stock(party), SoldiersPerSupply, loadsSpent),
+                HeroesNeedingAmmo(party), Settings.Double(K.AmmoMinPercent));
         }
 
         /// <summary>Share of a full load carried by parties without a stock (and in custom battles).</summary>
@@ -138,16 +148,17 @@ namespace ScarcityAndSteel.Features.Ammunition
             roster.AddToCounts(new EquipmentElement(item), count);
         }
 
+        /// <summary>sns.status: "20 Ammunition Supplies for 15 ranged troop(s), 100% of a full load; 1 hero(es) ... (one supply fills one soldier's quivers)".</summary>
         public static string Summary(MobileParty party)
         {
             if (party == null || SupplyItem.Item == null) return "no supplies item";
-            var stock = Stock(party);
-            var ranged = HealthyRangedTroops(party);
-            var text = stock + " crate(s) for " + ranged + " ranged troop(s), " +
+            var text = Stock(party) + " Ammunition Supplies for " + HealthyRangedTroops(party) + " ranged troop(s), " +
                        Math.Round(CarriedFraction(party) * 100, MidpointRounding.AwayFromZero) + "% of a full load";
-            if (!HeroesUseSupplies(party)) return text;
-            return text + "; " + HeroesNeedingAmmo(party) + " hero(es) with ammunition, " +
-                   Math.Round(HeroFraction(party) * 100, MidpointRounding.AwayFromZero) + "% of a full load";
+            if (HeroesUseSupplies(party))
+                text += "; " + HeroesNeedingAmmo(party) + " hero(es) with ammunition, " +
+                        Math.Round(HeroFraction(party) * 100, MidpointRounding.AwayFromZero) + "% of a full load";
+            var description = AmmoText.Description(SoldiersPerSupply).TrimEnd('.');
+            return text + " (" + char.ToLowerInvariant(description[0]) + description.Substring(1) + ")";
         }
     }
 }

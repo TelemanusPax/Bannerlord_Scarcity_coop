@@ -5,9 +5,9 @@ using System.Linq;
 namespace ScarcityAndSteel.Core.Ammunition
 {
     /// <summary>
-    /// The co-op players' heroes whose parties have had the player's starting crates, by hero id. Saved as one line,
+    /// The co-op players' heroes whose parties have had the player's starting supplies, by hero id. Saved as one line,
     /// "id;id2", sorted so the same set always gives the same text. Ids containing ';' can't be stored and are left
-    /// out (such a player would get the crates again after a load).
+    /// out (such a player would get the supplies again after a load).
     /// </summary>
     public sealed class StartSupplied
     {

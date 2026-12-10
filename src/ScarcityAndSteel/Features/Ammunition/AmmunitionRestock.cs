@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using ScarcityAndSteel.Core.Ammunition;
+using ScarcityAndSteel.Core.Army;
 using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
@@ -16,10 +17,12 @@ namespace ScarcityAndSteel.Features.Ammunition
 {
     /// <summary>
     /// "Restock ammunition (N denars)" in the town menu (ammo.restock_menu): buys from the town's market just the
-    /// crates of Ammunition Supplies the player's heroes and ranged troops need for full loads, at the market's price.
+    /// Ammunition Supplies the player's heroes and ranged troops need for full loads (one supply per soldier's load),
+    /// at exactly ammo.supply_price per supply (1 denar), not the market's price; fewer if the market has fewer.
     /// The option is shown on machines with a player; the purchase is a request ("ammo.restock") that the authority
-    /// checks and applies with the game's own trade action (SellItemsAction, the same one AI lords use), so in co-op the
-    /// host makes the trade and Coop carries the items and the gold to everyone.
+    /// checks and applies with synchronised vanilla calls (the market's and the party's ItemRoster.AddToCounts,
+    /// GiveGoldAction to the town, the town's trade tax as a vanilla trade pays it), so in co-op the host makes the
+    /// trade and Coop carries the items and the gold to everyone.
     /// </summary>
     internal static class AmmunitionRestock
     {
@@ -33,7 +36,7 @@ namespace ScarcityAndSteel.Features.Ammunition
             public int Needed;
             public int Count;
             public int UnitPrice;
-            public int Cost => Count * UnitPrice;
+            public int Cost => AmmoSupply.RestockCost(Count, UnitPrice);
         }
 
         /// <summary>On every machine (OnCampaignGameStart): the request runs on the authority.</summary>
@@ -62,15 +65,16 @@ namespace ScarcityAndSteel.Features.Ammunition
                 if (plan.Needed <= 0) return false; // every quiver can be filled already
 
                 args.optionLeaveType = GameMenuOption.LeaveType.Trade;
-                // What the purchase costs; with an empty market, what the missing crates would cost.
-                MBTextManager.SetTextVariable(PriceVariable, plan.Count > 0 ? plan.Cost : plan.Needed * plan.UnitPrice);
+                // What the purchase costs; with an empty market, what the missing supplies would cost.
+                MBTextManager.SetTextVariable(PriceVariable, plan.Count > 0 ? plan.Cost : AmmoSupply.RestockCost(plan.Needed, plan.UnitPrice));
                 if (plan.Count <= 0) return Disabled(args, "The market has no Ammunition Supplies left.");
                 var gold = Hero.MainHero?.Gold ?? 0;
-                if (gold < plan.Cost) return Disabled(args, "You need " + plan.Cost + " denars for " + plan.Count + " crate(s).");
+                if (gold < plan.Cost) return Disabled(args, "You need " + plan.Cost + " denars for " + plan.Count + " Ammunition Supplies.");
                 if (!SnsNet.Available) return Disabled(args, "The host's game can't be reached yet; use the market instead.");
-                Tooltip(args, "Buys " + plan.Count + " crate(s) of Ammunition Supplies at " + plan.UnitPrice + " denars each" +
+                Tooltip(args, "Buys " + plan.Count + " Ammunition Supplies at " + plan.UnitPrice + " denar(s) each" +
                               (plan.Count < plan.Needed ? " (all the market has; you need " + plan.Needed + ")" : "") +
-                              ": enough for your heroes and ranged troops to carry full loads.");
+                              ": enough for your heroes and ranged troops to carry full loads. " +
+                              AmmoText.Description(PartySupply.SoldiersPerSupply));
                 return true;
             }
             catch (Exception ex)
@@ -98,8 +102,10 @@ namespace ScarcityAndSteel.Features.Ammunition
                 }
 
                 InformationManager.DisplayMessage(new InformationMessage(NetworkRole.IsCoopClient
-                        ? "Ammunition: buying " + plan.Count + " crate(s) of Ammunition Supplies for " + plan.Cost + " denars (the host makes the trade)."
-                        : "Ammunition: bought " + plan.Count + " crate(s) of Ammunition Supplies; you now have " + PartySupply.Stock(party) + ".",
+                        ? "Ammunition: buying " + plan.Count + " Ammunition Supplies for " + plan.Cost +
+                          " denars (the host makes the trade)."
+                        : "Ammunition: bought " + plan.Count + " Ammunition Supplies for " + plan.Cost +
+                          " denars; you now have " + PartySupply.Stock(party) + ".",
                     Colors.Green));
 
                 args.MenuContext?.Refresh();
@@ -110,7 +116,7 @@ namespace ScarcityAndSteel.Features.Ammunition
             }
         }
 
-        /// <summary>Authority: the player's party buys up to the asked number of crates, never more than it needs.</summary>
+        /// <summary>Authority: the player's party buys up to the asked number of supplies, never more than it needs.</summary>
         private static string Handle(SnsRequest request)
         {
             if (!Settings.On(K.Ammo) || !Settings.On(K.AmmoRestockMenu) || SupplyItem.Item == null) return "restocking is switched off";
@@ -124,27 +130,61 @@ namespace ScarcityAndSteel.Features.Ammunition
                 return "unreadable request";
 
             var plan = MakePlan(party, settlement);
-            var count = Math.Min(asked, plan.Count);
-            if (count <= 0) return plan.Needed <= 0 ? "your quivers can already be filled" : "the market has no Ammunition Supplies left";
-            if (plan.UnitPrice > 0) count = Math.Min(count, hero.Gold / plan.UnitPrice);
+            if (plan.Count <= 0) return plan.Needed <= 0 ? "your quivers can already be filled" : "the market has no Ammunition Supplies left";
+            var count = AmmoSupply.RestockCount(asked, plan.Needed, plan.Count, hero.Gold, plan.UnitPrice);
             if (count <= 0) return "not enough denars";
 
-            SellItemsAction.Apply(settlement.Party, party.Party, new ItemRosterElement(SupplyItem.Item, count), count, settlement);
-            Log.Info("Ammunition: " + hero.Name + " bought " + count + " crate(s) of Ammunition Supplies in " + settlement.Name + ".");
+            var cost = Buy(hero, party, settlement, count, plan.UnitPrice);
+            Log.Info("Ammunition: " + hero.Name + " bought " + count + " Ammunition Supplies in " + settlement.Name +
+                     " for " + cost + " denars.");
             return null;
+        }
+
+        /// <summary>
+        /// Authority: the trade at the exact price. The supplies move from the market to the party
+        /// (ItemRoster.AddToCounts), the hero pays the town (GiveGoldAction.ApplyForCharacterToSettlement), and the town
+        /// passes the trade tax on to its owner as SellItemsAction does for any purchase (settlement gold to
+        /// Town.TradeTaxAccumulated); every call is one Coop replicates. Returns the denars paid.
+        /// </summary>
+        private static int Buy(Hero hero, MobileParty party, Settlement settlement, int count, int unitPrice)
+        {
+            var cost = AmmoSupply.RestockCost(count, unitPrice);
+            PartySupply.Change(settlement.ItemRoster, -count);
+            PartySupply.Change(party.ItemRoster, count);
+            if (cost <= 0) return 0;
+            GiveGoldAction.ApplyForCharacterToSettlement(hero, settlement, cost);
+
+            try
+            {
+                var town = settlement.Town;
+                var taxModel = Campaign.Current?.Models?.SettlementTaxModel;
+                if (town == null || taxModel == null || settlement.SettlementComponent == null) return cost;
+                // Stochastic rounding like the vanilla trade (MBRandom.RoundRandomized), from a stable hash instead.
+                var tax = AmmoSupply.RoundStochastic(cost * taxModel.GetTownTaxRatio(town),
+                    ArmyTemplates.StableHash(hero.StringId + "|" + settlement.StringId + "|" + (long)CampaignTime.Now.ToHours));
+                if (tax <= 0) return cost;
+                settlement.SettlementComponent.ChangeGold(-tax);
+                town.TradeTaxAccumulated += (int)taxModel.GetTownCommissionChangeBasedOnSecurity(town, tax);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(AmmunitionFeature.FeatureId, ex, "restock trade tax");
+            }
+
+            return cost;
         }
 
         private static Plan MakePlan(MobileParty party, Settlement settlement)
         {
             var heroes = PartySupply.HeroesUseSupplies(party) ? PartySupply.HeroesNeedingAmmo(party) : 0;
-            var needed = AmmoSupply.CratesToFillUp(heroes, PartySupply.HealthyRangedTroops(party), Settings.Double(K.AmmoTroopsPerSupply),
+            var needed = AmmoSupply.SuppliesToFillUp(heroes, PartySupply.HealthyRangedTroops(party), PartySupply.SoldiersPerSupply,
                 PartySupply.Stock(party));
             var available = PartySupply.Stock(settlement.ItemRoster);
             return new Plan
             {
                 Needed = needed,
                 Count = Math.Max(0, Math.Min(needed, available)),
-                UnitPrice = Math.Max(0, settlement.Town.GetItemPrice(SupplyItem.Item, party, false)),
+                UnitPrice = PartySupply.SupplyPrice,
             };
         }
 

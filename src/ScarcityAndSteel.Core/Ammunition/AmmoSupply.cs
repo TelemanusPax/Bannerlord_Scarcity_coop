@@ -3,31 +3,32 @@ using System;
 namespace ScarcityAndSteel.Core.Ammunition
 {
     /// <summary>
-    /// Arrow logistics (spec section 3). A party's ammunition supply is a stock of "Ammunition Supplies" crates in its
-    /// inventory. One crate gives <c>troopsPerItem</c> ranged troops a full load; the party's supply percentage is the
-    /// share of its ranged troops that its crates cover (capped at 100 %). Every ranged agent of the party enters
-    /// battle with that share of its normal ammunition.
+    /// Arrow logistics (spec section 3). A party's ammunition is a stock of "Ammunition Supplies" in its inventory.
+    /// One supply fills the quivers of <c>soldiersPerSupply</c> soldiers (ammo.soldiers_per_supply, 1 by default: one
+    /// supply is one soldier's or hero's full load, priced at ammo.supply_price, 1 denar). The party's supply
+    /// percentage is the share of its ranged troops its supplies cover (capped at 100 %); every ranged agent of the
+    /// party enters battle with that share of its normal ammunition.
     ///
-    /// Units: a "load" is one troop's full normal ammunition; one crate = troopsPerItem loads.
+    /// Units: a "load" is one soldier's full normal ammunition; one supply = soldiersPerSupply loads.
     /// All functions are pure and deterministic.
     /// </summary>
     public static class AmmoSupply
     {
         /// <summary>Share (0..1) of a full load each ranged troop carries. 1 when the party has no ranged troops.</summary>
-        public static double SupplyFraction(int supplyItems, int rangedTroops, double troopsPerItem)
+        public static double SupplyFraction(int supplies, int rangedTroops, double soldiersPerSupply)
         {
             if (rangedTroops <= 0) return 1;
-            if (supplyItems <= 0 || troopsPerItem <= 0 || double.IsNaN(troopsPerItem)) return 0;
-            var f = supplyItems * troopsPerItem / rangedTroops;
+            if (supplies <= 0 || soldiersPerSupply <= 0 || double.IsNaN(soldiersPerSupply)) return 0;
+            var f = supplies * soldiersPerSupply / rangedTroops;
             return f >= 1 ? 1 : f;
         }
 
         /// <summary>
         /// Share each ranged troop actually carries: the supply fraction, but never below <paramref name="minimumPercent"/>.
         /// </summary>
-        public static double CarriedFraction(int supplyItems, int rangedTroops, double troopsPerItem, double minimumPercent)
+        public static double CarriedFraction(int supplies, int rangedTroops, double soldiersPerSupply, double minimumPercent)
         {
-            var f = SupplyFraction(supplyItems, rangedTroops, troopsPerItem);
+            var f = SupplyFraction(supplies, rangedTroops, soldiersPerSupply);
             var min = Clamp01(minimumPercent / 100);
             return f < min ? min : f;
         }
@@ -46,11 +47,11 @@ namespace ScarcityAndSteel.Core.Ammunition
             return v > fullAmount ? fullAmount : v;
         }
 
-        /// <summary>Crates needed so that <paramref name="targetPercent"/> of the ranged troops are fully supplied.</summary>
-        public static int ItemsNeeded(int rangedTroops, double troopsPerItem, double targetPercent)
+        /// <summary>Supplies needed so that <paramref name="targetPercent"/> of the ranged troops are fully supplied.</summary>
+        public static int SuppliesNeeded(int rangedTroops, double soldiersPerSupply, double targetPercent)
         {
-            if (rangedTroops <= 0 || troopsPerItem <= 0 || targetPercent <= 0 || double.IsNaN(targetPercent)) return 0;
-            var needed = rangedTroops * (targetPercent / 100) / troopsPerItem;
+            if (rangedTroops <= 0 || soldiersPerSupply <= 0 || targetPercent <= 0 || double.IsNaN(targetPercent)) return 0;
+            var needed = rangedTroops * (targetPercent / 100) / soldiersPerSupply;
             return (int)Math.Ceiling(needed - 1e-9);
         }
 
@@ -72,33 +73,34 @@ namespace ScarcityAndSteel.Core.Ammunition
             return (double)Math.Min(fired, fullLoad) / fullLoad;
         }
 
-        /// <summary>Crates' worth of ammunition fired: loads / loads per crate.</summary>
-        public static double ItemsSpent(double loadsSpent, double troopsPerItem)
+        /// <summary>Supplies' worth of ammunition fired: loads / loads per supply.</summary>
+        public static double SuppliesSpent(double loadsSpent, double soldiersPerSupply)
         {
-            if (loadsSpent <= 0 || troopsPerItem <= 0 || double.IsNaN(loadsSpent)) return 0;
-            return loadsSpent / troopsPerItem;
+            if (loadsSpent <= 0 || soldiersPerSupply <= 0 || double.IsNaN(loadsSpent)) return 0;
+            return loadsSpent / soldiersPerSupply;
         }
 
         /// <summary>
-        /// Crates actually lost. After a won battle the winners pick up <paramref name="winRecoveryPercent"/> of what they
-        /// fired; after a lost battle or a retreat nothing is recovered.
+        /// Supplies actually lost. After a won battle the winners pick up <paramref name="winRecoveryPercent"/> of what
+        /// they fired; after any other end (a lost battle, a retreat, fleeing, surrendering, capture, or leaving a battle
+        /// that goes on) nothing is recovered.
         /// </summary>
-        public static double NetItemsConsumed(double itemsSpent, bool won, double winRecoveryPercent)
+        public static double NetSuppliesConsumed(double suppliesSpent, bool won, double winRecoveryPercent)
         {
-            if (itemsSpent <= 0 || double.IsNaN(itemsSpent)) return 0;
-            if (!won) return itemsSpent;
-            return itemsSpent * (1 - Clamp01(winRecoveryPercent / 100));
+            if (suppliesSpent <= 0 || double.IsNaN(suppliesSpent)) return 0;
+            if (!won) return suppliesSpent;
+            return suppliesSpent * (1 - Clamp01(winRecoveryPercent / 100));
         }
 
         /// <summary>
-        /// Whole crates to remove after a battle: <see cref="NetItemsConsumed"/> rounded by
+        /// Whole supplies to remove after a battle (AI lords): <see cref="NetSuppliesConsumed"/> rounded by
         /// <see cref="RoundStochastic"/> (so small battles still cost something on average) and capped at the stock.
         /// </summary>
-        public static int ItemsToRemove(int supplyItems, double itemsSpent, bool won, double winRecoveryPercent, uint hash)
+        public static int SuppliesToRemove(int supplies, double suppliesSpent, bool won, double winRecoveryPercent, uint hash)
         {
-            if (supplyItems <= 0) return 0;
-            var n = RoundStochastic(NetItemsConsumed(itemsSpent, won, winRecoveryPercent), hash);
-            return n > supplyItems ? supplyItems : n;
+            if (supplies <= 0) return 0;
+            var n = RoundStochastic(NetSuppliesConsumed(suppliesSpent, won, winRecoveryPercent), hash);
+            return n > supplies ? supplies : n;
         }
 
         /// <summary>
@@ -117,24 +119,41 @@ namespace ScarcityAndSteel.Core.Ammunition
 
         // ---- Heroes of a player's party ------------------------------------------------------------------------
         // The player and his companions (in co-op every player's party) draw their arrows, bolts and throwing weapons
-        // from the party's crates too, before the troops: heroes take full loads while the stock lasts, the troops
+        // from the party's supplies too, before the troops: heroes take full loads while the stock lasts, the troops
         // share what is left. AI lords' heroes keep their own kit (they pass heroes = 0 and get the old rule).
 
-        /// <summary>Full loads a party's crates hold: crates x troops per crate.</summary>
-        public static double LoadsInStock(int supplyItems, double troopsPerItem)
+        /// <summary>Full loads a party's supplies hold: supplies x soldiers per supply.</summary>
+        public static double LoadsInStock(int supplies, double soldiersPerSupply)
         {
-            if (supplyItems <= 0 || troopsPerItem <= 0 || double.IsNaN(troopsPerItem) || double.IsInfinity(troopsPerItem)) return 0;
-            return supplyItems * troopsPerItem;
+            if (supplies <= 0 || soldiersPerSupply <= 0 || double.IsNaN(soldiersPerSupply) || double.IsInfinity(soldiersPerSupply)) return 0;
+            return supplies * soldiersPerSupply;
+        }
+
+        /// <summary>
+        /// Full loads still in the stock once <paramref name="loadsAlreadySpent"/> of it were shot in the same battle
+        /// (an earlier mission of a battle that is not over, still to be deducted when it ends). Never negative.
+        /// </summary>
+        public static double LoadsLeft(int supplies, double soldiersPerSupply, double loadsAlreadySpent)
+        {
+            var spent = double.IsNaN(loadsAlreadySpent) || loadsAlreadySpent < 0 ? 0 : loadsAlreadySpent;
+            var left = LoadsInStock(supplies, soldiersPerSupply) - spent;
+            return left > 0 ? left : 0;
         }
 
         /// <summary>
         /// Share of a full load each hero carries: the stock's loads over the heroes who need ammunition (capped at
         /// 100 %), never below <paramref name="minimumPercent"/>. 1 when no hero needs any.
         /// </summary>
-        public static double HeroFraction(int supplyItems, double troopsPerItem, int heroes, double minimumPercent)
+        public static double HeroFraction(int supplies, double soldiersPerSupply, int heroes, double minimumPercent)
+        {
+            return HeroFractionOfLoads(LoadsInStock(supplies, soldiersPerSupply), heroes, minimumPercent);
+        }
+
+        /// <summary><see cref="HeroFraction"/> for a number of full loads (e.g. <see cref="LoadsLeft"/>).</summary>
+        public static double HeroFractionOfLoads(double loads, int heroes, double minimumPercent)
         {
             if (heroes <= 0) return 1;
-            var f = LoadsInStock(supplyItems, troopsPerItem) / heroes;
+            var f = loads > 0 ? loads / heroes : 0;
             if (f > 1) f = 1;
             var min = Clamp01(minimumPercent / 100);
             return f < min ? min : f;
@@ -145,42 +164,48 @@ namespace ScarcityAndSteel.Core.Ammunition
         /// (capped at 100 %), never below <paramref name="minimumPercent"/>. With no heroes this is
         /// <see cref="CarriedFraction"/>. 1 when there are no ranged troops.
         /// </summary>
-        public static double TroopFractionAfterHeroes(int supplyItems, double troopsPerItem, int heroes, int rangedTroops, double minimumPercent)
+        public static double TroopFractionAfterHeroes(int supplies, double soldiersPerSupply, int heroes, int rangedTroops, double minimumPercent)
+        {
+            return TroopFractionOfLoads(LoadsInStock(supplies, soldiersPerSupply), heroes, rangedTroops, minimumPercent);
+        }
+
+        /// <summary><see cref="TroopFractionAfterHeroes"/> for a number of full loads (e.g. <see cref="LoadsLeft"/>).</summary>
+        public static double TroopFractionOfLoads(double loads, int heroes, int rangedTroops, double minimumPercent)
         {
             if (rangedTroops <= 0) return 1;
-            var left = LoadsInStock(supplyItems, troopsPerItem) - Math.Max(0, heroes);
+            var left = (loads > 0 ? loads : 0) - Math.Max(0, heroes);
             var f = left <= 0 ? 0 : left / rangedTroops;
             if (f > 1) f = 1;
             var min = Clamp01(minimumPercent / 100);
             return f < min ? min : f;
         }
 
-        /// <summary>Crates to buy so that the heroes and the ranged troops all carry full loads.</summary>
-        public static int CratesToFillUp(int heroes, int rangedTroops, double troopsPerItem, int supplyItems)
+        /// <summary>Supplies to buy so that the heroes and the ranged troops all carry full loads.</summary>
+        public static int SuppliesToFillUp(int heroes, int rangedTroops, double soldiersPerSupply, int supplies)
         {
-            var needed = ItemsNeeded(Math.Max(0, heroes) + Math.Max(0, rangedTroops), troopsPerItem, 100);
-            return Math.Max(0, needed - Math.Max(0, supplyItems));
+            var needed = SuppliesNeeded(Math.Max(0, heroes) + Math.Max(0, rangedTroops), soldiersPerSupply, 100);
+            return Math.Max(0, needed - Math.Max(0, supplies));
         }
 
         /// <summary>
-        /// Exact crate accounting (player parties): the crates' worth used up in a battle (<paramref name="netItems"/>,
-        /// see <see cref="NetItemsConsumed"/>) is added to what the party already owed, a fraction of a crate. Whole
-        /// crates are removed, at most the stock; the fraction is carried to the next battle in
-        /// <paramref name="owedAfter"/> (0 &lt;= owedAfter &lt; 1). Whole crates the stock cannot cover are forgiven.
+        /// Exact accounting (player parties): the supplies' worth used up in a battle (<paramref name="netSupplies"/>,
+        /// see <see cref="NetSuppliesConsumed"/>) is added to what the party already owed, a fraction of a supply. Whole
+        /// supplies are removed, at most the stock; the fraction is carried to the next battle in
+        /// <paramref name="owedAfter"/> (0 &lt;= owedAfter &lt; 1). Whole supplies the stock cannot cover are forgiven.
         /// </summary>
-        public static int CratesToRemoveWithDebt(int supplyItems, double owed, double netItems, out double owedAfter)
+        public static int SuppliesToRemoveWithDebt(int supplies, double owed, double netSupplies, out double owedAfter)
         {
-            var total = (double.IsNaN(owed) || owed < 0 ? 0 : owed) + (double.IsNaN(netItems) || netItems < 0 ? 0 : netItems);
+            var total = (double.IsNaN(owed) || owed < 0 ? 0 : owed) + (double.IsNaN(netSupplies) || netSupplies < 0 ? 0 : netSupplies);
             if (double.IsInfinity(total) || total >= int.MaxValue) total = int.MaxValue;
             var whole = Math.Floor(total + 1e-9);
             owedAfter = total - whole;
             if (!(owedAfter > 1e-9) || owedAfter >= 1) owedAfter = 0;
             var remove = (int)whole;
-            if (remove > supplyItems) remove = supplyItems;
+            if (remove > supplies) remove = supplies;
             return remove < 0 ? 0 : remove;
         }
 
-        /// <summary>Crates a town adds today: up to <paramref name="perDay"/>, never above <paramref name="targetStock"/>.</summary>
+        /// <summary>Supplies a town adds today: up to <paramref name="perDay"/>, never above <paramref name="targetStock"/>.</summary>
         public static int TownRestock(int currentStock, int targetStock, int perDay)
         {
             if (perDay <= 0 || currentStock >= targetStock) return 0;
@@ -189,10 +214,10 @@ namespace ScarcityAndSteel.Core.Ammunition
         }
 
         /// <summary>
-        /// Crates an AI party buys: enough to reach <paramref name="target"/>, limited by the market's stock and by the
+        /// Supplies an AI party buys: enough to reach <paramref name="target"/>, limited by the market's stock and by the
         /// gold it can spend while keeping <paramref name="keepGold"/>.
         /// </summary>
-        public static int ItemsToBuy(int have, int target, int available, int gold, int unitPrice, int keepGold)
+        public static int SuppliesToBuy(int have, int target, int available, int gold, int unitPrice, int keepGold)
         {
             if (target <= have || available <= 0) return 0;
             var want = target - have;
@@ -202,6 +227,31 @@ namespace ScarcityAndSteel.Core.Ammunition
             if (spendable <= 0) return 0;
             var affordable = spendable / unitPrice;
             return want < affordable ? want : affordable;
+        }
+
+        // ---- "Restock ammunition" in a town ----------------------------------------------------------------------
+
+        /// <summary>
+        /// What the Restock ammunition option charges: supplies x the exact price of one supply (ammo.supply_price),
+        /// not the market's price. 0 for nothing; capped at int.MaxValue.
+        /// </summary>
+        public static int RestockCost(int supplies, int pricePerSupply)
+        {
+            if (supplies <= 0 || pricePerSupply <= 0) return 0;
+            var cost = (long)supplies * pricePerSupply;
+            return cost >= int.MaxValue ? int.MaxValue : (int)cost;
+        }
+
+        /// <summary>
+        /// Supplies the Restock option buys: what was asked, but never more than the party needs, the market holds, or
+        /// the gold pays for at <paramref name="pricePerSupply"/> each (fewer if the market has fewer).
+        /// </summary>
+        public static int RestockCount(int asked, int needed, int marketStock, int gold, int pricePerSupply)
+        {
+            var count = Math.Min(asked, Math.Min(needed, marketStock));
+            if (count <= 0) return 0;
+            if (pricePerSupply > 0) count = Math.Min(count, Math.Max(0, gold) / pricePerSupply);
+            return count > 0 ? count : 0;
         }
 
         private static double Clamp01(double v)

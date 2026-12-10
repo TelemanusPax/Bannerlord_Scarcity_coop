@@ -5,20 +5,23 @@ namespace ScarcityAndSteel.Core.Settings
     {
         public const string Ammo = "ammo.enabled";
         public const string AmmoWinRecoveryPercent = "ammo.win_recovery_percent";
-        public const string AmmoTroopsPerSupply = "ammo.troops_per_supply";
+        // One supply = one soldier's (or hero's) full load at ammo.supply_price (1 denar). These six keys replaced
+        // ammo.troops_per_supply, ammo.town_stock, ammo.town_restock_per_day, ammo.player_start_supplies,
+        // ammo.crate_value and ammo.crate_weight (crates of five loads) under new names (DECISIONS RE30).
+        public const string AmmoSoldiersPerSupply = "ammo.soldiers_per_supply";
         public const string AmmoMinPercent = "ammo.min_percent";
         public const string AmmoUnsuppliedPercent = "ammo.unsupplied_percent";
         public const string AmmoThrown = "ammo.thrown";
         public const string AmmoBattleUsePercent = "ammo.battle_use_percent";
         public const string AmmoMeasurePlayerBattles = "ammo.measure_player_battles";
-        public const string AmmoTownStock = "ammo.town_stock";
-        public const string AmmoTownRestockPerDay = "ammo.town_restock_per_day";
+        public const string AmmoTownSupplies = "ammo.town_supplies";
+        public const string AmmoTownSuppliesPerDay = "ammo.town_supplies_per_day";
         public const string AmmoAiTargetPercent = "ammo.ai_target_percent";
         public const string AmmoAiKeepGold = "ammo.ai_keep_gold";
         public const string AmmoStartPercent = "ammo.start_percent";
-        public const string AmmoPlayerStartSupplies = "ammo.player_start_supplies";
-        public const string AmmoCrateValue = "ammo.crate_value";
-        public const string AmmoCrateWeight = "ammo.crate_weight";
+        public const string AmmoPlayerStartSupply = "ammo.player_start_supply";
+        public const string AmmoSupplyPrice = "ammo.supply_price";
+        public const string AmmoSupplyWeight = "ammo.supply_weight";
         public const string AmmoNotify = "ammo.notify";
         public const string AmmoHeroes = "ammo.heroes.enabled";
         public const string AmmoHeroesThrown = "ammo.heroes.thrown";
@@ -50,11 +53,11 @@ namespace ScarcityAndSteel.Core.Settings
         {
             const string a = AreaNames.Ammunition;
             Bool(a, K.Ammo, true, "Arrow logistics",
-                "Ranged troops carry ammunition according to their party's ammunition supply.");
+                "Ranged troops carry ammunition according to their party's Ammunition Supplies.");
             Float(a, K.AmmoWinRecoveryPercent, 50, 0, 100, "Ammunition recovered after a win (%)",
-                "Share of the ammunition spent in a won battle that the winning side's parties get back.");
-            Float(a, K.AmmoTroopsPerSupply, 5, 1, 100, "Ranged troops per crate",
-                "One crate of Ammunition Supplies gives this many ranged troops a full load.");
+                "Share of the ammunition spent in a won battle that the winning side's parties get back. Losing, retreating, fleeing, surrendering or leaving a battle early recovers nothing.");
+            Float(a, K.AmmoSoldiersPerSupply, 1, 1, 100, "Soldiers per supply",
+                "One Ammunition Supplies fills the quivers of this many soldiers or heroes: a full load of arrows, bolts or stones each (and throwing weapons where those count).");
             Float(a, K.AmmoMinPercent, 0, 0, 100, "Minimum ammunition carried (%)",
                 "Ranged troops of a lord's party always carry at least this share of a full load, even with no supplies.");
             Float(a, K.AmmoUnsuppliedPercent, 100, 0, 100, "Ammunition of other parties (%)",
@@ -64,30 +67,31 @@ namespace ScarcityAndSteel.Core.Settings
             Float(a, K.AmmoBattleUsePercent, 60, 0, 100, "Ammunition used in unobserved battles (%)",
                 "Share of the carried ammunition assumed fired in auto-resolved battles and in co-op battles, where shots cannot be counted.");
             Bool(a, K.AmmoMeasurePlayerBattles, true, "Count shots in your own battles",
-                "Single-player: the ammunition actually fired in battles you fight decides how many crates are used.");
-            Int(a, K.AmmoTownStock, 25, 0, 1000, "Town stock of supplies",
-                "Towns restock Ammunition Supplies up to this many crates.");
-            Int(a, K.AmmoTownRestockPerDay, 5, 0, 1000, "Town restock per day",
-                "Crates of Ammunition Supplies each town adds per day until it reaches its stock.");
+                "Single-player: the ammunition actually fired in battles you fight decides how many supplies are used.");
+            Int(a, K.AmmoTownSupplies, 125, 0, 5000, "Town stock of supplies",
+                "Towns restock Ammunition Supplies up to this many (one supply is one soldier's full load).");
+            Int(a, K.AmmoTownSuppliesPerDay, 25, 0, 5000, "Town restock per day",
+                "Ammunition Supplies each town adds per day until it reaches its stock.");
             Float(a, K.AmmoAiTargetPercent, 100, 0, 200, "AI lords' supply target (%)",
-                "AI lords buy crates in towns until this share of their ranged troops is supplied. 0 = they never buy.");
+                "AI lords buy Ammunition Supplies in towns until this share of their ranged troops is supplied. 0 = they never buy.");
             Int(a, K.AmmoAiKeepGold, 1000, 0, 1000000, "Gold AI lords keep",
                 "AI lords only spend gold above this amount on Ammunition Supplies.");
             Float(a, K.AmmoStartPercent, 100, 0, 200, "Starting supplies of AI lords (%)",
-                "At a new campaign (or when the mod is added to a running one) every AI lord party gets crates for this share of its ranged troops.");
-            Int(a, K.AmmoPlayerStartSupplies, 4, 0, 1000, "Starting supplies of the player",
-                "Crates of Ammunition Supplies the player's party starts with.");
-            Int(a, K.AmmoCrateValue, 20, 1, 10000, "Price of a crate",
-                "Base value of one crate of Ammunition Supplies in denars (town prices vary around it).");
-            Float(a, K.AmmoCrateWeight, 4, 0, 100, "Weight of a crate", "Inventory weight of one crate of Ammunition Supplies.");
+                "At a new campaign (or when the mod is added to a running one) every AI lord party gets Ammunition Supplies for this share of its ranged troops.");
+            Int(a, K.AmmoPlayerStartSupply, 20, 0, 5000, "Starting supplies of the player",
+                "Ammunition Supplies the player's party starts with (in co-op, each player's party), one per soldier's full load.");
+            Int(a, K.AmmoSupplyPrice, 1, 1, 10000, "Price of one supply (denars)",
+                "Value of one Ammunition Supplies, and exactly what the Restock ammunition town option charges per supply. On the trade screen the market's price varies around it.");
+            Float(a, K.AmmoSupplyWeight, 0.8, 0, 20, "Weight of one supply",
+                "Inventory weight of one Ammunition Supplies (one soldier's full load).");
             Bool(a, K.AmmoNotify, true, "Ammunition messages",
-                "Shows your party's ammunition supply when a battle starts and the crates used after a battle.");
+                "Shows your party's ammunition supply when a battle starts and the supplies used after a battle.");
             Bool(a, K.AmmoHeroes, true, "Heroes use supplies too",
-                "The heroes of a player's party (the player and companions; in co-op every player's party) take their arrows, bolts and throwing weapons from the party's crates, before the troops. Without supplies they start a battle with empty quivers. AI lords' heroes keep their own.");
+                "The heroes of a player's party (the player and companions; in co-op every player's party) take their arrows, bolts and throwing weapons from the party's Ammunition Supplies, one supply per full load, before the troops. Without supplies they start a battle with empty quivers. AI lords' heroes keep their own.");
             Bool(a, K.AmmoHeroesThrown, true, "Heroes' throwing weapons use supplies",
-                "Javelins, throwing axes and knives of a player's heroes also come from the crates, whatever the troops' setting above.");
+                "Javelins, throwing axes and knives of a player's heroes also come from the supplies, whatever the troops' setting above.");
             Bool(a, K.AmmoRestockMenu, true, "Restock option in towns",
-                "A town menu option buys just the crates your heroes and ranged troops need for full loads, at the market's price.");
+                "A town menu option buys just the Ammunition Supplies your heroes and ranged troops need for full loads, each at exactly the price of one supply set above.");
         }
 
         static partial void RegisterArmour()

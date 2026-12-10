@@ -31,63 +31,98 @@ Peasant vs. knight (vanilla body-armour formula, 100 HP, body hits): a peasant's
 ### Arrow logistics (`ammo.logistics`)
 
 * New trade item **Ammunition Supplies** (`sns_ammunition_supplies`, crate mesh, category "arrows", campaigns only).
-  One crate gives `ammo.troops_per_supply` (5) ranged troops a full load.
-* A lord's party (and the player's) has an ammunition-supply percentage = crates x 5 / healthy ranged troops, capped at
-  100 %. When a soldier of that party enters a battle his arrows, bolts and sling stones are cut to that share (rounded
-  per quiver; 0 crates = empty quivers unless `ammo.min_percent`). Parties without a stock (bandits, caravans,
-  villagers, militia, garrisons) and custom battles use `ammo.unsupplied_percent` (100 %).
+  **One supply fills one soldier's quivers**: one full load of arrows, bolts or sling stones
+  (`ammo.soldiers_per_supply`, 1), for **1 denar** (`ammo.supply_price`), weight 0.8 (`ammo.supply_weight`; the
+  game's item weight is a float, so weights below 1 work). Items have no description in v1.5.7, so its inventory and
+  trade tooltip gets one line, "One supply fills one soldier's quivers." (`SupplyTooltipPatch`). (AT17, AT18)
+* A lord's party (and the player's) has an ammunition-supply percentage = supplies x `ammo.soldiers_per_supply` /
+  healthy ranged troops, capped at 100 %: 20 archers with 10 supplies carry half quivers, 1 archer with 1 supply a
+  full one. When a soldier of that party enters a battle his arrows, bolts and sling stones are cut to that share
+  (rounded per quiver; 0 supplies = empty quivers unless `ammo.min_percent`). Parties without a stock (bandits,
+  caravans, villagers, militia, garrisons) and custom battles use `ammo.unsupplied_percent` (100 %).
 * **Heroes of a player's party** (`ammo.heroes.enabled`; the player and his companions, in co-op every player's party)
-  draw on the same crates, before the troops (bug #2: the player's javelins no longer refill for free). Heroes are
+  draw on the same supplies, before the troops (bug #2: the player's javelins no longer refill for free). Heroes are
   counted when healthy and their battle equipment holds arrows, bolts, sling stones or bullets, or, with
   `ammo.heroes.thrown` (on), javelins, throwing axes and knives (independent of the troops' `ammo.thrown`). Heroes get
-  crates x 5 / heroes (capped at 100 %, at least `ammo.min_percent`); the troops share what is left. Without crates a
-  hero's quivers and throwing stacks start empty. One crate fills five heroes, so a hero's full reload costs a fifth
-  of a crate, about 4 denars. AI lords' heroes keep their own kit.
-* After every battle with casualties: the ammunition shot is converted to crates and removed. In the player's
-  single-player battles the shots are counted, troops' and heroes' alike (`ammo.measure_player_battles`); otherwise
-  (AI battles, auto-resolve, Coop) it is estimated: (ranged troops x their carried share + heroes with ammunition in
-  the battle x the heroes' share) x `ammo.battle_use_percent` (60 %). The winning side gets
-  `ammo.win_recovery_percent` (50 %) of its spent crates back; losers and retreating parties get nothing back.
-* Whole crates only leave the inventory. A player's party is counted exactly: the fraction of a crate a battle used is
-  carried over (saved) and added to the next battle's, and a crate goes when the fractions reach a whole one, so a
-  hero's few arrows cost little and nothing is lost to rounding. AI lords' fractions are rounded with a stable hash
-  (party, day, battle) as before, so every run gives the same result.
-* Towns restock their market by `ammo.town_restock_per_day` (5) up to `ammo.town_stock` (25) crates a day (not
-  while besieged). Price about 20 denars: cheap. The player buys them on the trade screen, or with the town menu option
-  **Restock ammunition (N denars)** (`ammo.restock_menu`), right after Trade: it buys just the crates the party's heroes
-  and ranged troops need for full loads, at the market's price (fewer if the market has fewer; disabled with a tooltip
-  if the gold is short; hidden when nothing is missing).
-* AI lords top up to `ammo.ai_target_percent` (100 %) when they enter or stay in a friendly town, keeping at least
-  `ammo.ai_keep_gold` (1000) denars. Their loot sale (vanilla sells all non-food items on entering a town) skips the
-  crates.
-* Once per campaign (first hour after the mod is active, also in an existing save) every lord party gets crates for
-  `ammo.start_percent` (100 %) and the player `ammo.player_start_supplies` (4).
-* Messages (`ammo.notify`): at battle start your ranged troops' share and, once per battle when they are not full,
-  "Your quivers are at N%: buy Ammunition Supplies in a town."; after the battle (single player) crates used and left,
-  and the fraction carried over. `sns.status` shows the main party's supply, heroes included.
+  the stock's full loads / heroes (capped at 100 %, at least `ammo.min_percent`); the troops share what is left.
+  Without supplies a hero's quivers and throwing stacks start empty. One supply fills one hero, so a hero's full
+  reload costs 1 denar ("for a single unit, basically free"). AI lords' heroes keep their own kit.
+* After every battle with casualties: the ammunition shot is converted to supplies (full loads / soldiers per supply)
+  and removed. In the player's single-player battles the shots are counted, troops' and heroes' alike
+  (`ammo.measure_player_battles`); otherwise (AI battles, auto-resolve, Coop) it is estimated: (ranged troops x their
+  carried share + heroes with ammunition in the battle x the heroes' share) x `ammo.battle_use_percent` (60 %).
+  **Only a won battle gives anything back**: the winning side gets `ammo.win_recovery_percent` (50 %) of what it shot.
+  One archer with one supply who empties his quiver and wins has used half a supply: his supply is at 50 %. (AT21)
+* **Every other end recovers nothing and still deducts what was shot** (spec point 4, AT22): a lost battle; the player
+  retreating and leaving a battle he leads (it ends with no winner, both sides charged); "Try to get away"; surrender
+  (the other side wins); capture (the battle ends as a loss; the captured party's supplies are looted with the rest
+  of its inventory, so there is no free refill after an escape either, bug #2); an AI side that runs (the other side
+  wins).
+* **Leaving a battle that goes on** (AT22): when the player joined someone else's battle and leaves it, or a co-op
+  player's party leaves through Coop, or peace is made mid-battle, or a party leaves its army mid-battle, the party is
+  no longer on a side when the battle ends, so it used to be charged nothing. Now it is charged when it leaves,
+  nothing recovered: its counted shots, or the estimate if it fought (a troop killed, wounded or routed, or scoring a
+  hit). `LeaveBattlePatch`, a Prefix on the `PartyBase.MapEventSide` setter that never skips it.
+* **A second mission of the same battle** (single player, AT23): after a retreat, attacking again in the same battle
+  starts from the stock minus the shots of the earlier missions (deducted when the battle ends), so a retreat and a
+  new attack no longer refill the quivers; the battle-start message adds "about N supplies of them already shot in
+  this battle".
+* Whole supplies only leave the inventory. A player's party is counted exactly: the fraction of a supply a battle
+  used is carried over (saved) and added to the next battle's, and a supply goes when the fractions reach a whole one,
+  so a hero's few arrows cost little and nothing is lost to rounding. AI lords' fractions are rounded with a stable
+  hash (party, day, battle) as before, so every run gives the same result.
+* Towns restock their market by `ammo.town_supplies_per_day` (25) a day up to `ammo.town_supplies` (125) (not while
+  besieged). On the trade screen the market prices the 1-denar item like any good: usually 2 denars to buy (the game
+  rounds a buying price up and never goes below 1) and 1 to sell. The town menu option **Restock ammunition (N
+  denars)** (`ammo.restock_menu`), right after Trade, buys just the supplies the party's heroes and ranged troops need
+  for full loads at **exactly** `ammo.supply_price` (1 denar) each, so N = missing supplies x 1: from the market's
+  stock (fewer if it has fewer), the denars paid to the town, which passes the trade tax on to its owner as in any
+  purchase. Disabled with a tooltip when the gold is short or the market is empty; hidden when nothing is missing.
+  (AT18)
+* AI lords top up to `ammo.ai_target_percent` (100 %), one supply per ranged troop, when they enter or stay in a
+  friendly town, at the market's price, keeping at least `ammo.ai_keep_gold` (1000) denars. Their loot sale (vanilla
+  sells all non-food items on entering a town) skips the supplies. Players' parties never buy on their own: in co-op
+  the other players' parties are now left out on the server too (AT24).
+* Once per campaign (first hour after the mod is active, also in an existing save) every lord party gets supplies for
+  `ammo.start_percent` (100 %) of its ranged troops and the player `ammo.player_start_supply` (20); on a Coop server
+  each player's party gets the 20 once.
+* Messages (`ammo.notify`): at battle start "Ammunition: your ranged troops carry N% of a full load (M Ammunition
+  Supplies)." and, once per battle when they are not full, "Your quivers are at N%: buy Ammunition Supplies in a
+  town."; after the battle (single player) "Ammunition: about X supplies shot, part recovered from the field (or:
+  nothing recovered); N supplies used up, M left (0.5 of a supply carried over)." with "you left the battle before it
+  ended; " in front when it did. `sns.status`: "20 Ammunition Supplies for 15 ranged troop(s), 100% of a full load;
+  1 hero(es) with ammunition, 100% of a full load (one supply fills one soldier's quivers)".
+* **Existing saves** (AT20): no conversion. Every old crate (five loads) in a party, a town market or a stash loads as
+  one supply (one load), so after the update parties hold about a fifth of their old ammunition; AI lords top up at
+  their next town visit, towns refill 25 a day, and players restock for 1 denar a supply. A carried-over fraction of
+  a crate counts as the same fraction of a supply. The six old keys' lines in settings.ini and in the save are ignored
+  with a log warning ("unknown setting"), and the new keys start at their defaults (AT19).
 
-| Setting | Default | Range |
-|---|---|---|
-| `ammo.enabled` | true | |
-| `ammo.win_recovery_percent` | 50 | 0-100 |
-| `ammo.troops_per_supply` | 5 | 1-100 |
-| `ammo.min_percent` | 0 | 0-100 |
-| `ammo.unsupplied_percent` | 100 | 0-100 |
-| `ammo.thrown` | false | (also scale javelins, throwing axes/knives) |
-| `ammo.battle_use_percent` | 60 | 0-100 |
-| `ammo.measure_player_battles` | true | |
-| `ammo.town_stock` | 25 | 0-1000 |
-| `ammo.town_restock_per_day` | 5 | 0-1000 |
-| `ammo.ai_target_percent` | 100 | 0-200 |
-| `ammo.ai_keep_gold` | 1000 | 0-1000000 |
-| `ammo.start_percent` | 100 | 0-200 |
-| `ammo.player_start_supplies` | 4 | 0-1000 |
-| `ammo.crate_value` | 20 | 1-10000 |
-| `ammo.crate_weight` | 4 | 0-100 |
-| `ammo.notify` | true | |
-| `ammo.heroes.enabled` | true | (heroes of player parties use the crates) |
-| `ammo.heroes.thrown` | true | (heroes' javelins, throwing axes/knives too) |
-| `ammo.restock_menu` | true | (town menu option) |
+| Setting | Default | Range | Notes |
+|---|---|---|---|
+| `ammo.enabled` | true | | |
+| `ammo.win_recovery_percent` | 50 | 0-100 | won battles only |
+| `ammo.soldiers_per_supply` | 1 | 1-100 | replaces `ammo.troops_per_supply` (5) |
+| `ammo.min_percent` | 0 | 0-100 | |
+| `ammo.unsupplied_percent` | 100 | 0-100 | |
+| `ammo.thrown` | false | | also scale troops' javelins, throwing axes/knives |
+| `ammo.battle_use_percent` | 60 | 0-100 | |
+| `ammo.measure_player_battles` | true | | |
+| `ammo.town_supplies` | 125 | 0-5000 | replaces `ammo.town_stock` (25) |
+| `ammo.town_supplies_per_day` | 25 | 0-5000 | replaces `ammo.town_restock_per_day` (5) |
+| `ammo.ai_target_percent` | 100 | 0-200 | |
+| `ammo.ai_keep_gold` | 1000 | 0-1000000 | |
+| `ammo.start_percent` | 100 | 0-200 | |
+| `ammo.player_start_supply` | 20 | 0-5000 | replaces `ammo.player_start_supplies` (4) |
+| `ammo.supply_price` | 1 | 1-10000 | replaces `ammo.crate_value` (20); item value and exact restock price |
+| `ammo.supply_weight` | 0.8 | 0-20 | replaces `ammo.crate_weight` (4) |
+| `ammo.notify` | true | | |
+| `ammo.heroes.enabled` | true | | heroes of player parties use the supplies |
+| `ammo.heroes.thrown` | true | | heroes' javelins, throwing axes/knives too |
+| `ammo.restock_menu` | true | | town menu option |
+
+The new defaults keep the old totals in soldier loads: 125 = 25 crates x 5, 25 a day = 5 x 5, 20 = 4 x 5, and the
+weight of a load is unchanged (4 / 5 = 0.8).
 
 ### Culture battle tactics (`tactics.templates`)
 
@@ -129,11 +164,13 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
 
 | Part | Runs on |
 |---|---|
-| Armour values, crate value/weight | Every machine (static item data, from the settings in force) |
+| Armour values, supply value/weight | Every machine (static item data, from the settings in force) |
+| Supplies tooltip line (Harmony Postfix on `ItemMenuVM.RefreshItemTooltips`) | The machine showing the tooltip (UI only, no campaign state) |
 | Ammo cut at spawn (troops, and heroes of player parties) | The machine that simulates the soldier (Coop puppets are skipped) |
-| Shot counting | Single-player authority only |
+| Shot counting, second-mission start from the stock minus earlier shots | Single-player authority only |
 | Battle consumption, carried-over fractions, town restock, AI purchases, starting supplies | Authority only (single player or Coop server) |
-| Restock menu option | Machines with a player (shown); the purchase runs on the authority (request `ammo.restock`) |
+| Charge on leaving a battle that goes on (Harmony Prefix on the `PartyBase.MapEventSide` setter, never skips) | Runs wherever the setter runs; acts on the authority only (single player or Coop server) |
+| Restock menu option | Machines with a player (shown); the purchase runs on the authority (request `ammo.restock`) at exactly `ammo.supply_price` per supply |
 | Loot-sale skip (Harmony Prefix on `SellItemsAction.ApplyInternal`) | Wherever the campaign AI runs (authority) |
 | Template tactics | The machine that runs the team's AI; teams containing Coop puppets stay vanilla on that machine |
 | Messages | Machines with a local player |
@@ -141,38 +178,63 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
 ## 3. How state reaches both players
 
 * Settings: the campaign's settings travel in the save (infrastructure); clients load the host's save, so the armour
-  curve, crate stats and all thresholds are identical everywhere. A settings change re-applies the armour values.
-* Crates live in party and town item rosters. The server changes them only through `ItemRoster.AddToCounts` and
-  `SellItemsAction` (gold), which Coop replicates; clients never change campaign state.
-* Ammo percentages are read from the (replicated) rosters at battle start on each machine: crates, healthy ranged
-  troops, and for player parties the healthy heroes and their battle equipment. Only whole crates count, so every
-  machine gets the same shares; the carried-over fractions stay on the authority (they only decide when a crate is
-  removed).
+  curve, supply value, weight and all thresholds are identical everywhere. A settings change re-applies the armour
+  values and the supply's value and weight.
+* Supplies live in party and town item rosters. The server changes them only through `ItemRoster.AddToCounts`,
+  `SellItemsAction` (AI purchases) and `GiveGoldAction` plus the town's gold and trade tax (restock), which Coop
+  replicates (it syncs item rosters, hero gold, settlement gold and `Town.TradeTaxAccumulated`); clients never change
+  campaign state.
+* Ammo percentages are read from the (replicated) rosters at battle start on each machine: supplies, healthy ranged
+  troops, and for player parties the healthy heroes and their battle equipment. Only whole supplies count, so every
+  machine gets the same shares; the carried-over fractions stay on the authority (they only decide when a supply is
+  removed, so they are not taken off the next battle's share).
+* A party leaving a battle that goes on: the server charges it the moment Coop's leave flow takes it off its side
+  (the same setter); clients run the same setter when Coop applies the leave there, but do nothing (not the
+  authority) and get the roster change from the server.
 * Restock: the client sends a request over the mod's channel (SnsNet, Coop chat); the server checks that the sender's
-  party is in that town, buys at most what the party needs, the market holds and the gold covers, through
-  `SellItemsAction` (the same trade the AI uses), and Coop replicates the items and the gold. A refusal is shown to the
-  player.
+  party is in that town, buys at most what the party needs, the market holds and the gold covers at exactly
+  `ammo.supply_price` each: the supplies move from the market to the party (`ItemRoster.AddToCounts`), the hero pays
+  the town (`GiveGoldAction.ApplyForCharacterToSettlement`), and the town's trade tax goes from its gold to
+  `Town.TradeTaxAccumulated` as in a vanilla purchase (the tax rounded with a stable hash instead of `MBRandom`).
+  Coop replicates the items and the gold. A refusal is shown to the player.
 * Tactics decisions use only mission time and battle counts (no randomness); each team is steered by one machine.
 
 ## 4. Save safety
 
 * Save data: one bool, `sns_ammo_start_v1` (starting supplies given), via the feature's own CampaignBehaviorBase. If
-  unreadable it starts fresh (lords may get starting crates once more) with a log warning.
-* `sns_ammo_debt_v1`: one string, "partyId=fraction;..." (player parties' carried-over fractions of a crate, each
+  unreadable it starts fresh (lords may get starting supplies once more) with a log warning.
+* `sns_ammo_debt_v1`: one string, "partyId=fraction;..." (player parties' carried-over fractions of a supply, each
   below 1). Missing in older saves = nothing owed. Unreadable entries are skipped, an unreadable value starts fresh,
-  both with a log warning; at worst a player's party loses less than one crate's worth of accounting.
+  both with a log warning; at worst a player's party loses less than one supply's worth of accounting. A save from
+  the time of crates keeps its fractions as fractions of a supply (no conversion, like the crates themselves).
 * `sns_ammo_start_players_v1`: one string, "heroId;..." (co-op players whose parties have had the player's starting
-  crates). Missing in older saves = none yet, so each player's party is topped up to `ammo.player_start_supplies`
+  supplies). Missing in older saves = none yet, so each player's party is topped up to `ammo.player_start_supply`
   once; unreadable = the same, with a log warning.
-* Crates are an ordinary module item saved by id in rosters. Removing the mod: the game drops or replaces unknown
-  items on load (standard for module items; to be confirmed in the removal playtest). No custom saveable types, no
-  new saveable fields.
+* Supplies are an ordinary module item saved by id in rosters; the id `sns_ammunition_supplies` is unchanged, so a
+  save's old crates load as supplies, one each (AT20). Removing the mod: the game drops or replaces unknown items on
+  load (standard for module items; to be confirmed in the removal playtest). No custom saveable types, no new
+  saveable fields, no new save keys in this change.
+* The new patches keep nothing: the measured shots of a battle (`AmmoLedger`) are not saved, as before; a battle
+  interrupted by save and load falls back to the estimate.
 * Armour values and tier overrides are not saved; they are rebuilt from the item XML and settings at every load.
 
 ## 5. Co-op risks and limits
 
 * Shot counting needs the mission, which runs on a client; the server cannot see it, so in Coop every battle uses the
-  estimate (`ammo.battle_use_percent`), heroes included. The after-battle crate message appears only in single player.
+  estimate (`ammo.battle_use_percent`), heroes included. The after-battle supplies message (and its "you left the
+  battle before it ended" form) appears only in single player; a co-op player sees the supplies drop.
+* No second-mission correction in co-op: the server keeps no record of a mission's shots, so a co-op player who
+  retreats and attacks again in the same battle starts the new mission from the whole stock (as before this change);
+  the battle is still charged once, by the estimate, when it ends.
+* `LeaveBattlePatch` sits on a method Coop patches too (`PartyBase.MapEventSide` setter: Coop's Prefix, Postfix and
+  Finalizer). Ours is a void Prefix: it never skips the original or Coop's code (check-coop: RESULT PASS, 13 shared
+  methods, none skippable). On the server it runs inside Coop's leave flow and changes the leaving party's item
+  roster there, a change Coop replicates like any other. Coop clients run the setter too and do nothing.
+* A party that leaves a battle and rejoins the same battle is charged its estimate when it leaves and again when the
+  battle ends (only with the estimate, which cannot tell the two parts apart; rare).
+* Co-op players' parties are lord parties on the server, and the AI top-up only left out the server's own main hero,
+  so the server bought supplies for the other players with their gold when they entered a town. They are now left
+  out with Coop's player check (`PlayerHeroes.IsHumanPlayer`), like the main party (AT24).
 * Each player's heroes are cut on that player's own machine (his agents); everyone else sees them as puppets with the
   game's full quivers, which only matters for looks: only the owner's machine decides when they can shoot.
 * Which parties count as a player's: the main party, or a party led by a hero Coop marks as a player
@@ -186,46 +248,72 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
   machines never give conflicting orders. AI-only teams on the host use the templates.
 * The loot-sale skip is a Prefix returning false on the server: the sale never happens, so there is no roster or gold
   change to replicate (Coop 0.1.8 does not patch `SellItemsAction`; it replicates the roster and `Hero.Gold` changes).
-* Players' parties on the server are lord parties. The campaign's start gives the player's crates to the server's
-  own main party, which is no player's, so each player's party gets `ammo.player_start_supplies` once, recorded by
+* Players' parties on the server are lord parties. The campaign's start gives the player's supplies to the server's
+  own main party, which is no player's, so each player's party gets `ammo.player_start_supply` (20) once, recorded by
   hero, the first in-game hour it exists on the server (a character that joins later included). Without them a new
   co-op character's heroes would draw on an empty stock and start their first battle with empty quivers.
+* The supplies' tooltip line is UI only: each machine adds it to its own tooltip, from the campaign's
+  `ammo.soldiers_per_supply`.
 
 ## 6. Playtest checklist
 
 1. New campaign, let one in-game hour pass, check `sns.status`: Armour "N of M armour items buffed (strength 1)";
-   Ammunition "your party 4 crate(s) ...". Expect: in the encyclopedia/inventory, a Mail Shirt shows body armour 35
+   Ammunition "20 Ammunition Supplies for N ranged troop(s), ... (one supply fills one soldier's quivers)". Expect:
+   in the encyclopedia/inventory, a Mail Shirt shows body armour 35
    (was 25), a Heavy Scale Armor over Mail Hauberk 87; a Commoner Shirt still 3. Item tiers and prices unchanged.
 2. Custom battle, a fully armoured knight vs. 3 unarmoured looters/peasants: the knight survives many blows and wins.
    Set `armour.strength` 0: values return to vanilla in the next battle.
-3. Campaign, recruit about 20 archers, keep 4 crates (100 %): battle-start message 100 %, full quivers. Sell 2 crates:
-   message 50 %, quivers half full. Sell all: 0 %, archers draw melee weapons.
-4. Fight a battle where your archers shoot a lot and win: after-battle message "about X crates shot, part recovered;
-   Y used up". Lose or retreat: "nothing recovered".
-5. In a town market find Ammunition Supplies (about 20 denars), buy some; next day the stock refills by 5 up to 25.
-6. Watch an AI lord (encyclopedia party inventory, or after a battle against one): he carries crates; after entering a
-   town he still has them (not sold as loot) and tops up.
+3. Campaign, recruit about 20 archers, unequip the player's own bow or javelins, keep 20 supplies (100 %):
+   battle-start message 100 %, full quivers. Sell 10 supplies: message 50 %, quivers half full. Sell all: 0 %,
+   archers draw melee weapons.
+4. Fight a battle where your archers shoot a lot and win: after-battle message "Ammunition: about X supplies shot,
+   part recovered from the field; Y supplies used up, Z left". Y is about half of X. Lose, or retreat and leave:
+   "nothing recovered", Y about X.
+5. In a town market find Ammunition Supplies: hover it, the tooltip has the line "One supply fills one soldier's
+   quivers."; the price is 1-2 denars to buy, 1 to sell; the weight 0.8 each. Buy some; next day the stock refills by
+   25 up to 125.
+6. Watch an AI lord (encyclopedia party inventory, or after a battle against one): he carries about one supply per
+   archer; after entering a town he still has them (not sold as loot) and tops up.
 7. Field battle against Vlandians with many knights: message "The enemy fights as Vlandian Knight Army: ...". Expect
    the knights to stay in one group, flank and charge repeatedly while the infantry advances. Against Battanians
    (archer-heavy): the infantry and archers move to high ground and hold; Khuzait horde: horse archers circle and
    shoot, melee cavalry waits and charges later. Once your side is clearly winning big, the enemy reverts to vanilla
    behaviour (retreat).
 8. Co-op: host and client in one battle; both see the same armour values; each sees his own ammo share; no errors in
-   the Scarcity & Steel log; crates bought by the host appear on the client's party screen.
-9. Load a save made before the mod: lords receive crates within the first in-game hour; save, reload, no second gift.
-10. Bug #2 (heroes): give the player javelins (or a bow) and sell every crate. Next battle: message "Your quivers are at
-    0%: ...", the javelin stack (quiver) starts empty, and it stays empty battle after battle, also after losing or
-    being captured. Buy 1 crate: next battle full stack (one crate fills five heroes) and no quiver message. With 2
-    crates and 10 archers: the troops' message shows 90 % (the hero took one of the ten loads first).
-11. Exact accounting: 1 crate, player alone with a bow, win a battle shooting about half a quiver: after-battle message
-    "about 0.1 crate(s) shot ...; 0 crate(s) used up, 1 left (0.05 of a crate carried over)". Repeat: the crate goes
-    only once the carried fractions reach a whole crate. Save and reload in between: the fraction is kept.
-12. Restock menu: in a town with a market, after losing crates, the town menu shows "Restock ammunition (N denars)"
-    right after Trade; its tooltip names the crates and the unit price. Click: gold drops by about N, the crates
-    appear, the option disappears (nothing missing). With too little gold the option is greyed out with a tooltip.
-13. Co-op: the client's own hero with javelins and no crates starts empty (his machine); the client's restock click
-    buys on the host (gold and crates update on both machines); a co-op battle charges the client's party an estimated
-    fraction for its heroes (server log, `sns.status`).
+   the Scarcity & Steel log; supplies bought by the host appear on the client's party screen.
+9. Load a save made before the mod: lords receive supplies within the first in-game hour; save, reload, no second
+   gift.
+10. Bug #2 (heroes): give the player javelins (or a bow) and sell every supply. Next battle: message "Your quivers are
+    at 0%: ...", the javelin stack (quiver) starts empty, and it stays empty battle after battle, also after losing or
+    being captured and escaping. Buy 1 supply: next battle full stack (one supply fills one hero) and no quiver
+    message. With 10 supplies and 10 archers: the troops' message shows 90 % (the hero took one of the ten loads
+    first).
+11. Exact accounting and the user's example: 1 supply, the player alone with a bow, win a battle shooting all his
+    arrows (picking none up): after-battle message "Ammunition: about 1 supply shot, part recovered from the field; 0 supplies used up,
+    1 left (0.5 of a supply carried over)". Next battle the quiver is full again (whole supplies decide the share) and
+    a second such win removes the supply. Save and reload in between: the fraction is kept.
+12. Restock menu: in a town with a market, after losing supplies, the town menu shows "Restock ammunition (N denars)"
+    right after Trade, N = the missing supplies x 1; its tooltip names the count and "1 denar(s) each". Click: gold
+    drops by exactly N, the supplies appear, the market's stock drops by the same, the option disappears (nothing
+    missing). With too little gold the option is greyed out with a tooltip; with an empty market too.
+13. Co-op: the client's own hero with javelins and no supplies starts empty (his machine); the client's restock click
+    buys on the host at 1 denar each (gold and supplies update on both machines); a co-op battle charges the client's
+    party an estimated fraction for its heroes (server log, `sns.status`). The client's party never gains supplies on
+    entering a town by itself (no auto-buy for players).
+14. Leaving a battle that goes on (single player): join an allied lord's battle with archers, fight, retreat from the
+    mission and choose Leave while the ally fights on. Expect the message "Ammunition: you left the battle before it
+    ended; about X supplies shot, nothing recovered; Y supplies used up, Z left", and no second charge when the ally's
+    battle ends. Log: "<party> left a battle before it ended; Y supplies used up, nothing recovered."
+15. Second mission of a battle (single player): lead a battle with archers, let them shoot most of their arrows,
+    retreat, then attack again from the encounter menu. Expect the battle-start message "... (N Ammunition Supplies,
+    about M supplies of them already shot in this battle)" and quivers filled only from what is left; the battle is
+    charged once, when it ends.
+16. Old save from 1.1.x (crates): load it. Expect each old crate to show as one Ammunition Supplies (same count),
+    weight 0.8 each, the log warning "unknown setting" for `ammo.troops_per_supply`, `ammo.crate_value` and the
+    other old keys found in settings.ini or the save, and the new keys at their defaults in the settings screen.
+17. Co-op: the client's party joins a battle with the host's party, fights and leaves through Coop's leave while the
+    battle goes on. Expect the server log "<client's party> left a battle before it ended; ..." and the client's
+    supplies dropping on both machines; no error in either log.
 
 ## 7. Decisions
 
@@ -236,20 +324,41 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
 * Horse harness off by default: the spec talks about soldiers' armour; horses are a separate balance question.
 * Supplies are a real trade item in the party inventory: restocking in towns, buying, carrying weight and looting all
   work through vanilla systems, and Coop already replicates item rosters.
-* Per party, not pooled across an army: the crates sit in each lord's own inventory, which is where they are bought.
-* Heroes of player parties use the crates (bug #2): the player's quiver refilled for free after every battle; AI lords'
-  heroes keep their kit so the AI is not weakened by a rule it cannot see.
-* Heroes before troops: the player and companions fight in person, a few crates should go to their quivers first.
+* Per party, not pooled across an army: the supplies sit in each lord's own inventory, which is where they are bought.
+* One supply = one soldier's (or hero's) full load (AT17): the spec's "1 Archer ... 1 unit of ammunition". It replaces
+  crates of five loads; `ammo.soldiers_per_supply` can still make a supply fill several soldiers.
+* One supply costs exactly 1 denar (AT18): the spec's "exactly 1 gold coin for any given soldier or player to fully
+  replenish". It is the item's value and the Restock option's exact price per supply. The trade screen keeps the
+  game's market price (1-2 denars to buy), since changing it would mean patching the price model for one item.
+* New key names for the six keys whose unit or default changed (AT19, RE30); the defaults keep the old totals in
+  soldier loads (125, 25 a day, 20, weight 0.8 a load).
+* No conversion of existing saves (AT20): each old crate becomes one supply. It needs no save code and loses at most
+  four loads per old crate, which the restock replaces at 1 denar a load.
+* Point 2 (AT21): the share is whole supplies over shooters; after a battle the shots are deducted, and the winners
+  recover `ammo.win_recovery_percent` (50 %) of what they shot. A fraction carried over is not taken off the next
+  battle's share: shares must come out the same on every machine, and the fractions live on the authority only.
+* Point 4 (AT22): only a win recovers anything; every other end deducts the shots with nothing recovered, including a
+  party that leaves a battle that goes on, which is charged when it leaves (a void Prefix on the side setter, the one
+  place every such exit passes through; it never skips Coop's own code there).
+* Second mission of a battle (AT23): the stock minus the earlier missions' shots, so a retreat and a new attack don't
+  refill the quivers. Single player only (the measured shots exist only there).
+* Players' parties never auto-buy (AT24): the server bought supplies for co-op players with their gold.
+* Tooltip line instead of an item description (AT25): items have no description field in v1.5.7; a UI-only Postfix
+  adds one line to the item's tooltip.
+* Heroes of player parties use the supplies (bug #2): the player's quiver refilled for free after every battle; AI
+  lords' heroes keep their kit so the AI is not weakened by a rule it cannot see.
+* Heroes before troops: the player and companions fight in person, a few supplies should go to their quivers first.
 * Heroes' throwing weapons on by default, separate from `ammo.thrown`: the bug report is about the player's javelins,
   while troops' javelins stay as balanced before.
 * A hero's demand counts every healthy hero with ammunition in the party, not only those in the battle: the share is
   fixed before the battle on every machine from replicated data.
 * Exact (carried-over) accounting only for player parties: a single hero's shots are tiny and must not randomly cost a
-  whole crate; AI lords keep the existing stochastic rounding (no new save data for hundreds of parties).
-* Unpayable whole crates are forgiven, the fraction kept: a party cannot owe more than it can carry.
-* Restock as a menu option on top of the market: it charges exactly the missing crates ("a small fee depending on how
-  much needs replenishing") with the vanilla trade action, so Coop replicates it like any purchase.
-* Win recovery = share of the spent ammunition comes back ("partly replenished"); a loss or retreat recovers nothing.
+  whole supply; AI lords keep the existing stochastic rounding (no new save data for hundreds of parties).
+* Unpayable whole supplies are forgiven, the fraction kept: a party cannot owe more than it can carry.
+* Restock as a menu option on top of the market: it buys exactly the missing supplies at exactly 1 denar each, from
+  the market's stock, through calls Coop replicates (roster, gold, the town's trade tax as in a vanilla purchase).
+* Win recovery = share of the spent ammunition comes back ("partly replenished"); a loss, retreat, flight, surrender,
+  capture or early exit recovers nothing.
 * Measured shots in single player, estimate elsewhere: exact where the mission is visible, deterministic everywhere.
 * Unsupplied parties carry 100 %: bandits, caravans and garrisons have no logistics in the spec; a setting allows less.
 * Starting supplies once per campaign (flag in the save): existing saves work and lords start equipped.

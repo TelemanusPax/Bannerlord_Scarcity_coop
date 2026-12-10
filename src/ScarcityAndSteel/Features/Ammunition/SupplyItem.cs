@@ -7,9 +7,11 @@ using TaleWorlds.Core;
 namespace ScarcityAndSteel.Features.Ammunition
 {
     /// <summary>
-    /// The "Ammunition Supplies" trade item (ModuleData/sns_items.xml, campaign game types only). Its value and
-    /// weight come from the settings (ammo.crate_value, ammo.crate_weight) and are written on every machine when the
-    /// game is ready and whenever the settings change.
+    /// The "Ammunition Supplies" trade item (ModuleData/sns_items.xml, campaign game types only): one supply fills one
+    /// soldier's quivers (ammo.soldiers_per_supply). Its value and weight come from the settings (ammo.supply_price,
+    /// 1 denar; ammo.supply_weight, 0.8, a float, so weights below 1 work) and are written on every machine when the
+    /// game is ready and whenever the settings change. The item has no description field in v1.5.7; its tooltip
+    /// gets one line from <see cref="SupplyTooltipPatch"/>.
     /// </summary>
     internal static class SupplyItem
     {
@@ -65,13 +67,13 @@ namespace ScarcityAndSteel.Features.Ammunition
                     _weight = AccessTools.FieldRefAccess<ItemObject, float>("<Weight>k__BackingField");
                 }
 
-                _value(item) = Math.Max(1, Settings.Int(K.AmmoCrateValue));
-                _weight(item) = Math.Max(0f, Settings.Float(K.AmmoCrateWeight));
+                _value(item) = Math.Max(1, Settings.Int(K.AmmoSupplyPrice));
+                _weight(item) = Math.Max(0f, Settings.Float(K.AmmoSupplyWeight));
             }
             catch (Exception ex)
             {
                 _reflectionBroken = true;
-                Log.Error(AmmunitionFeature.FeatureId, ex, "crate value/weight");
+                Log.Error(AmmunitionFeature.FeatureId, ex, "supply value/weight");
             }
         }
     }

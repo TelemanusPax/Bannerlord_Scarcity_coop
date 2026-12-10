@@ -10,11 +10,12 @@ using TaleWorlds.MountAndBlade;
 namespace ScarcityAndSteel.Features.Ammunition
 {
     /// <summary>
-    /// Spec 3, arrow logistics. A lord's party (and the player's) carries "Ammunition Supplies" crates; one crate gives
-    /// ammo.troops_per_supply ranged troops a full load, and the resulting percentage sets how much ammunition its
-    /// ranged troops carry into battle. Crates are bought cheaply in towns, spent in battle, partly recovered after a
-    /// won battle and not at all after a lost one. The heroes of a player's party draw on the same crates, before the
-    /// troops (ammo.heroes.*), and a town menu option restocks just what is missing (<see cref="AmmunitionRestock"/>).
+    /// Spec 3, arrow logistics. A lord's party (and the player's) carries "Ammunition Supplies"; one supply fills one
+    /// soldier's quivers (ammo.soldiers_per_supply), and the resulting percentage sets how much ammunition its ranged
+    /// troops carry into battle. Supplies cost 1 denar (ammo.supply_price) in towns, are spent in battle, partly
+    /// recovered after a won battle and not at all after any other end. The heroes of a player's party draw on the
+    /// same supplies, before the troops (ammo.heroes.*), and a town menu option restocks just what is missing at
+    /// exactly that price (<see cref="AmmunitionRestock"/>).
     /// </summary>
     public sealed class AmmunitionFeature : Feature
     {
