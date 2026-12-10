@@ -221,13 +221,85 @@ namespace ScarcityAndSteel.Tests.Ammunition
         [Fact]
         public void The_battle_report_names_supplies_and_how_the_battle_ended()
         {
-            Assert.Equal("Ammunition: about 1 supply shot, part recovered from the field; 0 supplies used up, 1 left " +
-                         "(0.5 of a supply carried over).", AmmoText.BattleReport(1, true, true, false, 0, 1, 0.5));
+            Assert.Equal("Ammunition: about 1 supply shot, part recovered from the field; 0 supplies used up, 1 left, " +
+                         "0.5 of it already used (0.5 for the next battle).", AmmoText.BattleReport(1, true, true, false, 0, 1, 0.5));
             Assert.Equal("Ammunition: about 12 supplies shot (estimated), nothing recovered; 12 supplies used up, 8 left.",
                 AmmoText.BattleReport(12, false, false, false, 12, 8, 0));
             Assert.Equal("Ammunition: you left the battle before it ended; about 2.5 supplies shot, nothing recovered; " +
-                         "2 supplies used up, 18 left (0.5 of a supply carried over).", AmmoText.BattleReport(2.5, true, false, true, 2, 18, 0.5));
+                         "2 supplies used up, 18 left, 0.5 of it already used (17.5 for the next battle).",
+                AmmoText.BattleReport(2.5, true, false, true, 2, 18, 0.5));
             Assert.DoesNotContain("crate", AmmoText.BattleReport(3, false, true, false, 1, 2, 0.25));
+        }
+
+        // ---------------------------------------------------------------- lead's additions (AT26-AT28)
+
+        [Fact]
+        public void A_half_used_supply_fills_half_a_quiver_in_the_next_battle()
+        {
+            // The document's archer: one supply, half of it used after a won battle.
+            var loads = AmmoSupply.LoadsLeft(1, 1, 0, 0.5);
+            Assert.Equal(0.5, loads, 9);
+            Assert.Equal(0.5, AmmoSupply.TroopFractionOfLoads(loads, 0, 1, 0), 9);
+            // He shoots all of it: with the half already owed, the supply is used up and nothing is carried over.
+            var remove = AmmoSupply.SuppliesToRemoveWithDebt(1, 0.5, 0.5, out var owedAfter);
+            Assert.Equal(1, remove);
+            Assert.Equal(0.0, owedAfter, 9);
+            // Owed fractions only lower the fill; the minimum share still applies, and nothing goes below zero.
+            Assert.Equal(0.1, AmmoSupply.TroopFractionOfLoads(AmmoSupply.LoadsLeft(1, 1, 0, 0.95), 0, 1, 10), 9);
+            Assert.Equal(0.0, AmmoSupply.LoadsLeft(0, 1, 0, 0.5), 9);
+            Assert.Equal(AmmoSupply.LoadsLeft(10, 1, 2), AmmoSupply.LoadsLeft(10, 1, 2, 0), 9);
+            Assert.Equal(AmmoSupply.LoadsLeft(10, 1, 2), AmmoSupply.LoadsLeft(10, 1, 2, double.NaN), 9);
+            Assert.Equal(7.0, AmmoSupply.LoadsLeft(5, 2, 2, 0.5), 9); // 10 loads, 2 shot, half a supply (1 load) owed
+        }
+
+        [Theory]
+        [InlineData(12, 5, 1, 60)]
+        [InlineData(1, 5, 2, 3)]      // 2.5 supplies of 2 loads, rounded up
+        [InlineData(3, 7, 1, 21)]     // the save's own ammo.troops_per_supply
+        [InlineData(3, double.NaN, 1, 15)]
+        [InlineData(3, 0, 1, 15)]     // outside 1-1000: the old default of 5
+        [InlineData(2, 5, 0, 10)]     // an unusable supply size counts as 1
+        [InlineData(1, 1, 4, 1)]      // a crate never becomes nothing
+        [InlineData(0, 5, 1, 0)]
+        [InlineData(-3, 5, 1, 0)]
+        public void Old_crates_become_supplies_of_as_many_loads(int crates, double oldPer, double perSupply, int expected)
+        {
+            Assert.Equal(expected, AmmoSupply.SuppliesFromOldCrates(crates, oldPer, perSupply));
+        }
+
+        [Fact]
+        public void An_old_carried_over_fraction_of_a_crate_becomes_supplies()
+        {
+            Assert.Equal(3.0, AmmoSupply.OwedFromOldCrates(0.6, 5, 1), 9);
+            var remove = AmmoSupply.SuppliesToRemoveWithDebt(50, 0, AmmoSupply.OwedFromOldCrates(0.6, 5, 1), out var owedAfter);
+            Assert.Equal(3, remove);
+            Assert.Equal(0.0, owedAfter, 9);
+            Assert.Equal(1.25, AmmoSupply.OwedFromOldCrates(0.25, 5, 1), 9);
+            Assert.Equal(0.0, AmmoSupply.OwedFromOldCrates(double.NaN, 5, 1), 9);
+            Assert.Equal(0.0, AmmoSupply.OwedFromOldCrates(-1, 5, 1), 9);
+        }
+
+        [Fact]
+        public void The_old_save_message_counts_the_crates_and_supplies()
+        {
+            Assert.Equal("Scarcity & Steel 1.2: one Ammunition Supply now fills one soldier's quivers (a crate filled 5). " +
+                         "Your 12 crates are now 60 supplies.", AmmoText.OldSaveConverted(12, 60, 5));
+            Assert.Equal("Scarcity & Steel 1.2: one Ammunition Supply now fills one soldier's quivers (a crate filled 5). " +
+                         "Your 1 crate is now 5 supplies.", AmmoText.OldSaveConverted(1, 5, 5));
+            Assert.Equal("Scarcity & Steel 1.2: one Ammunition Supply now fills one soldier's quivers (a crate filled 5).",
+                AmmoText.OldSaveConverted(0, 0, 5));
+        }
+
+        [Fact]
+        public void A_removed_settings_key_is_read_from_the_saved_text()
+        {
+            const string text = "# Scarcity & Steel\nammo.enabled = true\n  ammo.troops_per_supply =  7 \r\nammo.crate_value = abc\n";
+            Assert.Equal(7.0, SettingsValues.RawNumber(text, "ammo.troops_per_supply"));
+            Assert.Null(SettingsValues.RawNumber(text, "ammo.crate_value"));
+            Assert.Null(SettingsValues.RawNumber(text, "ammo.town_stock"));
+            Assert.Null(SettingsValues.RawNumber("; ammo.troops_per_supply = 9", "ammo.troops_per_supply"));
+            Assert.Null(SettingsValues.RawNumber(null, "ammo.troops_per_supply"));
+            Assert.Equal(2.5, SettingsValues.RawNumber("x = 1\nammo.troops_per_supply=2.5", "ammo.troops_per_supply"));
         }
     }
 }

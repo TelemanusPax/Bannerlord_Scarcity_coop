@@ -204,3 +204,41 @@ Read in the game's IL (TaleWorlds.CampaignSystem) and Coop v0.1.8's source; none
 
 check-patches with Coop's assemblies: 54 patch classes, 54 applied, 0 skipped, 0 failed. check-coop: RESULT PASS,
 13 shared methods (was 12; the new one is `PartyBase.set_MapEventSide`), no skipping prefix on a shared method.
+
+## Lead additions after review (AT26-AT28)
+
+Made on main after merging (not in the package's branch). Apply these with the rest; where they contradict the rows and
+lines above (AT18's trade-screen price, AT20, AT21's last sentence, the PLAYTEST price "1-2 denars" and the old-save
+row), these win.
+
+### DECISIONS.md (after AT25)
+
+| AT26 | In single player the fraction of a supply the player's party already used (carried over, AT21) is taken off before the next battle's quivers are filled: one archer whose one supply is half used goes into his next battle with half a quiver. The after-battle message says what is left for the next battle ("1 left, 0.5 of it already used (0.5 for the next battle)"). Co-op keeps whole-supply shares. | The document's own example: "the 1 unit of ammunition supply will be down to 50% usage". In co-op the fractions live on the server and players' games hold the copy they loaded when joining, so shares there stay whole supplies to come out the same on every machine; the difference is at most one soldier's load. |
+| AT27 | The trade screen also charges exactly `ammo.supply_price` (1 denar) per supply, buying and selling, through a TradeItemPriceFactorModel decorator that changes this one item's price. | "It costs exactly 1 gold coin": the game's market factor made the 1-denar item cost 1 or 2 to buy. A model decorator needs no Harmony patch and gives the same price on every machine. |
+| AT28 | Replaces AT20. A save from before 1.2.0 (no `sns_ammo_per_soldier_v1` marker) is converted once, when its session starts, on the authority: every party's and settlement's crates become the supplies that hold as many loads (the save's own `ammo.troops_per_supply`, read from its stored settings, else 5), and a player's carried-over fraction of a crate becomes supplies (whole ones removed at once). A log line counts what was converted; in single player a message tells the player. Every later save carries the marker. | Without it a 1.1 campaign continued in 1.2 drops to a fifth of its ammunition, AI lords in the field included. It runs before anyone joins a co-op session (Coop's server loads the save first), so players receive the converted counts. |
+
+### PLAYTEST.md ("New in 1.2.0")
+
+Co-op:
+- [ ] **S1** A hosts the 1.1.x co-op save. **Expect:** in the server log "Ammunition: this save is from before 1.2.0, when
+  a crate held 5 full loads ...: N crate(s) in M parties and settlements became 5N Ammunition Supplies"; both players'
+  party screens show five times their old supply count. Save on the host, both rejoin: no second conversion.
+- [ ] **S1** Either, in a town's trade screen: Ammunition Supplies cost exactly 1 denar to buy and 1 to sell.
+
+Either player (real game):
+- [ ] **S2** Single player, the document's example: one supply, the player alone with a bow, win a battle after
+  shooting every arrow and picking none up. **Expect:** "... 0 supplies used up, 1 left, 0.5 of it already used (0.5
+  for the next battle)."; the next battle's start message says 50% and the quiver is half full.
+
+### COMPATIBILITY.md (arrow logistics)
+
+- Where it runs: add "A TradeItemPriceFactorModel decorator sets the supplies' trade price (every machine,
+  deterministic; other items keep the game's price)."
+- Save safety: add the key `sns_ammo_per_soldier_v1` (int, 1 since 1.2.0; missing = a save from before 1.2.0, whose
+  crates are converted once on the authority when it loads). Replace "old crates load as supplies, one each" with
+  "old crates are converted, five supplies each (the save's own crate size)".
+
+### README feature list
+
+Add to the arrow logistics paragraph: "A 1.1 campaign keeps its ammunition: each old crate becomes five supplies when
+the save is loaded."

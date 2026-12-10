@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using ScarcityAndSteel.Core.Ammunition;
 using ScarcityAndSteel.Core.Army;
 using ScarcityAndSteel.Core.Settings;
@@ -32,19 +33,23 @@ namespace ScarcityAndSteel.Features.Ammunition
     /// A player's party (ammo.heroes.enabled) also pays for its heroes' ammunition, and its supplies are counted
     /// exactly: the fraction of a supply a battle used is carried over until it adds up to a whole supply (AI lords
     /// keep the stochastic rounding).
-    /// Save data: one bool and two strings (the carried-over fractions, <see cref="AmmoDebts"/>, and the co-op players
-    /// already given their supplies, <see cref="StartSupplied"/>) under versioned keys. Saves from the time of crates
-    /// (five loads each) are not converted: every old crate counts as one supply.
+    /// Save data: one bool, two strings (the carried-over fractions, <see cref="AmmoDebts"/>, and the co-op players
+    /// already given their supplies, <see cref="StartSupplied"/>) and the unit marker under versioned keys. A save from
+    /// the time of crates (five loads each, before 1.2.0) has no unit marker: its crates become five supplies each once,
+    /// when it is loaded (<see cref="ConvertOldCrates"/>, DECISIONS AT28).
     /// </summary>
     internal sealed class AmmunitionCampaignBehavior : CampaignBehaviorBase
     {
         private const string StartGivenKey = "sns_ammo_start_v1";
         private const string DebtKey = "sns_ammo_debt_v1";
         private const string PlayersKey = "sns_ammo_start_players_v1";
+        private const string UnitsKey = "sns_ammo_per_soldier_v1";
+        private const string OldUnitsSettingKey = "ammo.troops_per_supply";
 
         private bool _startGiven;
         private AmmoDebts _debts = new AmmoDebts();
         private StartSupplied _playersGiven = new StartSupplied();
+        private bool _oldCrates;
 
         public override void RegisterEvents()
         {
@@ -54,6 +59,7 @@ namespace ScarcityAndSteel.Features.Ammunition
             CampaignEvents.SettlementEntered.AddNonSerializedListener(this, OnSettlementEntered);
             CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this, OnDailyTickParty);
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
+            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, ConvertOldSaveOnce);
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -90,6 +96,20 @@ namespace ScarcityAndSteel.Features.Ammunition
 
             try
             {
+                // 1 in every save made since 1.2.0 (one supply = ammo.soldiers_per_supply loads); missing in older saves,
+                // whose supplies are crates of their ammo.troops_per_supply loads.
+                var perSoldier = dataStore.IsSaving ? 1 : 0;
+                dataStore.SyncData(UnitsKey, ref perSoldier);
+                if (dataStore.IsLoading) _oldCrates = perSoldier != 1;
+            }
+            catch (Exception ex)
+            {
+                _oldCrates = false;
+                Log.Warn("Ammunition: could not read " + UnitsKey + " from the save (" + ex.Message + "); supplies are left as they are.");
+            }
+
+            try
+            {
                 var text = dataStore.IsSaving ? _playersGiven.Serialize() : null;
                 dataStore.SyncData(PlayersKey, ref text);
                 if (dataStore.IsLoading) _playersGiven = StartSupplied.Parse(text);
@@ -116,6 +136,101 @@ namespace ScarcityAndSteel.Features.Ammunition
         }
 
         private static bool Active => NetworkRole.IsAuthority && Settings.On(K.Ammo) && SupplyItem.Item != null;
+
+        /// <summary>
+        /// The fraction of a supply this party has already used and still owes (players' parties only; 0 for the rest).
+        /// Read through <see cref="PartySupply.Owed"/>, which applies it in single player (DECISIONS AT26).
+        /// </summary>
+        internal static double OwedBy(MobileParty party)
+        {
+            if (party == null) return 0;
+            var behavior = Campaign.Current?.GetCampaignBehavior<AmmunitionCampaignBehavior>();
+            return behavior?._debts == null ? 0 : behavior._debts.Get(party.StringId);
+        }
+
+        /// <summary>
+        /// A save from before 1.2.0 (no <see cref="UnitsKey"/>): its Ammunition Supplies are crates of that save's
+        /// ammo.troops_per_supply loads (5 unless changed). Once, when the session starts after loading it, every party's
+        /// and settlement's count becomes the supplies holding as many loads, and a player's party's carried-over fraction
+        /// of a crate becomes supplies too (DECISIONS AT28). Authority only (single player, Coop's server before anyone
+        /// joins); Coop sends the counts to players like any other. Every later save carries the unit marker.
+        /// </summary>
+        private void ConvertOldSaveOnce(CampaignGameStarter starter)
+        {
+            if (!_oldCrates) return;
+            _oldCrates = false;
+            if (!NetworkRole.IsAuthority) return;
+            try
+            {
+                ConvertOldCrates();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(AmmunitionFeature.FeatureId, ex, "converting an old save's crates");
+            }
+        }
+
+        private void ConvertOldCrates()
+        {
+            var item = SupplyItem.Item ?? Game.Current?.ObjectManager?.GetObject<ItemObject>(SupplyItem.ItemId);
+            if (item == null) return;
+            var saved = SettingsValues.RawNumber(SettingsService.SavedText, OldUnitsSettingKey);
+            var oldPer = saved ?? AmmoSupply.OldLoadsPerCrate;
+            var perSupply = PartySupply.SoldiersPerSupply;
+            var element = new EquipmentElement(item);
+            int rosters = 0, crates = 0, supplies = 0, mainBefore = -1, mainAfter = -1;
+
+            foreach (var party in MobileParty.All)
+            {
+                var roster = party?.ItemRoster;
+                if (roster == null) continue;
+                var before = Math.Max(0, roster.GetItemNumber(item));
+                var after = before > 0 ? AmmoSupply.SuppliesFromOldCrates(before, oldPer, perSupply) : 0;
+                var owed = _debts.Get(party.StringId);
+                if (owed > 0)
+                {
+                    var remove = AmmoSupply.SuppliesToRemoveWithDebt(after, 0, AmmoSupply.OwedFromOldCrates(owed, oldPer, perSupply),
+                        out var owedAfter);
+                    after -= remove;
+                    _debts.Set(party.StringId, owedAfter);
+                }
+
+                if (party.IsMainParty)
+                {
+                    mainBefore = before;
+                    mainAfter = after;
+                }
+
+                if (before <= 0 && after <= 0) continue;
+                if (after != before) roster.AddToCounts(element, after - before);
+                rosters++;
+                crates += before;
+                supplies += after;
+            }
+
+            foreach (var settlement in Settlement.All)
+            {
+                var roster = settlement?.ItemRoster;
+                if (roster == null) continue;
+                var before = Math.Max(0, roster.GetItemNumber(item));
+                if (before <= 0) continue;
+                var after = AmmoSupply.SuppliesFromOldCrates(before, oldPer, perSupply);
+                if (after != before) roster.AddToCounts(element, after - before);
+                rosters++;
+                crates += before;
+                supplies += after;
+            }
+
+            Log.Info("Ammunition: this save is from before 1.2.0, when a crate held " + oldPer.ToString("0.##", CultureInfo.InvariantCulture) +
+                     " full loads" + (saved.HasValue ? " (its " + OldUnitsSettingKey + ")" : "") + ": " + crates + " crate(s) in " + rosters +
+                     " parties and settlements became " + supplies + " Ammunition Supplies (one supply = " +
+                     perSupply.ToString("0.##", CultureInfo.InvariantCulture) + " soldier's load).");
+            if (mainBefore >= 0 && NetworkRole.HasLocalPlayer)
+            {
+                InformationManager.DisplayMessage(new InformationMessage(
+                    AmmoText.OldSaveConverted(mainBefore, mainAfter, oldPer), Colors.Green));
+            }
+        }
 
         private void OnHourlyTick()
         {
@@ -288,9 +403,11 @@ namespace ScarcityAndSteel.Features.Ammunition
                 if (fought <= 0 && heroes <= 0) return -1;
                 var minPercent = Settings.Double(K.AmmoMinPercent);
                 var usePercent = Settings.Double(K.AmmoBattleUsePercent);
-                loads = AmmoSupply.EstimateLoadsSpent(heroes, AmmoSupply.HeroFraction(stock, perSupply, heroes, minPercent), usePercent) +
-                        AmmoSupply.EstimateLoadsSpent(fought,
-                            AmmoSupply.TroopFractionAfterHeroes(stock, perSupply, heroes, fought, minPercent), usePercent);
+                // What the party carried in: its stock less the fraction of a supply it already owed (AT26; the same
+                // rule as the battle's fill, PartySupply.Owed).
+                var carried = AmmoSupply.LoadsLeft(stock, perSupply, 0, PartySupply.Owed(mobile));
+                loads = AmmoSupply.EstimateLoadsSpent(heroes, AmmoSupply.HeroFractionOfLoads(carried, heroes, minPercent), usePercent) +
+                        AmmoSupply.EstimateLoadsSpent(fought, AmmoSupply.TroopFractionOfLoads(carried, heroes, fought, minPercent), usePercent);
             }
 
             var spent = AmmoSupply.SuppliesSpent(loads, perSupply);

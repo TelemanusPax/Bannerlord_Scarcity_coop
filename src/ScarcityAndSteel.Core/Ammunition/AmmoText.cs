@@ -36,7 +36,8 @@ namespace ScarcityAndSteel.Core.Ammunition
 
         /// <summary>
         /// The after-battle message of the player's party: what was shot (in supplies), whether part came back, the
-        /// whole supplies used up, what is left and the fraction carried over to the next battle.
+        /// whole supplies used up, what is left, the fraction of it already used and what that leaves for the next
+        /// battle (AT26).
         /// </summary>
         public static string BattleReport(double suppliesShot, bool measured, bool won, bool leftEarly, int usedUp, int left, double owed)
         {
@@ -46,8 +47,23 @@ namespace ScarcityAndSteel.Core.Ammunition
             if (!measured) sb.Append(" (estimated)");
             sb.Append(won ? ", part recovered from the field" : ", nothing recovered");
             sb.Append("; ").Append(Supplies(Math.Max(0, usedUp))).Append(" used up, ").Append(Math.Max(0, left)).Append(" left");
-            if (owed > 0) sb.Append(" (").Append(Number(owed)).Append(" of a supply carried over)");
+            if (owed > 0)
+                sb.Append(", ").Append(Number(owed)).Append(" of it already used (").Append(Number(Math.Max(0, left - owed)))
+                  .Append(" for the next battle)");
             return sb.Append('.').ToString();
+        }
+
+        /// <summary>
+        /// The one-time message when a save from before 1.2.0 is loaded: "Scarcity & Steel 1.2: one Ammunition Supply now
+        /// fills one soldier's quivers (a crate filled 5). Your 12 crates are now 60 supplies."
+        /// </summary>
+        public static string OldSaveConverted(int cratesBefore, int suppliesAfter, double oldLoadsPerCrate)
+        {
+            var text = "Scarcity & Steel 1.2: one Ammunition Supply now fills one soldier's quivers (a crate filled " +
+                       Number(oldLoadsPerCrate) + ").";
+            if (cratesBefore > 0)
+                text += " Your " + cratesBefore + (cratesBefore == 1 ? " crate is" : " crates are") + " now " + Supplies(Math.Max(0, suppliesAfter)) + ".";
+            return text;
         }
     }
 }

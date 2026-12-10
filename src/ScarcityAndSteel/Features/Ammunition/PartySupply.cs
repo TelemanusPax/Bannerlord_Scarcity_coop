@@ -64,9 +64,19 @@ namespace ScarcityAndSteel.Features.Ammunition
         {
             if (!KeepsStock(party) || SupplyItem.Item == null) return UnsuppliedFraction;
             var heroes = HeroesUseSupplies(party) ? HeroesNeedingAmmo(party) : 0;
-            return AmmoSupply.TroopFractionOfLoads(AmmoSupply.LoadsLeft(Stock(party), SoldiersPerSupply, loadsSpent), heroes,
+            return AmmoSupply.TroopFractionOfLoads(AmmoSupply.LoadsLeft(Stock(party), SoldiersPerSupply, loadsSpent, Owed(party)), heroes,
                 HealthyRangedTroops(party), Settings.Double(K.AmmoMinPercent));
         }
+
+        /// <summary>
+        /// The fraction of a supply the player's party already used in earlier battles and still owes, taken off before
+        /// the next battle's quivers are filled: one archer whose one supply is half used goes in with half a quiver
+        /// (DECISIONS AT26). Single player only. In co-op the fractions live on the server and players' games hold an old
+        /// copy, so shares stay whole supplies there, the same on every machine (at most one soldier's load more); AI
+        /// parties round instead and owe nothing.
+        /// </summary>
+        public static double Owed(MobileParty party)
+            => !NetworkRole.CoopActive && HeroesUseSupplies(party) ? AmmunitionCampaignBehavior.OwedBy(party) : 0;
 
         /// <summary>
         /// A player's party (single-player main party, or in co-op any player's party): its heroes take their
@@ -126,7 +136,7 @@ namespace ScarcityAndSteel.Features.Ammunition
         public static double HeroFraction(MobileParty party, double loadsSpent = 0)
         {
             if (SupplyItem.Item == null || !HeroesUseSupplies(party)) return 1;
-            return AmmoSupply.HeroFractionOfLoads(AmmoSupply.LoadsLeft(Stock(party), SoldiersPerSupply, loadsSpent),
+            return AmmoSupply.HeroFractionOfLoads(AmmoSupply.LoadsLeft(Stock(party), SoldiersPerSupply, loadsSpent, Owed(party)),
                 HeroesNeedingAmmo(party), Settings.Double(K.AmmoMinPercent));
         }
 

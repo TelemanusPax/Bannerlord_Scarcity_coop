@@ -141,6 +141,50 @@ namespace ScarcityAndSteel.Core.Ammunition
         }
 
         /// <summary>
+        /// <see cref="LoadsLeft(int,double,double)"/> once the fraction of a supply a player's party has already used and
+        /// still owes (<see cref="AmmoDebts"/>) is taken off as well: the document's archer whose one supply is "down to
+        /// 50% usage" after a battle goes into the next one with half a quiver (DECISIONS AT26).
+        /// </summary>
+        public static double LoadsLeft(int supplies, double soldiersPerSupply, double loadsAlreadySpent, double owedSupplies)
+        {
+            var spent = double.IsNaN(loadsAlreadySpent) || loadsAlreadySpent < 0 ? 0 : loadsAlreadySpent;
+            var owed = double.IsNaN(owedSupplies) || owedSupplies < 0 ? 0 : owedSupplies;
+            var perSupply = soldiersPerSupply > 0 && !double.IsInfinity(soldiersPerSupply) ? soldiersPerSupply : 0;
+            return LoadsLeft(supplies, soldiersPerSupply, spent + owed * perSupply);
+        }
+
+        /// <summary>Full loads in one crate of a save from before 1.2.0 (ammo.troops_per_supply's default then).</summary>
+        public const double OldLoadsPerCrate = 5;
+
+        /// <summary>
+        /// Supplies holding as many full loads as <paramref name="crates"/> crates of a save from before 1.2.0, which
+        /// held <paramref name="oldLoadsPerCrate"/> loads each (that save's ammo.troops_per_supply; anything outside
+        /// 1 to 1000 counts as <see cref="OldLoadsPerCrate"/>), one supply now holding <paramref name="soldiersPerSupply"/>
+        /// loads. Rounded to the nearest whole supply; a crate never becomes nothing (DECISIONS AT28).
+        /// </summary>
+        public static int SuppliesFromOldCrates(int crates, double oldLoadsPerCrate, double soldiersPerSupply)
+        {
+            if (crates <= 0) return 0;
+            var supplies = Math.Round(crates * OldCrateRatio(oldLoadsPerCrate, soldiersPerSupply), MidpointRounding.AwayFromZero);
+            if (supplies < 1) supplies = 1;
+            return supplies >= int.MaxValue / 4 ? int.MaxValue / 4 : (int)supplies;
+        }
+
+        /// <summary>An old save's carried-over fraction of a crate, in today's supplies (<see cref="SuppliesFromOldCrates"/>).</summary>
+        public static double OwedFromOldCrates(double owedCrates, double oldLoadsPerCrate, double soldiersPerSupply)
+        {
+            if (double.IsNaN(owedCrates) || owedCrates <= 0 || double.IsInfinity(owedCrates)) return 0;
+            return owedCrates * OldCrateRatio(oldLoadsPerCrate, soldiersPerSupply);
+        }
+
+        private static double OldCrateRatio(double oldLoadsPerCrate, double soldiersPerSupply)
+        {
+            var oldPer = oldLoadsPerCrate >= 1 && oldLoadsPerCrate <= 1000 ? oldLoadsPerCrate : OldLoadsPerCrate;
+            var newPer = soldiersPerSupply > 0 && !double.IsInfinity(soldiersPerSupply) ? soldiersPerSupply : 1;
+            return oldPer / newPer;
+        }
+
+        /// <summary>
         /// Share of a full load each hero carries: the stock's loads over the heroes who need ammunition (capped at
         /// 100 %), never below <paramref name="minimumPercent"/>. 1 when no hero needs any.
         /// </summary>

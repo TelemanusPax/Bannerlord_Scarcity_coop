@@ -69,11 +69,15 @@ Peasant vs. knight (vanilla body-armour formula, 100 HP, body hits): a peasant's
   this battle".
 * Whole supplies only leave the inventory. A player's party is counted exactly: the fraction of a supply a battle
   used is carried over (saved) and added to the next battle's, and a supply goes when the fractions reach a whole one,
-  so a hero's few arrows cost little and nothing is lost to rounding. AI lords' fractions are rounded with a stable
+  so a hero's few arrows cost little and nothing is lost to rounding. In single player the next battle's quivers are
+  filled from what is left once that fraction is taken off: the user's archer whose one supply is half used goes into
+  his next battle with half a quiver (AT26). In co-op the fractions live on the server, so shares there stay whole
+  supplies, the same on every machine (at most one soldier's load more). AI lords' fractions are rounded with a stable
   hash (party, day, battle) as before, so every run gives the same result.
 * Towns restock their market by `ammo.town_supplies_per_day` (25) a day up to `ammo.town_supplies` (125) (not while
-  besieged). On the trade screen the market prices the 1-denar item like any good: usually 2 denars to buy (the game
-  rounds a buying price up and never goes below 1) and 1 to sell. The town menu option **Restock ammunition (N
+  besieged). On the trade screen a supply costs exactly `ammo.supply_price` (1 denar) to buy or to sell, where the
+  game's market factor would make it 1 or 2 (AT27: the trade price model is decorated for this one item). The town
+  menu option **Restock ammunition (N
   denars)** (`ammo.restock_menu`), right after Trade, buys just the supplies the party's heroes and ranged troops need
   for full loads at **exactly** `ammo.supply_price` (1 denar) each, so N = missing supplies x 1: from the market's
   stock (fewer if it has fewer), the denars paid to the town, which passes the trade tax on to its owner as in any
@@ -89,14 +93,19 @@ Peasant vs. knight (vanilla body-armour formula, 100 HP, body hits): a peasant's
 * Messages (`ammo.notify`): at battle start "Ammunition: your ranged troops carry N% of a full load (M Ammunition
   Supplies)." and, once per battle when they are not full, "Your quivers are at N%: buy Ammunition Supplies in a
   town."; after the battle (single player) "Ammunition: about X supplies shot, part recovered from the field (or:
-  nothing recovered); N supplies used up, M left (0.5 of a supply carried over)." with "you left the battle before it
+  nothing recovered); N supplies used up, M left, 0.5 of it already used (M - 0.5 for the next battle)." with "you
+  left the battle before it
   ended; " in front when it did. `sns.status`: "20 Ammunition Supplies for 15 ranged troop(s), 100% of a full load;
   1 hero(es) with ammunition, 100% of a full load (one supply fills one soldier's quivers)".
-* **Existing saves** (AT20): no conversion. Every old crate (five loads) in a party, a town market or a stash loads as
-  one supply (one load), so after the update parties hold about a fifth of their old ammunition; AI lords top up at
-  their next town visit, towns refill 25 a day, and players restock for 1 denar a supply. A carried-over fraction of
-  a crate counts as the same fraction of a supply. The six old keys' lines in settings.ini and in the save are ignored
-  with a log warning ("unknown setting"), and the new keys start at their defaults (AT19).
+* **Existing saves** (AT28, replacing AT20): a save from before 1.2.0 has no unit marker (`sns_ammo_per_soldier_v1`).
+  Once, when its session starts, on the authority, every party's and settlement's crates become the supplies that hold
+  as many loads: the save's own `ammo.troops_per_supply` (read from its stored settings; 5 if absent) over
+  `ammo.soldiers_per_supply`, so 12 crates become 60 supplies. A player's carried-over fraction of a crate becomes
+  supplies too (0.6 of a crate = 3 supplies, removed at once). The log says how many crates in how many parties and
+  settlements were converted; in single player a message tells the player ("Scarcity & Steel 1.2: one Ammunition
+  Supply now fills one soldier's quivers (a crate filled 5). Your 12 crates are now 60 supplies."). Every later save
+  carries the marker, so it happens once. The six old keys' lines in settings.ini and in the save are ignored with a
+  log warning ("unknown setting"), and the new keys start at their defaults (AT19).
 
 | Setting | Default | Range | Notes |
 |---|---|---|---|
@@ -186,8 +195,8 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
   campaign state.
 * Ammo percentages are read from the (replicated) rosters at battle start on each machine: supplies, healthy ranged
   troops, and for player parties the healthy heroes and their battle equipment. Only whole supplies count, so every
-  machine gets the same shares; the carried-over fractions stay on the authority (they only decide when a supply is
-  removed, so they are not taken off the next battle's share).
+  machine gets the same shares; the carried-over fractions stay on the authority (in co-op they only decide when a
+  supply is removed and are not taken off the next battle's share; single player takes them off, AT26).
 * A party leaving a battle that goes on: the server charges it the moment Coop's leave flow takes it off its side
   (the same setter); clients run the same setter when Coop applies the leave there, but do nothing (not the
   authority) and get the roster change from the server.
@@ -206,12 +215,15 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
 * `sns_ammo_debt_v1`: one string, "partyId=fraction;..." (player parties' carried-over fractions of a supply, each
   below 1). Missing in older saves = nothing owed. Unreadable entries are skipped, an unreadable value starts fresh,
   both with a log warning; at worst a player's party loses less than one supply's worth of accounting. A save from
-  the time of crates keeps its fractions as fractions of a supply (no conversion, like the crates themselves).
+  the time of crates has its fractions converted with its crates (AT28).
+* `sns_ammo_per_soldier_v1`: one int, 1 in every save made since 1.2.0 (supplies are soldier loads). Missing = a save
+  from before 1.2.0, whose crates are converted once when it is loaded (AT28); unreadable = left as it is, with a log
+  warning.
 * `sns_ammo_start_players_v1`: one string, "heroId;..." (co-op players whose parties have had the player's starting
   supplies). Missing in older saves = none yet, so each player's party is topped up to `ammo.player_start_supply`
   once; unreadable = the same, with a log warning.
 * Supplies are an ordinary module item saved by id in rosters; the id `sns_ammunition_supplies` is unchanged, so a
-  save's old crates load as supplies, one each (AT20). Removing the mod: the game drops or replaces unknown items on
+  save's old crates load under it and are then converted (AT28). Removing the mod: the game drops or replaces unknown items on
   load (standard for module items; to be confirmed in the removal playtest). No custom saveable types, no new
   saveable fields, no new save keys in this change.
 * The new patches keep nothing: the measured shots of a battle (`AmmoLedger`) are not saved, as before; a battle
@@ -270,7 +282,7 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
    part recovered from the field; Y supplies used up, Z left". Y is about half of X. Lose, or retreat and leave:
    "nothing recovered", Y about X.
 5. In a town market find Ammunition Supplies: hover it, the tooltip has the line "One supply fills one soldier's
-   quivers."; the price is 1-2 denars to buy, 1 to sell; the weight 0.8 each. Buy some; next day the stock refills by
+   quivers."; the price is exactly 1 denar to buy and 1 to sell; the weight 0.8 each. Buy some; next day the stock refills by
    25 up to 125.
 6. Watch an AI lord (encyclopedia party inventory, or after a battle against one): he carries about one supply per
    archer; after entering a town he still has them (not sold as loot) and tops up.
@@ -290,8 +302,9 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
     first).
 11. Exact accounting and the user's example: 1 supply, the player alone with a bow, win a battle shooting all his
     arrows (picking none up): after-battle message "Ammunition: about 1 supply shot, part recovered from the field; 0 supplies used up,
-    1 left (0.5 of a supply carried over)". Next battle the quiver is full again (whole supplies decide the share) and
-    a second such win removes the supply. Save and reload in between: the fraction is kept.
+    1 left, 0.5 of it already used (0.5 for the next battle)". Next battle (single player) the quiver is half full,
+    the battle-start message says 50%, and shooting it all removes the supply. Save and reload in between: the
+    fraction is kept. In co-op the next battle's quiver is full (whole supplies) and a second such win removes it.
 12. Restock menu: in a town with a market, after losing supplies, the town menu shows "Restock ammunition (N denars)"
     right after Trade, N = the missing supplies x 1; its tooltip names the count and "1 denar(s) each". Click: gold
     drops by exactly N, the supplies appear, the market's stock drops by the same, the option disappears (nothing
@@ -308,9 +321,12 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
     retreat, then attack again from the encounter menu. Expect the battle-start message "... (N Ammunition Supplies,
     about M supplies of them already shot in this battle)" and quivers filled only from what is left; the battle is
     charged once, when it ends.
-16. Old save from 1.1.x (crates): load it. Expect each old crate to show as one Ammunition Supplies (same count),
-    weight 0.8 each, the log warning "unknown setting" for `ammo.troops_per_supply`, `ammo.crate_value` and the
-    other old keys found in settings.ini or the save, and the new keys at their defaults in the settings screen.
+16. Old save from 1.1.x (crates): load it. Expect the message "Scarcity & Steel 1.2: one Ammunition Supply now fills
+    one soldier's quivers (a crate filled 5). Your N crates are now 5N supplies.", five times the old count in the
+    party screen, weight 0.8 each, the log line "this save is from before 1.2.0 ... crate(s) in ... parties and
+    settlements became ... Ammunition Supplies", the log warning "unknown setting" for `ammo.troops_per_supply`,
+    `ammo.crate_value` and the other old keys found in settings.ini or the save, and the new keys at their defaults in
+    the settings screen. Save, reload: no second conversion.
 17. Co-op: the client's party joins a battle with the host's party, fights and leaves through Coop's leave while the
     battle goes on. Expect the server log "<client's party> left a battle before it ended; ..." and the client's
     supplies dropping on both machines; no error in either log.
@@ -328,15 +344,16 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
 * One supply = one soldier's (or hero's) full load (AT17): the spec's "1 Archer ... 1 unit of ammunition". It replaces
   crates of five loads; `ammo.soldiers_per_supply` can still make a supply fill several soldiers.
 * One supply costs exactly 1 denar (AT18): the spec's "exactly 1 gold coin for any given soldier or player to fully
-  replenish". It is the item's value and the Restock option's exact price per supply. The trade screen keeps the
-  game's market price (1-2 denars to buy), since changing it would mean patching the price model for one item.
+  replenish". It is the item's value and the Restock option's exact price per supply; the trade screen charges it
+  exactly too (AT27), through a TradeItemPriceFactorModel decorator for this one item (no Harmony patch).
 * New key names for the six keys whose unit or default changed (AT19, RE30); the defaults keep the old totals in
   soldier loads (125, 25 a day, 20, weight 0.8 a load).
-* No conversion of existing saves (AT20): each old crate becomes one supply. It needs no save code and loses at most
-  four loads per old crate, which the restock replaces at 1 denar a load.
+* Existing saves are converted once (AT28, replacing AT20's "no conversion"): a 1.1 campaign keeps its ammunition
+  (each old crate becomes five supplies) instead of dropping to a fifth, which mattered most for AI lords in the field.
 * Point 2 (AT21): the share is whole supplies over shooters; after a battle the shots are deducted, and the winners
-  recover `ammo.win_recovery_percent` (50 %) of what they shot. A fraction carried over is not taken off the next
-  battle's share: shares must come out the same on every machine, and the fractions live on the authority only.
+  recover `ammo.win_recovery_percent` (50 %) of what they shot. In single player the fraction carried over is taken
+  off the next battle's share (AT26, the document's "down to 50% usage"); in co-op it is not, because shares must come
+  out the same on every machine and the fractions live on the authority only.
 * Point 4 (AT22): only a win recovers anything; every other end deducts the shots with nothing recovered, including a
   party that leaves a battle that goes on, which is charged when it leaves (a void Prefix on the side setter, the one
   place every such exit passes through; it never skips Coop's own code there).

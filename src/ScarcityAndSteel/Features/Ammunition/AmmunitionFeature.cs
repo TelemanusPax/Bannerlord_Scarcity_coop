@@ -33,6 +33,7 @@ namespace ScarcityAndSteel.Features.Ammunition
         public override void OnCampaignGameStart(Game game, CampaignGameStarter starter)
         {
             starter.AddBehavior(new AmmunitionCampaignBehavior());
+            starter.AddModel(new SnsSupplyPriceModel());
             AmmunitionRestock.Register();
         }
 

@@ -97,8 +97,15 @@ namespace ScarcityAndSteel.Infrastructure
         }
 
         /// <summary>Called while a save loads, with the text stored by <see cref="SerializeForSave"/> (null if none).</summary>
+        /// <summary>
+        /// The settings text of the save this campaign was loaded from (null for a new campaign or a save without one):
+        /// lets a feature read a removed key's old value once, e.g. an old save's ammo.troops_per_supply (AT28).
+        /// </summary>
+        internal static string SavedText { get; private set; }
+
         internal static void ApplyFromSave(string text)
         {
+            SavedText = text;
             if (string.IsNullOrWhiteSpace(text))
             {
                 Log.Info("This save has no Scarcity & Steel settings yet; using local defaults (they are stored on the next save).");
@@ -119,6 +126,7 @@ namespace ScarcityAndSteel.Infrastructure
             if (!InCampaign) return;
             InCampaign = false;
             CampaignHasSavedSettings = false;
+            SavedText = null;
             Settings.Replace(LocalDefaults, "local defaults (left campaign)");
         }
 
