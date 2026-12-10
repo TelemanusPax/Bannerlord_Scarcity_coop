@@ -120,9 +120,11 @@ machine's defaults, `SettingsService.SaveLocalDefaults`); campaign Esc menu entr
 the campaign map (edit the campaign's settings, `SettingsService.TrySetCampaign`). The hotkeys work on the campaign
 map only (Ctrl+F11 also in the party screen); on the main menu, use the "Scarcity & Steel" entry. One area per tab on
 the left, every setting of the catalogue on the right: switch for toggles, -/+ for numbers and choices (Shift x10,
-Ctrl /10), "Default" per row, tooltip with help, range and default. Save / Save as defaults (campaign) / Undo
-changes / Area to defaults / Close (warns once about unsaved changes; Esc closes without saving). Read-only with
-SettingsService's reason on co-op clients, except the personal Interface area.
+Ctrl /10), "Default" per row, tooltip with help, range and default (hover the setting's name). Save / Save as
+defaults (campaign) / Undo changes / Area to defaults / Close (warns once about unsaved changes; Esc closes without
+saving). Read-only with SettingsService's reason on co-op clients, except the personal Interface area. The name and
+its tooltip are one hover area (as on the perk cards, SK27); before, the name took the hover itself and the tooltip
+did not show.
 
 ## Where it runs
 
@@ -275,8 +277,9 @@ SettingsService's reason on co-op clients, except the personal Interface area.
 
 ## Playtest checklist
 
-1. Main menu: click "Scarcity & Steel". Expect the settings window (areas left, rows right, tooltip on hover). Change
-   "XP multiplier" with +/- (Shift, Ctrl), press Save: status shows the settings.ini path; reopen: value kept. Esc closes.
+1. Main menu: click "Scarcity & Steel". Expect the settings window (areas left, rows right; hovering a setting's name
+   shows its help, range and default). Change "XP multiplier" with +/- (Shift, Ctrl), press Save: status shows the
+   settings.ini path; reopen: value kept. Esc closes.
 2. New sandbox campaign, open Esc menu: entry "Scarcity & Steel" second in the list. Settings show "This campaign's
    settings". Change a value, Close: first press warns, second closes without saving. Save as defaults: main menu shows it.
 3. On the map press Ctrl+F10 / Ctrl+F9 / Ctrl+F11: settings / skill tree / presets open; the same key closes them;
@@ -415,7 +418,8 @@ SettingsService's reason on co-op clients, except the personal Interface area.
   the cards now fill both sides.
 * (SK27) Each card's face is one hover area (`DoNotPassEventsToChildren`) holding the `HintWidget`, with the buttons on
   top: the game's `HintWidget` only relays its parent's hover, and the old card's own frame and text widgets took the
-  hover, so its tooltip could not show.
+  hover, so its tooltip could not show. The settings window's rows had the same fault (the name's text took the
+  hover); their name and help tooltip are now one hover area too.
 * (SK28) The second perk of a tier is bought, not free: a percentage (default 10%) of the XP from level 0 to the
   tier's level, at least 1 XP, so it scales like the levels themselves (635 XP at 25, 385,110 at 275).
 * (SK29) The price comes out of the pool without lowering any level: the perk's own skill's unspent XP first, then the

@@ -14,7 +14,8 @@ What changed:
    secondary, with the game's "(Captain)" role and land/sea notes), readable without hovering. Cards are 560 wide and as
    tall as the skill's longest text needs; the tree scrolls and opens at level 0. The hover tooltip works now: it could
    not show before, because the game's `HintWidget` only relays its parent's hover and the card's own frame widgets
-   took the hover.
+   took the hover. The settings window's rows had the same fault (a setting's help tooltip never showed); fixed the
+   same way in `SnsSettings.xml`.
 2. **Both perks of a tier.** Once one perk of a tier is taken, the other shows "Also take (N XP)": N = 10% (setting) of
    the XP from level 0 to the tier's level, at least 1 XP (635 XP at 25, 385,110 at 275), paid from the hero's pool
    (the perk's own skill's unspent XP first; no level drops). Player, companions, family. Co-op: a new form of the
@@ -45,7 +46,7 @@ it keeps its key).
 |---|---|---|
 | SK25 | Perk cards on the skill tree show the game's own effect texts (primary and secondary description, with the game's role and land/sea notes, as its tooltip words them), readable without hovering; the hover tooltip stays. | The user: "In the skill tree I can't see the description of the skill choices." The game's texts follow its language, balance patches and other modules' perks. |
 | SK26 | The tree scrolls inside its area instead of fitting one screen: every card of a skill is as tall as its longest text needs (estimated from the font's glyph widths in Core), the tree opens at level 0 for each skill and hero, and clicks keep the scroll position. The "Level N" marker sits on the trunk. | The descriptions of a skill's twenty-odd perks don't fit the 704-pixel tree area; cards of one height keep the tree regular. |
-| SK27 | Each perk card's face is a single hover area holding the tooltip, with its buttons on top. | The game's `HintWidget` only relays its parent's hover; the old card's frame widgets took the hover, so the tooltip never showed. |
+| SK27 | Each perk card's face, and each settings row's name, is a single hover area holding the tooltip, with buttons on top. | The game's `HintWidget` only relays its parent's hover; the old cards' frame widgets and the rows' name text took the hover, so those tooltips never showed. |
 | SK28 | Once a perk of a tier is taken, the other can be bought too ("Also take"): `skills.tree.second_perk_percent` (10%) of the XP from level 0 to the tier's level, at least 1 XP; `skills.tree.both_perks` switches it off. | The user: "invest slightly extra xp to take both of the skills at a level." The price scales with the tier like the levels themselves (635 XP at 25, 385,110 at 275). |
 | SK29 | The price comes out of the hero's pool without lowering any level: the perk's own skill's unspent XP first, then the skills holding the most; the perk is added with the game's `HeroDeveloper.AddPerk`, and the XP goes back if the game doesn't take it. | Levels the player bought stay; vanilla keeps both perks of a pair active, and Coop syncs the XP and the perk like any other. |
 | SK30 | Second perks only for heroes whose XP is pooled (player, companions, family) and only with the pool on; the game's character screen (Classic view) keeps one perk per tier. | The pool pays for them; the game's screen is left as the game made it. |
@@ -70,6 +71,8 @@ Under **New in 1.1.x** or the matching sections (A host, B client):
   to spend" N lower; no skill level lower. A's server log: one `[skills.pool.requests] ... took perk ... as a second
   perk ...` line. A repeats it on A's own character.
 - [ ] **S2** With a companion: "Also take" works for the companion too. With too little XP the button is greyed out.
+- [ ] **S1** Both: open the settings (Ctrl+F10) and hover a setting's name. **Expect:** a tooltip with its help, range
+  and default.
 - [ ] **S3** A sets `skills.tree.both_perks` off between sessions. **Expect:** the other card says "Other perk chosen"
   and has no button; perks already bought as second perks stay taken.
 
