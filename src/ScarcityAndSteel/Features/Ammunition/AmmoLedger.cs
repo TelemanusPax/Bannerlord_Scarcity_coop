@@ -8,7 +8,10 @@ namespace ScarcityAndSteel.Features.Ammunition
     /// Ammunition actually shot in the player's battle missions, in full loads per party. Filled by
     /// <see cref="AmmunitionMissionLogic"/> on the authority (single player only: a Coop client is not the authority and
     /// the Coop server runs no missions) and consumed by <see cref="AmmunitionCampaignBehavior"/> when that map event
-    /// ends. Not saved: a battle interrupted by save/load falls back to the estimate.
+    /// ends, or, for a party that leaves the battle before it ends, when it leaves (<see cref="TakeParty"/>). A second
+    /// mission of the same battle (after a retreat) keeps adding up, and starts from what is left of each party's
+    /// stock once this battle's earlier shots are taken off (<see cref="Snapshot"/>), so a retreat and a new attack
+    /// don't refill the quivers. Not saved: a battle interrupted by save/load falls back to the estimate.
     /// </summary>
     internal static class AmmoLedger
     {
@@ -42,6 +45,29 @@ namespace ScarcityAndSteel.Features.Ammunition
             var result = new Dictionary<PartyBase, double>(Loads);
             Clear();
             return result;
+        }
+
+        /// <summary>
+        /// A party leaves a map event that goes on without it: hands out (and forgets) its measured loads. False (and
+        /// 0) if this map event was not measured; true and 0 if it was but the party did not shoot in it.
+        /// </summary>
+        public static bool TakeParty(MapEvent mapEvent, PartyBase party, out double loads)
+        {
+            loads = 0;
+            if (mapEvent == null || party == null || mapEvent != _mapEvent) return false;
+            if (Loads.TryGetValue(party, out loads)) Loads.Remove(party);
+            return true;
+        }
+
+        /// <summary>
+        /// Loads each party has shot so far in this map event's earlier missions (a copy; empty for a new map event).
+        /// Not deducted until the battle ends, so the next mission takes them off the stock first.
+        /// </summary>
+        public static Dictionary<PartyBase, double> Snapshot(MapEvent mapEvent)
+        {
+            return mapEvent != null && mapEvent == _mapEvent
+                ? new Dictionary<PartyBase, double>(Loads)
+                : new Dictionary<PartyBase, double>();
         }
 
         public static void Clear()

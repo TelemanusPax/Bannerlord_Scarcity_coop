@@ -14,7 +14,7 @@ namespace ScarcityAndSteel.Tests.Ammunition
         [InlineData(1, 3, 5, 1.0)]
         [InlineData(3, 0, 5, 1.0)] // no ranged troops: nothing to supply
         [InlineData(0, 0, 5, 1.0)]
-        public void Supply_fraction_is_crates_times_troops_per_crate_over_ranged_troops(int items, int ranged, double perItem, double expected)
+        public void Supply_fraction_is_supplies_times_soldiers_per_supply_over_ranged_troops(int items, int ranged, double perItem, double expected)
         {
             Assert.Equal(expected, AmmoSupply.SupplyFraction(items, ranged, perItem), 9);
         }
@@ -42,34 +42,34 @@ namespace ScarcityAndSteel.Tests.Ammunition
         }
 
         [Fact]
-        public void Items_needed_rounds_up()
+        public void Supplies_needed_rounds_up()
         {
-            Assert.Equal(10, AmmoSupply.ItemsNeeded(50, 5, 100));
-            Assert.Equal(11, AmmoSupply.ItemsNeeded(51, 5, 100));
-            Assert.Equal(5, AmmoSupply.ItemsNeeded(50, 5, 50));
-            Assert.Equal(0, AmmoSupply.ItemsNeeded(0, 5, 100));
-            Assert.Equal(0, AmmoSupply.ItemsNeeded(50, 5, 0));
-            // Exactly enough crates give exactly 100 %.
-            Assert.Equal(1.0, AmmoSupply.SupplyFraction(AmmoSupply.ItemsNeeded(37, 5, 100), 37, 5), 9);
+            Assert.Equal(10, AmmoSupply.SuppliesNeeded(50, 5, 100));
+            Assert.Equal(11, AmmoSupply.SuppliesNeeded(51, 5, 100));
+            Assert.Equal(5, AmmoSupply.SuppliesNeeded(50, 5, 50));
+            Assert.Equal(0, AmmoSupply.SuppliesNeeded(0, 5, 100));
+            Assert.Equal(0, AmmoSupply.SuppliesNeeded(50, 5, 0));
+            // Exactly enough supplies give exactly 100 %.
+            Assert.Equal(1.0, AmmoSupply.SupplyFraction(AmmoSupply.SuppliesNeeded(37, 5, 100), 37, 5), 9);
         }
 
         [Fact]
         public void Estimated_use_never_exceeds_the_stock()
         {
-            // 100 archers fully supplied by 20 crates fire 60 % of their loads: 12 crates' worth.
+            // With five soldiers per supply: 100 archers fully supplied by 20 supplies fire 60 % of their loads: 12 supplies' worth.
             var carried = AmmoSupply.SupplyFraction(20, 100, 5);
-            var spent = AmmoSupply.ItemsSpent(AmmoSupply.EstimateLoadsSpent(100, carried, 60), 5);
+            var spent = AmmoSupply.SuppliesSpent(AmmoSupply.EstimateLoadsSpent(100, carried, 60), 5);
             Assert.Equal(12.0, spent, 9);
 
-            // Half supplied (10 crates): they carry half and fire 60 % of that: 6 crates' worth.
+            // Half supplied (10 supplies): they carry half and fire 60 % of that: 6 supplies' worth.
             carried = AmmoSupply.SupplyFraction(10, 100, 5);
-            Assert.Equal(6.0, AmmoSupply.ItemsSpent(AmmoSupply.EstimateLoadsSpent(100, carried, 60), 5), 9);
+            Assert.Equal(6.0, AmmoSupply.SuppliesSpent(AmmoSupply.EstimateLoadsSpent(100, carried, 60), 5), 9);
 
-            // Even firing everything cannot use more crates than the party has.
+            // Even firing everything cannot use more supplies than the party has.
             for (var items = 0; items <= 40; items++)
             {
                 var f = AmmoSupply.SupplyFraction(items, 100, 5);
-                Assert.True(AmmoSupply.ItemsSpent(AmmoSupply.EstimateLoadsSpent(100, f, 100), 5) <= items + 1e-9);
+                Assert.True(AmmoSupply.SuppliesSpent(AmmoSupply.EstimateLoadsSpent(100, f, 100), 5) <= items + 1e-9);
             }
         }
 
@@ -88,20 +88,20 @@ namespace ScarcityAndSteel.Tests.Ammunition
         {
             var recovery = SettingsValues.Defaults().Get(K.AmmoWinRecoveryPercent);
             Assert.Equal(50, recovery, 9);
-            Assert.Equal(6.0, AmmoSupply.NetItemsConsumed(12, true, recovery), 9);
-            Assert.Equal(12.0, AmmoSupply.NetItemsConsumed(12, false, recovery), 9); // lost or retreated
-            Assert.Equal(0.0, AmmoSupply.NetItemsConsumed(12, true, 100), 9);
-            Assert.Equal(12.0, AmmoSupply.NetItemsConsumed(12, true, 0), 9);
+            Assert.Equal(6.0, AmmoSupply.NetSuppliesConsumed(12, true, recovery), 9);
+            Assert.Equal(12.0, AmmoSupply.NetSuppliesConsumed(12, false, recovery), 9); // lost or retreated
+            Assert.Equal(0.0, AmmoSupply.NetSuppliesConsumed(12, true, 100), 9);
+            Assert.Equal(12.0, AmmoSupply.NetSuppliesConsumed(12, true, 0), 9);
         }
 
         [Fact]
-        public void Items_to_remove_is_capped_by_the_stock_and_deterministic()
+        public void Supplies_to_remove_is_capped_by_the_stock_and_deterministic()
         {
-            Assert.Equal(6, AmmoSupply.ItemsToRemove(20, 12, true, 50, 123));
-            Assert.Equal(12, AmmoSupply.ItemsToRemove(20, 12, false, 50, 123));
-            Assert.Equal(3, AmmoSupply.ItemsToRemove(3, 12, false, 50, 123));
-            Assert.Equal(0, AmmoSupply.ItemsToRemove(0, 12, false, 50, 123));
-            Assert.Equal(AmmoSupply.ItemsToRemove(20, 7.3, false, 50, 99), AmmoSupply.ItemsToRemove(20, 7.3, false, 50, 99));
+            Assert.Equal(6, AmmoSupply.SuppliesToRemove(20, 12, true, 50, 123));
+            Assert.Equal(12, AmmoSupply.SuppliesToRemove(20, 12, false, 50, 123));
+            Assert.Equal(3, AmmoSupply.SuppliesToRemove(3, 12, false, 50, 123));
+            Assert.Equal(0, AmmoSupply.SuppliesToRemove(0, 12, false, 50, 123));
+            Assert.Equal(AmmoSupply.SuppliesToRemove(20, 7.3, false, 50, 99), AmmoSupply.SuppliesToRemove(20, 7.3, false, 50, 99));
         }
 
         [Fact]
@@ -134,12 +134,12 @@ namespace ScarcityAndSteel.Tests.Ammunition
         [Fact]
         public void Ai_buys_what_it_needs_and_can_afford()
         {
-            Assert.Equal(10, AmmoSupply.ItemsToBuy(0, 10, 25, 100000, 20, 1000));
-            Assert.Equal(4, AmmoSupply.ItemsToBuy(6, 10, 25, 100000, 20, 1000));
-            Assert.Equal(3, AmmoSupply.ItemsToBuy(0, 10, 3, 100000, 20, 1000)); // market stock
-            Assert.Equal(5, AmmoSupply.ItemsToBuy(0, 10, 25, 1100, 20, 1000)); // only 100 spare gold
-            Assert.Equal(0, AmmoSupply.ItemsToBuy(0, 10, 25, 900, 20, 1000));
-            Assert.Equal(0, AmmoSupply.ItemsToBuy(12, 10, 25, 100000, 20, 1000));
+            Assert.Equal(10, AmmoSupply.SuppliesToBuy(0, 10, 25, 100000, 20, 1000));
+            Assert.Equal(4, AmmoSupply.SuppliesToBuy(6, 10, 25, 100000, 20, 1000));
+            Assert.Equal(3, AmmoSupply.SuppliesToBuy(0, 10, 3, 100000, 20, 1000)); // market stock
+            Assert.Equal(5, AmmoSupply.SuppliesToBuy(0, 10, 25, 1100, 20, 1000)); // only 100 spare gold
+            Assert.Equal(0, AmmoSupply.SuppliesToBuy(0, 10, 25, 900, 20, 1000));
+            Assert.Equal(0, AmmoSupply.SuppliesToBuy(12, 10, 25, 100000, 20, 1000));
         }
     }
 }

@@ -30,7 +30,7 @@ namespace ScarcityAndSteel.Features.Ammunition
                 var seller = sellerParty?.MobileParty;
                 if (seller == null || !seller.IsLordParty || seller.IsMainParty) return true;
                 // On a Coop server the other players' parties are ordinary lord parties (not the main party): use the
-                // Coop-aware check so their own crate sales still go through.
+                // Coop-aware check so their own sales of supplies still go through.
                 if (seller.LeaderHero != null && Recruitment.PlayerHeroes.IsHumanPlayer(seller.LeaderHero)) return true;
                 if (buyerParty == null || !buyerParty.IsSettlement) return true;
                 return false;

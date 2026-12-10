@@ -7,9 +7,11 @@ using System.Text;
 namespace ScarcityAndSteel.Core.Ammunition
 {
     /// <summary>
-    /// The fraction of a crate each player's party has used but not yet paid with a whole crate
-    /// (<see cref="AmmoSupply.CratesToRemoveWithDebt"/>), by party id. Saved as one line, "id=0.25;id2=0.6", sorted by
-    /// id so the same table always gives the same text. Values are kept in (0, 1); anything else is dropped.
+    /// The fraction of a supply each player's party has used but not yet paid with a whole supply
+    /// (<see cref="AmmoSupply.SuppliesToRemoveWithDebt"/>), by party id. Saved as one line, "id=0.25;id2=0.6", sorted
+    /// by id so the same table always gives the same text. Values are kept in (0, 1); anything else is dropped. A save
+    /// from the time of crates of five loads keeps its fractions: a fraction of a crate counts as that fraction of a
+    /// supply, as every old crate counts as one supply.
     /// </summary>
     public sealed class AmmoDebts
     {

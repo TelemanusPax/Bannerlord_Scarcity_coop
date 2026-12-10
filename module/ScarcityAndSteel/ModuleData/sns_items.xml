@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Items>
-	<!-- Scarcity & Steel, arrow logistics: one crate gives ammo.troops_per_supply ranged troops a full load.
-	     Value and weight are overwritten at run time from ammo.crate_value / ammo.crate_weight. -->
+	<!-- Scarcity & Steel, arrow logistics: one supply fills one soldier's quivers (ammo.soldiers_per_supply), a full
+	     load of arrows, bolts or stones, for 1 denar. Value and weight are overwritten at run time from
+	     ammo.supply_price / ammo.supply_weight (the weight is a float, so 0.8 works). The id is kept from the time of
+	     crates of five loads: an old save's crates load as supplies, one each. The mesh is still a crate picture. -->
 	<Item
 		id="sns_ammunition_supplies"
-		name="{=sns_ammo_supplies}Ammunition Supplies{@Plural}crates of ammunition supplies{\@}"
+		name="{=sns_ammo_supplies}Ammunition Supplies{@Plural}ammunition supplies{\@}"
 		mesh="crate_a"
 		item_category="arrows"
-		value="20"
-		weight="4"
+		value="1"
+		weight="0.8"
 		Type="Goods">
 		<Flags
 			Civilian="true" />
