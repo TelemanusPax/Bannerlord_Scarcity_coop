@@ -39,6 +39,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.1.0: Coop v0.1.8 outside the game (`tools/dev/check-coop.ps1`, the same day) | Every Coop member the mod looks up is found, the session check reads false / true / false, and all 52 patch classes apply. Coop patches 3,122 game methods. This mod patches 12 of them too: the 9 of 1.0.0 (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu) and, new, `MakePeaceAction.ApplyInternal` (the war ledger's read-only prefix; Coop has a prefix and a postfix there), `BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical` (our postfix runs on the result of Coop's prefix) and `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp` (the level-up alert). RESULT PASS: no prefix of ours on a shared method can skip it. The first run failed on the level-up alert, whose prefix skipped the game's method for the player's own character; it now lets the method run and puts the alert flag back afterwards, so Coop's postfix and the game's code always run. |
 | 1.1.0 in game: automated soaks of the merged build, also with Coop loaded (`-WithCoop`) | Passed. Without Coop (2026-12-09, before the last three fixes): 15 days with `-UiShots`, then 90 days; 0 errors, all 52 Harmony patch classes applied. The final build with Coop v0.1.8 loaded and no session: 45 days plus 1 field battle, 0 errors and 0 warnings in `ScarcityAndSteel_client.log`, all 52 patch classes applied through Coop's 0Harmony, the battle won with 0 mission errors and all five mission logics attached, no exceptions in the game's log. Coop applies its game patches only when a session starts, so Coop's patches working together with ours are still untested. |
 | 1.1.1 (the culture setting renamed, DECISIONS TW4): 1 day with Coop loaded, then setup `--check` on the development PC | Passed: 0 errors, all 52 patch classes applied, culture off the map's names, and the one expected warning for the old key in settings.ini. Setup reports the PC ready: Coop v0.1.8's 88 files and the mod's 24 files (build 514986e6) match. |
+| 1.2.0: perk texts on the skill tree's cards, second perks of a tier and the party screen's *Control groups* button | Unit tests of the price, the pool payment, the request tag and its checks, the card height estimate and the settings pass (1,177 tests). Not used in game yet: the card layout, scrolling, tooltips, the button's place and click-through, and the co-op round trip of a second perk. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, *Restock ammunition*, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -540,27 +541,35 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   - the skill tree window (Ctrl+F9, and C or the character button on the map while
     `skills.tree.replace_character_screen` is on): local UI on machines with a player. In single-player it buys levels
     and takes perks itself (the game's `HeroDeveloper.AddPerk`). On a co-op client each click ("+1 level", "+5
-    levels", "Up to N", "Spend automatically", a perk card's *Take*) becomes a request to the host
-    (`skills.pool.coop_requests`, on by default); the client changes nothing itself;
+    levels", "Up to N", "Spend automatically", a perk card's *Take* or *Also take*) becomes a request to the host
+    (`skills.pool.coop_requests`, on by default); the client changes nothing itself. The perk cards' effect texts are
+    local UI;
+  - *Also take*, the second perk of a tier (`skills.tree.both_perks`): in single-player the window takes it itself; a
+    co-op client sends a request, which the Coop server checks and carries out (`SkillPerks.TryPickSecond`: the XP
+    from the pool with the game's `SetSkillXp`, the perk with `HeroDeveloper.AddPerk`);
   - opening the tree instead of the game's character screen (prefixes on `MapScreen.OpenCharacterDevelopmentScreen`
     and the navigation bar's two `OpenCharacterDeveloperScreenAction` overloads): machines with a player. *Classic
     view* still opens the game's screen;
   - the level-up alert (`skills.tree.hide_level_up_alert`, a prefix and a postfix on
     `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp` that put the alert flag back after the game's method): every
     machine, only for that machine's own character while flat learning is on;
-  - checking and carrying out requests: the Coop server only. It checks that the sender plays the hero, or leads the
-    hero's clan while no other player plays the hero. For levels: the pool pays for the next level and the skill is
-    below the cap. For a perk: its level is reached, a perk of the tier below is taken, and neither perk of the pair
-    is. Then it spends or picks with the same calls as single-player.
+  - checking and carrying out requests: the Coop server only. It checks that the sender plays the hero, or that the
+    sender's own character belongs to the hero's clan while no other player plays the hero: after Coop's *join clan*
+    both players develop the merged clan's companions and family, never the other player's character (DECISIONS CO23).
+    For levels: the pool pays for the next level and the skill is below the cap. For a perk: its level is reached, a
+    perk of the tier below is taken, and neither perk of the pair is. Then it spends or picks with the same calls as
+    single-player.
 - **How state reaches both players:** a request travels as a hidden tag in a Coop chat message
-  (`[sns:skill:<hero>:<skill>:<levels>]`, `[sns:skill:<hero>:*]` or `[sns:skill:<hero>:+<perk>]`) that the server
-  takes out and never routes, so the other player never sees it. The server answers only the sender, with a system
-  line in the chat ("Skill tree: Rolf: Riding +2 (now 57).", "Skill tree: Rolf took Nomadic Traditions." or the
-  reason nothing changed), which the window also shows. New levels, XP and perks arrive through Coop's sync (Coop
-  publishes perks from the server to every player), and the open window refreshes when they change. One request at a
-  time: the window waits up to 10 seconds for an answer. *Classic view* works in co-op too; Coop sends that screen's
-  changes to the host.
-- **Save safety:** nothing saved; perks are the game's own.
+  (`[sns:skill:<hero>:<skill>:<levels>]`, `[sns:skill:<hero>:*]`, `[sns:skill:<hero>:+<perk>]` or, for a second perk,
+  `[sns:skill:<hero>:+<perk>:<price>]` with the price the player saw) that the server takes out and never routes, so
+  the other player never sees it. For a second perk the host charges its own price, never more than the one sent. The
+  server answers only the sender, with a system line in the chat ("Skill tree: Rolf: Riding +2 (now 57).", "Skill
+  tree: Rolf took Nomadic Traditions." or the reason nothing changed), which the window also shows. New levels, XP and
+  perks arrive through Coop's sync (Coop publishes perks from the server to every player), and the open window
+  refreshes when they change. One request at a time: the window waits up to 10 seconds for an answer. *Classic view*
+  works in co-op too; Coop sends that screen's changes to the host.
+- **Save safety:** nothing saved; perks are the game's own. Second perks are ordinary perks too and stay taken (and
+  working) without the mod.
 - **Co-op risk: Medium.** The chat round trip is covered by unit tests of its parts only. It uses the same Coop chat
   internals as the recruiting rights (by reflection). If the host's hook is missing, the host spends every pool
   automatically each hour (logged) and perks are taken in *Classic view*. If only a player's game can't send
@@ -568,7 +577,9 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   "Companions and family" nobody spends that player's own character: its XP stays in the pool. Then set
   `skills.pool.auto_invest` to Everyone, or switch `skills.pool.coop_requests` off, before hosting. The server
   swallows every chat message that contains `[sns:skill:`. Coop also patches the level-up alert's method (a
-  postfix); ours never skips the game's method there, so both always run (`check-coop.ps1` passes).
+  postfix); ours never skips the game's method there, so both always run (`check-coop.ps1` passes). If the host
+  changed `skills.tree.second_perk_percent` since the player joined, a higher host price is refused with nothing
+  spent. How a client's *Classic view* shows a pair with both perks taken is untested.
 
 ### XP for winning (`skills.awards.*`)
 
@@ -613,12 +624,16 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 ### Control-group presets (`control_groups.*`, Ctrl+F11)
 
 - **Where it runs:** local UI and mission on machines with a player. A preset moves only that player's own regular
-  troops, which that machine simulates, and only when the player commands the battle.
+  troops, which that machine simulates, and only when the player commands the battle. The party screen's *Control
+  groups* button (`control_groups.party_button`) is local UI on machines with a player, never on the Coop server:
+  its own Gauntlet layer, no patch.
 - **How state reaches both players:** not shared. Presets are files on each player's PC
-  (`Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\ControlGroups\<campaign>__<hero>.txt`).
+  (`Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\ControlGroups\<campaign>__<hero>.txt`). The
+  button's setting is the campaign's (the host's).
 - **Save safety:** nothing in the save.
-- **Co-op risk: Low.** A player who isn't the battle's general keeps the vanilla groups. Placement of troops moved
-  into an empty group is untested in game.
+- **Co-op risk: Low.** A player who isn't the battle's general keeps the vanilla groups. Presets work with any number
+  of troops, also when the game skips the order-of-battle screen below 20 troops. Placement of troops moved into an
+  empty group is untested in game.
 
 ## 9. Settlement culture (`culture.*`)
 
@@ -1069,6 +1084,8 @@ the game skips the launcher, so this prompt doesn't appear.
 - The campaign AI and the war goals only reweight the game's AI options. A mod that replaces the AI's think or its
   party selection, or adds its own receiver, can change their order or effect.
 - Peace made without `MakePeaceAction` skips the war's final exhaustion snapshot.
+- In other languages, or with a mod that changes the game's fonts, a perk card's estimated height (from the glyph
+  widths of the game's Fira Sans at size 16) may fall short; the game then shrinks that card's text to fit.
 
 ## Troubleshooting
 

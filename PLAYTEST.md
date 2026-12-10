@@ -39,7 +39,7 @@ Good to know:
 Both players:
 
 - [ ] **S1** A sends B `ScarcityAndSteel-Setup.exe`, and both of you run that same file
-  ([README](README.md#co-op-setup)). It checks the game (v1.5.7), Coop (v0.1.8) and Scarcity & Steel (v1.1.1), fixes
+  ([README](README.md#co-op-setup)). It checks the game (v1.5.7), Coop (v0.1.8) and Scarcity & Steel (v1.2.0), fixes
   what it can after asking, and lists as TODO what only you can do, such as unsubscribing from Coop's Workshop item.
   **Expect:** the same "mod build" in its first line on both PCs, then "Everything is ready". The first time, Windows
   may say it protected your PC, because the exe isn't signed: More info → Run anyway. If the game is under Program
@@ -116,7 +116,7 @@ new one.
 - [ ] **S1** B joins through the Steam lobby or A's invite, and creates a character. **Expect:** no module error. If
   Coop refuses with "To join the server the module … is required", "Wrong version of module …" or "Server does not
   support module …", the module lists differ: fix them and join again.
-- [ ] **S1** Both, on reaching the map. **Expect:** a message "Scarcity & Steel 1.1.1: settings from the host's
+- [ ] **S1** Both, on reaching the map. **Expect:** a message "Scarcity & Steel 1.2.0: settings from the host's
   campaign (fingerprint …)". A's is green. B's is yellow and adds "; 1 value(s) differ from your local defaults and
   the host's apply" (verbose logging). Both show the same fingerprint.
 - [ ] **S1** Both: Alt + ~, `sns.status`. **Expect:** "Role: client (Coop session); authority: False", "Settings: the
@@ -140,9 +140,10 @@ new one.
   Role server." with the players' fingerprint, and "Harmony … : N patch classes applied, 0 failed." (the path in that
   line shows which `0Harmony.dll` is in use).
 - [ ] **S1** Both logs (and the server log): no line with "not found" or "was not found". Those mean a Coop part the
-  mod looks for is missing: partner rights, the rights fee, the skill tree's requests, the Governance window's
-  requests and numbers, *Restock ammunition* or the 30 slots of notables created during the session would then fall
-  back.
+  mod looks for is missing: partner rights, the rights premium and fee, the skill tree's requests, the Governance
+  window's requests and numbers, *Restock ammunition* or the 30 slots of notables created during the session would
+  then fall back. A missing Coop part also stops the "march together" line being offered in the player conversation
+  (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
 
@@ -151,11 +152,13 @@ new one.
 Version 1.2.0 adds a refill window for recruits (each empty slot refills on a random day 84 to 126 days after it was
 emptied, never sooner), cheap or free recruits in your own fiefs, a 50% recruiting premium paid to the lord wherever
 another lord grants you rights, Ammunition Supplies of one soldier's full load at exactly 1 denar (an old save's
-crates become five supplies each), the tournament list at the arena, marching together in co-op (`!march stop` in the
-chat ends it), a clan leader's party size for a player who joins the other player's clan, and new Sturgian army
-template shares. Other sections of this page were updated for it too: recruitment (the prices, your own fiefs, the
-refill window), the recruiting rights between the two players (the prices), arrow logistics (supplies instead of
-crates) and the 1.1.0 co-op rows on starting supplies and *Restock ammunition*.
+crates become five supplies each), the tournament list at the arena, perk texts on the skill tree's cards, both perks
+of a tier for some extra XP, a *Control groups* button in the party screen, the settings window's help tooltips,
+marching together in co-op (`!march stop` in the chat ends it), a clan leader's party size and the merged clan's
+companions and family in the skill tree for a player who joins the other player's clan, and new Sturgian army template
+shares. Other sections of this page were updated for it too: recruitment (the prices, your own fiefs, the refill
+window), the recruiting rights between the two players (the prices), arrow logistics (supplies instead of crates),
+control groups (the button) and the 1.1.0 rows on starting supplies, *Restock ammunition* and the perk cards.
 
 Marching together runs only in the follower's game: it gives the follower's party the orders a click on the map would
 give, and Coop sends them to the server like any other order. In its rows B follows and A leads.
@@ -192,9 +195,37 @@ give, and Coop sends them to the server like any other order. In its rows B foll
   their own way (Scarcity & Steel)". `!march stop` when not marching: "You are not marching with anyone."
 - [ ] **S1** While B marches with A: save, host again and rejoin, as in
   [Save, host again, rejoin](#save-host-again-rejoin). **Expect:** no march, and no line about one in the log.
+- [ ] **S1** A hosts the 1.1.x co-op save. **Expect:** in the server log "Ammunition: this save is from before 1.2.0,
+  when a crate held 5 full loads …: N crate(s) in M parties and settlements became 5N Ammunition Supplies"; both
+  players' inventories show five times their old supply count. Save on the host, both rejoin: no second conversion.
+- [ ] **S1** Either player, in a town's trade screen. **Expect:** *Ammunition Supplies* cost exactly 1 denar to buy and
+  1 to sell.
+- [ ] **S1** B enters a town with fewer supplies than B's ranged troops need and does nothing. **Expect:** B's
+  supplies and gold don't change (players' parties never auto-buy).
+- [ ] **S1** Both: open the skill tree (C on the map) and pick a skill with perks. **Expect:** every perk card shows
+  its effect texts, one line per effect (such as "(Captain) …"), with nothing cut off; hovering a card shows the
+  game's tooltip. The tree opens at level 0 and scrolls with the mouse wheel over the cards; another skill starts at
+  level 0 again.
+- [ ] **S1** B, with a perk taken at a tier and at least the shown price in the pool: "Also take (N XP)" on the other
+  card. **Expect:** "Request sent to the host: <perk> as well (N XP). Waiting for its answer...", then "Skill tree:
+  <your name> also took <perk> (N XP from the pool)." in the status line and the chat; both cards say "Taken"; "Skill
+  XP to spend" is N lower and no skill level drops. The server log has one `[skills.pool.requests] … took perk … as a
+  second perk …` line. A repeats it on A's own character.
+- [ ] **S1** Both: open the settings (Ctrl+F10) and hover a setting's name. **Expect:** a tooltip with its help, range
+  and default.
 - [ ] **S2** B recruits in B's own fief (a village counts if B owns its town or castle). **Expect:** a quarter of the
   usual price, and B's gold drops by exactly the price shown; with Serfdom or Noble Retinues in B's kingdom, 0, and
   the recruits still join.
+- [ ] **S2** B's party joins a battle beside A's or an AI lord's party, fights, and leaves through Coop's leave while
+  the battle goes on. **Expect:** the server log "Ammunition: <B's party> left a battle before it ended; N supplies
+  used up, nothing recovered." and B's supplies lower on both screens; no error in either log.
+- [ ] **S2** With a companion: "Also take" works for the companion too. With too little XP in the pool the button is
+  greyed out.
+- [ ] **S2** Both: open the party screen (P). **Expect:** a *Control groups* button in the bottom-right corner,
+  covering nothing of the game's; its tooltip names Ctrl+F11 and says presets work with any number of troops. Click
+  it: the preset editor opens, and its first line says presets apply from the next battle, with any number of troops.
+  Close it: the party screen works as before (drag troops, *Done*, Esc). *Done*: the button is gone. The loot screen
+  after a battle has no button.
 - [ ] **S3** B empties a notable's open slots and both of you play on. **Expect:** no refill before day 84; the slots
   refill between days 84 and 126, on both screens at once. On both players' games the refill line of `sns.status`
   ends "timed by the host", and the hint on an empty slot is the game's own.
@@ -208,17 +239,12 @@ give, and Coop sends them to the server like any other order. In its rows B foll
 - [ ] **S3** After joining A's clan, B leaves and rejoins, then hovers the party size in the party screen.
   **Expect:** B's limit is still a clan leader's at A's clan tier (the clan tier line as in
   [Party size and economy](#party-size-and-economy)), not about 60% of that bonus.
-- [ ] **S1** A hosts the 1.1.x co-op save. **Expect:** in the server log "Ammunition: this save is from before 1.2.0,
-  when a crate held 5 full loads …: N crate(s) in M parties and settlements became 5N Ammunition Supplies"; both
-  players' inventories show five times their old supply count. Save on the host, both rejoin: no second conversion.
-- [ ] **S1** Either player, in a town's trade screen. **Expect:** *Ammunition Supplies* cost exactly 1 denar to buy and
-  1 to sell.
-- [ ] **S1** B enters a town with fewer supplies than B's ranged troops need and does nothing. **Expect:** B's
-  supplies and gold don't change (players' parties never auto-buy).
-- [ ] **S2** B's party joins a battle beside A's or an AI lord's party, fights, and leaves through Coop's leave while
-  the battle goes on. **Expect:** the server log "Ammunition: <B's party> left a battle before it ended; N supplies
-  used up, nothing recovered." and B's supplies lower on both screens; no error in either log.
-<!-- 1.2.0: arrow supply and skills rows follow -->
+- [ ] **S3** After joining A's clan, B opens the skill tree. **Expect:** it lists B and the clan's companions and
+  family, but not A. B can raise a skill of a companion who came from B's clan, and so can A; neither can spend on the
+  other's own character.
+- [ ] **S3** A switches `skills.tree.both_perks` off between sessions, as in
+  [Save, host again, rejoin](#save-host-again-rejoin). **Expect:** the other card of a pair says "Other perk chosen"
+  and has no button; perks already bought as second perks stay taken.
 
 ### Either player (real game)
 
@@ -234,15 +260,13 @@ These need the real game but not both players.
   holding a tournament right now." when N is 0.
 - [ ] **S1** Load a 1.1.1 save that still has `recruit.slow_refill.days_per_slot` in settings.ini. **Expect:** one
   "unknown setting … ignored" warning in the log; empty slots refill 84 to 126 days after loading, none sooner.
-- [ ] **S2** Check a troop's upgrade cost and a captured lord's ransom value in your own fief, then in a town where you
-  pay the fee. **Expect:** the same values in both places. Tavern mercenaries in your own town cost their tavern
-  price.
-- [ ] **S3** In single-player, `towns.arena_info.popup_on_enter` off. **Expect:** *Go to the arena* opens no list;
-  *Tournaments elsewhere (N)* still does. `towns.arena_info.enabled` off: neither.
 - [ ] **S1** Single player: load a save from 1.1.x. **Expect:** a green "Scarcity & Steel 1.2: one Ammunition Supply
   now fills one soldier's quivers (a crate filled 5). Your N crates are now 5N supplies."; the log counts what was
   converted and warns "unknown setting" for `ammo.troops_per_supply`, `ammo.crate_value` and the other old ammo keys in
   settings.ini or the save; the settings screen shows the new keys at their defaults.
+- [ ] **S2** Check a troop's upgrade cost and a captured lord's ransom value in your own fief, then in a town where you
+  pay the fee. **Expect:** the same values in both places. Tavern mercenaries in your own town cost their tavern
+  price.
 - [ ] **S2** Single player, the document's example: one supply, the player alone with a bow, win a battle after
   shooting every arrow and picking none up. **Expect:** "… 0 supplies used up, 1 left, 0.5 of it already used (0.5
   for the next battle)."; the next battle's start message says 50% and the quiver is half full.
@@ -252,7 +276,10 @@ These need the real game but not both players.
 - [ ] **S2** Single player: lead a battle, let the archers shoot most of their arrows, retreat, then attack again.
   **Expect:** the battle-start message adds "about M supplies of them already shot in this battle" and the quivers
   are filled only from what is left.
-<!-- 1.2.0: arrow supply and skills rows follow -->
+- [ ] **S2** With fewer than 20 troops: set presets and start a battle you command. **Expect:** no order-of-battle
+  screen, and the troops are in their preset groups from the start.
+- [ ] **S3** In single-player, `towns.arena_info.popup_on_enter` off. **Expect:** *Go to the arena* opens no list;
+  *Tournaments elsewhere (N)* still does. `towns.arena_info.enabled` off: neither.
 
 ## New in 1.1.0
 
@@ -303,9 +330,9 @@ refused request shows in red: "Scarcity & Steel: <reason>". The server log has o
   N and the supplies are in B's inventory. A, in the same town, sees the market's stock K lower. The server log has
   "Ammunition: <B's name> bought K Ammunition Supplies in <town> for N denars." and a `[net] … ammo.restock …:
   applied` line.
-- [ ] **S1** B, in the skill tree: a perk card marked "Ready to take" → *Take*. **Expect:** "Request sent to the host:
-  <perk>. Waiting for its answer...", then "<your name> took <perk>."; the card turns *Taken*, and the other perk of
-  its pair says "The other perk was chosen". *Classic view* shows the perk taken too. The server log has a
+- [ ] **S1** B, in the skill tree: a perk card's *Take* button. **Expect:** "Request sent to the host: <perk>. Waiting
+  for its answer...", then "<your name> took <perk>."; the card turns *Taken*, and the other perk of its pair offers
+  "Also take (N XP)" (see [New in 1.2.0](#new-in-120)). *Classic view* shows the perk taken too. The server log has a
   `[skills.pool.requests]` line "… picked perk …". A repeats it.
 - [ ] **S1** After a battle won together. **Expect:** both players' "Skill XP to spend" grows (a few thousand XP for a
   band of looters, 400 per point of the enemies' strength), with no chat message in co-op. The server log has
@@ -355,10 +382,10 @@ These need the real game but not both players.
   out of the window.
 - [ ] **S1** A village's *Governance*. **Expect:** "The villagers share the approval of <town>, …" and the village's
   own *Tax rate* slider.
-- [ ] **S1** The skill tree: click through the skills. **Expect:** each shows its perk tiers on a trunk with your level
-  marked, cards that say "Needs N", "Ready to take", "Taken" or "The other perk was chosen", and the cost in XP on
-  each buy button. *Classic view* opens the game's character screen for the same hero. In a town or battle scene, C
-  opens the game's screen.
+- [ ] **S1** The skill tree: click through the skills. **Expect:** each shows its perk tiers on a trunk with your
+  level marked, cards that say "Needs N", "Take the tier below first", "Taken" or "Other perk chosen" or offer *Take*
+  or "Also take (N XP)", and the cost in XP on each buy button. *Classic view* opens the game's character screen for
+  the same hero. In a town or battle scene, C opens the game's screen.
 - [ ] **S2** *Recruit troops* with a notable at a low relation, then again after raising it. **Expect:** slots open in
   groups of five; hovering a locked slot names the relation that opens it.
 - [ ] **S3** In your own town: *Manage town*. **Expect:** a *Culture: <culture>* row whose tooltip shows the mixture.
@@ -562,10 +589,9 @@ are connected.
 
 ## Control groups
 
-- [ ] **S2** The party screen shows the hint "Scarcity & Steel: press Ctrl+F11 to give each troop type and tier its
-  own battle control group." Press it, put tier-5 archers in group 2 and tier-4 archers in group 3. Start a field
-  battle that you command. **Expect:** during and after deployment the order bar shows those troops in those groups,
-  and reinforcements join their preset group.
+- [ ] **S2** In the party screen, open the presets with its *Control groups* button (or Ctrl+F11), put tier-5 archers
+  in group 2 and tier-4 archers in group 3. Start a field battle that you command. **Expect:** during and after
+  deployment the order bar shows those troops in those groups, and reinforcements join their preset group.
 - [ ] **S2** The other player joins that battle. **Expect:** that player's groups stay as usual (only the commanding
   player's presets apply).
 

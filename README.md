@@ -199,6 +199,11 @@ For every hero of a player's clan (player, companions, family):
   alternative perks on either side, and a mastery stretch above the last tier. Buy +1, +5 or up to the next node, and
   take each perk when its level is reached. Your companions and family are in the same window; *Classic view* opens
   the game's own screen.
+- **Perk descriptions:** every perk card shows the game's own description of what the perk does, its primary and
+  secondary effect, without hovering; hovering still shows the game's tooltip. The tree scrolls and opens at level 0.
+- **Both perks of a tier** (`skills.tree.both_perks`, `skills.tree.second_perk_percent`): once you have taken one
+  perk of a tier, you can buy the other one as well, for 10% of the XP the skill needs to reach that tier (635 XP at
+  25), paid from the hero's pool. Works for you, your companions and family, and in co-op.
 - **XP for winning** (`skills.awards.*`): a won battle (field battle, siege, raid or hideout) gives each of your clan's
   heroes in the winning parties 400 XP per point of the defeated side's strength. A tournament win gives 6,000 and a
   completed quest 4,000.
@@ -219,6 +224,8 @@ For every hero of a player's clan (player, companions, family):
 - **Control-group presets** (`control_groups.*`): give each troop type and tier its own control group, 1 to 8 (Ctrl+F11
   in the party screen or on the map). The presets apply when a battle you command starts, and again after
   deployment.
+- **Control groups button** (`control_groups.party_button`): the party screen has a *Control groups* button in its
+  bottom-right corner that opens the presets. They work with any number of troops, from your next battle on.
 
 ### 9. Settlement culture
 
@@ -365,8 +372,9 @@ Every setting, with its console key, default and range (generated from the mod's
 
 | Setting | Console key | Default | Range | What it does |
 |---|---|---|---|---|
-| Slow recruit replenishment | `recruit.slow_refill.enabled` | on | on / off | Town and village recruits refill over months instead of days. |
-| Days to refill one recruit slot | `recruit.slow_refill.days_per_slot` | 84 | 1 to 400 | Average in-game days for one empty recruit slot of a notable to refill (84 = one in-game year). |
+| Slow recruit replenishment | `recruit.slow_refill.enabled` | on | on / off | Town and village recruits refill over a year or more instead of days: every empty recruit slot refills on a random day between the two settings below. |
+| Earliest refill (days) | `recruit.slow_refill.min_days` | 84 | 1 to 1000 | An empty recruit slot of a notable refills no sooner than this many in-game days after it was emptied (84 = one in-game year). The game's own refill modifiers (such as the campaign's recruitment-rate option) still lengthen or shorten the wait in proportion. |
+| Latest refill (days) | `recruit.slow_refill.max_days` | 126 | 1 to 1000 | An empty recruit slot refills no later than this many in-game days after it was emptied (126 = a year and a half). Below the earliest refill, the earliest refill is used. |
 | More recruits per notable | `recruit.slots.enabled` | on | on / off | Each notable in towns and villages offers several times vanilla's 6 recruit slots (the next setting); the recruitment screen shows them in a grid. |
 | Recruit slots per vanilla slot | `recruit.slots.mult` | 5 | 1 to 10 | Each of a notable's 6 vanilla recruit slots becomes this many (5 = 30 slots). Every slot refills on its own; relation and perks open them in groups, as vanilla opens single slots; AI parties take up to this many recruits per notable when they recruit. |
 | AI can't spawn troops | `recruit.no_spawn.enabled` | on | on / off | After the starting armies, lords, clans, kingdoms and their garrisons only gain troops by recruiting volunteers, hiring mercenaries, taking garrison troops or recruiting prisoners. Bandits, caravans, villagers and militia spawn as usual. |
@@ -376,12 +384,16 @@ Every setting, with its console key, default and range (generated from the mod's
 | Mercenary hiring price multiplier | `recruit.mercenaries.price_mult` | 3 | 0.1 to 10 | Multiplies the price of hiring tavern mercenaries (regular mercenaries and caravan guards), for players and AI parties alike (1 = vanilla). |
 | Recruiting rights | `recruit.rights.enabled` | on | on / off | Recruiting in a town or village needs the rights granted by the settlement's own lord. |
 | Clan tier before players can recruit | `recruit.rights.player_min_tier` | 2 | 0 to 6 | Players can't recruit from towns or villages at all below this clan tier. |
-| Relation for free rights | `recruit.rights.free_relation` | 10 | -100 to 100 | A lord grants free recruiting rights to anyone with at least this relation. |
-| Lowest relation for paid rights | `recruit.rights.paid_relation` | -10 | -100 to 100 | Between this relation and the free-rights relation, rights are granted for a fee paid to the lord. |
-| Rights fee (% of recruit price) | `recruit.rights.fee_percent` | 100 | 0 to 1000 | Fee paid to the settlement's lord per recruit when rights are bought, as a percentage of the recruit's price. |
+| Relation for rights without a fee | `recruit.rights.free_relation` | 10 | -100 to 100 | A lord grants recruiting rights without a fee to anyone with at least this relation (the recruiting premium still applies). |
+| Lowest relation for paid rights | `recruit.rights.paid_relation` | -10 | -100 to 100 | Between this relation and the relation for rights without a fee, rights are granted for a fee paid to the lord. |
+| Rights fee (% of recruit price) | `recruit.rights.fee_percent` | 100 | 0 to 1000 | Fee paid to the settlement's lord per recruit when rights are bought, as a percentage of the recruit's price. It comes on top of the recruiting premium. |
+| Recruiting premium (% of recruit price) | `recruit.rights.premium_percent` | 50 | 0 to 500 | Recruiting in another lord's town or village costs this percentage of the price more, paid to that lord, whenever he grants the rights: by relation, for a fee (the fee comes on top) or by the other player's answer. Your own fiefs and settlements without an owner have no premium; 0 turns it off. |
 | Rights at the other player's fiefs | `recruit.rights.partner_policy` | Relation based | Relation based \| Always grant \| Never grant | How a human player's fiefs treat the other human player until that player answers in-game (see the next setting), or always when in-game answers are off. |
 | Ask the other player for rights | `recruit.rights.partner_requests` | on | on / off | Co-op: ask the other human player for recruiting rights at their town or village from its menu. They grant (here or at all their fiefs) or refuse in a pop-up, a fief menu or by typing !grant / !refuse in a direct chat; their answer replaces the setting above for you, and nobody waits: until they answer the setting above applies. |
-| AI respects recruiting rights | `recruit.rights.ai_respects` | on | on / off | AI lords only recruit where they hold rights and don't travel to settlements where they have none. |
+| AI respects recruiting rights | `recruit.rights.ai_respects` | on | on / off | AI lords only recruit where they hold rights, paying the recruiting premium and any fee as players do, and don't travel to settlements where they have none. |
+| Cheaper recruits in your own fiefs | `recruit.own_fief.enabled` | on | on / off | Recruits in your clan's own towns and villages (a village belongs to the owner of its town or castle) cost less, for players and AI lords alike (the next two settings). |
+| Own-fief recruit price (% of price) | `recruit.own_fief.price_percent` | 25 | 0 to 100 | What a recruit costs in your own fief, as a percentage of the normal price (0 = free). |
+| Free under Serfdom or Noble Retinues | `recruit.own_fief.free_by_policy` | on | on / off | Recruits in your own fiefs are free while your kingdom has the Serfdom or Noble Retinues policy (the game's laws about lords raising troops from their tenants). Clans without a kingdom pay the percentage above. |
 
 ### Captivity and ransom
 
@@ -572,26 +584,26 @@ Every setting, with its console key, default and range (generated from the mod's
 
 | Setting | Console key | Default | Range | What it does |
 |---|---|---|---|---|
-| Arrow logistics | `ammo.enabled` | on | on / off | Ranged troops carry ammunition according to their party's ammunition supply. |
-| Ammunition recovered after a win (%) | `ammo.win_recovery_percent` | 50 | 0 to 100 | Share of the ammunition spent in a won battle that the winning side's parties get back. |
-| Ranged troops per crate | `ammo.troops_per_supply` | 5 | 1 to 100 | One crate of Ammunition Supplies gives this many ranged troops a full load. |
+| Arrow logistics | `ammo.enabled` | on | on / off | Ranged troops carry ammunition according to their party's Ammunition Supplies. |
+| Ammunition recovered after a win (%) | `ammo.win_recovery_percent` | 50 | 0 to 100 | Share of the ammunition spent in a won battle that the winning side's parties get back. Losing, retreating, fleeing, surrendering or leaving a battle early recovers nothing. |
+| Soldiers per supply | `ammo.soldiers_per_supply` | 1 | 1 to 100 | One Ammunition Supplies fills the quivers of this many soldiers or heroes: a full load of arrows, bolts or stones each (and throwing weapons where those count). |
 | Minimum ammunition carried (%) | `ammo.min_percent` | 0 | 0 to 100 | Ranged troops of a lord's party always carry at least this share of a full load, even with no supplies. |
 | Ammunition of other parties (%) | `ammo.unsupplied_percent` | 100 | 0 to 100 | Bandits, caravans, garrisons, militia, villagers and custom battles have no supply stock; their ranged troops carry this share of a full load. |
 | Supplies also limit throwing weapons | `ammo.thrown` | off | on / off | Also scale javelins, throwing axes, knives and stones (normally only arrows and bolts). |
 | Ammunition used in unobserved battles (%) | `ammo.battle_use_percent` | 60 | 0 to 100 | Share of the carried ammunition assumed fired in auto-resolved battles and in co-op battles, where shots cannot be counted. |
-| Count shots in your own battles | `ammo.measure_player_battles` | on | on / off | Single-player: the ammunition actually fired in battles you fight decides how many crates are used. |
-| Town stock of supplies | `ammo.town_stock` | 25 | 0 to 1000 | Towns restock Ammunition Supplies up to this many crates. |
-| Town restock per day | `ammo.town_restock_per_day` | 5 | 0 to 1000 | Crates of Ammunition Supplies each town adds per day until it reaches its stock. |
-| AI lords' supply target (%) | `ammo.ai_target_percent` | 100 | 0 to 200 | AI lords buy crates in towns until this share of their ranged troops is supplied. 0 = they never buy. |
+| Count shots in your own battles | `ammo.measure_player_battles` | on | on / off | Single-player: the ammunition actually fired in battles you fight decides how many supplies are used. |
+| Town stock of supplies | `ammo.town_supplies` | 125 | 0 to 5000 | Towns restock Ammunition Supplies up to this many (one supply is one soldier's full load). |
+| Town restock per day | `ammo.town_supplies_per_day` | 25 | 0 to 5000 | Ammunition Supplies each town adds per day until it reaches its stock. |
+| AI lords' supply target (%) | `ammo.ai_target_percent` | 100 | 0 to 200 | AI lords buy Ammunition Supplies in towns until this share of their ranged troops is supplied. 0 = they never buy. |
 | Gold AI lords keep | `ammo.ai_keep_gold` | 1000 | 0 to 1000000 | AI lords only spend gold above this amount on Ammunition Supplies. |
-| Starting supplies of AI lords (%) | `ammo.start_percent` | 100 | 0 to 200 | At a new campaign (or when the mod is added to a running one) every AI lord party gets crates for this share of its ranged troops. |
-| Starting supplies of the player | `ammo.player_start_supplies` | 4 | 0 to 1000 | Crates of Ammunition Supplies the player's party starts with. |
-| Price of a crate | `ammo.crate_value` | 20 | 1 to 10000 | Base value of one crate of Ammunition Supplies in denars (town prices vary around it). |
-| Weight of a crate | `ammo.crate_weight` | 4 | 0 to 100 | Inventory weight of one crate of Ammunition Supplies. |
-| Ammunition messages | `ammo.notify` | on | on / off | Shows your party's ammunition supply when a battle starts and the crates used after a battle. |
-| Heroes use supplies too | `ammo.heroes.enabled` | on | on / off | The heroes of a player's party (the player and companions; in co-op every player's party) take their arrows, bolts and throwing weapons from the party's crates, before the troops. Without supplies they start a battle with empty quivers. AI lords' heroes keep their own. |
-| Heroes' throwing weapons use supplies | `ammo.heroes.thrown` | on | on / off | Javelins, throwing axes and knives of a player's heroes also come from the crates, whatever the troops' setting above. |
-| Restock option in towns | `ammo.restock_menu` | on | on / off | A town menu option buys just the crates your heroes and ranged troops need for full loads, at the market's price. |
+| Starting supplies of AI lords (%) | `ammo.start_percent` | 100 | 0 to 200 | At a new campaign (or when the mod is added to a running one) every AI lord party gets Ammunition Supplies for this share of its ranged troops. |
+| Starting supplies of the player | `ammo.player_start_supply` | 20 | 0 to 5000 | Ammunition Supplies the player's party starts with (in co-op, each player's party), one per soldier's full load. |
+| Price of one supply (denars) | `ammo.supply_price` | 1 | 1 to 10000 | Value of one Ammunition Supplies, and exactly what the Restock ammunition town option charges per supply. On the trade screen the market's price varies around it. |
+| Weight of one supply | `ammo.supply_weight` | 0.8 | 0 to 20 | Inventory weight of one Ammunition Supplies (one soldier's full load). |
+| Ammunition messages | `ammo.notify` | on | on / off | Shows your party's ammunition supply when a battle starts and the supplies used after a battle. |
+| Heroes use supplies too | `ammo.heroes.enabled` | on | on / off | The heroes of a player's party (the player and companions; in co-op every player's party) take their arrows, bolts and throwing weapons from the party's Ammunition Supplies, one supply per full load, before the troops. Without supplies they start a battle with empty quivers. AI lords' heroes keep their own. |
+| Heroes' throwing weapons use supplies | `ammo.heroes.thrown` | on | on / off | Javelins, throwing axes and knives of a player's heroes also come from the supplies, whatever the troops' setting above. |
+| Restock option in towns | `ammo.restock_menu` | on | on / off | A town menu option buys just the Ammunition Supplies your heroes and ranged troops need for full loads, each at exactly the price of one supply set above. |
 
 ### Armour
 
@@ -733,6 +745,8 @@ Every setting, with its console key, default and range (generated from the mod's
 | Skill tree replaces the character screen | `skills.tree.replace_character_screen` | on | on / off | The character screen (C key and the character button on the campaign map, also when switching over from another screen) opens the skill tree instead; its Classic view button still opens the game's own screen. Inside scenes (towns, battles) the game's screen stays. |
 | No level-up alert | `skills.tree.hide_level_up_alert` | on | on / off | Character level-ups no longer light up the character button: their attribute and focus points do nothing with the skill tree. New perks to pick still do. |
 | Mastery milestone spacing | `skills.tree.milestone_step` | 250 | 50 to 1000 | Above the last perk tier the skill tree shows a mastery stretch up to the level cap, with a marker every this many levels. |
+| Take both perks of a tier | `skills.tree.both_perks` | on | on / off | Once one perk of a tier is taken, the other one can be taken as well on the skill tree ("Also take"), paid with skill XP from the hero's pool (price below); both perks then work. Player, companions and family; needs the skill XP pool. The game's own character screen (Classic view) still allows one perk per tier. |
+| Price of the second perk (%) | `skills.tree.second_perk_percent` | 10 | 0 to 100 | The second perk of a tier costs this percentage of the XP a skill needs from level 0 to the tier's level, at least 1 XP: at 10%, 635 XP for a tier at 25 and 385,110 XP for one at 275. Taken from the hero's pool, the perk's own skill first; no skill loses a level. |
 | Skill XP for victories | `skills.awards.enabled` | on | on / off | Winning battles (field battles, sieges, raids, hideouts), tournaments and quests puts skill XP into the pool of the player clan's heroes who took part. Needs the skill XP pool. |
 | XP per enemy strength | `skills.awards.xp_per_enemy_strength` | 400 | 0 to 5000 | Battle award for every hero of yours in the winning parties: the strength of the enemies defeated (the game's own troop power of every enemy killed or wounded, a tenth of it for those who fled: a recruit about 0.7, a tier-3 soldier 1.3, a tier-6 elite 2.6, lords more) times this. Beating a party of about 50 ordinary troops gives roughly 15,000 to 25,000 XP: a few levels in a skill around 100. Not multiplied by the XP multiplier. |
 | Tournament win XP | `skills.awards.tournament_xp` | 6000 | 0 to 1000000 | Skill XP for a hero of yours who wins a tournament. |
@@ -749,8 +763,9 @@ Every setting, with its console key, default and range (generated from the mod's
 
 | Setting | Console key | Default | Range | What it does |
 |---|---|---|---|---|
-| Control-group presets | `control_groups.enabled` | on | on / off | Assign a battle control group to each troop type and tier in the party screen; troops deploy in their group. |
+| Control-group presets | `control_groups.enabled` | on | on / off | Assign a battle control group to each troop type and tier (Control groups button in the party screen, or the hotkey); your troops deploy in their group in battles you command, with any number of troops. |
 | Re-apply after deployment | `control_groups.reapply_after_deployment` | on | on / off | When deployment ends, moves troops that the order-of-battle screen sorted elsewhere back into their preset group. |
+| Control groups button in the party screen | `control_groups.party_button` | on | on / off | Shows a "Control groups" button in the bottom-right corner of the party screen on the campaign map that opens the preset editor (the hotkey works as well). Presets work with any number of troops. |
 
 ### Settlement culture
 
@@ -790,6 +805,18 @@ Every setting, with its console key, default and range (generated from the mod's
 | A tournament in every town | `towns.tournaments.enabled` | on | on / off | Every town's arena always holds a tournament: each one runs its full 15 days, and the next starts the day after (vanilla holds them now and then and ends them early at random). Not while the town is besieged. |
 | Daily chance a new tournament starts | `towns.tournaments.start_chance` | 1 | 0 to 1 | Each day, the chance that a town without a tournament starts one (once vanilla's 15 days since the last one have passed). 1 = the next day. |
 | Development on the map | `towns.development.nameplate` | on | on / off | Shows each town's and castle's development on its name on the campaign map: the number of building levels completed beyond the ones every settlement starts with, for example "Pravend [12]". The Governance window lists them. |
+| Tournament list at the arena | `towns.arena_info.enabled` | on | on / off | Lists every town holding a tournament, nearest first: how far it is at your party's speed, its prize, and the town you are in. Pick a town to track it on the map; pick a tracked town to stop tracking it. The arena's "Tournaments elsewhere" option opens the list. |
+| Show the list on going to the arena | `towns.arena_info.popup_on_enter` | on | on / off | Shows the tournament list each time you choose "Go to the arena" in a town (once per visit, and only when another town holds a tournament). Off: only the arena's "Tournaments elsewhere" option shows it. |
+
+### Co-op
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| March together | `coop.march.enabled` | on | on / off | Co-op only. Start a conversation with the other player's party and pick "Let's march together": when the conversation ends your party follows theirs on the map, as the game's own follow order does. Any order you give pauses the march; it resumes when that order is done. Pick "I will go my own way now" in a later conversation to stop. Nothing is saved: loading a save ends the march. |
+| Marching: move to the leader's battles | `coop.march.join_battles` | on | on / off | While you march with another player and their party fights a field battle near yours, your party moves to that battle once, as clicking on it would. The game's join menu then opens and you choose whether and how to join. |
+| Marching: battle distance | `coop.march.join_distance` | 3 | 0.5 to 15 | How close (map units) your party must be to the leader's field battle before it moves there. 3 is the game's own radius for parties joining a nearby encounter. |
+| Marching: seconds between checks | `coop.march.check_seconds` | 0.5 | 0.1 to 5 | How often (real seconds) the follower's game checks the march. Lower follows battles and stops more quickly. |
+| Marching: seconds before resuming | `coop.march.resume_seconds` | 1 | 0 to 30 | After your own order is done (or the conversation ends), your party must stand idle this long, with the campaign running, before it follows the leader again. |
 
 ### Interface
 
