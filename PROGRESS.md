@@ -2,6 +2,31 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Third feature document: version 1.2.0 in progress (2026-12-09)
+
+The user sent the full feature document again (sections 1–12 plus "X – Bugs and Issues and Other Improvements")
+and asked for every difference from what is built, notably recruitment, arrow logistics and the bugs/issues list.
+Compared section by section; only these differ:
+
+- 1.1 and "Imp: … minimum 1 year up to 1/2 years": each emptied recruit slot refills 84–126 days later (was a daily
+  roll with an 84-day mean). 1.6: own-fief recruiting heavily reduced, free under Serfdom or Noble Retinues.
+  1.7: a premium in fiefs the buyer's clan doesn't own. Package "recruitment" (worktree agent, RE31–RE40).
+- 3 (arrow logistics): one supply per soldier at exactly 1 denar. Package "ammunition" (AT17–AT25).
+- 5: Sturgian templates 75/20/0/5/0 and 60/5/0/35/0 (the document's Shock Army adds up to 105). Done on main
+  (commit b8ede48, DECISIONS CU19); the Sturgian noble share stays 10%.
+- Issues: perk descriptions visible on the skill tree cards, both perks of a tier for extra XP, a visible
+  "Control groups" button in the party screen. Package "skills-ui" (SK25–SK35).
+- "Imp: EZ Arena Info": a list of active tournaments from the arena menu, with map tracking. Package
+  "arena-info" (TW5–TW10).
+- "Imp: Coop improvement" (merge families, join parties, one player moves the map): a read-only research agent is
+  checking what Coop v0.1.8 synchronises before deciding what can be built.
+- Unchanged and already built: sections 2, 4, 6–12, Bug #1, Bug #2, Imp #1–#5.
+
+Each package works in its own worktree (branch `worktree-agent-<id>`) and leaves `docs/handoff/<package>.md` with
+the DECISIONS/PLAYTEST/COMPATIBILITY/README text. The lead then merges, bumps to 1.2.0, regenerates docs
+(tools/gen-docs.ps1), builds, tests, runs check-patches and check-coop, an autotest with Coop and a battle, setup
+`--check`, and commits locally.
+
 ## Version 1.1.1 for the first 1.1.0 playtest (2026-12-09 17:05)
 
 Checking the host's settings before the playtest found that Imp #2 never reached existing installs:
