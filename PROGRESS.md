@@ -2,46 +2,52 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Third feature document: version 1.2.0 in progress (2026-12-09)
+## Third feature document: version 1.2.0 done (2026-12-10)
 
 The user sent the full feature document again (sections 1–12 plus "X – Bugs and Issues and Other Improvements")
 and asked for every difference from what is built, notably recruitment, arrow logistics and the bugs/issues list.
-Compared section by section; only these differ:
+Compared section by section; only these differ, and all are built:
 
 - 1.1 and "Imp: … minimum 1 year up to 1/2 years": each emptied recruit slot refills 84–126 days later (was a daily
   roll with an 84-day mean). 1.6: own-fief recruiting heavily reduced, free under Serfdom or Noble Retinues.
-  1.7: a premium in fiefs the buyer's clan doesn't own. Package "recruitment" (worktree agent, RE31–RE40).
-- 3 (arrow logistics): one supply per soldier at exactly 1 denar. Package "ammunition" (AT17–AT25).
-- 5: Sturgian templates 75/20/0/5/0 and 60/5/0/35/0 (the document's Shock Army adds up to 105). Done on main
-  (commit b8ede48, DECISIONS CU19); the Sturgian noble share stays 10%.
-- Issues: perk descriptions visible on the skill tree cards, both perks of a tier for extra XP, a visible
-  "Control groups" button in the party screen. Package "skills-ui" (SK25–SK35).
-- "Imp: EZ Arena Info": a list of active tournaments from the arena menu, with map tracking. Package
-  "arena-info" (TW5–TW10).
+  1.7: a premium in fiefs the buyer's clan doesn't own. Package "recruitment" (RE31–RE40).
+- 3 (arrow logistics): one supply per soldier at exactly 1 denar; a half-used supply gives half a quiver next battle
+  (single-player); 1.1 saves' crates become five supplies each on first load; leaving a running battle costs ammo;
+  players' parties never auto-buy. Package "ammunition" plus lead fixes (AT17–AT28).
+- 5: Sturgian templates 75/20/0/5/0 and 60/5/0/35/0 (the document's Shock Army adds up to 105). Commit b8ede48,
+  DECISIONS CU19; the Sturgian noble share stays 10%.
+- Issues: perk descriptions on the skill tree cards, both perks of a tier for extra XP, a visible "Control groups"
+  button in the party screen. Package "skills-ui" (SK25–SK35) plus SK36 (the button's place, below).
+- "Imp: EZ Arena Info": a list of active tournaments from the arena menu, with map tracking (TW5–TW10).
 - "Imp: Coop improvement" (merge families, join parties, one player moves the map): families merge through Coop's
   own *join clan* (CO11; real sibling relations are not built: irreversible, and Coop then refuses leaving the
-  clan). "March together" is package "coop-march" (CO12–CO19): the follower's party follows the leader's, waits
-  outside towns and goes to the leader's nearby battles; `!march stop` in the chat ends it (CO22).
+  clan). "March together" (CO12–CO19): the follower's party follows the leader's, waits outside towns and goes to
+  the leader's nearby battles; `!march stop` in the chat ends it (CO22). After *join clan* the joined player keeps a
+  leader's party size (CO20), army templates skip players' clans on the server too (CO21), and both players develop
+  the merged clan's companions and family in the skill tree (CO23).
 - Unchanged and already built: sections 2, 4, 6–12, Bug #1, Bug #2, Imp #1–#5.
 
-Status (newest last):
+Done:
 
-- Merged into main: Sturgia (b8ede48), arena-info (43c0467, then the option moved above *Back to town center*,
-  da1d786), recruitment (906b9de), coop-march (2743724) plus `!march stop` (0d7e8ed), the clan-merge fixes
-  (a491daa: a player who joined the other player's clan keeps a leader's party size, CO20; army templates skip
-  players' clans on Coop's server too, CO21). Version 1.2.0 set (b400b22). 1240 unit tests pass; check-patches 54/54
-  with Coop's folder; check-coop PASS (it now also checks the march's Coop lookup).
-- Still running: packages "ammunition" and "skills-ui" (worktree agents); a docs agent applying the arena-info,
-  recruitment and coop-march handoffs to DECISIONS/PLAYTEST/COMPATIBILITY/README (PLAYTEST gets "New in 1.2.0").
-- To do after skills-ui merges: skills after *join clan* (Coop moves the joiner's companions and family into the
-  other clan; the server's rule lets only the clan leader's player spend on them, and the skills windows read
-  `Clan.PlayerClan`, which stays the old clan until rejoining). Then the autotest's UI shots of the control-groups
-  editor, gen-docs, the full checks, a Coop autotest with a battle, setup `--check`, the exe.
-
-Each package works in its own worktree (branch `worktree-agent-<id>`) and leaves `docs/handoff/<package>.md` with
-the DECISIONS/PLAYTEST/COMPATIBILITY/README text. The lead then merges, bumps to 1.2.0, regenerates docs
-(tools/gen-docs.ps1), builds, tests, runs check-patches and check-coop, an autotest with Coop and a battle, setup
-`--check`, and commits locally.
+- Merged into main: Sturgia (b8ede48), arena-info (43c0467, da1d786), recruitment (906b9de), coop-march (2743724)
+  plus `!march stop` (0d7e8ed), clan-merge fixes (a491daa), ammunition (7c39975) plus AT26–AT28 (ab2c6b9),
+  skills-ui (eafdd7f), skills after *join clan* (1a2ff14), the party-screen button's place (571ea95). Docs:
+  e7d950c, d842b09 and 571ea95 (DECISIONS, PLAYTEST "New in 1.2.0", COMPATIBILITY, README, generated settings docs).
+  Version 1.2.0 (b400b22).
+- Found by the autotest's new screenshots: the party-screen button sat in the bottom-right corner under the
+  campaign's map bar (a global layer drawn above every screen), so only its top edge showed. It now sits at the
+  bottom centre above Cancel/Done and hides while the upgrade or recruit popup is open (SK36). The autotest logs the
+  button's layout and photographs the party screen with and without the upgrade popup.
+- Checks on the final build (mod build eeb0b9c5): 0 warnings; 1362 unit tests pass; check-patches 56 of 56 applied
+  with Coop's folder; check-coop RESULT PASS (13 game methods shared with Coop, none skippable by a prefix of ours);
+  autotest 2 days plus a battle with Coop loaded: PASS, 0 errors, 0 warnings, 597 agents, 0 mission errors, Harmony
+  56 ok; screenshots of the settings window, skill tree (perk texts on the cards), party screen with the button, the
+  upgrade popup (button hidden), the control-groups editor, recruitment and the arena list all as expected. Setup
+  `--check`: Coop's 88 files and the mod's 25 match.
+- The setup exe (`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt from main: version 1.2.0, mod build
+  eeb0b9c5.
+- Next: the user's two-player playtest (PLAYTEST.md, "New in 1.2.0"); the friend needs the 1.2.0 exe. Only that
+  playtest can confirm the co-op paths (march together, join clan with skills, second perks through the host).
 
 ## Version 1.1.1 for the first 1.1.0 playtest (2026-12-09 17:05)
 
