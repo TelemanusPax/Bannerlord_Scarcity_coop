@@ -40,6 +40,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.1.0 in game: automated soaks of the merged build, also with Coop loaded (`-WithCoop`) | Passed. Without Coop (2026-12-09, before the last three fixes): 15 days with `-UiShots`, then 90 days; 0 errors, all 52 Harmony patch classes applied. The final build with Coop v0.1.8 loaded and no session: 45 days plus 1 field battle, 0 errors and 0 warnings in `ScarcityAndSteel_client.log`, all 52 patch classes applied through Coop's 0Harmony, the battle won with 0 mission errors and all five mission logics attached, no exceptions in the game's log. Coop applies its game patches only when a session starts, so Coop's patches working together with ours are still untested. |
 | 1.1.1 (the culture setting renamed, DECISIONS TW4): 1 day with Coop loaded, then setup `--check` on the development PC | Passed: 0 errors, all 52 patch classes applied, culture off the map's names, and the one expected warning for the old key in settings.ini. Setup reports the PC ready: Coop v0.1.8's 88 files and the mod's 24 files (build 514986e6) match. |
 | 1.2.0: perk texts on the skill tree's cards, second perks of a tier and the party screen's *Control groups* button | Unit tests of the price, the pool payment, the request tag and its checks, the card height estimate and the settings pass (1,177 tests). Not used in game yet: the card layout, scrolling, tooltips, the button's place and click-through, and the co-op round trip of a second perk. |
+| 1.3.0: horse crashes, the player's cleave, the march fixes and the battle logics' setup (DECISIONS S11) | Unit tests (1,425). Automated battles on 2026-12-10, 3 without Coop and 3 with Coop v0.1.8 loaded and no session (341 men with 194 horses against 256 looters): all won, 0 errors, all 56 patch classes applied. In every battle the control-group presets put the crossbowmen in group 5 and the lancers in group 8, and a forced worst-case crash at 17.1 m/s took a horse from 235 to 208 hit points and put its rider on foot. The run with Coop used the final obstacle probe (objects only, 2.5 m): 2, 0 and 2 crashes of the battles' own, every thrown rider on foot. The test lets every agent cleave, since the player's agent is AI-controlled there: 67 to 123 second men per battle. check-patches 56 of 56 with Coop's folder; check-coop PASS (13 methods shared with Coop). Not used in game yet: the player's own cleave, a crash the player rides, the full-gallop speed, the lord's hall and every co-op path (march, take-back, join clan). |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, *Restock ammunition*, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -126,9 +127,11 @@ Each feature has four items:
 | 5 Battle tactics | `tactics.*` | mission | battle sync | – | Medium |
 | 6 Cavalry AI | `cav.gallop/lance/cycle/spread/push/follow/fear.*` | mission | battle sync | – | Medium |
 | 6 Charge combat and horse damage | `cav.impact/knockdown/weight/horse_damage.*` | every machine (attacker's machine per hit) | Coop's blow transfer | – | Low |
+| 6 Horse crashes | `cav.crash.*` | mission (the rider's machine) | Coop's mount sync (dismount) and death replication | – | Medium |
 | 7 Skills: learning, XP pool, level cap | `skills.*` | every machine; automatic spending on authority | Coop's hero XP and skill sync | – (vanilla data) | Low |
 | 7 Skill tree and players' requests | `skills.tree.*`, `skills.pool.coop_requests` | local UI; spending and perk picks on authority (co-op: requests over Coop's chat) | Coop's hero XP, skill and perk sync | – (vanilla data) | Medium |
 | 7 XP for winning | `skills.awards.*` | authority | Coop's hero XP sync | – | Low |
+| 7 Cleave (the player's own character) | `skills.cleave.*` | every machine (the attacker's machine per hit) | Coop's blow transfer | – | Low |
 | 8 Party size and AI judgement | `party.size.*` | every machine and authority | same model; Coop's roster sync | – | Low |
 | 8 Wages, upgrades, workshops | `economy.*` | every machine | same model; gold via Coop | – | Low |
 | 8 Control-group presets | `control_groups.*` | local UI and mission (own troops) | not shared (local files) | local files | Low |
@@ -512,6 +515,26 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 - **Co-op risk: Low.** Both patches are postfixes on methods Coop v0.1.8 doesn't patch, and the damage model passes
   everything it doesn't change to the previous model. Not yet watched in play.
 
+### Horse crashes (`cav.crash.*`)
+
+New in 1.3.0: a galloping horse that stops dead against a tree, rock, wall or fence, or on a braced pike or couched
+lance, is hurt and may throw its rider (DECISIONS CV15 to CV19).
+
+- **Where it runs:** mission, in the game that simulates the rider: the player's own troops and character in that
+  player's game, the NPC parties' riders on the mission host. Coop's puppets (agents run in the other game) are
+  skipped, so each crash is decided once. Every frame it reads each watched horse's speed; at a dead stop it looks
+  0.5 s back for a spear, pike or lance point hit on the horse and casts two short probes ahead (scene ray casts).
+- **How state reaches both players:** the crash is two blows that the horse and the rider deal to themselves, run
+  through the game's own blow handling: damage on the horse, and a dismount flag with 1 damage on the rider. Coop
+  applies blows on a game's own agents (and a horse carrying its own rider) where they are dealt and never forwards a
+  self-dealt blow, so nothing is applied twice. Coop's mount sync copies the dismount to the other game, and a horse
+  killed by a crash dies there as any other agent does. The horse's health is kept in its owner's game, as for every
+  hit in Coop's battles.
+- **Save safety:** nothing saved.
+- **Co-op risk: Medium.** No Harmony patch, and the blows go through the same path as the game's fall damage. Not
+  yet watched in a co-op battle: the thrown rider on the other screen and the horse's death depend on Coop's mount
+  and death sync.
+
 ## 7. Skills (`skills.*`)
 
 ### Learning, the skill XP pool and the level cap
@@ -534,6 +557,21 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   the new default.
 - **Co-op risk: Low.** The server finds player clans through Coop's player registry (by reflection). If a Coop update
   renames it, nobody gets ×4, flat learning or the pool on the server (a warning in the log).
+
+### Cleave (`skills.cleave.*`)
+
+New in 1.3.0: the player's own character, with Polearm above 250 swinging a two-handed polearm or Two Handed above 250,
+cuts through up to three men per swing (DECISIONS SK37 to SK40).
+
+- **Where it runs:** every machine, as a damage-model decorator (the third, after horse charges and siege defence;
+  all three share one pass-through base). It only acts on a hit whose attacker is the agent this game's player
+  controls. A melee hit is computed in the game that controls the attacker (Coop skips the hit callbacks for other
+  attackers), so each player cleaves with their own character in their own game and never with the other player's.
+- **How state reaches both players:** the extra hits are ordinary melee blows; Coop transfers each blow on an agent
+  of the other game to that game, as for every hit.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** No Harmony patch; the swing continues through the game's own momentum rule (the one two-handed
+  axes and maces already use).
 
 ### The skill tree and players' requests (`skills.tree.*`, `skills.pool.coop_requests`)
 
@@ -896,7 +934,8 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 
 ## Co-op: march together (`coop.march.*`)
 
-New in 1.2.0: one player's party follows the other player's party on the map (DECISIONS CO12 to CO18 and CO22).
+New in 1.2.0: one player's party follows the other player's party on the map (DECISIONS CO12 to CO18 and CO22; fixed
+in 1.3.0, CO24 to CO29).
 
 - **Where it runs:** only in the follower's game (a co-op client), never in single-player or in Coop's server. It
   reads Coop's player-conversation state (`PlayerPartyInteractionDialogState`) by reflection and adds three lines
@@ -911,10 +950,17 @@ New in 1.2.0: one player's party follows the other player's party on the map (DE
   and "<name> goes their own way (Scarcity & Steel)". No new sync.
 - **Save safety:** nothing saved. A march lives on the follower's machine for the session and ends on load, game end
   or leaving the session.
+- **When it ends:** the march's own order on the leader's party is taken back (the party stops where it is) as soon as
+  the follower's party may be given orders, whatever ended it: `!march stop`, *I will go my own way now*, war, the
+  leader's army or siege, the leader gone or offline, or the setting off. A follow order on another player's party
+  that comes back with a saved game or a new connection is taken back once per session with a message; if that
+  player hasn't joined yet, once they join, unless the follower gave the party another order first (DECISIONS CO24
+  to CO29, 1.3.0). Only the follower can end a march.
 - **Co-op risk: Medium.** Battle joining is untested: it may open one Coop player conversation if the leader's battle
   ends exactly as the follower arrives (never a fight or a loop); switch `coop.march.join_battles` off to leave
-  battles to the player. Settlements are not entered automatically: the follower waits outside. If Coop renames its
-  conversation state or token, the lines don't show and the log says so once.
+  battles to the player. Settlements are not entered automatically: the follower waits outside, checked as soon as
+  the leader goes in. If Coop renames its conversation state or token, the lines don't show and the log says so once.
+  If Coop's chat box can't be hooked, `!march stop` doesn't work and the messages say to talk to the leader instead.
 
 Merging families is Coop's own *join clan* (or marriage between the two players); the mod adds no code for it
 (DECISIONS CO11). After *join clan*, `Clan.PlayerClan` in the joined player's game names their old clan until they
@@ -999,6 +1045,10 @@ the game skips the launcher, so this prompt doesn't appear.
   final build, all without errors). Nobody has yet watched the battle features in play (armour in hits, horse
   damage, charge impact and knockdown, cavalry AI, ammunition in quivers, battle plans, control groups), and the
   settings screen and preset editor are untested in game.
+- Until 1.3.0 three battle logics never ran their setup (DECISIONS S11): control-group presets did nothing in battle,
+  charging and *Follow Me* cavalry kept the game's formation speed, and the lord's hall defenders got no bonus. Since
+  1.3.0 the automated battles check that the presets put troops into their groups; the full-gallop speed and the lord's
+  hall are covered only by the absence of errors.
 - Version 1.1.0's features have run only in short automated runs. The Governance window with its sliders and decree
   buttons, the skill tree and its perk cards, the 30-slot recruitment screen, *Restock ammunition* and the stronger
   siege defenders are untested in play.
@@ -1030,7 +1080,15 @@ the game skips the launcher, so this prompt doesn't appear.
   they are a gold sink. A rights refusal is enforced in the player's own UI.
 - March together is untested in a real co-op session. If the leader's battle ends just as the follower arrives, one
   Coop player conversation may open (`coop.march.join_battles` off leaves battles to the player). The follower waits
-  outside the leader's settlements.
+  outside the leader's settlements. Only the follower can end a march (`!march stop` or *I will go my own way now*);
+  when it ends, the follower's party stops where it is (1.3.0).
+- Horse crashes (1.3.0) are untested in a co-op battle: a thrown rider reaches the other game through Coop's mount
+  sync, and a horse killed by a crash through Coop's death replication. In its owner's game the horse's health is
+  right; the other game's copy may show more health until the next hit, as for any damage in Coop's battles. A rider
+  of ours on a horse that Coop counts as the other player's (a loose horse he mounted) can be thrown, but that horse
+  takes no crash damage: Coop drops a blow a horse deals itself in a game that doesn't own it.
+- Cleave (1.3.0) can't be checked by the automated test with a real player (its player agent is AI-controlled), so
+  the test lets every agent cleave instead; the player-only check and a co-op session are untested in play.
 - Shots can't be counted in co-op battles; ammunition use is estimated, heroes' arrows and javelins included.
 - Culture replay drift is possible; compare `sns.culture` fingerprints and rejoin if they differ.
 - A setting changed on the server mid-session reaches clients only when they rejoin.

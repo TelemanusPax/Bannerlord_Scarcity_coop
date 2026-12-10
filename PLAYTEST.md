@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.2.0 and 1.1.0 have their own sections, [New in 1.2.0](#new-in-120) and
-[New in 1.1.0](#new-in-110), each with its co-op checks first.
+The new features of versions 1.3.0, 1.2.0 and 1.1.0 have their own sections, [New in 1.3.0](#new-in-130),
+[New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
 See [What to send back](#what-to-send-back).
@@ -147,6 +147,87 @@ new one.
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
 
+## New in 1.3.0
+
+Version 1.3.0 adds horse crashes and the player's cleave, and fixes marching together.
+
+- **Horse crashes.** A galloping horse with a rider that runs into a tree, rock, wall or fence, or onto a braced pike
+  or a couched lance, and stops dead is hurt and may throw its rider. The damage is what the horse's own charge would
+  do to a man at that speed. Protection comes in three equal parts: the horse's tier, the saddle's tier and the
+  rider's Riding. A tier 0 or 1 horse and saddle with Riding under 25 take all the damage and throw the rider almost
+  always at full gallop; a tier 6 horse and saddle with Riding over 200 take none and never throw. Reining in never
+  counts, and a stop against soldiers only counts with *Crash: count men and horses* on (it is off).
+- **Cleave (your own character only).** With Polearm above 250 swinging a two-handed polearm, or Two Handed above 250
+  with a two-handed sword, axe or mace, a swing cuts through the first man into the next, up to three men, each hit
+  weaker (60% of the force, then 36%).
+- **Marching together, after a review:**
+  - Ending a march now stops the follower's party. Before, it kept following the leader.
+  - A follow order left over from a saved game is taken back.
+  - The leader's nearby battle no longer overrides an order of the follower's own.
+  - The follower stops outside towns more reliably.
+  - Two players can't end up following each other.
+- **Two older battle features now work.** Testing the crash found that three of the mod's battle logics never ran
+  their setup, so these did nothing in battle until now:
+  - Control-group presets saved in the party screen now put your troops into their groups when a battle starts.
+  - Charging cavalry and *Follow Me* riders now really ride at full speed.
+  - The lord's hall fight after a siege counts as part of the assault, so its defenders get the stronger-defender bonus.
+
+To raise a skill for the cleave checks in a single-player test game: turn the cheats on, then type
+`campaign.set_skill_player TwoHanded | 300` in the console (Alt + ~). Coop turns cheats off, so in co-op you need the
+real skill.
+
+### Co-op: two players
+
+- [ ] **S1** B marches with A and, without clicking anywhere, types `!march stop` in the chat box. **Expect:** "You go
+  your own way…"; B's party stops where it is and no longer follows A, into towns or anywhere else; A's chat shows "B
+  goes their own way (Scarcity & Steel)".
+- [ ] **S1** B marches right behind A and A rides into a town. **Expect:** B stops outside ("A went into <town>: your
+  party waits outside.") and does not go in.
+- [ ] **S1** B marches with A, clicks a village a little way off, and on the way A attacks bandits within about 3 map
+  units. **Expect:** B carries on to the village ("March with A paused…"); once B's order is done and A is still
+  fighting, B moves to the battle about a second later.
+- [ ] **S1** While B marches with A: save, host again and rejoin, as in
+  [Save, host again, rejoin](#save-host-again-rejoin). **Expect:** no march. If the save still had B's party following
+  A, B sees "Your party no longer follows A's party: a march together ends with the session…" and stays where it is.
+- [ ] **S2** While B marches with A, A joins an army (or besieges a town). **Expect:** "March with A ended: their party
+  joined an army" (or "is in a siege"). B's party stops where it is: it does not trail the army or walk to the siege
+  camp.
+- [ ] **S2** B marches with A; A talks to B. **Expect:** A is not offered *Let's march together* while B's party
+  follows A. If both of you still end up following each other, within a couple of seconds one of you gets "March with
+  … ended: their party already follows yours…". Neither party is left standing still.
+- [ ] **S2** A battle together where each player's cheap cavalry (tier 1 or 2 horses, recruits) charges braced
+  spearmen or rides through woods. **Expect:** now and then a horse stops dead and its rider is thrown. A thrown
+  rider is on foot on both screens. A horse is never hurt twice for one crash.
+- [ ] **S3** A player with Two Handed (or Polearm with a two-handed polearm) above 250 swings into a tight group of
+  enemies. **Expect:** the swing goes through two or three men, on both screens. The other player's troops and
+  companions don't cleave.
+
+### Either player (real game)
+
+- [ ] **S2** On a cheap horse (tier 1, no saddle) with low Riding, gallop straight into a tree, a big rock or a wall.
+  **Expect:** the horse stops dead and takes damage: what its own charge would do to a man at that speed (in the
+  automated test, 27 of a fast horse's 235 hit points at full gallop). You are almost always thrown. The log
+  (`ScarcityAndSteel_client.log`, or `_local.log` in single-player) has a "cavalry: horse crashes this battle:" line
+  after the battle.
+- [ ] **S2** The same with a tier 6 horse, a tier 6 saddle and Riding above 200 (single-player:
+  `campaign.set_skill_player Riding | 250`). **Expect:** no damage and you stay on.
+- [ ] **S2** Gallop, then rein in hard to a stop in the open. **Expect:** no crash.
+- [ ] **S2** Gallop straight at a steep hillside or the battlefield's edge until the horse stops. **Expect:** no crash
+  (only objects count: trees, rocks, walls, fences).
+- [ ] **S2** Gallop into a shield wall. **Expect:** no crash (soldiers don't count unless *Crash: count men and horses*
+  is on); the charge itself works as before.
+- [ ] **S3** With Two Handed at 300, swing a two-handed sword at a tight group of enemies (two or three standing side
+  by side). **Expect:** the swing cuts through the first man into the second and sometimes a third, each hit weaker.
+  A thrust, a shield block or a swing that does no damage stops at the first man. At 250 or below, a sword stops at
+  the first man as before. The same with Polearm at 300 and a two-handed polearm (swung, not thrust).
+- [ ] **S3** Companions and troops with high skills swing at groups. **Expect:** they never cut through (only the
+  player's character cleaves).
+- [ ] **S1** In the party screen, open *Control groups*, put one troop type (say your crossbowmen) in group 5 and save.
+  Start a field battle where you command. **Expect:** those troops start in group 5 (key 5 selects them), the rest
+  as before. Before 1.3.0 the presets were saved but did nothing in battle.
+- [ ] **S2** Order your cavalry to charge from far off. **Expect:** the riders close at a full gallop instead of
+  holding back to keep formation.
+
 ## New in 1.2.0
 
 Version 1.2.0 adds a refill window for recruits (each empty slot refills on a random day 84 to 126 days after it was
@@ -192,9 +273,11 @@ give, and Coop sends them to the server like any other order. In its rows B foll
   shows "B goes their own way (Scarcity & Steel)"; B's party stays where it is.
 - [ ] **S1** B marches with A again, rides off with a click and types `!march stop` in the chat box (any channel).
   **Expect:** the line is not sent; B gets "You go your own way…" and is not taken back to A; A's chat shows "B goes
-  their own way (Scarcity & Steel)". `!march stop` when not marching: "You are not marching with anyone."
+  their own way (Scarcity & Steel)". `!march stop` when not marching: "You are not following anyone's party. A march
+  is ended by the player who follows…"
 - [ ] **S1** While B marches with A: save, host again and rejoin, as in
-  [Save, host again, rejoin](#save-host-again-rejoin). **Expect:** no march, and no line about one in the log.
+  [Save, host again, rejoin](#save-host-again-rejoin). **Expect:** no march (see also the 1.3.0 row on a follow order
+  left in the save).
 - [ ] **S1** A hosts the 1.1.x co-op save. **Expect:** in the server log "Ammunition: this save is from before 1.2.0,
   when a crate held 5 full loads …: N crate(s) in M parties and settlements became 5N Ammunition Supplies"; both
   players' inventories show five times their old supply count. Save on the host, both rejoin: no second conversion.

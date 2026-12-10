@@ -42,6 +42,25 @@ limit), and nothing asks for them any more.
 
 Skills, perks and skill effects are vanilla; what changes is how levels are earned and where perks are taken.
 
+#### Cleave (1.3.0; DECISIONS SK37–SK40) — the player's own character only
+
+| Setting | Default | What it does |
+|---|---|---|
+| `skills.cleave.enabled` | true | Your own character's swings cut through the first man into the next. |
+| `skills.cleave.polearm_skill` | 250 (0–2334) | Polearm must be above this to cleave with a swung two-handed polearm (weapon class TwoHandedPolearm). |
+| `skills.cleave.two_handed_skill` | 250 (0–2334) | Two Handed must be above this to cleave with a weapon of the Two Handed skill (two-handed swords, axes, maces). |
+| `skills.cleave.force_kept` | 0.6 (0.5–0.95) | Share of the swing's force carried into the next man: 60% into the second, 36% into the third. |
+| `skills.cleave.max_men` | 3 (2–10) | Most men one swing goes through. |
+
+How: a damage-model decorator (no Harmony patch). The game carries a swing on into the next man while it has
+momentum left (1 at the start; a swing with less than 0.25 left stops) and the blade slices through rather than
+sticking or bouncing. Vanilla gives momentum after a hit only to two-handed axes and maces (half, less what armour
+absorbed). For a qualifying swing of the agent this game's player controls, the decorator keeps `force_kept` of the
+momentum after each man (never less than vanilla), up to `max_men` men, and turns a *stuck* or *bounced* reaction into
+*sliced through* while momentum is left. Later men are hit with that share of the swing's force (the game scales a
+swing's magnitude by its remaining momentum). Never: thrusts, shield blocks, hits on a shield on the back, hits that
+do no damage, hits with the weapon's handle (another bone), kicks and bashes, couched lances, horse charges.
+
 #### The skill tree window (`SnsSkillTree.xml`, `SkillTreeVM`)
 
 Ways in: the character button on the campaign map's bar and the game's character key (C by default), while

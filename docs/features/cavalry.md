@@ -98,6 +98,32 @@ down, then returns to his ranks. Morale is never touched.
 polearm thrusts/pierce/passive hits (spears, pikes, lances, couched or braced) and × `cav.horse_damage.missile_mult` =
 3.5 from arrows and bolts.
 
+**Horse crashes** (`cav.crash.enabled` = on, 1.3.0; DECISIONS CV15–CV19). Every horse with a rider, on both sides.
+* *Dead stop:* the horse was galloping (above `cav.crash.gallop_share` = 0.6 of its own top speed, at least 5 m/s) and
+  is below `cav.crash.stop_speed` = 1.5 m/s within `cav.crash.stop_time` = 0.5 s of its last galloping moment. A
+  rider reining in takes longer, so he never crashes.
+* *Cause* (one is needed): a spear, pike or lance point hit the horse within the stop time + 0.5 s (thrust, piercing
+  or passive, as for horse vulnerability), or an object is within 2.5 m of the horse's centre, ahead: 0.25 m thick
+  probes at chest height (1.4 m: trees, walls) and knee height (0.6 m: rocks, fences) count objects only, never the
+  ground, however steep (a horse also stops dead where the ground it may cross ends, at the foot of a hill or the
+  battlefield's edge, without running into anything). Soldiers and horses ahead count only with `cav.crash.men` on
+  (it is off). One crash per horse per 3 s.
+* *Protection p* = average of three equal parts in 0..1: horse tier and saddle tier (harness slot, empty = tier 0),
+  each `clamp((tier − 1) / 5)`, and Riding, `clamp((riding − cav.crash.riding_low) / (cav.crash.riding_high −
+  cav.crash.riding_low))` with 25 and 200.
+* *Horse damage* = speed² × the horse's charge damage (`MountChargeDamage`, the game's charge formula for an
+  unarmoured man hit squarely) × the charge impact bonus (when `cav.impact` is on) × (1 − p) ×
+  `cav.crash.damage_mult` = 1.
+* *Throw chance* = `cav.crash.throw_chance` = 0.95 × (1 − p) × severity, severity = `clamp(speed / full)²` with full
+  = `cav.crash.full_gallop_share` = 0.9 × top speed.
+* Worst case (tier 0/1 horse and saddle, Riding ≤ 25, full gallop): all the damage, 95% throw. Best case (tier 6 horse
+  and saddle, Riding ≥ 200): nothing, at any speed.
+* Applied as two silent blows the horse and the rider deal themselves (like the game's fall damage): damage on the
+  horse; on the rider, the dismount flag with 1 damage, so the game's own dismount throws him (the game applies a
+  blow's flags only when it deals damage).
+* The log has one "cavalry: horse crashes this battle:" line per battle with counts (horses watched, top speeds,
+  stops from a gallop by the time they took, dead stops, causes, riders thrown, damage).
+
 ## Where it runs
 
 * Damage model and impact patch: every machine (they are inputs to hits, computed on whichever machine controls the
@@ -110,6 +136,8 @@ polearm thrusts/pierce/passive hits (spears, pikes, lances, couched or braced) a
 * Full-speed flags are read by the game's parallel AI update (byte array, no locks, no allocations).
 * Fear: rolled with `MBRandom` only on the machine that simulates the victim (Coop routes the blow there, so
   `OnAgentHit` fires there).
+* Horse crashes: mission logic on every machine, watching only horses whose rider that machine simulates (controller
+  AI or Player); puppets are skipped. The throw is rolled with `MBRandom` there.
 
 ## How state reaches both players
 
@@ -134,6 +162,10 @@ behaviour and is dropped at mission end. Removing the mod leaves saves untouched
 * Both Harmony patches are postfixes on methods Coop v0.1.8 does not patch (checked in its source). The damage model
   is a decorator that passes everything it does not change to the previous model, so Coop's own blow handling
   (computing on the attacker's machine, applying on the victim's) is unaffected.
+* Horse crashes: the two blows are self-dealt on the machine that owns the horse and rider. Coop applies blows on its
+  own agents (and a horse carrying its own rider) locally and never forwards a self-dealt blow, so a crash happens
+  once; Coop's mount sync carries the dismount, and its death replication a horse killed by the crash, to the other
+  game. Not yet watched in a co-op battle.
 
 ## Known limits (engine)
 
@@ -168,6 +200,11 @@ behaviour and is dropped at mission end. Removing the mod leaves saves untouched
 12. Toggle each `cav.*.enabled` off mid-battle: the behaviour stops within a tick and units revert to vanilla.
 13. Co-op battle (two players): both players' cavalry and the host's NPC cavalry show the behaviours above, positions
     look consistent on both screens, no rubber-banding; `sns.status` shows steered riders on each machine.
+14. On a tier 1 horse with no saddle and low Riding, gallop into a tree or a rock: the horse stops dead and is hurt,
+    and you're thrown almost always. On a tier 6 horse with a tier 6 saddle and Riding above 200: nothing happens.
+    Reining in hard never crashes; a gallop into a shield wall doesn't either (unless `cav.crash.men` is on).
+15. Cheap cavalry charging braced spears or pikes: some horses stop dead on the points, are hurt more and throw their
+    riders.
 
 ## Decisions
 

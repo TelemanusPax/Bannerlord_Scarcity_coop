@@ -43,11 +43,29 @@ orders through Coop, and the leader sees the follower's party move in their game
 learns about the march from the visible direct chat lines. The leader's game runs nothing of this feature. No
 `SnsNet` message, hidden chat tag or Harmony patch is involved; `PartnerRightsChatPatches.cs` is unchanged.
 
+## When a march ends (1.3.0, DECISIONS CO24–CO29)
+
+- Whatever ends a march (`!march stop`, *I will go my own way now*, war, the leader in an army or a siege, the leader
+  gone or offline, the setting off, or following a third player), the march's own order on the leader's party
+  (following it, or going to its battle) is taken back as soon as the follower's party may be given orders: the party
+  stops where it is, with `SetMoveModeHold()`, the call a click on the own party makes. An order the player gave since
+  is left alone. Not when the session itself ended, nor when the follower's party is in an army (the army moves it).
+- Once per session, when the follower's party is first free on the map with no march running, a follow order on
+  another player's party that came back with a saved game or a new connection is taken back the same way, with "Your
+  party no longer follows <name>'s party: a march together ends with the session…". Coop knows a hero as a player's
+  only once that player has joined, so if the leader joins later the order is watched until they do, and left alone
+  if the player gives the party another order first.
+- A take-back that has to wait (the party in a town, a menu or a battle) is tried every frame, so it comes in the
+  first frame the party is free, before the player can click anything.
+- The leader is told about the end with "<name> goes their own way" except when the leader is gone (an offline player
+  gets Coop's "not connected" error instead) or follows us.
+
 ## Save safety
 
 Nothing is saved: `CoopMarchBehavior` has no save keys, and the march is cleared when a campaign starts, loads or ends.
 Loading a save or rejoining the session ends the march (the follower picks the line again). Removing the mod leaves
-nothing behind. The party orders it gave are ordinary game orders that the save already handles.
+nothing behind. The game saves a party's follow order with the party; since 1.3.0 a follow order on another player's
+party left in a save is taken back once per session (above).
 
 ## Co-op risks and limits
 
@@ -68,8 +86,18 @@ nothing behind. The party orders it gave are ordinary game orders that the save 
   left it (the game itself holds the party after a menu or conversation).
 - The pause message comes once per player order. A hold (the player's stop click, or the hold the game and Coop give
   after a menu or conversation) is not a pause: the march simply follows again after `resume_seconds`.
-- Both players picking the line for each other is refused: the line is hidden while the other party already follows
-  yours (as far as this game sees the other party's order through Coop).
+- Two parties never follow each other: the line is hidden while the other party already follows yours (Coop sends
+  every party's order to every game), and a march ends with a message when the leader's party follows ours. Coop holds
+  both parties while they meet, so the follow is not always visible when the line is offered; if both marches still
+  start, the player whose hero id sorts later lets go, decided the same way in both games, within one check.
+- The leader's nearby battle is joined only while the march itself runs (following, or idle for `resume_seconds`): an
+  order of the follower's own is never replaced. An order to follow or go to another party counts as running even
+  while that party stands still.
+- When the leader goes into a settlement, the check runs at once (not only every `check_seconds`), so a follower right
+  behind stops outside instead of following the leader in.
+- The line is not offered while the other party is in an army or a siege (the march would end at once).
+- The stop command is named in messages only when Coop's chat box could be hooked; otherwise they say to talk to the
+  leader. Only the follower can end a march: the leader's `!march stop` says so.
 
 ### After *join clan*: places that assume each player leads their own clan (CO19)
 
@@ -99,12 +127,15 @@ Two players on the map, not at war, neither in an army. "B" follows, "A" leads.
 | A enters a town. | B stops outside: "A went into <town>: your party waits outside." When A leaves, B follows again. |
 | A attacks bandits with B within about 3 map units. | B sees "A is in battle: your party moves there…", then the game's join menu. *Help* puts B in the battle with their own troops; *Leave* makes B follow A again and B is not sent to that battle again. |
 | Host switches `coop.march.join_battles` off; A fights again. | B keeps following and gets no join order. |
-| A joins an army, or besieges a settlement. | B: "March with A ended: their party …"; A's chat: "B goes their own way (Scarcity & Steel)". |
+| A joins an army, or besieges a settlement. | B: "March with A ended: their party …"; A's chat: "B goes their own way (Scarcity & Steel)". B's party stops where it is (it does not trail the army or walk to the siege camp). |
+| B marches with A and, without clicking anywhere, types `!march stop`. | B: "You go your own way…"; B's party stops where it is and no longer follows A, into towns or anywhere. |
+| B marches right behind A; A rides into a town. | B stops outside, never goes in after A. |
+| B (marching) clicks a village a little way off; on the way A attacks bandits within 3 map units. | B carries on to the village; once there and idle for a second, B moves to A's battle if it still runs. |
 | B starts a conversation with A again and picks *I will go my own way now.* | Reply and message "You go your own way…"; A's chat line; B's party stays where it is. |
 | B marches with A again, rides off somewhere with a click, and types `!march stop` in the chat box (any channel). | The line is not sent; B: "You go your own way…"; A's chat: "B goes their own way (Scarcity & Steel)"; B is not taken back to A. `!march stop` when not marching: "You are not marching with anyone." |
 | B (marching) is attacked by bandits. | No order while B is in the battle or its menus; after it B follows again. |
 | A starts the conversation with B while B already follows A. | A does not see *Let's march together* (B already follows A). |
-| Save on the host, reload, rejoin. | No march; nothing about it in either game. |
+| Save on the host, reload, rejoin. | No march. If the save still had B's party following A, B sees "Your party no longer follows A's party: a march together ends with the session…" and stays where it is. |
 | Single-player with Coop disabled; talk to a lord. | No line of ours anywhere; nothing in the log about marching. |
 
 ## Decisions

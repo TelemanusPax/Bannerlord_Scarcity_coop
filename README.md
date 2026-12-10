@@ -182,6 +182,12 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
   (`cav.weight.*`).
 - **Horses are vulnerable:** ×6 damage from spears, pikes and lances, ×3.5 from arrows and bolts
   (`cav.horse_damage.*`).
+- **Horse crashes** (`cav.crash.*`): a galloping horse that runs into a tree, rock, wall or fence, or onto a braced
+  pike or a couched lance, and stops dead takes the damage its own charge would deal a man at that speed, and its
+  rider may be thrown. A better horse, a better saddle and more Riding protect in equal parts: a tier 0 or 1 horse and
+  saddle with Riding under 25 take all of it and throw the rider almost always at full gallop, a tier 6 horse and
+  saddle with Riding over 200 none at all. Reining in never counts; stops against soldiers only with
+  `cav.crash.men` (off).
 - **Charge fear** (experimental, off by default, `cav.fear.enabled`): men knocked down by a charge may run for a few
   seconds, then return to their ranks.
 
@@ -204,6 +210,10 @@ For every hero of a player's clan (player, companions, family):
 - **Both perks of a tier** (`skills.tree.both_perks`, `skills.tree.second_perk_percent`): once you have taken one
   perk of a tier, you can buy the other one as well, for 10% of the XP the skill needs to reach that tier (635 XP at
   25), paid from the hero's pool. Works for you, your companions and family, and in co-op.
+- **Cleave** (`skills.cleave.*`, your own character only): with Polearm above 250 swinging a two-handed polearm, or
+  Two Handed above 250 with a two-handed sword, axe or mace, your swing cuts through the first man into the next, up to
+  three men, each hit with less force (60%, then 36%). Thrusts, shield blocks and swings that do no damage stop at
+  the first man as usual. In co-op each player's own character cleaves.
 - **XP for winning** (`skills.awards.*`): a won battle (field battle, siege, raid or hideout) gives each of your clan's
   heroes in the winning parties 400 XP per point of the defeated side's strength. A tournament win gives 6,000 and a
   completed quest 4,000.
@@ -335,7 +345,8 @@ For every hero of a player's clan (player, companions, family):
   pick *Let's march together*. Your party then follows theirs on the map whenever you have given it nothing else to
   do, waits outside their towns, and moves to their nearby battles so you can join through the game's menu,
   commanding your own troops (`coop.march.join_battles`). Your own orders always come first. To stop, type
-  `!march stop` in the chat, or pick *I will go my own way now* in a new conversation with them.
+  `!march stop` in the chat, or pick *I will go my own way now* in a new conversation with them; your party then stops
+  where it is. A march ends with the session.
 - **Merging families:** use Coop's *join clan* or marriage. A player who joins the other player's clan keeps a clan
   leader's party size, and both players then develop the merged clan's companions and family in the skill tree
   (each player's own character stays theirs alone).
@@ -733,6 +744,16 @@ Every setting, with its console key, default and range (generated from the mod's
 | Horse vulnerability | `cav.horse_damage.enabled` | on | on / off | Horses take extra damage from polearms and missiles. |
 | Horse damage from spears, pikes and lances | `cav.horse_damage.polearm_mult` | 6 | 0 to 20 | Multiplier on damage horses take from spears, pikes and lances. |
 | Horse damage from arrows and bolts | `cav.horse_damage.missile_mult` | 3.5 | 0 to 20 | Multiplier on damage horses take from arrows and bolts. |
+| Horse crashes | `cav.crash.enabled` | on | on / off | A galloping horse that runs into a tree, rock, wall or fence, or onto a braced pike or a couched lance, and stops dead takes damage, and its rider may be thrown off. Protection is the average of three equal parts: the horse's tier, the saddle's tier and the rider's Riding. Tier 0 or 1 and Riding at or below the no-protection skill give none; tier 6 and Riding at or above the full-protection skill give all of it, so a tier 6 horse with a tier 6 saddle and a master rider takes no damage and keeps his seat. |
+| Crash: gallop speed (share of top speed) | `cav.crash.gallop_share` | 0.6 | 0.3 to 1 | A horse counts as galloping above this share of its top speed (and above 5 m/s); only a galloping horse can crash. |
+| Crash: full gallop (share of top speed) | `cav.crash.full_gallop_share` | 0.9 | 0.5 to 1 | From this share of its top speed a crash throws riders at the highest chance below; slower crashes throw less often (with the square of the speed). The damage already grows with the square of the speed. |
+| Crash: stopped below (m/s) | `cav.crash.stop_speed` | 1.5 | 0.2 to 5 | Below this speed the horse has stopped. |
+| Crash: stop time (s) | `cav.crash.stop_time` | 0.5 | 0.1 to 2 | A crash is a stop from a gallop within this time. A rider reining in takes longer, so he never crashes. |
+| Crash: highest throw chance | `cav.crash.throw_chance` | 0.95 | 0 to 1 | Chance that the rider is thrown at full gallop with no protection: a tier 0 or 1 horse, a tier 0 or 1 saddle (or none) and Riding at or below the no-protection skill. |
+| Crash: horse damage factor | `cav.crash.damage_mult` | 1 | 0 to 10 | 1 = the damage the horse's own charge would deal to an unarmoured man at that speed (with the charge impact bonus when that is on). No protection takes all of it, full protection none. |
+| Crash: Riding with no protection | `cav.crash.riding_low` | 25 | 0 to 500 | A rider at or below this Riding skill adds no protection. |
+| Crash: Riding with full protection | `cav.crash.riding_high` | 200 | 1 to 1000 | A rider at or above this Riding skill adds full protection. |
+| Crash: count men and horses | `cav.crash.men` | off | on / off | Also count a dead stop against soldiers or horses (a charge into a shield wall). Off: only trees, rocks, walls, fences, pikes and lances. |
 
 ### Skills
 
@@ -759,6 +780,11 @@ Every setting, with its console key, default and range (generated from the mod's
 | No learning-rate decay | `skills.no_learning_decay` | on | on / off | With vanilla learning rates (setting above off): the rate no longer falls as skills level up past the learning limit (player, companions and family). |
 | Raise the skill level cap | `skills.max_level.enabled` | on | on / off | Skills can rise up to the maximum below; the XP curve continues the vanilla curve smoothly past level 1024. |
 | Maximum skill level | `skills.max_level` | 2332 | 300 to 2334 | Highest level any skill can reach (2334 is the most the game's XP numbers can hold). |
+| Cleave (your character only) | `skills.cleave.enabled` | on | on / off | Your own character's swings cut through the first man and on into the next: a two-handed polearm with Polearm above the skill below, or a two-handed sword, axe or mace with Two Handed above its skill below. Not companions or troops; in co-op each player's own character. A shield block or a hit that does no damage still stops the swing. |
+| Cleave: Polearm skill | `skills.cleave.polearm_skill` | 250 | 0 to 2334 | Your Polearm skill must be above this to cleave with a swung two-handed polearm. |
+| Cleave: Two Handed skill | `skills.cleave.two_handed_skill` | 250 | 0 to 2334 | Your Two Handed skill must be above this to cleave with a two-handed sword, axe or mace. |
+| Cleave: force carried on | `skills.cleave.force_kept` | 0.6 | 0.5 to 0.95 | Share of the swing's force carried into the next man: at 0.6 the second man is hit with 60% of it and the third with 36%. The game's own two-handed axes and maces keep at most half (less what armour absorbed), and nothing else carries on. |
+| Cleave: most men per swing | `skills.cleave.max_men` | 3 | 2 to 10 | Most men one swing cuts through (at least two). The swing also stops when its force would drop below a quarter. |
 
 ### Control groups
 
