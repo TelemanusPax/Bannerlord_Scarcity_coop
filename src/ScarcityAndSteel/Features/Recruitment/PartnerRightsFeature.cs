@@ -20,8 +20,8 @@ namespace ScarcityAndSteel.Features.Recruitment
     ///   changes nothing). Answers can be changed later in the fief's menu or by typing !grant / !refuse / !withdraw.</item>
     /// <item>Both clients record confirmed answers when the message reaches them; later joiners get the server's table
     ///   with the save (key <c>sns_partner_rights_v1</c>).</item>
-    /// <item>Rules: a granted fief is free, a refused one is refused; with no answer the partner policy setting decides
-    ///   (<see cref="RightsService"/>).</item>
+    /// <item>Rules: a granted fief is open without a fee (the recruiting premium still goes to its owner), a refused one
+    ///   is refused; with no answer the partner policy setting decides (<see cref="RightsService"/>).</item>
     /// </list>
     /// </summary>
     public sealed class PartnerRightsFeature : Feature

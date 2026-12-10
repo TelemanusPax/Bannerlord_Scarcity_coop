@@ -141,13 +141,68 @@ namespace ScarcityAndSteel.Features.Recruitment
     }
 
     /// <summary>
-    /// Where a recruitment price is being asked, for the rights fee.
+    /// Applies the recruit price rules (Core: <see cref="RecruitPricing"/>) to game objects: the own-fief price (spec
+    /// 1.6), and in other lords' fiefs the premium (spec 1.7) and the rights fee. A deterministic function of
+    /// synchronised state (ownership, clan, kingdom policies, relation, the partner answers) and the campaign's
+    /// settings, so every machine prices a recruit the same.
+    /// </summary>
+    internal static class RecruitPrices
+    {
+        public static RecruitPriceRules CurrentRules() => new RecruitPriceRules
+        {
+            OwnFiefEnabled = Settings.On(K.RecruitOwnFief),
+            OwnFiefPercent = Settings.Double(K.RecruitOwnFiefPricePercent),
+            FreeByPolicy = Settings.On(K.RecruitOwnFiefFreeByPolicy),
+            PremiumPercent = Settings.Double(K.RecruitRightsPremiumPercent)
+        };
+
+        /// <summary>The own-fief price or the rights terms (premium, fee) can change a price at all.</summary>
+        public static bool AnyOn => Settings.On(K.RecruitOwnFief) || Settings.On(K.RecruitRights);
+
+        /// <summary>
+        /// The price of one <paramref name="troop"/> for <paramref name="buyer"/> at a notable of
+        /// <paramref name="settlement"/>, from <paramref name="basePrice"/> (the price of the models below the mod's).
+        /// </summary>
+        public static RecruitPrice Compute(CharacterObject troop, Hero buyer, int basePrice, Settlement settlement)
+        {
+            if (troop == null || troop.IsHero || buyer == null || settlement == null) return RecruitPrice.Unchanged(basePrice);
+            if (!(settlement.IsTown || settlement.IsCastle || settlement.IsVillage)) return RecruitPrice.Unchanged(basePrice);
+            var ownerClan = settlement.OwnerClan;
+            var owner = ownerClan?.Leader;
+            var ownFief = ownerClan != null && buyer.Clan == ownerClan;
+            var isPlayer = PlayerHeroes.IsHumanPlayer(buyer);
+            var rightsApply = !ownFief && RightsService.Applies(isPlayer);
+            var facts = new RecruitPriceFacts
+            {
+                OwnFief = ownFief,
+                TenantLevyPolicy = ownFief && HasTenantLevyPolicy(ownerClan),
+                RightsApply = rightsApply,
+                HasOwner = owner != null && owner.IsAlive && owner != buyer,
+                Rights = rightsApply ? RightsService.Decide(buyer, settlement, isPlayer) : RightsDecision.Free()
+            };
+            return RecruitPricing.Compose(basePrice, facts, CurrentRules());
+        }
+
+        /// <summary>
+        /// The clan's kingdom has one of the game's laws about lords raising troops from their tenants: Serfdom or Noble
+        /// Retinues (the mod adds no laws of its own; these stand in for the "policies / laws" of spec 1.6).
+        /// </summary>
+        public static bool HasTenantLevyPolicy(Clan clan)
+        {
+            var policies = clan?.Kingdom?.ActivePolicies;
+            if (policies == null) return false;
+            return policies.Contains(DefaultPolicies.Serfdom) || policies.Contains(DefaultPolicies.NobleRetinues);
+        }
+    }
+
+    /// <summary>
+    /// Where a recruitment price is being asked, for the own-fief price, the premium and the rights fee.
     /// <list type="bullet">
     /// <item><see cref="Current"/>: the settlement an AI party recruits volunteers in, set around
     ///   RecruitmentCampaignBehavior.RecruitVolunteersFromNotable (the party's CurrentSettlement may not be set yet
     ///   when it recruits on arrival).</item>
     /// <item><see cref="Suppressed"/>: vanilla also uses the recruitment price as a yardstick (upgrade costs, ransom
-    ///   values, garrison auto-recruitment); no fee belongs in those.</item>
+    ///   values, garrison auto-recruitment); no own-fief price, premium or fee belongs in those.</item>
     /// </list>
     /// </summary>
     internal static class RecruitContext
