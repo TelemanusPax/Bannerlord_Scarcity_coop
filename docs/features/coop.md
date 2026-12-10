@@ -1,0 +1,120 @@
+# Co-op: family and marching together (package coop-march)
+
+Playtest request: two co-op players merge their families, combine their parties ("exactly like an army but without
+being a lord"), each keeps commanding their own troops in battle, and one of them steers on the campaign map.
+Code: `src/ScarcityAndSteel/Features/Coop/` (game side), `src/ScarcityAndSteel.Core/Coop/MarchRules.cs` (pure rules,
+tests in `tests/ScarcityAndSteel.Tests/Coop/MarchRulesTests.cs`), settings in
+`src/ScarcityAndSteel.Core/Settings/Areas/Coop.cs`. Bannerlord Coop v0.1.8's code was read as a reference only;
+nothing of it is copied, and the mod reads its state by reflection.
+
+## What two players can do
+
+| Goal | How | Who builds it |
+|---|---|---|
+| Merge families | In Coop's player conversation the clan leader is asked *join clan* (or the two players marry). Coop moves the joining player, their family, companions, parties and caravans into the other clan. Coop allows it only when the joining clan has no other player, the other player leads their clan, the joining clan holds no fief, is in no kingdom (not a vassal, mercenary or ruler), its wars match the other clan's, and the companions, workshops and parties fit the other clan's limits. Coop's conversation also offers leaving or removing a player from a clan. | Coop (no mod code, CO11) |
+| Become siblings | Not built (CO11). Merging into one clan already makes the two players one family in the game's sense (clan members, shared fiefs and finances). | — |
+| March together | The player who wants to follow starts the conversation with the other player's party (click on it) and picks **"Let's march together: I will follow your party. (Scarcity & Steel)"**. When the conversation ends their party follows the leader's party on the map; the leader steers. | This mod (below) |
+| A real army | Both clans in the same kingdom (or one clan after *join clan*, in a kingdom). The leader creates an army as usual (the game requires calling at least one other party, which costs influence); the other player then meets the army leader's party and picks Coop's *join army*. Army members move with the army leader in the game's own way. | Game and Coop |
+| Command own troops in a shared battle | When both players' parties are in the same battle, Coop gives each player their own troops. A marching follower reaches the leader's battles through the game's join menu (below). | Coop |
+
+## Features and settings
+
+| Feature (id) | What it does | Settings (default) |
+|---|---|---|
+| March together (`coop.march`) | Co-op only. One line in Coop's player conversation, shown to the player who started it (Coop gives its options only to that player) when the other party is the other human player's, the meeting is not hostile, the two are not at war and the picker's party is in no army; hidden if the other party already follows the picker. Picking it only records the leader on the picker's machine, sends the leader a plain direct chat line ("<name> marches with your party (Scarcity & Steel)") and answers with a short line ("You will follow <leader>'s party when you leave this conversation…") that leads back to Coop's options; the player leaves with Coop's *I must leave now.* While marching, the line reads **"I will go my own way now. (Scarcity & Steel)"** and ends the march. | `coop.march.enabled` (true) |
+| Following | After the conversation, whenever the follower's party has nothing to do (holding, or its last order done) and has been idle `resume_seconds` with the campaign running, the follower's game gives it the game's own follow order (the call of a follow click: escort the leader's party). Any order the player gives pauses the march (message); it resumes when that order is done (message). A click on the own party (stop) is an order that is done at once, so the march resumes after `resume_seconds`. When the leader goes into a town, castle or village the follower stops outside (message) and follows again when the leader comes out; to go in too, click the settlement. Never an order while the follower's party is in a battle, an encounter, a settlement, a conversation, a menu, a siege or a mission, or is in an army; the march never sets `Army` or `AttachedTo`. | `coop.march.check_seconds` (0.5, 0.1–5), `coop.march.resume_seconds` (1, 0–30) |
+| Joining the leader's battles | When the leader's party fights a field battle on land within `join_distance` of the follower's party and the follower is not in it, the march gives once per battle the order a click on that battle gives (go to the leader's party). The game's encounter then opens the join menu and the player chooses (help a side, or leave; leaving makes the march follow again, and the same battle is not tried again). If the battle ends before arrival, the order is switched back to following at the next check. | `coop.march.join_battles` (true), `coop.march.join_distance` (3, 0.5–15; 3 is the game's own radius for parties joining an encounter) |
+| Stops | The march ends with a message to the follower and a direct chat line to the leader ("<name> goes their own way (Scarcity & Steel)") when: the follower picks *I will go my own way now*, the leader is dead, captured, no longer a player or has no party, the two are at war, the leader's party is in an army or a siege, the follower's party is in an army, or the setting is off. It also ends, silently for the leader, when the session or game ends (loading a save, leaving the session). | — |
+
+## Where each part runs
+
+| Part | Runs |
+|---|---|
+| Conversation lines `sns_coop_march_offer`, `sns_coop_march_leave` (player, input token `coop_player_party_interaction_initial`, priority 10000 like Coop's, so they come after Coop's options) and the reply `sns_coop_march_reply` (back to that token) | Registered on every game with a player and Coop loaded (session launch); their conditions are true only on a co-op client, during a Coop player conversation in its first-options phase (Coop's `PlayerPartyInteractionDialogState`, read by reflection; if it or its line `coop_player_party_interaction_initial_line` is missing, the lines never show and the log says so once per campaign). |
+| March checks (`CoopMarchFeature.OnApplicationTick` → `MarchRules.Decide`) | Co-op client of the follower only, every `check_seconds` while a march exists. Never on Coop's server process or in single-player (no line can start a march there, and every check stops a march outside a co-op client). |
+| Orders: `SetMoveEscortParty(leader, nav, false)`, `SetMoveEngageParty(leader, nav)`, `SetMoveModeHold()` on the follower's `MobileParty.MainParty`, navigation type from the game's `NavigationHelper.CanPlayerNavigateToPosition` | Follower's client, exactly as the map clicks call them. Coop sends these orders to the server like every other order of that player; the server's copy moves the party. |
+| Notice to the leader | Follower's client sends a plain (untagged) direct chat line through Coop's chat (`CoopChat.TrySendDirect`, the recruitment area's helper); the server routes it like any typed message. If the chat is not ready, the log says so once and the leader is not told. |
+| War claims panel (Diplomacy, audit fix) | Players' games: the claim colours now use the local hero's current clan instead of `Clan.PlayerClan`. |
+
+## How state reaches both players
+
+Nothing new travels. The march exists only in the follower's game; its orders reach the server as ordinary party
+orders through Coop, and the leader sees the follower's party move in their game as with any player order. The leader
+learns about the march from the visible direct chat lines. The leader's game runs nothing of this feature. No
+`SnsNet` message, hidden chat tag or Harmony patch is involved; `PartnerRightsChatPatches.cs` is unchanged.
+
+## Save safety
+
+Nothing is saved: `CoopMarchBehavior` has no save keys, and the march is cleared when a campaign starts, loads or ends.
+Loading a save or rejoining the session ends the march (the follower picks the line again). Removing the mod leaves
+nothing behind. The party orders it gave are ordinary game orders that the save already handles.
+
+## Co-op risks and limits
+
+- Only the player who starts the conversation sees the lines (Coop shows its options only to them); the other player
+  sees Coop's waiting text. To follow, start the conversation yourself.
+- Settings are the host's. A follower who wants to stop picks *I will go my own way now* in a new conversation with the
+  leader (or joins an army); the host can switch `coop.march.enabled` off for everyone.
+- Battle joining is the riskiest part. Going to the leader's party while the leader is in a battle is what a click on
+  that battle does, and Coop's server lets an encounter with a party in a battle through as "joining a battle". If the
+  battle ends in the instant the follower arrives, the encounter can become Coop's ordinary player conversation once:
+  never a fight (war is checked first and Coop's conversation still asks), and never a loop (one order per battle,
+  switched back to following within `check_seconds`; following never starts an encounter). Battles at sea and siege
+  assaults are left to the player. Switch `coop.march.join_battles` off to leave every battle to the player's click.
+- Following is the game's own follow order: a slower follower falls behind (the leader can wait), and the follower's
+  party moves at sea only if both parties are at sea (or both on land).
+- A follower inside a menu, town or encounter is never given orders, so the march only resumes after the player has
+  left it (the game itself holds the party after a menu or conversation).
+- The pause message comes once per player order. A hold (the player's stop click, or the hold the game and Coop give
+  after a menu or conversation) is not a pause: the march simply follows again after `resume_seconds`.
+- Both players picking the line for each other is refused: the line is hidden while the other party already follows
+  yours (as far as this game sees the other party's order through Coop).
+
+### After *join clan*: places that assume each player leads their own clan (CO19)
+
+Coop's *join clan* makes the joining player (B) a member of the other player's (A) clan. What the mod does then:
+
+| Area | What happens for B | Status |
+|---|---|---|
+| `Clan.PlayerClan` on B's game | Coop sets it only when a player joins the session, so until B rejoins it still names B's old clan. | War claims panel fixed here; skills uses listed in the handoff |
+| Skills (`SkillTreeVM`, `SkillRequestClient`, `SkillAwardBehavior` use `Clan.PlayerClan`) | Until B rejoins, B's skill window lists only B (the old clan is empty). After rejoining it lists A's clan, but the server refuses B's requests for those heroes: only the clan leader's player (A) may spend on companions and family (`SkillRequestServer`, `CoopChat.ControllerOfClan`). Each player still spends on their own hero. | Listed for the skills package |
+| Party size (`party.size`) | B is no longer a clan leader, so B's party gets the member share (0.6) of the clan-tier bonus instead of the leader's bonus. | Listed: a design choice for the lead |
+| Governance and food | Only A (the clan's leader) sets tax rates and food decrees at the clan's fiefs; B sees the usual "only <lord>…" explanation, unless B governs the town (food). | As designed |
+| Recruiting rights | B recruits at the clan's fiefs as the owner clan (no *Ask* option there); answers recorded earlier stay in the table and apply again only if B leaves the clan. | As designed |
+| Ammunition starting crates | Kept per hero: unaffected. | — |
+| Army templates (`TemplateRecruiting`) | Unrelated to joining: on Coop's server `Clan.PlayerClan` is not a player's clan, so companion-led parties of players' clans may follow AI templates. | Listed |
+
+## Playtest checklist
+
+Two players on the map, not at war, neither in an army. "B" follows, "A" leads.
+
+| Do | Expect |
+|---|---|
+| B clicks A's party. | Coop's conversation with A; after Coop's options, *Let's march together: I will follow your party. (Scarcity & Steel)*. A sees Coop's waiting text and no line of ours. |
+| B picks it. | Reply "You will follow A's party when you leave this conversation…", then Coop's options again, now with *I will go my own way now.* The conversation stays open. A's chat shows "B marches with your party (Scarcity & Steel)". |
+| B picks *I must leave now.* and lets time run. | About a second later B's party follows A's; B sees "You march with A's party…". |
+| A moves around the map. | B's party follows; A's movement is never changed. |
+| B clicks a point on the map. | "March with A paused…"; B goes there; about a second after arriving, "You follow A's party again." |
+| A enters a town. | B stops outside: "A went into <town>: your party waits outside." When A leaves, B follows again. |
+| A attacks bandits with B within about 3 map units. | B sees "A is in battle: your party moves there…", then the game's join menu. *Help* puts B in the battle with their own troops; *Leave* makes B follow A again and B is not sent to that battle again. |
+| Host switches `coop.march.join_battles` off; A fights again. | B keeps following and gets no join order. |
+| A joins an army, or besieges a settlement. | B: "March with A ended: their party …"; A's chat: "B goes their own way (Scarcity & Steel)". |
+| B starts a conversation with A again and picks *I will go my own way now.* | Reply and message "You go your own way…"; A's chat line; B's party stays where it is. |
+| B (marching) is attacked by bandits. | No order while B is in the battle or its menus; after it B follows again. |
+| A starts the conversation with B while B already follows A. | A does not see *Let's march together* (B already follows A). |
+| Save on the host, reload, rejoin. | No march; nothing about it in either game. |
+| Single-player with Coop disabled; talk to a lord. | No line of ours anywhere; nothing in the log about marching. |
+
+## Decisions
+
+| Decision | Reason |
+|---|---|
+| Merging families is Coop's own *join clan* (and marriage); no sibling relation is built (CO11). | Parents can only be written on the server and can't be undone; Coop then refuses leaving the clan for a player related to its leader; a player's hero may have no parents; Coop never syncs removals from a hero's children. |
+| March together is built only from the calls the follower's own clicks make for their own party, on their own game (CO12). | Coop already sends a player's own orders to the server; nothing new to sync, no server code, no patch, no way to steer the other player's party. |
+| One line in Coop's conversation, local state only, back to Coop's options (CO13). | The conversation stays Coop's: it closes only through Coop's own *I must leave now.* |
+| Follow only when the party has nothing to do; every player order pauses (CO14). | The player keeps full control of their party; the march fills idle time only. Idle time counts only while the campaign runs, so a paused game never overrides a fresh click. |
+| Wait outside settlements (CO15). | The game's follow order walks into the leader's settlement; after leaving, the party would hold and follow straight back in. |
+| Battles: one order per battle, the join menu decides, back to following if the battle is gone (CO16). | Same path as a click on the battle; the player chooses the side; at most one accidental conversation, never a fight or a loop. |
+| Stops are told on screen and to the leader in plain chat (CO17). | Both players see what happens without a new channel; the leader's game needs nothing. |
+| Nothing saved or synced (CO18). | A march is a session-long intent of one player; reloading ends it cleanly. |
+| After *join clan*, only small display fixes here; the rest is listed for the owning areas (CO19). | Other packages own skills, recruitment and party size; their rules are design questions. |
