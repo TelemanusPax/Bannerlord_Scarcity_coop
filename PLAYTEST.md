@@ -15,7 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-Version 1.1.0's new features have their own section, [New in 1.1.0](#new-in-110), with its co-op checks first.
+The new features of versions 1.2.0 and 1.1.0 have their own sections, [New in 1.2.0](#new-in-120) and
+[New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
 See [What to send back](#what-to-send-back).
@@ -145,6 +146,114 @@ new one.
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
 
+## New in 1.2.0
+
+Version 1.2.0 adds a refill window for recruits (each empty slot refills on a random day 84 to 126 days after it was
+emptied, never sooner), cheap or free recruits in your own fiefs, a 50% recruiting premium paid to the lord wherever
+another lord grants you rights, Ammunition Supplies of one soldier's full load at exactly 1 denar (an old save's
+crates become five supplies each), the tournament list at the arena, marching together in co-op (`!march stop` in the
+chat ends it), a clan leader's party size for a player who joins the other player's clan, and new Sturgian army
+template shares. Other sections of this page were updated for it too: recruitment (the prices, your own fiefs, the
+refill window), the recruiting rights between the two players (the prices), arrow logistics (supplies instead of
+crates) and the 1.1.0 co-op rows on starting supplies and *Restock ammunition*.
+
+Marching together runs only in the follower's game: it gives the follower's party the orders a click on the map would
+give, and Coop sends them to the server like any other order. In its rows B follows and A leads.
+
+### Co-op: two players
+
+- [ ] **S1** Both, in a town: choose *Go to the arena*. **Expect:** a *Tournaments* list pops up: the town you are in
+  first, "(you are here)", if it holds a tournament, then the other towns nearest first, each "<town>, N hours away"
+  or "about N days away" and "Prize: <item>". Both lists show the same towns and prizes; the times are each player's
+  own.
+- [ ] **S1** Both: pick another town and press *Track / untrack*. **Expect:** a green "Tracking <town> on the map: …"
+  and the town marked on the map as when tracked from the encyclopedia; the other player's map doesn't mark it. Open
+  the list again: the line says "(tracked)"; pick it and press *Track / untrack*: "Stopped tracking <town> on the
+  map." and the mark is gone.
+- [ ] **S1** B clicks A's party on the map (not at war, neither of you in an army). **Expect:** Coop's conversation;
+  after Coop's options, *Let's march together: I will follow your party. (Scarcity & Steel)*. A sees Coop's waiting
+  text and no line of ours.
+- [ ] **S1** B picks it. **Expect:** the reply "You will follow A's party when you leave this conversation…", then
+  Coop's options again with *I will go my own way now. (Scarcity & Steel)*; the conversation stays open. A's chat
+  shows "B marches with your party (Scarcity & Steel)".
+- [ ] **S1** B picks *I must leave now.* and lets time run. **Expect:** about a second later B follows A ("You march
+  with A's party…"); A moves freely and B keeps following.
+- [ ] **S1** B clicks a point on the map. **Expect:** "March with A paused…"; about a second after arriving, "You
+  follow A's party again."
+- [ ] **S1** A enters a town. **Expect:** B stops outside ("A went into <town>: your party waits outside.") and follows
+  again when A leaves.
+- [ ] **S1** A attacks bandits with B within about 3 map units. **Expect:** "A is in battle: your party moves there…",
+  then the join menu. *Help*: B fights with their own troops. *Leave*: B follows A again and is not sent to that
+  battle again.
+- [ ] **S1** B talks to A again and picks *I will go my own way now.* **Expect:** "You go your own way…"; A's chat
+  shows "B goes their own way (Scarcity & Steel)"; B's party stays where it is.
+- [ ] **S1** B marches with A again, rides off with a click and types `!march stop` in the chat box (any channel).
+  **Expect:** the line is not sent; B gets "You go your own way…" and is not taken back to A; A's chat shows "B goes
+  their own way (Scarcity & Steel)". `!march stop` when not marching: "You are not marching with anyone."
+- [ ] **S1** While B marches with A: save, host again and rejoin, as in
+  [Save, host again, rejoin](#save-host-again-rejoin). **Expect:** no march, and no line about one in the log.
+- [ ] **S2** B recruits in B's own fief (a village counts if B owns its town or castle). **Expect:** a quarter of the
+  usual price, and B's gold drops by exactly the price shown; with Serfdom or Noble Retinues in B's kingdom, 0, and
+  the recruits still join.
+- [ ] **S3** B empties a notable's open slots and both of you play on. **Expect:** no refill before day 84; the slots
+  refill between days 84 and 126, on both screens at once. On both players' games the refill line of `sns.status`
+  ends "timed by the host", and the hint on an empty slot is the game's own.
+- [ ] **S3** A switches `coop.march.join_battles` off between sessions, as in
+  [Save, host again, rejoin](#save-host-again-rejoin); B marches with A again and A fights. **Expect:** B only follows.
+- [ ] **S3** While B marches with A, A joins an army (or besieges a settlement). **Expect:** B gets "March with A
+  ended: …"; A's chat shows "B goes their own way (Scarcity & Steel)".
+- [ ] **S3** B joins A's clan with Coop's *join clan* (Coop offers it only while B's clan holds no fief and is in no
+  kingdom; do this after the other checks between your two clans). Then B opens a claimed town's Governance window →
+  *War goals*. **Expect:** the claims are coloured from A's (now B's) realm, not from B's old clan's.
+- [ ] **S3** After joining A's clan, B leaves and rejoins, then hovers the party size in the party screen.
+  **Expect:** B's limit is still a clan leader's at A's clan tier (the clan tier line as in
+  [Party size and economy](#party-size-and-economy)), not about 60% of that bonus.
+- [ ] **S1** A hosts the 1.1.x co-op save. **Expect:** in the server log "Ammunition: this save is from before 1.2.0,
+  when a crate held 5 full loads …: N crate(s) in M parties and settlements became 5N Ammunition Supplies"; both
+  players' inventories show five times their old supply count. Save on the host, both rejoin: no second conversion.
+- [ ] **S1** Either player, in a town's trade screen. **Expect:** *Ammunition Supplies* cost exactly 1 denar to buy and
+  1 to sell.
+- [ ] **S1** B enters a town with fewer supplies than B's ranged troops need and does nothing. **Expect:** B's
+  supplies and gold don't change (players' parties never auto-buy).
+- [ ] **S2** B's party joins a battle beside A's or an AI lord's party, fights, and leaves through Coop's leave while
+  the battle goes on. **Expect:** the server log "Ammunition: <B's party> left a battle before it ended; N supplies
+  used up, nothing recovered." and B's supplies lower on both screens; no error in either log.
+<!-- 1.2.0: arrow supply and skills rows follow -->
+
+### Either player (real game)
+
+These need the real game but not both players.
+
+- [ ] **S1** Hover a line of the arena's tournament list. **Expect:** the prize, the exact travel time ("1 day 5 hours
+  away at your party's current speed."), when the tournament ends, the town's realm and whether you are at war with
+  it; for a far town whose tournament ends sooner than you can get there, "It may be over before you get there."
+  Each row's two lines fit; nothing is cut off.
+- [ ] **S1** At the arena, join the tournament or a practice fight and come back to the arena's menu. **Expect:** the
+  list doesn't pop up again. *Back to town center*, then *Go to the arena*: it pops up again. *Tournaments elsewhere
+  (N)*, above *Back to town center*, opens it any time; N counts the other towns; greyed out with "No other town is
+  holding a tournament right now." when N is 0.
+- [ ] **S1** Load a 1.1.1 save that still has `recruit.slow_refill.days_per_slot` in settings.ini. **Expect:** one
+  "unknown setting … ignored" warning in the log; empty slots refill 84 to 126 days after loading, none sooner.
+- [ ] **S2** Check a troop's upgrade cost and a captured lord's ransom value in your own fief, then in a town where you
+  pay the fee. **Expect:** the same values in both places. Tavern mercenaries in your own town cost their tavern
+  price.
+- [ ] **S3** In single-player, `towns.arena_info.popup_on_enter` off. **Expect:** *Go to the arena* opens no list;
+  *Tournaments elsewhere (N)* still does. `towns.arena_info.enabled` off: neither.
+- [ ] **S1** Single player: load a save from 1.1.x. **Expect:** a green "Scarcity & Steel 1.2: one Ammunition Supply
+  now fills one soldier's quivers (a crate filled 5). Your N crates are now 5N supplies."; the log counts what was
+  converted and warns "unknown setting" for `ammo.troops_per_supply`, `ammo.crate_value` and the other old ammo keys in
+  settings.ini or the save; the settings screen shows the new keys at their defaults.
+- [ ] **S2** Single player, the document's example: one supply, the player alone with a bow, win a battle after
+  shooting every arrow and picking none up. **Expect:** "… 0 supplies used up, 1 left, 0.5 of it already used (0.5
+  for the next battle)."; the next battle's start message says 50% and the quiver is half full.
+- [ ] **S2** Single player: join an allied lord's battle, fight with archers, retreat and choose *Leave* while the ally
+  fights on. **Expect:** "Ammunition: you left the battle before it ended; about X supplies shot, nothing recovered;
+  …", and no second charge when that battle ends.
+- [ ] **S2** Single player: lead a battle, let the archers shoot most of their arrows, retreat, then attack again.
+  **Expect:** the battle-start message adds "about M supplies of them already shot in this battle" and the quivers
+  are filled only from what is left.
+<!-- 1.2.0: arrow supply and skills rows follow -->
+
 ## New in 1.1.0
 
 Version 1.1.0 adds the Governance window (approval, taxes, food, wars, development, culture), the skill tree with
@@ -182,17 +291,18 @@ refused request shows in red: "Scarcity & Steel: <reason>". The server log has o
 - [ ] **S1** Both on the map. **Expect:** town and castle names end with the same development number on both screens,
   such as "Pravend [3]"; the town's Governance window → *Development* shows the same number and the buildings behind
   it.
-- [ ] **S1** B's new character, an in-game hour after joining: open the inventory. **Expect:** 4 *Ammunition
-  Supplies* (the host's log: "Ammunition: 4 starting crate(s) for <B's character>'s party (a co-op player)."), and
-  B's first battle with a bow, a crossbow or throwing weapons starts with full quivers.
-- [ ] **S1** B's character carries a bow, a crossbow or throwing weapons, and B has sold every crate of *Ammunition
-  Supplies* in a town: fight a battle. **Expect:** "Your quivers are at 0%: buy Ammunition Supplies in a town." on B's screen, and B's character
-  starts with empty quivers and no javelins or throwing axes. One crate fills the quivers of up to five heroes.
-- [ ] **S1** B, in a town, with fewer crates than B's heroes and ranged troops need: *Restock ammunition (N denars)*,
-  right after *Trade*. **Expect:** green "Ammunition: buying K crate(s) of Ammunition Supplies for N denars (the host
-  makes the trade).", then within a second or two B's gold drops by N and the crates are in B's inventory. A, in the
-  same town, sees the market's stock K lower. The server log has "Ammunition: <B's name> bought K crate(s) of
-  Ammunition Supplies in <town>." and a `[net] … ammo.restock …: applied` line.
+- [ ] **S1** B's new character, an in-game hour after joining: open the inventory. **Expect:** 20 *Ammunition
+  Supplies* (the host's log: "Ammunition: 20 supplies given at the start to <B's character>'s party (a co-op
+  player)."), and B's first battle with a bow, a crossbow or throwing weapons starts with full quivers.
+- [ ] **S1** B's character carries a bow, a crossbow or throwing weapons, and B has sold every *Ammunition Supplies*
+  in a town: fight a battle. **Expect:** "Your quivers are at 0%: buy Ammunition Supplies in a town." on B's screen,
+  and B's character starts with empty quivers and no javelins or throwing axes. One supply fills one hero's quivers.
+- [ ] **S1** B, in a town, with fewer supplies than B's heroes and ranged troops need: *Restock ammunition (N
+  denars)*, right after *Trade*, where N is 1 denar per missing supply. **Expect:** green "Ammunition: buying K
+  Ammunition Supplies for N denars (the host makes the trade).", then within a second or two B's gold drops by exactly
+  N and the supplies are in B's inventory. A, in the same town, sees the market's stock K lower. The server log has
+  "Ammunition: <B's name> bought K Ammunition Supplies in <town> for N denars." and a `[net] … ammo.restock …:
+  applied` line.
 - [ ] **S1** B, in the skill tree: a perk card marked "Ready to take" → *Take*. **Expect:** "Request sent to the host:
   <perk>. Waiting for its answer...", then "<your name> took <perk>."; the card turns *Taken*, and the other perk of
   its pair says "The other perk was chosen". *Classic view* shows the perk taken too. The server log has a
@@ -274,16 +384,20 @@ These need the real game but not both players.
 - [ ] **S1** Both: visit the same town's tavern at the same time. **Expect:** both see the same mercenaries at the same
   price, about three times the usual. Over a few days of travel, taverns have groups of the usual size, as in the
   game. B hires one: B's gold drops by the price shown, once.
-- [ ] **S2** Tier 2 or more, a town whose lord has a relation from −10 to 9 with you. **Expect:** recruit prices
-  doubled; the price tooltip has a "Recruiting rights fee" line. Buy one: your gold drops by the price shown, once.
-- [ ] **S2** Relation 10 or more, or your own fief. **Expect:** normal prices.
+- [ ] **S2** Tier 2 or more, a town whose lord has a relation from −10 to 9 with you. **Expect:** recruit prices 2.5
+  times the usual (the fee plus the 50% premium). Buy one: your gold drops by the price shown, once, and the lord's
+  rises by 1.5 times the usual price.
+- [ ] **S2** Relation 10 or more with a town's lord. **Expect:** prices 1.5 times the usual; the lord gets the extra.
+- [ ] **S2** Your own town or a village of your own town or castle. **Expect:** a quarter of the usual price; nothing
+  at all while your kingdom has Serfdom or Noble Retinues. The gold taken matches the price shown.
 - [ ] **S2** Relation below −10, or a kingdom at war with yours. **Expect:** disabled with "Lord X has not granted you
   the rights to recruit from this fief." ("Lady" for a woman, "village" in villages), followed by the reason, such as
-  "Scarcity & Steel: your relation with him is -15; he sells recruiting rights from -10 and grants them free from
-  10." or "Scarcity & Steel: you are at war with his realm."
-- [ ] **S3** Empty one notable's open slots, then look again after 30 days and after a year (84 days). **Expect:** the
-  slots refill one at a time: about a third of the 30 after 30 days, about two thirds after a year. The first five
-  slots refill fastest (4 to 9 weeks), the last five slowest (1 to 2 years). Both players see the same slots.
+  "Scarcity & Steel: your relation with him is -15; he sells recruiting rights from -10 and grants them without a fee
+  from 10." or "Scarcity & Steel: you are at war with his realm."
+- [ ] **S3** Empty one notable's open slots and note the day. Look again after 83 days, then until day 126.
+  **Expect:** nothing refills before day 84; between days 84 and 126 the slots refill on scattered days, and by day
+  126 they are all full again. Both players see the same slots. (Single-player: hovering an empty slot says "a new
+  recruit should appear here in about N days", counting down.)
 - [ ] **S3** Beat an AI lord, then follow him after his release or escape. **Expect:** his new party starts with only
   him and grows slowly.
 - [ ] **S3** Watch the size of AI lords' parties after 60 or more in-game days (encyclopedia, or the parties you
@@ -298,20 +412,21 @@ are connected.
 
 - [ ] **S3** B in X before A has answered. **Expect:** the rules of `recruit.rights.partner_policy` apply (default
   `Relation based`: your relation decides, as with an AI lord). The price shown is the price charged. B's town menu
-  offers *Ask A for recruiting rights*, with a tooltip that says what applies now.
+  offers *Ask A for recruiting rights*, with a tooltip that says what applies now and what recruits cost, for example
+  "(now: granted; recruits cost 150% of the price (the 50% premium goes to the lord))".
 - [ ] **S3** B: *Ask A for recruiting rights*. **Expect:** B gets a green "Request sent to A. …" and the option is
   disabled for a minute. Both chat boxes show the direct line "May I have recruiting rights at X?" without any tag.
   A gets a yellow note, then (on the map) a pop-up: *Grant rights at X* / *Grant rights at all my fiefs* / *Refuse
   rights at X*.
 - [ ] **S3** A closes the pop-up with *Later*. **Expect:** nothing changes; A can still answer from the fief menu or
   by typing.
-- [ ] **S3** A: *Grant rights at X*. **Expect:** green notes for both. B's *Recruit troops* in X works at once, at the
-  normal price, and the *Ask* option is gone.
+- [ ] **S3** A: *Grant rights at X*. **Expect:** green notes for both. B's *Recruit troops* in X works at once, at 1.5
+  times the usual price (A receives the extra), and the *Ask* option is gone.
 - [ ] **S3** A: *Refuse rights at X*. **Expect:** a red note for B. B's *Recruit troops* in X is disabled with "Lord A
   has not granted you the rights to recruit from this fief. Scarcity & Steel: he refused your request for recruiting
   rights." ("Lady", "she", "village" as above). B can ask again.
 - [ ] **S3** A: *Grant rights at all my fiefs*, then in one village's menu, *Recruiting rights for other players* →
-  refuse there. **Expect:** free at every fief of A's except that village.
+  refuse there. **Expect:** granted at every fief of A's except that village.
 - [ ] **S3** A, in a direct chat with B (pick B's name in the chat), types in turn:
   - `!grant all`. **Expect:** granted at all A's fiefs. The chat shows a readable line such as "I grant you
     recruiting rights at all my fiefs.", never the typed command.
@@ -324,7 +439,8 @@ are connected.
   - `!grant` in the global chat. **Expect:** "Type !grant in a direct chat with the player you answer (choose their
     name in the chat)."
 - [ ] **S3** Relation between B and A from −10 to 9, policy `Relation based`, no answer: B buys recruits in X.
-  **Expect:** B pays the doubled price once, and A's gold rises by the fee.
+  **Expect:** B pays 2.5 times the usual price once (as shown); A's gold rises by the fee and premium, 1.5 times the
+  usual price.
 - [ ] **S3** Save, host again, B rejoins. **Expect:** the answers are kept and B's menus show them.
 - [ ] **S3** A: the server log has a line for each confirmed answer.
 
@@ -355,21 +471,23 @@ are connected.
 ## Arrow logistics
 
 - [ ] **S1** A: the server log, within the first in-game hour after hosting, has "Ammunition: starting supplies given
-  to N lord parties (M crates) …". After a re-host it does not appear again.
-- [ ] **S1** Both: in a town market, buy a few *Ammunition Supplies* (about 20 denars each). A new character without
-  ranged troops starts with none. **Expect:** the crates appear in your inventory. The town's stock drops by the same
-  number on the other player's trade screen. The next day the town has restocked by 5, up to 25.
-- [ ] **S1** Both: `sns.status`. **Expect:** the ammunition line shows your party's crates, and, when your character
-  or a companion has a bow, a crossbow or throwing weapons, those heroes' share of a full load.
+  to N lord parties (M supplies) …". After a re-host it does not appear again.
+- [ ] **S1** Both: in a town market, hover *Ammunition Supplies* and buy a few. **Expect:** the tooltip has the line
+  "One supply fills one soldier's quivers."; the price is exactly 1 denar to buy and 1 to sell; weight 0.8 each. The
+  supplies appear in your inventory, and the town's stock drops by the same number on the other player's trade
+  screen. The next day the town has restocked by 25, up to 125.
+- [ ] **S1** Both: `sns.status`. **Expect:** the ammunition line "N Ammunition Supplies for M ranged troop(s), X% of a
+  full load … (one supply fills one soldier's quivers)", and, when your character or a companion has a bow, a
+  crossbow or throwing weapons, those heroes' share of a full load.
 - [ ] **S2** With ranged troops, start a battle. **Expect:** on your own screen, "Ammunition: your ranged troops carry
-  N% of a full load (X crate(s) of Ammunition Supplies)". Your heroes take full loads first, so N = (crates × 5 − your
-  heroes with ranged or throwing weapons) ÷ healthy ranged troops, at most 100%. Quivers hold that share. With 0
-  crates, archers have no arrows and draw melee weapons.
-- [ ] **S2** After a co-op battle with casualties. **Expect:** the crates drop by an estimate (60% of the carried load,
-  heroes included, is counted as shot; after a win, half of that comes back). There is no after-battle message in
-  co-op.
-- [ ] **S2** An AI lord's party (encyclopedia, or after fighting him) carries crates, and still has them after
-  entering a town.
+  N% of a full load (X Ammunition Supplies)". Your heroes take full loads first, so N = (supplies − your heroes with
+  ranged or throwing weapons) ÷ healthy ranged troops, at most 100%: 20 archers with 10 supplies and no hero with a
+  bow carry 50%. Quivers hold that share. With 0 supplies, archers have no arrows and draw melee weapons.
+- [ ] **S2** After a co-op battle with casualties. **Expect:** the supplies drop by an estimate (60% of the carried
+  load, heroes included, is counted as shot; after a win, half of that comes back; after a loss, retreat or capture,
+  nothing). There is no after-battle message in co-op.
+- [ ] **S2** An AI lord's party (encyclopedia, or after fighting him) carries about one supply per archer, and still
+  has them after entering a town.
 
 ## Armour
 

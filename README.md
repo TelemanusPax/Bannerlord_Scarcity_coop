@@ -96,25 +96,30 @@ session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
 
 ### 1. Recruitment scarcity
 
-- **Five times the recruits, refilling over a year** (`recruit.slots.*`, `recruit.slow_refill.days_per_slot`): every
-  notable offers 30 recruits instead of 6, in a bigger recruitment screen. An empty slot takes about a year (84 days)
-  to refill, in every realm. Relation and perks open the slots five at a time, where the game opens them one by one.
-  AI lords can take up to five recruits from a notable at each visit.
+- **Five times the recruits, refilling over a year or more** (`recruit.slots.*`, `recruit.slow_refill.*`): every
+  notable offers 30 recruits instead of 6, in a bigger recruitment screen. An empty slot refills on a random day
+  between one year and a year and a half after it was emptied (84 to 126 days), never sooner; in single-player,
+  hovering an empty slot says roughly when. Relation and perks open the slots five at a time, where the game opens
+  them one by one. AI lords can take up to five recruits from a notable at each visit.
 - **No free troops for the AI** once the campaign has started (`recruit.no_spawn.enabled`): a new or defeated lord's
   party starts with only the lord, garrisons get no free daily troops, rebels and minor factions get no free
   soldiers, and new vassals get no troops. Starting armies and garrisons are vanilla. Bandits, caravans, villagers
   and militia are unchanged.
 - **Tavern mercenaries** (`recruit.mercenaries.*`): as common and as many as in the game, but hiring them costs three
   times as much, for players and AI lords.
-- **Recruiting rights** (`recruit.rights.*`): recruiting in someone else's town or village needs its lord's goodwill.
-  Relation 10 or more: free. From −10 to 9: you pay the lord a fee of 100% of the recruit's price. Below −10, or at
-  war: refused. Your own fiefs: always. Players need clan tier 2 to recruit from towns and villages at all
-  (`recruit.rights.player_min_tier`; set it to 0 to recruit from the start). *Recruit troops* says why when it is
-  refused, and hovering a locked recruit gives the reason. AI lords follow the same rules.
+- **Recruiting rights** (`recruit.rights.*`): recruiting in someone else's town or village needs its lord's goodwill,
+  and costs more. Relation 10 or more: granted, with a 50% premium for the lord (`recruit.rights.premium_percent`).
+  From −10 to 9: you also pay a fee of 100% of the price (250% in all). Below −10, or at war: refused. Players need
+  clan tier 2 to recruit from towns and villages at all (`recruit.rights.player_min_tier`; set it to 0 to recruit from
+  the start). *Recruit troops* says why when it is refused, and hovering a locked recruit gives the reason. AI lords
+  follow the same rules and pay the same.
+- **Cheap recruits at home** (`recruit.own_fief.*`): in your clan's own towns and villages, recruits cost a quarter
+  of the price, and nothing at all while your kingdom has the Serfdom or Noble Retinues policy. The same goes for AI
+  lords.
 - **Between the two co-op players:** *Ask {lord} for recruiting rights* in a town or village menu sends the other
   player a request. They answer in a pop-up, in their fief's menu, or by typing `!grant`, `!refuse` or `!withdraw` in
   a direct chat. Until they answer, `recruit.rights.partner_policy` decides (default: by relation, as with an AI
-  lord).
+  lord). Rights they grant still pay them the premium.
 
 ### 2. Campaign AI and captivity
 
@@ -133,19 +138,15 @@ Together with no free troops, slow refills and expensive upgrades, a defeat is c
 
 ### 3. Arrow logistics
 
-- **Ammunition Supplies** is a new trade good, sold cheaply in town markets. One crate gives 5 ranged troops a full
-  load (`ammo.troops_per_supply`).
-- Your ranged troops go into battle with arrows, bolts and stones in proportion to your crates (crates × 5 ÷ ranged
-  troops, at most 100%). With none, their quivers are empty. Parties without supplies (bandits, caravans, garrisons)
-  carry full quivers (`ammo.unsupplied_percent`). Troops' throwing weapons only with `ammo.thrown`.
-- **Your heroes too** (`ammo.heroes.*`): you and your companions draw on the crates first, javelins and throwing axes
-  included (`ammo.heroes.thrown`). A hero's full load is a fifth of a crate, about 4 denars, and the unpaid part of a
-  crate carries over to the next battle. A message at battle start says when the quivers aren't full, and towns offer
-  *Restock ammunition* after *Trade*, which buys just the missing crates (`ammo.restock_menu`).
-- Battles use crates up: counted in your own single-player battles, estimated elsewhere (60% of the load,
-  `ammo.battle_use_percent`). The winners get half of their spent crates back (`ammo.win_recovery_percent`).
-- Towns restock 5 crates a day, up to 25. AI lords buy their own and don't sell them as loot. Every lord gets
-  starting supplies once, and you get 4 crates (`ammo.player_start_supplies`).
+**Ammunition Supplies** is a new trade good: one supply fills one soldier's quivers and costs 1 denar
+(`ammo.supply_price`). Your ranged troops go into battle with the share of a full load your supplies cover (supplies ÷
+ranged troops, at most 100%), and you and your companions draw on them first, javelins included (`ammo.heroes.*`), so
+nothing refills for free. Battles use them up, counted in your own single-player battles and estimated elsewhere; only
+a win gives back half of what was shot, while a loss, retreat, flight, surrender or capture gives nothing.
+*Restock ammunition* after *Trade* in a town buys just the missing supplies at exactly 1 denar each. Towns restock 25
+a day up to 125, AI lords buy their own, and you start with 20 (`ammo.player_start_supply`). Parties without supplies
+(bandits, caravans, garrisons) carry full quivers (`ammo.unsupplied_percent`). A 1.1 campaign keeps its ammunition:
+each old crate becomes five supplies when the save is loaded.
 
 ### 4. Expensive armour
 
@@ -313,9 +314,23 @@ For every hero of a player's clan (player, companions, family):
 
 - **A tournament in every town** (`towns.tournaments.*`): each runs its full 15 days and the next starts the day after.
   Besieged towns and towns in unrest have none, as in the game.
+- **Tournament list at the arena** (`towns.arena_info.*`): choosing *Go to the arena* lists every town holding a
+  tournament, nearest first, with the travel time at your party's speed and the prize, and the town you are in as
+  "you are here". Pick a town to track it on the map, or a tracked one to stop. The arena's *Tournaments elsewhere
+  (N)* option opens the list any time.
 - **Development on the map** (`towns.development.nameplate`): town and castle names show the building levels completed
   beyond what they started with, for example "Pravend [12]". The Governance window's *Development* section lists the
   buildings.
+
+### Co-op
+
+- **March together** (`coop.march.*`): in a co-op session, start a conversation with the other player's party and
+  pick *Let's march together*. Your party then follows theirs on the map whenever you have given it nothing else to
+  do, waits outside their towns, and moves to their nearby battles so you can join through the game's menu,
+  commanding your own troops (`coop.march.join_battles`). Your own orders always come first. To stop, type
+  `!march stop` in the chat, or pick *I will go my own way now* in a new conversation with them.
+- **Merging families:** use Coop's *join clan* or marriage. A player who joins the other player's clan keeps a clan
+  leader's party size.
 <!-- FEATURES:END -->
 
 ## Settings

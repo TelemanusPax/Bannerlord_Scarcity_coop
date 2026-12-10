@@ -107,17 +107,18 @@ Each feature has four items:
 | Settings and fingerprint | all | every machine | the save (host's copy) | `sns_settings_v1` | Low |
 | Requests and the host's numbers (SnsNet) | – | players' games; checked and answered on authority | Coop's chat (hidden lines) | – | Medium |
 | 1 30 recruit slots per notable | `recruit.slots.*` | every machine (slot arrays); refill and AI recruiting on authority; screen local | Coop's volunteer sync (whole slot arrays, the same size everywhere) | – (the game's own slot data) | Medium |
-| 1 Slow volunteer refill | `recruit.slow_refill.*` | every machine; refill on authority | Coop's volunteer sync | – | Low |
+| 1 Slow volunteer refill | `recruit.slow_refill.*` | authority (daily-update prefix and the volunteer model's answer); single-player hint local | Coop's volunteer sync (the refills are the game's own slot writes) | `sns_refill_due_v1` | Low |
 | 1 No AI troop spawning | `recruit.no_spawn.enabled` | every machine and authority | Coop's roster sync | – | Low |
 | 1 Tavern mercenaries at 3× the price | `recruit.mercenaries.*` | every machine (price); supply on authority | same price model; Coop's mercenary sync | – | Low |
-| 1 Recruiting rights, fee, clan tier | `recruit.rights.*` | every machine; UI local; AI and fees on authority | same rule; gold via Coop | – | Medium |
+| 1 Recruiting rights, premium, fee, clan tier | `recruit.rights.*` | every machine; UI local; AI and payments to lords on authority | same rule; gold via Coop | – | Medium |
 | 1 Rights between the two players | `recruit.rights.partner_*` | both clients and the Coop server | Coop's direct chat, server-stamped | `sns_partner_rights_v1` | High (fails safe) |
+| 1 Cheaper recruits in your own fiefs | `recruit.own_fief.*` | every machine (price) | same rule (ownership, clan, kingdom policies; Coop syncs policy changes) | – | Low |
 | 2 Campaign AI | `ai.cohesion.*`, `ai.frontline.*`, `ai.small_party.*` | authority | Coop's sync of vanilla AI actions | – | Low |
 | 2 Ransom ×5 | `captivity.ransom.*` | every machine | same model; gold via Coop | – | Low |
 | 2 Slower lord escapes | `captivity.escape.*` | authority | Coop's captivity sync | – | Low |
-| 3 Ammunition supplies (map) | `ammo.*` | authority; item data everywhere | Coop's inventory sync | `sns_ammo_start_v1`, item `sns_ammunition_supplies` | Medium |
-| 3 Ammunition carried in battle | `ammo.*` | mission | read from synced inventories | – | Medium |
-| 3 Heroes' ammunition, *Restock ammunition* | `ammo.heroes.*`, `ammo.restock_menu` | mission (each player's heroes); crates used and purchases on authority (SnsNet) | Coop's inventory and gold sync | `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` | Medium |
+| 3 Ammunition supplies (map) | `ammo.*` | authority; item data and trade price everywhere | Coop's inventory sync | `sns_ammo_start_v1`, `sns_ammo_per_soldier_v1`, item `sns_ammunition_supplies` | Medium |
+| 3 Ammunition carried in battle | `ammo.*` | mission; leaving a running battle charged on authority (side setter Prefix) | read from synced inventories | – | Medium |
+| 3 Heroes' ammunition, *Restock ammunition* | `ammo.heroes.*`, `ammo.restock_menu` | mission (each player's heroes); supplies used and purchases on authority (SnsNet); tooltip line UI only | Coop's inventory, gold and town sync | `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` | Medium |
 | 4 Armour curve | `armour.*` | every machine | same settings everywhere | – | Low |
 | 5 Army templates (recruiting, upgrades) | `army.templates.*` | authority | Coop's roster and volunteer sync | – | Medium |
 | 5 Template recruit rarities | `army.rarity.*` | every machine (called on authority) | Coop's volunteer sync | – | Low |
@@ -144,7 +145,9 @@ Each feature has four items:
 | 13 Siege auto-resolve at 1:2 | `siege.autoresolve.*` | authority | Coop's sync of battle results | – | Low |
 | 13 Patient besieging AI | `siege.ai.*` | authority | Coop's siege sync | – | Low |
 | 14 A tournament in every town | `towns.tournaments.*` | authority | Coop's tournament list | – | Low |
+| 14 Tournament list at the arena | `towns.arena_info.*` | local UI | Coop's tournament list (map marks per player) | – | Low |
 | 14 Development on the map | `towns.development.nameplate` | local UI | synced building levels | – | Low |
+| Co-op: march together | `coop.march.*` | the follower's game (co-op client) | Coop's sync of the follower's own orders; plain chat lines to the leader | – | Medium |
 | Settings screen and hotkeys | `ui.*` | local UI | not shared (personal) | `settings.ini` | Low |
 
 ## Settings (all features)
@@ -162,7 +165,10 @@ Each feature has four items:
   before the mod was added uses the local defaults and stores them on the next save. 1.1.0 renamed the keys whose
   default changed (`recruit.slow_refill.days_per_slot`, `recruit.mercenaries.appear_chance` and `.size_mult`,
   `skills.pool.auto_pick`), and 1.1.1 `culture.nameplate.on_map`, so a campaign saved with 1.0.0 gets the new
-  defaults and skips the old keys, with a warning in the log for each.
+  defaults and skips the old keys, with a warning in the log for each. 1.2.0 removed
+  `recruit.slow_refill.days_per_slot` in favour of `recruit.slow_refill.min_days` and `max_days`, and renamed the six
+  ammunition keys whose unit or default changed (DECISIONS AT19): a saved or ini line with an old key is ignored with
+  a warning, and the new keys start at their defaults.
 - **Co-op risk: Low.** Clients can't edit the campaign's settings (the settings screen is read-only there, except
   the personal Interface tab); its note tells the host how to change them. To change a co-op campaign's settings,
   the host loads the save in single-player (Coop can stay enabled), changes them (Esc → *Scarcity & Steel*, or
@@ -228,11 +234,18 @@ New in 1.1.0: one channel for players' choices and for the numbers only the host
 
 ### Slow volunteer refill (`recruit.slow_refill.*`)
 
-- **Where it runs:** every machine (a volunteer-model decorator, deterministic). The refill itself is the game's daily
-  volunteer update, which in co-op runs only on the server.
-- **How state reaches both players:** Coop syncs each notable's volunteer slots from the server.
-- **Save safety:** nothing saved. Without the mod, slots refill at vanilla speed again.
-- **Co-op risk: Low.**
+- **Where it runs:** authority. A prefix (after the 30-slot prefix) and a finalizer on the game's daily recruit
+  update keep each notable's due days and allow today's fills; the volunteer model (every machine, but only the
+  authority's daily update asks it about empty slots) answers 1 for a due slot and 0 for any other empty slot. Filled
+  slots keep the game's chance. The single-player hover hint is local UI.
+- **How state reaches both players:** the refills are the game's own writes to the slots on the server, which Coop
+  syncs. The due days are never sent (clients don't need them).
+- **Save safety:** key `sns_refill_due_v1`, format `v1;notable|day,day;…` (StringIds, whole campaign days; dead
+  notables left out). An unknown format or unreadable entries are skipped with a warning and get a full window. A save
+  loads without the mod; the game's own daily refill then resumes.
+- **Co-op risk: Low.** Another mod that replaces the daily update, or a VolunteerModel added after ours, can change
+  the timing; the lists heal (unused due days are put back, extra fills trim the list). If the prefix can't be applied
+  (another game version), the old daily-chance refill applies and the log and `sns.status` say so.
 
 ### No troop spawning for lords, clans, kingdoms and garrisons (`recruit.no_spawn.enabled`)
 
@@ -262,24 +275,27 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 - **Save safety:** nothing saved.
 - **Co-op risk: Low.**
 
-### Recruiting rights, the rights fee and the clan-tier gate (`recruit.rights.*`)
+### Recruiting rights, premium and fee, and the clan-tier gate (`recruit.rights.*`)
 
 - **Where it runs:**
-  - the rights rules and recruit prices: every machine, from synchronised state and that machine's copy of the
-    answers between players (the server's copy decides the price Coop charges);
+  - the rights rules and recruit prices, with the premium and the fee (one price decorator): every machine, from
+    synchronised state and that machine's copy of the answers between players (the server's copy decides the price
+    Coop charges);
   - the disabled *Recruit troops* option with its reason in plain words, and locked notable slots whose hint gives the
     same reason: local UI on the player's machine;
   - AI recruiting only where a lord holds rights, and AI travel scoring: authority;
-  - the fee paid to the settlement's lord: authority. Single-player pays it from the recruit screen, AI purchases
-    through the game's troop-recruited event, and co-op purchases through a prefix and postfix on Coop's
-    server-side purchase (`TroopRosterInterface.HandleOnRecruitmentDone`, found by reflection).
+  - the premium and the fee, paid to the settlement's lord: authority. Single-player pays them from the recruit
+    screen, AI purchases through the game's troop-recruited event, and co-op purchases through a prefix and postfix
+    on Coop's server-side purchase (`TroopRosterInterface.HandleOnRecruitmentDone`, found by reflection).
 - **How state reaches both players:** prices, menus and tooltips are computed on each machine from the same state.
   The lord's gold changes on the server through `GiveGoldAction`, which Coop replicates.
 - **Save safety:** nothing saved apart from the answers between players (next section).
-- **Co-op risk: Medium.** The co-op fee pass-through depends on a Coop internal; if it isn't found (logged once),
-  the fee is still charged but nobody receives it. A refusal is enforced in the player's own UI. Coop's server checks
-  slots and gold but not rights, so a modified client could bypass a refusal, as with vanilla's relation limits.
-  The fee is recognised only while the player stands in the settlement whose notable offers that troop.
+- **Co-op risk: Medium.** The co-op pass-through of the premium and the fee depends on a Coop internal; if it isn't
+  found (logged once), the premium and the fee are still charged but nobody receives them. A refusal is enforced in
+  the player's own UI. Coop's server checks slots and gold but not rights, so a modified client could bypass a
+  refusal, as with vanilla's relation limits. The premium and the fee are recognised only while the player stands in
+  the settlement whose notable offers that troop. Coop prices a purchase before it empties any slot, with the same
+  decorator, so the client's shown price is the price charged.
 
 ### Recruiting rights between the two players (`recruit.rights.partner_requests`, `recruit.rights.partner_policy`)
 
@@ -310,6 +326,15 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   game (ask again); the pop-up waits until the owner is on the campaign map; muting a player in Coop's chat doesn't
   hide their requests; answers belong to the owner, so when a fief changes hands the new lord's answers (or the
   policy) apply.
+
+### Cheaper recruits in your own fiefs (`recruit.own_fief.*`)
+
+- **Where it runs:** every machine (the same `PartyWageModel` decorator as the premium; deterministic).
+- **How state reaches both players:** computed from the settlement's owner, the buyer's clan and the owner kingdom's
+  policies, which Coop syncs; purchases go through Coop as before.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** A policy change reaches a client a moment later; the server's price is the one charged.
+  Upgrade costs, ransom values, garrison auto-recruitment and tavern hires are unaffected.
 
 ## 2. Campaign AI
 
@@ -349,25 +374,37 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 
 ### Ammunition Supplies on the campaign map (`ammo.*`)
 
-- **Where it runs:** the item's value and weight on every machine; town restock, AI purchases, the one-time starting
-  supplies, crates used and recovered after battles, and keeping crates out of AI lords' loot sales on the authority.
-- **How state reaches both players:** crates live in party and town inventories. The server changes them through
+- **Where it runs:** the item's value and weight on every machine; town restock, AI purchases (never for players'
+  parties), the one-time starting supplies, supplies used and recovered after battles, supplies used by a party that
+  leaves a battle before it ends, and keeping supplies out of AI lords' loot sales on the authority. One supply is one
+  soldier's full load at 1 denar (`ammo.soldiers_per_supply`, `ammo.supply_price`). A TradeItemPriceFactorModel
+  decorator sets the supplies' trade price (every machine, deterministic; other items keep the game's price).
+- **How state reaches both players:** supplies live in party and town inventories. The server changes them through
   vanilla calls (`ItemRoster.AddToCounts`, vanilla sales), which Coop replicates.
 - **Save safety:** key `sns_ammo_start_v1` (true once the starting supplies were given). If it can't be read, lords
-  may get starting crates once more (logged). The crates are an ordinary module item, `sns_ammunition_supplies`,
-  saved by id in inventories. If the mod is removed, the game is expected to drop the unknown item when it loads the
-  save, as it does for other module items; this is not yet confirmed.
+  may get starting supplies once more (logged). The supplies are an ordinary module item, `sns_ammunition_supplies`,
+  saved by id in inventories. Key `sns_ammo_per_soldier_v1` (int, 1 since 1.2.0; missing = a save from before 1.2.0,
+  whose crates are converted once on the authority when it loads): old crates become five supplies each (the save's
+  own crate size). If the mod is removed, the game is expected to drop the unknown item when it loads the save, as it
+  does for other module items; this is not yet confirmed.
 - **Co-op risk: Medium.** Shots can only be counted where the battle runs, and the server can't see that, so every
   co-op battle uses the estimate (`ammo.battle_use_percent`, 60% of the carried load). Each player's party gets the
-  player's starting crates once, on the server, the first in-game hour it exists (see the next section).
+  player's starting supplies once, on the server, the first in-game hour it exists (see the next section). A party
+  that leaves a battle that goes on is charged when it leaves, by a Prefix on `PartyBase.MapEventSide`'s setter, a
+  method Coop patches too (Prefix, Postfix, Finalizer). Ours is void and never skips the original or Coop's code; on
+  the server it runs inside Coop's leave flow and changes that party's inventory, which Coop replicates. check-coop:
+  RESULT PASS, 13 shared methods.
 
 ### Ammunition carried in battle
 
 - **Where it runs:** mission. The machine that simulates a soldier cuts his arrows and bolts to his party's supply
   share when he spawns: the mission host for NPC parties, each player's game for that player's troops. Puppets are
-  skipped. The battle-start message shows on every machine with a player; the after-battle crate message only in
-  single-player.
-- **How state reaches both players:** each machine reads the party's crates from the synchronised inventory when
+  skipped. The battle-start message shows on every machine with a player; the after-battle supplies message only in
+  single-player. Single player: a second mission of the same battle (retreat, then attack again) starts from the
+  stock minus the earlier missions' shots, and the fraction of a supply the player's party already used is taken off
+  before the quivers are filled (DECISIONS AT26). Neither happens in co-op: the server sees no shots, so a second
+  mission starts from the whole stock as before, and shares stay whole supplies, the same on every machine.
+- **How state reaches both players:** each machine reads the party's supplies from the synchronised inventory when
   the battle starts.
 - **Save safety:** nothing saved.
 - **Co-op risk: Medium.** A late inventory update could make one machine cut from a slightly older stock (it only
@@ -377,30 +414,34 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 
 - **Where it runs:**
   - cutting heroes' quivers and throwing stacks when they spawn: mission, on the machine that simulates the hero, so
-    each player's own character and companions on that player's game. Heroes of players' parties draw on the crates
+    each player's own character and companions on that player's game. Heroes of players' parties draw on the supplies
     before the troops; AI lords' heroes keep their kit. A player's party is the main party, or a party led by a hero
     Coop marks as a player (`PlayerHeroes.IsHumanPlayer`, by reflection);
   - the battle-start message "Your quivers are at N%: buy Ammunition Supplies in a town.": machines with a player;
-  - crates used after a battle, and the carried-over fraction of a crate: authority;
+  - supplies used after a battle, and the carried-over fraction of a supply: authority;
   - *Restock ammunition (N denars)* after *Trade* in a town menu: shown on machines with a player. The purchase is a
     request (`ammo.restock`) that the authority checks (the sender leads a party that is in that town) and carries
-    out with the game's `SellItemsAction`, buying no more than the party needs, the market holds and the gold covers.
-- **How state reaches both players:** crates and gold change on the server through vanilla calls, which Coop
-  replicates. Each machine reads the crates from the synchronised inventory at battle start; only whole crates
+    out at exactly `ammo.supply_price` per supply: the supplies move from the market to the party
+    (`ItemRoster.AddToCounts`), the hero pays the town (`GiveGoldAction`), and the town passes the trade tax on to its
+    owner as in a vanilla purchase, all calls Coop replicates; no more than the party needs, the market holds and the
+    gold covers.
+- **How state reaches both players:** supplies and gold change on the server through vanilla calls, which Coop
+  replicates. Each machine reads the supplies from the synchronised inventory at battle start; only whole supplies
   count, so the shares agree.
-- **Save safety:** key `sns_ammo_debt_v1` (`partyId=fraction;…`: players' parties' unpaid fractions of a crate, each
-  below 1). A save without it owes nothing; unreadable entries are skipped with a warning. Key
-  `sns_ammo_start_players_v1` (`heroId;…`: the co-op players whose parties have had their starting crates); if it
-  can't be read, players' parties are topped up to the starting crates once more (logged). Without the mod both
-  strings are ignored.
+- **Save safety:** key `sns_ammo_debt_v1` (`partyId=fraction;…`: players' parties' unpaid fractions of a supply, each
+  below 1; converted with the crates in a save from before 1.2.0). A save without it owes nothing; unreadable entries
+  are skipped with a warning. Key `sns_ammo_start_players_v1` (`heroId;…`: the co-op players whose parties have had
+  their starting supplies); if it can't be read, players' parties are topped up to the starting supplies once more
+  (logged). Without the mod both strings are ignored.
 - **Co-op risk: Medium.** Every co-op battle uses the estimate (60% of the carried load, heroes included). If Coop's
   player check isn't found, the server estimates other players' parties without their heroes, while each player's
   own game still cuts that player's quivers. *Restock ammunition* is disabled with a tooltip until Coop's chat is
-  hooked; the market works as usual. The campaign's own start gives the player's
-  `ammo.player_start_supplies` (4) to the server campaign's main party, which is no player's, so the server also gives
-  each player's party those crates once, by hero, within an in-game hour of the party appearing (logged as
-  "starting crate(s) for <name>'s party (a co-op player)"); without them a new character with a bow would start its
-  first battle with empty quivers. All of this is read from the code; none of it has been watched in play.
+  hooked; the market works as usual. The campaign's own start gives the player's `ammo.player_start_supply` (20) to
+  the server campaign's main party, which is no player's, so the server also gives each player's party those supplies
+  once, by hero, within an in-game hour of the party appearing (logged as "Ammunition: 20 supplies given at the start
+  to <name>'s party (a co-op player)."); without them a new character with a bow would start its first battle with
+  empty quivers. The supplies' tooltip line (a Postfix on `ItemMenuVM.RefreshItemTooltips`) is UI only. All of this
+  is read from the code; none of it has been watched in play.
 
 ## 4. Armour (`armour.*`)
 
@@ -417,8 +458,10 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 ### Templates on the campaign map (`army.templates.*`)
 
 - **Where it runs:** authority: around the game's AI recruiting from notables, and the troop-upgrade decorator, which
-  the game calls only on the server in co-op. Player parties are never steered. How full a lord's party is gets
-  measured against his vanilla party limit while `party.size.ai_vanilla_judgement` is on, as for his strength.
+  the game calls only on the server in co-op. Player parties are never steered: that covers every party led by a human
+  player's hero and every party of a clan a human player leads, also on Coop's server, where `Clan.PlayerClan` is no
+  player's clan (DECISIONS CO21). How full a lord's party is gets measured against his vanilla party limit while
+  `party.size.ai_vanilla_judgement` is on, as for his strength.
 - **How state reaches both players:** rosters and volunteer slots change on the server, and Coop replicates them.
   Recruits that don't fit a template are hidden only during one recruiting call and are put back before Coop takes
   its snapshot, so clients never see a hidden slot.
@@ -554,7 +597,9 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   replicates.
 - **Save safety:** nothing saved. Without the mod the vanilla limits apply again.
 - **Co-op risk: Low.** Players' parties, the other co-op player's included, use the full limit; only AI lord
-  parties are judged by the vanilla size (DECISIONS F5).
+  parties are judged by the vanilla size (DECISIONS F5). Every human player's hero gets a clan leader's clan-tier
+  bonus (players are found in Coop's player registry, the same on every machine), so a player who joined the other
+  player's clan with Coop's *join clan* keeps a leader's party size (DECISIONS CO20).
 
 ### Wages, upgrade costs and workshop revenue (`economy.*`)
 
@@ -809,6 +854,19 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 - **Co-op risk: Low.** More tournaments mean more of Coop's tournament snapshots, about seven a day across the map,
   each small.
 
+### Tournament list at the arena (`towns.arena_info.*`)
+
+- **Where it runs:** local UI on machines with a player (not Coop's server window). It reacts to the player's own
+  choice of *Go to the arena* (the game's option-selected event) and adds *Tournaments elsewhere (N)* to the arena's
+  menu. No Harmony patch.
+- **How state reaches both players:** each player's game reads its own copy of the tournament list, which Coop keeps
+  current (the server's full list, prizes included, when a player's campaign is ready and on every change). The map
+  tracker isn't shared: each player's marks are their own and last until they leave the session.
+- **Save safety:** nothing of the mod's is saved. A town tracked from the list is the game's own tracking: in
+  single-player it stays in later saves, also after removing the mod.
+- **Co-op risk: Low.** It only reads; the one change is the player's own map mark. Both players get the host's values
+  of the two settings.
+
 ### Development on the map (`towns.development.nameplate`)
 
 - **Where it runs:** local UI on machines with a player: town and castle names show the building levels completed
@@ -820,6 +878,32 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 - **Save safety:** nothing saved.
 - **Co-op risk: Low.** Names are composed on the game's nameplate worker threads from snapshots; nothing there touches
   campaign objects.
+
+## Co-op: march together (`coop.march.*`)
+
+New in 1.2.0: one player's party follows the other player's party on the map (DECISIONS CO12 to CO18 and CO22).
+
+- **Where it runs:** only in the follower's game (a co-op client), never in single-player or in Coop's server. It
+  reads Coop's player-conversation state (`PlayerPartyInteractionDialogState`) by reflection and adds three lines
+  under Coop's token `coop_player_party_interaction_initial`. It gives only the follower's own party the orders a click
+  would give: follow (`SetMoveEscortParty`), go to the leader's battle (`SetMoveEngageParty`) and stop
+  (`SetMoveModeHold`); it never sets `Army` or `AttachedTo`. `!march stop` (also `!march off`, `!unfollow`) typed in
+  Coop's chat box goes through the chat box hook the recruiting-rights commands already use. No Harmony patch of its
+  own and no server code.
+- **How state reaches both players:** Coop sends the follower's orders to the server like any order of that player,
+  and the leader sees the follower's party move. The leader's game runs nothing of it: the follower's game tells the
+  leader on start and stop through a plain Coop direct chat line, "<name> marches with your party (Scarcity & Steel)"
+  and "<name> goes their own way (Scarcity & Steel)". No new sync.
+- **Save safety:** nothing saved. A march lives on the follower's machine for the session and ends on load, game end
+  or leaving the session.
+- **Co-op risk: Medium.** Battle joining is untested: it may open one Coop player conversation if the leader's battle
+  ends exactly as the follower arrives (never a fight or a loop); switch `coop.march.join_battles` off to leave
+  battles to the player. Settlements are not entered automatically: the follower waits outside. If Coop renames its
+  conversation state or token, the lines don't show and the log says so once.
+
+Merging families is Coop's own *join clan* (or marriage between the two players); the mod adds no code for it
+(DECISIONS CO11). After *join clan*, `Clan.PlayerClan` in the joined player's game names their old clan until they
+rejoin the session (Coop sets it on joining).
 
 ## Settings screen and hotkeys (`ui.*`)
 
@@ -927,8 +1011,11 @@ the game skips the launcher, so this prompt doesn't appear.
 - Rights between the two players: depends on Coop chat internals (reflection, v0.1.8); answers count only while both
   players are connected; a request is lost if the owner restarts the game; the pop-up waits for the campaign map;
   muting doesn't hide requests; answers belong to the owner, not the fief.
-- The rights fee for co-op purchases reaches the lord only if Coop's purchase method is found; otherwise it is a gold
-  sink. A rights refusal is enforced in the player's own UI.
+- The rights premium and fee for co-op purchases reach the lord only if Coop's purchase method is found; otherwise
+  they are a gold sink. A rights refusal is enforced in the player's own UI.
+- March together is untested in a real co-op session. If the leader's battle ends just as the follower arrives, one
+  Coop player conversation may open (`coop.march.join_battles` off leaves battles to the player). The follower waits
+  outside the leader's settlements.
 - Shots can't be counted in co-op battles; ammunition use is estimated, heroes' arrows and javelins included.
 - Culture replay drift is possible; compare `sns.culture` fingerprints and rejoin if they differ.
 - A setting changed on the server mid-session reaches clients only when they rejoin.
@@ -945,7 +1032,7 @@ the game skips the launcher, so this prompt doesn't appear.
   confirmed).
 - Removing the mod keeps loyalty, food stocks and the recruits in the 30 slots (the game uses the first 6 and keeps
   the rest). Fief and noble tax rates, noble tax owed, rebellion days, hoards, herds, refugees not yet
-  settled, war claims and carried-over fractions of ammunition crates are dropped. Untested in game.
+  settled, war claims and carried-over fractions of ammunition supplies are dropped. Untested in game.
 
 **Battles (engine limits)**
 
@@ -967,7 +1054,7 @@ the game skips the launcher, so this prompt doesn't appear.
 
 **Other mods**
 
-- The mod decorates 31 of the game's models (`AddModel`) and has 52 Harmony patch classes. A mod that replaces one of
+- The mod decorates 32 of the game's models (`AddModel`) and has 56 Harmony patch classes. A mod that replaces one of
   those models after ours without calling the previous one switches that part off: for example a diplomacy or
   alliance model (the war AI), the combat simulation (siege auto-resolve) or the damage model (stronger defenders;
   the log says when it couldn't be registered).
