@@ -2,6 +2,49 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.3.0: horse crashes, the player's cleave, march fixes (2026-12-10)
+
+The user confirmed the 1.2.0 co-op features (march together, *join clan*, skills after joining), asked to make sure
+they have no complications, and asked for two features: a galloping horse with a rider that stops dead against a
+tree, a rock or a couched pike or lance takes damage and may throw its rider (less with Riding, a better saddle and
+a better horse: a tier 0/1 horse and saddle under Riding 25 take the full damage of the horse's own charge with a
+near-certain throw, tier 6 of both above Riding 200 nothing), and, for the player only, a cleave through at least
+two enemies above 250 Polearm/Two Handed.
+
+Done:
+
+- Horse crashes (c3c7ca8; DECISIONS CV15–CV19, `cav.crash.*`): a dead stop from a gallop with a cause (a spear,
+  pike or lance point on the horse, or an object within 2.5 m ahead) hurts the horse and may throw the rider through
+  the game's own dismount. Only the game that simulates the rider decides, so Coop never applies a crash twice.
+- Cleave (075daa0; SK37–SK40, `skills.cleave.*`): more than 250 Polearm with a two-handed polearm, or more than 250
+  Two Handed with a two-handed sword, axe or mace. The swing keeps 0.6 of its force after each man and slices on
+  into the next. Only the player's own agent; a damage-model decorator (shared base c3d3656), no Harmony patch.
+- Co-op review of the 1.2.0 features (a5b3a2c; CO24–CO29): *join clan* and skills after joining needed nothing; the
+  march did. After `!march stop`, a war, the leader's army or siege or the leader going offline, the game kept the
+  follow order. Now the march's own order is taken back in the first free frame, and a saved follow order on a
+  player's party once that player joins; two parties never follow each other; the leader's battles are joined only
+  while the march runs; the settlement check runs as the leader goes in; `!march stop` is named only when the chat
+  hook is in place.
+- Found by the autotest (21d6ebf, S11): the game never calls `OnBehaviorInitialize` for logics a module adds, so
+  three older features never set themselves up in battle: control-group presets, the full-gallop speed of charging
+  and *Follow Me* cavalry, and the lord's hall defenders. They now use `EarlyStart`; a unit test guards it. Also:
+  the throw needs a blow with 1 damage (the game ignores the flags of a blow without damage); the first obstacle
+  probe counted steep ground and reached 3.5 m, and 92 of 116 obstacle crashes in the test battles were horses
+  stopped by ground, so it now counts objects only, within 2.5 m.
+- The autotest (47a9807) checks control-group presets and forces a worst-case crash in every battle; a failed check
+  fails the run. Docs 5d27bdd (DECISIONS, PLAYTEST "New in 1.3.0", COMPATIBILITY with the results, README,
+  generated settings docs); version 1.3.0 f5d849e.
+- Checks on the final build (mod build 54fa683a): 0 warnings; 1425 unit tests pass; check-patches 56 of 56 with
+  Coop's folder; check-coop RESULT PASS (13 methods shared with Coop, none skippable by a prefix of ours); autotest
+  with Coop v0.1.8 loaded, 2 days and 3 battles: PASS, 0 errors, Harmony 56 ok, control groups and the forced crash
+  PASS in every battle, every thrown rider on foot. The same 3-battle autotest without Coop, just before the probe
+  change, also passed. Setup `--check`: Coop's 88 files and the mod's 25 match.
+- The setup exe (`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt from main: version 1.3.0, mod build
+  54fa683a.
+- Next: the two-player playtest (PLAYTEST.md, "New in 1.3.0"); the friend needs the 1.3.0 exe. Open: how often
+  crashes happen in play (0 to 2 per test battle with the final probe), the cleave by hand, and the co-op paths
+  (the march's take-back, *join clan*).
+
 ## Third feature document: version 1.2.0 done (2026-12-10)
 
 The user sent the full feature document again (sections 1–12 plus "X – Bugs and Issues and Other Improvements")
