@@ -19,7 +19,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
 {
     /// <summary>
     /// /sns_autotest_ui: before the day soak, opens the mod's windows one after another on the campaign map (the
-    /// Governance window's settlement and realm pages, the skill tree, and the recruitment screen in a town the main
+    /// Governance window's settlement and realm pages, the skill tree, the party screen, and the recruitment screen and the arena's tournament list in a town the main
     /// party is moved into) and saves a screenshot of each next to the log (sns_ui_*.png), so a run shows the layouts without anyone clicking. A window
     /// that fails to open logs an error, which fails the run like any other.
     /// </summary>
@@ -43,14 +43,22 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Add("governance_close", OverlayHost.Close, 1, false);
             Add("skill_tree", () => Skills.SkillTreeScreen.Open(null, false), 4, true);
             Add("skill_tree_close", OverlayHost.Close, 1, false);
+            Add("party_screen", Helpers.PartyScreenHelper.OpenScreenAsNormal, 4, true);
+            Add("party_screen_close", () => Helpers.PartyScreenHelper.CloseScreen(true), 2, false);
             Add("town_enter", () => EnterTown(settlement), 4, false);
             Add("recruitment", () => Campaign.Current?.CurrentMenuContext?.OpenRecruitVolunteers(), 4, true);
             Add("recruitment_close", CloseRecruitment, 1, false);
+            Add("arena_menu", () => GameMenu.SwitchToMenu(Towns.ArenaInfoPopup.ArenaMenuId), 2, false);
+            Add("arena_list", Towns.ArenaInfoPopup.OnWentToArena, 3, true, keepPopups: true);
+            Add("arena_list_close", TaleWorlds.Library.InformationManager.HideInquiry, 1, false);
             Add("town_leave", LeaveTown, 2, false);
             Log.Info("[autotest] UI shots: " + _steps.Count + " step(s) in " + (settlement?.Name?.ToString() ?? "no town") + ", saving to " + folder);
         }
 
         public bool IsDone => _index >= _steps.Count;
+
+        /// <summary>The current step shows a popup of the game's own (an inquiry) that must stay open for its shot.</summary>
+        public bool KeepsPopups => !IsDone && _steps[_index].KeepPopups;
 
         public string Summary => _saved.Count == 0 ? "no screenshots saved" : _saved.Count + " screenshot(s): " + string.Join(", ", _saved);
 
@@ -89,8 +97,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
         }
 
-        private void Add(string name, Action act, double waitSeconds, bool shot)
-            => _steps.Add(new Step { Name = name, Act = act, WaitSeconds = waitSeconds, Shot = shot });
+        private void Add(string name, Action act, double waitSeconds, bool shot, bool keepPopups = false)
+            => _steps.Add(new Step { Name = name, Act = act, WaitSeconds = waitSeconds, Shot = shot, KeepPopups = keepPopups });
 
         private void Shoot(string name)
         {
@@ -149,6 +157,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             public Action Act;
             public double WaitSeconds;
             public bool Shot;
+            public bool KeepPopups;
         }
     }
 }

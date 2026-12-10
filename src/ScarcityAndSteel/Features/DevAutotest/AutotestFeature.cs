@@ -242,6 +242,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private void TickRunning(GameState state)
         {
             var campaign = Campaign.Current;
+            // A UI shot step can have the party screen open: the game's PartyState sits on top of the map.
+            if (campaign != null && _ui != null && !_ui.IsDone && state is TaleWorlds.CampaignSystem.GameState.PartyState)
+            {
+                _ui.Tick();
+                _lastProgressUtc = DateTime.UtcNow;
+                return;
+            }
+
             if (campaign == null || !(state is TaleWorlds.CampaignSystem.GameState.MapState))
             {
                 if (_startDay >= 0 && _phaseSeconds > 900) Finish("STUCK outside the map (state " + state?.GetType().Name + ")");
@@ -264,7 +272,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 // The UI screenshots come first (/sns_autotest_ui), with campaign time stopped by the windows.
                 if (_ui != null && !_ui.IsDone)
                 {
-                    CloseInterruptions();
+                    if (!_ui.KeepsPopups) CloseInterruptions();
                     _ui.Tick();
                     _lastProgressUtc = DateTime.UtcNow;
                     if (!_ui.IsDone) return;

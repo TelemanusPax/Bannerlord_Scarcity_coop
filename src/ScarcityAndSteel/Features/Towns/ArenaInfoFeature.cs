@@ -54,7 +54,9 @@ namespace ScarcityAndSteel.Features.Towns
     {
         public override void RegisterEvents()
         {
-            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
+            // After session launch: the arena's menu gets its options from the game's own behaviours during session
+            // launch (town_arena_back among them), so only then can ours go just above "Back to town center".
+            CampaignEvents.OnAfterSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
             CampaignEvents.GameMenuOptionSelectedEvent.AddNonSerializedListener(this, OnMenuOptionSelected);
             CampaignEvents.GameMenuOpened.AddNonSerializedListener(this, OnMenuOpened);
             CampaignEvents.OnSettlementLeftEvent.AddNonSerializedListener(this, OnSettlementLeft);
