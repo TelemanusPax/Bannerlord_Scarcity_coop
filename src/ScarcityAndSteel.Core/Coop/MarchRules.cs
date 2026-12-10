@@ -50,8 +50,11 @@ namespace ScarcityAndSteel.Core.Coop
         /// <summary>Our own party is in an army.</summary>
         OwnPartyInArmy = 7,
 
-        /// <summary>The player chose "I will go my own way now."</summary>
-        PlayerChoice = 8
+        /// <summary>The player chose "I will go my own way now." (or typed the stop command).</summary>
+        PlayerChoice = 8,
+
+        /// <summary>The leader's party follows ours: two parties following each other would stand still.</summary>
+        LeaderFollowsUs = 9
     }
 
     /// <summary>What the follower's game sees on one check. Filled by the game side; no game types here.</summary>
@@ -104,6 +107,15 @@ namespace ScarcityAndSteel.Core.Coop
         /// <summary>The march already sent our party to this battle once.</summary>
         public bool BattleAlreadyTried { get; set; }
 
+        /// <summary>The leader's party follows ours (its order is "follow" with our party as the target).</summary>
+        public bool LeaderFollowsUs { get; set; }
+
+        /// <summary>
+        /// When both parties follow each other, ours is the one that lets go. Both games decide it the same way (the
+        /// player whose hero id sorts later lets go), so exactly one of the two marches ends.
+        /// </summary>
+        public bool YieldsOnMutualFollow { get; set; }
+
         /// <summary>Map distance from our party to the leader's.</summary>
         public double Distance { get; set; }
 
@@ -148,13 +160,23 @@ namespace ScarcityAndSteel.Core.Coop
             if (f.LeaderInSiege) return MarchDecision.Stop(MarchStopReason.LeaderInSiege);
             if (f.OwnPartyInArmy) return MarchDecision.Stop(MarchStopReason.OwnPartyInArmy);
 
+            // Two parties following each other would stand still: a march that isn't following yet gives way to the
+            // leader's own follow order; when both already follow each other, one player gives way (the same one in
+            // both games).
+            if (f.LeaderFollowsUs && (!f.EscortingLeader || f.YieldsOnMutualFollow))
+                return MarchDecision.Stop(MarchStopReason.LeaderFollowsUs);
+
             // Never an order while the party is in a battle, encounter, settlement, conversation, menu or siege.
             if (f.Busy) return MarchDecision.None;
 
             if (f.LeaderInFieldBattle)
             {
                 if (f.OurEngageOrder) return MarchDecision.None; // on the way; the encounter opens the join menu
-                if (ShouldJoin(f)) return new MarchDecision(MarchAction.JoinBattle);
+
+                // Only while the march itself runs (following, or idle past the resume delay): an order of the
+                // player's own comes first and pauses the march, battle or not.
+                if (ShouldJoin(f) && (f.EscortingLeader || (f.Idle && f.IdleSeconds >= f.ResumeSeconds)))
+                    return new MarchDecision(MarchAction.JoinBattle);
             }
             else if (f.OurEngageOrder)
             {
@@ -198,16 +220,24 @@ namespace ScarcityAndSteel.Core.Coop
             return words.Length == 2 && words[0] == "!march" && (words[1] == "stop" || words[1] == "off");
         }
 
-        public static string NotMarching => "You are not marching with anyone.";
+        /// <summary>
+        /// Answer to the stop command when no march runs here (also what the leader sees: only the player who follows
+        /// can end a march).
+        /// </summary>
+        public static string NotMarching
+            => "You are not following anyone's party. A march is ended by the player who follows: with " + StopCommand
+               + " in the chat, or by talking to the leader again.";
 
         public static string OfferLine => "Let's march together: I will follow your party." + Tag;
 
         public static string LeaveLine => "I will go my own way now." + Tag;
 
-        public static string OfferReply(string leader)
+        /// <param name="leader">The leader's name.</param>
+        /// <param name="chatCommand">The stop command works in this game (Coop's chat box is hooked): name it.</param>
+        public static string OfferReply(string leader, bool chatCommand = true)
             => "You will follow " + Name(leader) + "'s party when you leave this conversation. Any order you give pauses the "
-               + "march; it resumes when that order is done. To stop, talk to " + Name(leader) + " again or type " + StopCommand
-               + " in the chat.";
+               + "march; it resumes when that order is done. To stop, talk to " + Name(leader) + " again"
+               + (chatCommand ? " or type " + StopCommand + " in the chat." : ".");
 
         public static string LeaveReply(string leader) => "You no longer follow " + Name(leader) + "'s party.";
 
@@ -216,13 +246,21 @@ namespace ScarcityAndSteel.Core.Coop
 
         public static string LeaderNoticeStop(string follower) => Name(follower) + " goes their own way" + Tag;
 
-        public static string Started(string leader)
-            => "You march with " + Name(leader) + "'s party. Any order you give pauses the march; type " + StopCommand
-               + " in the chat to stop.";
+        public static string Started(string leader, bool chatCommand = true)
+            => "You march with " + Name(leader) + "'s party. Any order you give pauses the march; "
+               + (chatCommand ? "type " + StopCommand + " in the chat to stop." : "talk to " + Name(leader) + " again to stop.");
 
-        public static string Paused(string leader)
+        public static string Paused(string leader, bool chatCommand = true)
             => "March with " + Name(leader) + " paused: your own order comes first. It resumes when that order is done ("
-               + StopCommand + " in the chat stops it).";
+               + (chatCommand ? StopCommand + " in the chat stops it)." : "talk to " + Name(leader) + " again to stop it).");
+
+        /// <summary>
+        /// After loading or rejoining, the party still had a follow order on another player's party (a march never
+        /// outlives its session).
+        /// </summary>
+        public static string LeftoverReleased(string leader)
+            => "Your party no longer follows " + Name(leader) + "'s party: a march together ends with the session. Talk to "
+               + Name(leader) + " to march again.";
 
         public static string Resumed(string leader) => "You follow " + Name(leader) + "'s party again.";
 
@@ -246,12 +284,19 @@ namespace ScarcityAndSteel.Core.Coop
                 case MarchStopReason.LeaderInSiege: return "March with " + who + " ended: their party is in a siege.";
                 case MarchStopReason.OwnPartyInArmy: return "March with " + who + " ended: your party is in an army.";
                 case MarchStopReason.PlayerChoice: return "You go your own way and no longer follow " + who + "'s party.";
+                case MarchStopReason.LeaderFollowsUs:
+                    return "March with " + who + " ended: their party already follows yours, and two parties can't follow each other.";
                 default: return "March with " + who + " ended.";
             }
         }
 
-        /// <summary>A stop the leader should hear about (not when the session itself is gone).</summary>
-        public static bool TellsLeader(MarchStopReason reason) => reason != MarchStopReason.SessionEnded && reason != MarchStopReason.None;
+        /// <summary>
+        /// A stop the leader should hear about: not when the session is gone, nor when the leader is (dead, captured or
+        /// offline: Coop answers a line to an offline player with an error), nor when the leader follows us.
+        /// </summary>
+        public static bool TellsLeader(MarchStopReason reason)
+            => reason != MarchStopReason.None && reason != MarchStopReason.SessionEnded && reason != MarchStopReason.LeaderGone
+               && reason != MarchStopReason.LeaderFollowsUs;
 
         private static string Name(string name) => string.IsNullOrEmpty(name) ? "the other player" : name;
     }

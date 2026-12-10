@@ -8,6 +8,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
@@ -20,7 +21,10 @@ namespace ScarcityAndSteel.Features.Coop
     /// lives for this session only: picking the line in Coop's player conversation records the leader; when the
     /// conversation is over each check runs <see cref="MarchRules.Decide"/> and carries out its one action with the calls
     /// the player's own clicks make for their own party (follow click, click on a battle, click on the own party).
-    /// Coop sends those orders to the server like any other order of this player.
+    /// Coop sends those orders to the server like any other order of this player. When a march ends, the follow (or
+    /// battle) order it gave is taken back as soon as the party may be given orders (the party stops where it is), and
+    /// a follow order on another player's party left over from a saved game or an earlier connection is taken back once
+    /// per session: the game saves a party's orders, but a march never outlives its session.
     /// </summary>
     internal static class CoopMarch
     {
@@ -40,6 +44,7 @@ namespace ScarcityAndSteel.Features.Coop
         }
 
         private static Hero _leader;
+        private static MobileParty _leaderParty;
         private static string _leaderName;
         private static Phase _phase;
         private static bool _ourEngage;
@@ -49,6 +54,18 @@ namespace ScarcityAndSteel.Features.Coop
         private static double _lastHours = -1;
         private static string _reply;
         private static bool _chatWarned;
+        private static Settlement _leaderSettlementSeen;
+        private static Release _pendingRelease;
+        private static bool _leftoverChecked;
+        private static MobileParty _leftoverTarget;
+
+        /// <summary>An order of an ended march still to be taken back (the party was busy when the march ended).</summary>
+        private sealed class Release
+        {
+            public Hero Leader;
+            public MobileParty Party;
+            public bool Engage;
+        }
 
         internal static bool Active => _phase != Phase.Off;
 
@@ -58,6 +75,8 @@ namespace ScarcityAndSteel.Features.Coop
         internal static void Reset()
         {
             _leader = null;
+            _leaderParty = null;
+            _leaderSettlementSeen = null;
             _leaderName = null;
             _phase = Phase.Off;
             _ourEngage = false;
@@ -106,11 +125,17 @@ namespace ScarcityAndSteel.Features.Coop
             {
                 var other = ConversationPlayer();
                 if (other == null) return;
+
+                // Following someone else: the current leader is told, as when the player ends the march.
+                if (_phase != Phase.Off) Stop(MarchStopReason.PlayerChoice);
                 Reset();
+                _pendingRelease = null; // the new march gives its own orders
+                EndLeftoverWatch();
                 _leader = other;
+                _leaderParty = other.PartyBelongedTo;
                 _leaderName = other.Name?.ToString();
                 _phase = Phase.Pending;
-                _reply = MarchRules.OfferReply(_leaderName);
+                _reply = MarchRules.OfferReply(_leaderName, CoopChat.ChatBoxHooked);
                 TellLeader(other, MarchRules.LeaderNoticeStart(Hero.MainHero?.Name?.ToString()));
                 Log.Info("[" + FeatureId + "] march with " + _leaderName + " chosen; it starts when the conversation ends.");
             }
@@ -143,7 +168,8 @@ namespace ScarcityAndSteel.Features.Coop
 
         /// <summary>
         /// The other player's hero when this conversation shows Coop's first options to us (we started it), the meeting
-        /// is not hostile, we are not at war, and our party is not in an army; otherwise null.
+        /// is not hostile, we are not at war, and neither party is in an army or (theirs) a siege; otherwise null. A march
+        /// with a party in an army or a siege would end at its first check.
         /// </summary>
         private static Hero ConversationPlayer()
         {
@@ -159,6 +185,8 @@ namespace ScarcityAndSteel.Features.Coop
                 var heroParty = hero.PartyBelongedTo;
                 if (heroParty == null || heroParty == main || (party != null && heroParty != party)) return null;
                 if (FactionManager.IsAtWarAgainstFaction(main.MapFaction, heroParty.MapFaction)) return null;
+                if (heroParty.Army != null || heroParty.AttachedTo != null) return null;
+                if (heroParty.SiegeEvent != null || heroParty.BesiegedSettlement != null || heroParty.MapEvent?.IsSiegeAssault == true) return null;
                 return hero;
             }
             catch (Exception ex)
@@ -192,7 +220,13 @@ namespace ScarcityAndSteel.Features.Coop
             _sinceCheck += dt;
             var interval = Settings.Float(K.CoopMarchCheckSeconds);
             if (interval < 0.1f) interval = 0.1f;
-            if (_sinceCheck < interval) return;
+
+            // The leader just went into a settlement: check at once. The game's follow order leads the follower in
+            // after the leader, and one right behind could reach the gate before the next regular check.
+            var settlement = _phase == Phase.Marching ? _leader?.PartyBelongedTo?.CurrentSettlement : null;
+            var entered = settlement != null && !ReferenceEquals(settlement, _leaderSettlementSeen);
+            _leaderSettlementSeen = settlement;
+            if (_sinceCheck < interval && !entered) return;
             var elapsed = _sinceCheck;
             _sinceCheck = 0f;
             try
@@ -218,14 +252,16 @@ namespace ScarcityAndSteel.Features.Coop
                     return;
                 case MarchAction.Escort:
                     main.SetMoveEscortParty(leaderParty, nav, false);
+                    _leaderParty = leaderParty;
                     _ourEngage = false;
-                    if (_phase == Phase.Pending) Say(MarchRules.Started(_leaderName), Colors.Green);
+                    if (_phase == Phase.Pending) Say(MarchRules.Started(_leaderName, CoopChat.ChatBoxHooked), Colors.Green);
                     else if (_phase == Phase.Paused || _phase == Phase.Waiting) Say(MarchRules.Resumed(_leaderName), Colors.Green);
                     _phase = Phase.Marching;
                     return;
                 case MarchAction.JoinBattle:
                     _triedBattle = leaderParty.MapEvent;
                     main.SetMoveEngageParty(leaderParty, nav);
+                    _leaderParty = leaderParty;
                     _ourEngage = true;
                     _phase = Phase.Joining;
                     Say(MarchRules.Joining(_leaderName), Colors.Yellow);
@@ -240,7 +276,7 @@ namespace ScarcityAndSteel.Features.Coop
                     return;
                 case MarchAction.Pause:
                     _ourEngage = false;
-                    if (_phase != Phase.Paused && _phase != Phase.Pending) Say(MarchRules.Paused(_leaderName), Colors.Yellow);
+                    if (_phase != Phase.Paused && _phase != Phase.Pending) Say(MarchRules.Paused(_leaderName, CoopChat.ChatBoxHooked), Colors.Yellow);
                     if (_phase != Phase.Pending) _phase = Phase.Paused;
                     return;
                 default:
@@ -275,6 +311,8 @@ namespace ScarcityAndSteel.Features.Coop
             facts.LeaderInSiege = leaderParty.SiegeEvent != null || leaderParty.BesiegedSettlement != null
                                   || leaderParty.MapEvent?.IsSiegeAssault == true;
             facts.LeaderInSettlement = leaderParty.CurrentSettlement != null;
+            facts.LeaderFollowsUs = leaderParty.DefaultBehavior == AiBehavior.EscortParty && leaderParty.TargetParty == main;
+            facts.YieldsOnMutualFollow = string.CompareOrdinal(Hero.MainHero?.StringId ?? string.Empty, leader.StringId ?? string.Empty) > 0;
 
             var behavior = main.DefaultBehavior;
             facts.EscortingLeader = behavior == AiBehavior.EscortParty && main.TargetParty == leaderParty;
@@ -288,8 +326,11 @@ namespace ScarcityAndSteel.Features.Coop
             facts.CanReachLeader = main.IsCurrentlyAtSea == leaderParty.IsCurrentlyAtSea
                                    && NavigationHelper.CanPlayerNavigateToPosition(leaderParty.Position, out nav);
 
+            // A party standing at its move target has finished its order, except an order to follow or go to another
+            // party: that one runs on while the other party stands still.
+            var onAnotherParty = behavior == AiBehavior.EscortParty || behavior == AiBehavior.EngageParty;
             facts.Idle = !facts.Busy && !facts.EscortingLeader && !_ourEngage
-                         && (behavior == AiBehavior.Hold || behavior == AiBehavior.None || main.ComputeIsWaiting());
+                         && (behavior == AiBehavior.Hold || behavior == AiBehavior.None || (!onAnotherParty && main.ComputeIsWaiting()));
             facts.IdleSeconds = IdleSeconds(facts.Idle, elapsed);
             return facts;
         }
@@ -322,12 +363,125 @@ namespace ScarcityAndSteel.Features.Coop
             if (_phase == Phase.Off) return;
             var leader = _leader;
             var name = _leaderName;
+            var party = _leaderParty ?? leader?.PartyBelongedTo;
+            var engage = _ourEngage;
             var started = _phase != Phase.Pending;
             Reset();
             Say(MarchRules.Stopped(reason, name), reason == MarchStopReason.PlayerChoice ? Colors.Green : Colors.Yellow);
             if (MarchRules.TellsLeader(reason) && leader != null)
                 TellLeader(leader, MarchRules.LeaderNoticeStop(Hero.MainHero?.Name?.ToString()));
             Log.Info("[" + FeatureId + "] march with " + name + " ended (" + reason + (started ? "" : ", before it started") + ").");
+
+            // Take back the march's order (the game keeps a follow order until another one replaces it). Not when the
+            // session is gone, nor in an army, which moves the party itself.
+            if (reason == MarchStopReason.SessionEnded || reason == MarchStopReason.OwnPartyInArmy) return;
+            _pendingRelease = new Release { Leader = leader, Party = party, Engage = engage };
+            TryRelease();
+        }
+
+        /// <summary>
+        /// Takes back the follow order (or the battle order) of an ended march once the party may be given orders: the
+        /// party stops where it is, as a click on it does. Only an order on the old leader's party; anything the player
+        /// has ordered since stays.
+        /// </summary>
+        private static void TryRelease()
+        {
+            var r = _pendingRelease;
+            if (r == null) return;
+            try
+            {
+                var main = MobileParty.MainParty;
+                if (!NetworkRole.IsCoopClient || !NetworkRole.HasLocalPlayer || main == null || main.Army != null || main.AttachedTo != null)
+                {
+                    _pendingRelease = null;
+                    return;
+                }
+
+                if (Busy(main)) return; // retried every frame while no march runs (TickIdle)
+                _pendingRelease = null;
+                var target = main.TargetParty;
+                if (target == null || !(target == r.Party || (r.Leader != null && target.LeaderHero == r.Leader))) return;
+                var behavior = main.DefaultBehavior;
+                if (behavior != AiBehavior.EscortParty && !(r.Engage && behavior == AiBehavior.EngageParty)) return;
+                main.SetMoveModeHold();
+                Log.Info("[" + FeatureId + "] the march's order on " + (r.Leader?.Name?.ToString() ?? "the leader") +
+                         "'s party was taken back; the party stops where it is.");
+            }
+            catch (Exception ex)
+            {
+                _pendingRelease = null;
+                CoopChat.ErrorOnce("march order take-back", ex, FeatureId);
+            }
+        }
+
+        /// <summary>
+        /// While no march runs: takes back an ended march's order that had to wait, and once per session a follow order
+        /// on another player's party that came back with a saved game or a new connection. Every frame while one of them
+        /// waits (a few reads): the first frame the party is free comes before the player can give it an order, so an
+        /// order of the player's own is never taken back.
+        /// </summary>
+        internal static void TickIdle(float dt)
+        {
+            if (_pendingRelease == null && _leftoverChecked) return;
+            if (!NetworkRole.IsCoopClient || !NetworkRole.HasLocalPlayer || Campaign.Current?.GameStarted != true) return;
+            TryRelease();
+            if (!_leftoverChecked) CheckLeftover();
+        }
+
+        /// <summary>
+        /// The follow order the party had when it was first free in this session: taken back if it is on another player's
+        /// party. Coop knows a hero as a player's only once that player has joined, so an order on a party whose leader
+        /// isn't known as a player (yet) is watched until the leader joins or the order changes (the player's own order
+        /// then: the watch ends without touching it).
+        /// </summary>
+        private static void CheckLeftover()
+        {
+            try
+            {
+                var main = MobileParty.MainParty;
+                if (main == null || Busy(main)) return; // once the party is on the map and free
+                if (!Settings.On(K.CoopMarch) || main.Army != null || main.AttachedTo != null || main.DefaultBehavior != AiBehavior.EscortParty)
+                {
+                    EndLeftoverWatch();
+                    return;
+                }
+
+                var target = main.TargetParty;
+                if (_leftoverTarget == null)
+                {
+                    _leftoverTarget = target;
+                }
+                else if (target != _leftoverTarget)
+                {
+                    EndLeftoverWatch();
+                    return;
+                }
+
+                var hero = target?.LeaderHero;
+                if (hero == null || hero == Hero.MainHero)
+                {
+                    EndLeftoverWatch();
+                    return;
+                }
+
+                if (!PlayerHeroes.IsHumanPlayer(hero)) return;
+                EndLeftoverWatch();
+                main.SetMoveModeHold();
+                var name = hero.Name?.ToString();
+                Say(MarchRules.LeftoverReleased(name), Colors.Yellow);
+                Log.Info("[" + FeatureId + "] the party still followed " + name + "'s party from an earlier session; it stops where it is.");
+            }
+            catch (Exception ex)
+            {
+                EndLeftoverWatch();
+                CoopChat.ErrorOnce("march leftover order", ex, FeatureId);
+            }
+        }
+
+        private static void EndLeftoverWatch()
+        {
+            _leftoverChecked = true;
+            _leftoverTarget = null;
         }
 
         /// <summary>Called when the game ends or the campaign starts again: the march never outlives the session.</summary>
@@ -335,6 +489,9 @@ namespace ScarcityAndSteel.Features.Coop
         {
             if (_phase != Phase.Off) Log.Info("[" + FeatureId + "] march with " + _leaderName + " ended with the game.");
             Reset();
+            _pendingRelease = null;
+            _leftoverChecked = false;
+            _leftoverTarget = null;
             CoopDialogState.Reset();
         }
 

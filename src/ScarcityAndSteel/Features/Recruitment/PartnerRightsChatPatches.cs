@@ -201,7 +201,12 @@ namespace ScarcityAndSteel.Features.Recruitment
     [HarmonyPatch]
     internal static class ClientChatCommandPatch
     {
-        private static bool Prepare() => CoopChat.PrepareChatBox();
+        private static bool Prepare()
+        {
+            var ready = CoopChat.PrepareChatBox();
+            CoopChat.ChatBoxPrepared = ready;
+            return ready;
+        }
 
         private static MethodBase TargetMethod() => CoopChat.ActionSendMethod;
 

@@ -98,6 +98,38 @@ namespace ScarcityAndSteel.Features.Recruitment
         /// <summary>The client-side receive hook is patched (records confirmed answers, shows requests).</summary>
         internal static bool ClientHooked { get; set; }
 
+        /// <summary>
+        /// The chat box's send is patched: typed commands (!grant, !refuse, !withdraw, !march stop) are read instead of
+        /// sent.
+        /// </summary>
+        internal static bool ChatBoxHooked
+        {
+            get
+            {
+                if (!ChatBoxPrepared || _actionSend == null) return false;
+                if (_chatBoxHooked.HasValue) return _chatBoxHooked.Value;
+                try
+                {
+                    // Prepare only says the method was found: Harmony can still fail to apply the prefix (FeatureHost
+                    // logs that and carries on), and then nothing reads the typed commands.
+                    var patches = Harmony.GetPatchInfo(_actionSend);
+                    _chatBoxHooked = patches != null && patches.Prefixes.Any(p => p.PatchMethod?.DeclaringType == typeof(ClientChatCommandPatch));
+                }
+                catch (Exception ex)
+                {
+                    ErrorOnce("chat box hook check", ex);
+                    _chatBoxHooked = false;
+                }
+
+                return _chatBoxHooked.Value;
+            }
+        }
+
+        /// <summary>Set by the chat box patch's Prepare: Coop's chat box send method was found.</summary>
+        internal static bool ChatBoxPrepared { get; set; }
+
+        private static bool? _chatBoxHooked;
+
         /// <summary>This client can send direct chat messages and read what it receives.</summary>
         internal static bool ClientReady
         {

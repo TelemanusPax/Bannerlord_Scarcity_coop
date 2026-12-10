@@ -219,7 +219,7 @@ namespace ScarcityAndSteel.Tests.Coop
         }
 
         [Fact]
-        public void Every_stop_reason_has_its_own_text_and_only_a_lost_session_is_not_told()
+        public void Every_stop_reason_has_its_own_text_and_the_leader_is_told_unless_gone_or_following_us()
         {
             foreach (MarchStopReason reason in Enum.GetValues(typeof(MarchStopReason)))
             {
@@ -227,8 +227,61 @@ namespace ScarcityAndSteel.Tests.Coop
                 Assert.Contains("Bo", text);
                 if (reason == MarchStopReason.None) continue;
                 Assert.NotEqual(MarchRules.Stopped(MarchStopReason.None, "Bo"), text);
-                Assert.Equal(reason != MarchStopReason.SessionEnded, MarchRules.TellsLeader(reason));
+                var silent = reason == MarchStopReason.SessionEnded || reason == MarchStopReason.LeaderGone
+                             || reason == MarchStopReason.LeaderFollowsUs;
+                Assert.Equal(!silent, MarchRules.TellsLeader(reason));
             }
+        }
+
+        [Fact]
+        public void A_leader_who_follows_us_ends_a_march_that_is_not_following_yet()
+        {
+            foreach (var f in new[] { IdleFor(100), IdleFor(0), Marching() })
+            {
+                f.EscortingLeader = false;
+                f.LeaderFollowsUs = true;
+                var decision = MarchRules.Decide(f);
+                Assert.Equal(MarchAction.Stop, decision.Action);
+                Assert.Equal(MarchStopReason.LeaderFollowsUs, decision.Reason);
+            }
+        }
+
+        [Fact]
+        public void When_both_follow_each_other_exactly_one_player_gives_way()
+        {
+            var keeps = Marching();
+            keeps.LeaderFollowsUs = true;
+            Assert.Equal(MarchAction.None, MarchRules.Decide(keeps).Action);
+
+            var yields = Marching();
+            yields.LeaderFollowsUs = true;
+            yields.YieldsOnMutualFollow = true;
+            Assert.Equal(MarchStopReason.LeaderFollowsUs, MarchRules.Decide(yields).Reason);
+        }
+
+        [Fact]
+        public void The_players_own_order_is_not_replaced_by_the_leaders_battle()
+        {
+            var f = InBattle(1);
+            f.EscortingLeader = false;
+            f.Idle = false;
+            Assert.Equal(MarchAction.Pause, MarchRules.Decide(f).Action);
+        }
+
+        [Fact]
+        public void An_idle_party_joins_the_leaders_battle_after_the_resume_delay()
+        {
+            var early = InBattle(1);
+            early.EscortingLeader = false;
+            early.Idle = true;
+            early.IdleSeconds = 0.5;
+            Assert.Equal(MarchAction.None, MarchRules.Decide(early).Action);
+
+            var late = InBattle(1);
+            late.EscortingLeader = false;
+            late.Idle = true;
+            late.IdleSeconds = 1;
+            Assert.Equal(MarchAction.JoinBattle, MarchRules.Decide(late).Action);
         }
 
         [Fact]
@@ -261,6 +314,21 @@ namespace ScarcityAndSteel.Tests.Coop
             Assert.Contains(MarchRules.StopCommand, MarchRules.Started("Bo"));
             Assert.Contains(MarchRules.StopCommand, MarchRules.Paused("Bo"));
             Assert.Contains(MarchRules.StopCommand, MarchRules.OfferReply("Bo"));
+            Assert.Contains(MarchRules.StopCommand, MarchRules.NotMarching);
         }
+
+        [Fact]
+        public void Without_the_chat_hook_messages_say_to_talk_instead_of_typing()
+        {
+            foreach (var text in new[] { MarchRules.Started("Bo", false), MarchRules.Paused("Bo", false), MarchRules.OfferReply("Bo", false) })
+            {
+                Assert.DoesNotContain(MarchRules.StopCommand, text);
+                Assert.Contains("talk to Bo", text);
+            }
+        }
+
+        [Fact]
+        public void A_leftover_follow_order_is_explained()
+            => Assert.Contains("Bo's party", MarchRules.LeftoverReleased("Bo"));
     }
 }

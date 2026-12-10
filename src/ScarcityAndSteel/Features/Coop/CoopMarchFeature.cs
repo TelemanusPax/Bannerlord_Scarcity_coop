@@ -36,6 +36,8 @@ namespace ScarcityAndSteel.Features.Coop
                 return;
             }
 
+            CoopMarch.TickIdle(dt);
+
             // Once per campaign on a co-op client: say in the log if Coop's conversation token is missing.
             if (NetworkRole.IsCoopClient && Campaign.Current?.GameStarted == true && Settings.On(K.CoopMarch)
                 && Game.Current?.GameStateManager?.ActiveState is MapState)
