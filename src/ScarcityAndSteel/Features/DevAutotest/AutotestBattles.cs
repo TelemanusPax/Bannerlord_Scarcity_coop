@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using ScarcityAndSteel.Features.Cavalry;
+using ScarcityAndSteel.Features.Skills;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -52,11 +54,16 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private const double RechargeSeconds = 5;
         private const double BetweenSeconds = 3;
         private const int MaxStepErrors = 5;
+        private const double CrashTestDelaySeconds = 4;
+        // Mission time, as the crash logic's own check: in fast-forward a few real seconds are long enough for a thrown
+        // AI rider to get up and mount again.
+        private const float CrashCheckMissionSeconds = 1.5f;
 
         private readonly int _total;
         private int _number = 1;
         private int _run;
         private int _failed;
+        private int _checksFailed;
         private Step _step = Step.Prepare;
         private DateTime _stepSince = DateTime.UtcNow;
         private int _stepErrors;
@@ -64,6 +71,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private AutotestArmy _army;
         private RosterSnapshot _original;
         private bool _presetsTried;
+        private readonly List<int> _presetGroups = new List<int>();
 
         // Totals over all battles, for the RESULT line.
         private int _missions;
@@ -109,6 +117,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private string _signature;
         private DateTime _signatureSince;
         private bool _finishedEncounter;
+        private DateTime _crashTestAt;
+        private float _crashCheckAt = -1f;
+        private Agent _crashRider;
+        private Agent _crashHorse;
+        private float _crashHealthBefore;
+        private string _crashNote;
+        private string _groupNote;
 
         public AutotestBattles(int total)
         {
@@ -138,7 +153,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         public int Failed => _failed;
 
-        public string Summary => _run + " run / " + _failed + " failed" + (_run + _failed < _total ? " of " + _total : string.Empty);
+        /// <summary>Feature checks inside the battles (crash test, control groups) that failed.</summary>
+        public int ChecksFailed => _checksFailed;
+
+        public string Summary => _run + " run / " + _failed + " failed" + (_run + _failed < _total ? " of " + _total : string.Empty) +
+                                 (_checksFailed > 0 ? ", " + _checksFailed + " feature check(s) FAILED" : string.Empty);
 
         /// <summary>
         /// Totals over all battles: missions played, agents, casualties, errors logged while a battle mission was open
@@ -438,6 +457,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
             mission.SetFastForwardingFromUI(true);
             _fastForwardSeen |= mission.IsFastForward;
             _lastCharge = DateTime.UtcNow;
+
+            // The player's own cleave can't be exercised here (his agent is AI-controlled): let every agent cleave,
+            // without the skill check, and count what the engine does with it. One rider's horse is crashed later.
+            CleaveDamageModel.TestEveryAgent = true;
+            CleaveDamageModel.ResetStats();
+            _crashTestAt = DateTime.UtcNow.AddSeconds(CrashTestDelaySeconds);
+            _groupNote = CheckControlGroups(team);
             Log.Info(Tag + "deployment over " + Seconds((DateTime.UtcNow - _missionSince).TotalSeconds) + " s into the mission; player " +
                      (team != null && team.IsPlayerGeneral ? "is" : "is NOT") + " the general; formations " + DescribeFormations(team) + "; " +
                      CountLancers(team) + " riders with couchable lances; Charge ordered to " + charged + " formation(s); " + mainNote +
@@ -513,6 +539,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (!mission.IsFastForward) mission.SetFastForwardingFromUI(true);
             _fastForwardSeen |= mission.IsFastForward;
             KeepPlayerAgentSafe(mission);
+            TickCrashTest(mission, now);
             if ((now - _lastCharge).TotalSeconds >= RechargeSeconds)
             {
                 _lastCharge = now;
@@ -700,6 +727,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 }
             }
 
+            notes.Add(_groupNote ?? "no control-group check");
+            notes.Add(_crashNote ?? "no crash test");
+            if (_groupNote != null && _groupNote.Contains("FAILED")) _checksFailed++;
+            if (_crashNote != null && _crashNote.Contains("FAILED")) _checksFailed++;
+            notes.Add("cleave by every agent: " + CleaveDamageModel.Stats());
             if (_failure == null) _run++;
             else _failed++;
             LogBattle(notes);
@@ -763,6 +795,86 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _screensClosed = 0;
             _signature = null;
             _finishedEncounter = false;
+            CleaveDamageModel.TestEveryAgent = false;
+            _crashTestAt = default;
+            _crashCheckAt = -1f;
+            _crashRider = _crashHorse = null;
+            _crashNote = null;
+            _groupNote = null;
+        }
+
+        /// <summary>
+        /// Horse-crash check: a few seconds into the fight one mounted AI rider's horse is crashed as the worst case (no
+        /// protection, a sure throw); a moment later the rider must be on foot and the horse hurt.
+        /// </summary>
+        private void TickCrashTest(Mission mission, DateTime now)
+        {
+            try
+            {
+                if (_crashTestAt != default && now >= _crashTestAt)
+                {
+                    _crashTestAt = default;
+                    var logic = HorseCrashLogic.Current;
+                    var rider = logic == null ? null : FindCrashRider(mission);
+                    if (rider == null)
+                    {
+                        _crashNote = logic == null ? "crash test FAILED (no crash logic in the mission)" : "crash test skipped (no mounted rider)";
+                        if (logic == null) Log.Warn(Tag + _crashNote + ".");
+                        else Log.Info(Tag + _crashNote + ".");
+                        return;
+                    }
+
+                    _crashRider = rider;
+                    _crashHorse = rider.MountAgent;
+                    _crashHealthBefore = _crashHorse.Health;
+                    var done = logic.ForceTestCrash(rider);
+                    _crashCheckAt = mission.CurrentTime + CrashCheckMissionSeconds;
+                    _crashNote = "crash test not checked (the battle ended first)";
+                    Log.Info(Tag + "crash test on " + (rider.Character?.Name?.ToString() ?? "a rider") + ": " + (done ?? "nothing done") + ".");
+                }
+
+                if (_crashCheckAt < 0f || mission.CurrentTime < _crashCheckAt) return;
+                _crashCheckAt = -1f;
+                if (_crashRider == null || !_crashRider.IsActive())
+                {
+                    _crashNote = "crash test inconclusive (the rider died)";
+                }
+                else
+                {
+                    var thrown = !ReferenceEquals(_crashRider.MountAgent, _crashHorse);
+                    var hurt = _crashHorse != null && (!_crashHorse.IsActive() || _crashHorse.Health < _crashHealthBefore);
+                    _crashNote = "crash test " + (thrown && hurt ? "PASS" : "FAILED") + " (rider " + (thrown ? "on foot" : "STILL MOUNTED") + ", horse " +
+                                 (hurt ? "hurt" : "NOT HURT") + ")";
+                }
+
+                if (_crashNote.Contains("FAILED")) Log.Warn(Tag + _crashNote + ".");
+                else Log.Info(Tag + _crashNote + ".");
+                _crashRider = _crashHorse = null;
+            }
+            catch (Exception ex)
+            {
+                _crashTestAt = default;
+                _crashCheckAt = -1f;
+                _crashNote = "crash test FAILED (exception)";
+                Log.Error("dev.autotest", ex, "crash test");
+            }
+        }
+
+        /// <summary>An active AI rider on a live horse, the player's side first.</summary>
+        private static Agent FindCrashRider(Mission mission)
+        {
+            Agent fallback = null;
+            foreach (var agent in mission.Agents)
+            {
+                if (agent == null || !agent.IsHuman || !agent.IsActive() || agent.IsMainAgent) continue;
+                if (agent.Controller != AgentControllerType.AI) continue;
+                var horse = agent.MountAgent;
+                if (horse == null || !horse.IsActive()) continue;
+                if (agent.Team != null && agent.Team == mission.PlayerTeam) return agent;
+                if (fallback == null) fallback = agent;
+            }
+
+            return fallback;
         }
 
         /// <summary>Notes the mission time and real duration of the battle (once per battle).</summary>
@@ -900,6 +1012,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 var lancers = _army.Troops(TestTroopKind.Lancer).ToList();
                 foreach (var troop in crossbowmen) preset.Set(troop.StringId, 5);
                 foreach (var troop in lancers) preset.Set(troop.StringId, 8);
+                if (crossbowmen.Count > 0) _presetGroups.Add(5);
+                if (lancers.Count > 0) _presetGroups.Add(8);
                 Log.Info("[autotest] control-group presets for this test campaign (in memory only): " + crossbowmen.Count +
                          " crossbowman type(s) to group 5, " + lancers.Count + " lancer type(s) to group 8.");
             }
@@ -907,6 +1021,29 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 Log.Error("dev.autotest", ex, "setting control-group presets");
             }
+        }
+
+        /// <summary>
+        /// The test presets in force after deployment: every group they fill (5 for crossbowmen, 8 for lancers) has troops.
+        /// </summary>
+        private string CheckControlGroups(Team team)
+        {
+            if (_presetGroups.Count == 0) return "control groups not checked (no test presets)";
+            if (team == null || !team.IsPlayerGeneral) return "control groups not checked (the player is not the general)";
+            var parts = new List<string>();
+            var ok = true;
+            foreach (var group in _presetGroups)
+            {
+                var index = ScarcityAndSteel.Core.ControlGroups.ControlGroupPreset.FormationIndex(group);
+                var count = index < 0 ? 0 : team.GetFormation((FormationClass)index)?.CountOfUnits ?? 0;
+                if (count == 0) ok = false;
+                parts.Add("group " + group + " " + count);
+            }
+
+            var note = "control groups " + (ok ? "PASS" : "FAILED") + " (" + string.Join(", ", parts) + ")";
+            if (ok) Log.Info(Tag + note + ".");
+            else Log.Warn(Tag + note + ".");
+            return note;
         }
 
         private void LogBattle(List<string> notes)

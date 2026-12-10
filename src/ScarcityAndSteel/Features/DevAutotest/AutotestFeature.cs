@@ -675,7 +675,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 LogWars();
                 LogStatus();
             }
-            var battlesFailed = _battles != null && _battles.Failed > 0;
+            var battlesFailed = _battles != null && (_battles.Failed > 0 || _battles.ChecksFailed > 0);
             var verdict = failure == null && Log.ErrorCount == 0 && !battlesFailed ? "PASS" : "FAIL";
             Log.Info("[autotest] RESULT " + verdict + ": " + days.ToString("0.0", CultureInfo.InvariantCulture) + " in-game days in " +
                      minutes.ToString("0.0", CultureInfo.InvariantCulture) + " real minutes, " + Log.ErrorCount + " errors, " +
