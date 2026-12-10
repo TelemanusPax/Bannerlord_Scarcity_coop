@@ -17,9 +17,10 @@ namespace ScarcityAndSteel.Core.Recruitment
     /// roll succeeds, a filled slot may be upgraded. Expected days to fill an empty slot i is 1 / p(i), so the vanilla
     /// mean over the 6 slots is about 5.6 days in a large realm and about 2 days in a one-town realm.
     ///
-    /// The mod multiplies only the fill roll (empty slot) by <see cref="FillFactor"/> so that the mean expected refill
-    /// time over the 6 slots equals the setting, whatever the realm size. Upgrade rolls stay vanilla, and the vanilla
-    /// policy / perk / option factors still apply relatively.
+    /// The refill window (<see cref="RefillWindow"/>) replaced the scaled daily roll: <see cref="VanillaSlotProbability"/>
+    /// now gives the plain chance that the game's modifier factor is measured against. <see cref="FillFactor"/> (the
+    /// mean expected refill time over the 6 slots equals a target) remains as the fallback for a game whose daily
+    /// update can't be patched.
     /// </summary>
     public static class VolunteerRefill
     {

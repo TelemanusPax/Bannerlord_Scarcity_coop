@@ -23,13 +23,15 @@ namespace ScarcityAndSteel.Features.Recruitment
     /// <summary>
     /// Spec 1, recruiting rights. The settlement's own lord grants rights (Core: <see cref="RecruitingRights"/>):
     /// own clan always; players need clan tier 2; refused at war or below relation -10; paid between -10 and 10
-    /// (fee = 100% of the recruit price, paid to the lord); free from relation 10.
+    /// (fee = 100% of the recruit price, paid to the lord); without a fee from relation 10. Wherever another lord
+    /// grants them, the recruiting premium (spec 1.7, 50% of the price) also goes to him.
     /// <list type="bullet">
     /// <item>Player UI (every machine, local decision on synchronised state): the town/village "Recruit troops" option
     ///   is disabled with the spec's message (SettlementAccessModel decorator), and the notables' slots are locked
     ///   (VolunteerModel decorator).</item>
-    /// <item>Price: the fee is added to the recruit price (PartyWageModel decorator), so the recruitment screen, the
-    ///   single-player purchase and Coop's server-side purchase all charge it.</item>
+    /// <item>Price: the premium and fee are added to the recruit price, and the own-fief price (spec 1.6,
+    ///   <see cref="OwnFiefPriceFeature"/>) applied (PartyWageModel decorator), so the recruitment screen, the
+    ///   single-player purchase and Coop's server-side purchase all charge them.</item>
     /// <item>Owner payment (authority): AI recruits via the troop-recruited event, single-player player recruits via
     ///   RecruitmentVM.OnDone, co-op player recruits around Coop's server-side purchase (<see cref="CoopRecruitFeePatch"/>,
     ///   which fires no event).</item>
@@ -56,8 +58,9 @@ namespace ScarcityAndSteel.Features.Recruitment
         public override string Describe()
         {
             var rules = RightsService.CurrentRules();
-            return "free at relation " + rules.FreeRelation + ", paid from " + rules.PaidRelation + " (" + rules.FeePercent.ToString("0")
-                   + "%), players from clan tier " + rules.PlayerMinTier + ", partner " + rules.Partner
+            return "no fee from relation " + rules.FreeRelation + ", paid from " + rules.PaidRelation + " (" + rules.FeePercent.ToString("0")
+                   + "% fee), premium " + RecruitPrices.CurrentRules().PremiumPercent.ToString("0.##") + "% wherever granted"
+                   + ", players from clan tier " + rules.PlayerMinTier + ", partner " + rules.Partner
                    + (rules.PartnerRequests ? " until they answer" : string.Empty)
                    + (Settings.On(K.RecruitRightsAiRespects) ? ", AI respects" : ", AI ignores");
         }
@@ -98,12 +101,21 @@ namespace ScarcityAndSteel.Features.Recruitment
         }
     }
 
-    /// <summary>Adds the rights fee to the price of a volunteer when the buyer only has paid rights.</summary>
+    /// <summary>
+    /// The price of a volunteer at a notable (PartyWageModel decorator, outermost of the mod's; Core:
+    /// <see cref="RecruitPricing"/>): in the buyer's own fief the own-fief price (spec 1.6, <c>recruit.own_fief.*</c>);
+    /// in another lord's fief where the rights are granted the recruiting premium (spec 1.7), plus the rights fee in the
+    /// paid band, both paid to that lord. The same on every machine (synchronised state and settings only). Prices asked
+    /// outside a notable purchase (no recruiting context, no notable offering the troop) and the yardstick scopes
+    /// (<see cref="RecruitContext.Suppressed"/>: upgrade costs, ransom values, garrison auto-recruitment) stay unchanged.
+    /// </summary>
     public sealed class SnsRightsRecruitCostModel : PartyWageModel
     {
+        private static readonly TextObject OwnFiefText = new TextObject("{=!}Own fief (Scarcity & Steel)");
+        private static readonly TextObject PremiumText = new TextObject("{=!}Recruiting premium (Scarcity & Steel)");
         private static readonly TextObject FeeText = new TextObject("{=!}Recruiting rights fee");
 
-        /// <summary>The decorator of the running campaign (used to price fees without the fee itself).</summary>
+        /// <summary>The decorator of the running campaign (used to price a recruit without the mod's adjustments).</summary>
         internal static SnsRightsRecruitCostModel Instance { get; private set; }
 
         public SnsRightsRecruitCostModel()
@@ -123,10 +135,11 @@ namespace ScarcityAndSteel.Features.Recruitment
             var result = BaseModel.GetTroopRecruitmentCost(troop, buyerHero, withoutItemCost);
             try
             {
-                if (!Settings.On(K.RecruitRights) || troop == null || buyerHero == null || RecruitContext.Suppressed) return result;
+                if (troop == null || buyerHero == null || RecruitContext.Suppressed || !RecruitPrices.AnyOn) return result;
                 var settlement = SettlementForFee(troop, buyerHero);
-                var fee = FeeFor(troop, buyerHero, result.RoundedResultNumber, settlement);
-                if (fee > 0) ExplainedNumbers.AddToResult(ref result, fee, FeeText);
+                if (settlement == null) return result;
+                var price = RecruitPrices.Compute(troop, buyerHero, result.RoundedResultNumber, settlement);
+                if (price.Changed) Apply(ref result, price);
             }
             catch (Exception ex)
             {
@@ -136,7 +149,25 @@ namespace ScarcityAndSteel.Features.Recruitment
         }
 
         /// <summary>
-        /// The settlement whose rights the price must include: the AI recruiting context, or, for a human player, the
+        /// Puts the composed price into the game's number: one line per adjustment, then the game's minimum of 1 lifted
+        /// for a free recruit, and the result made exactly the composed whole price (the game's own price may be
+        /// fractional and it rounds halves to even), so the premium and fee the lord receives are exactly what the buyer
+        /// paid on top.
+        /// </summary>
+        private static void Apply(ref ExplainedNumber result, RecruitPrice price)
+        {
+            if (price.Discount > 0) ExplainedNumbers.AddToResult(ref result, -price.Discount, OwnFiefText);
+            if (price.Premium > 0) ExplainedNumbers.AddToResult(ref result, price.Premium, PremiumText);
+            if (price.Fee > 0) ExplainedNumbers.AddToResult(ref result, price.Fee, FeeText);
+            if (price.Free) result.LimitMin(0f);
+            var unclamped = result.BaseNumber + result.BaseNumber * result.SumOfFactors;
+            var drift = price.Total - unclamped;
+            if (Math.Abs(drift) > 0.001f)
+                ExplainedNumbers.AddToResult(ref result, drift, price.Discount > 0 ? OwnFiefText : price.Premium > 0 ? PremiumText : FeeText);
+        }
+
+        /// <summary>
+        /// The settlement whose terms the price must include: the AI recruiting context, or, for a human player, the
         /// settlement they stand in when one of its notables offers the troop (the recruitment screen in single-player
         /// and on a co-op client, and Coop's server-side purchase, which recomputes the price the same way).
         /// </summary>
@@ -147,18 +178,20 @@ namespace ScarcityAndSteel.Features.Recruitment
             return PlayerHeroes.IsHumanPlayer(buyer) ? RightsService.FindOfferingSettlement(buyer, troop) : null;
         }
 
-        /// <summary>Price of a recruit before this decorator's fee.</summary>
-        internal int PriceWithoutFee(CharacterObject troop, Hero buyer)
+        /// <summary>Price of a recruit before the mod's own-fief price, premium and fee (the models below this one).</summary>
+        internal int BasePrice(CharacterObject troop, Hero buyer)
             => BaseModel.GetTroopRecruitmentCost(troop, buyer).RoundedResultNumber;
 
-        /// <summary>The fee one recruit of <paramref name="troop"/> costs <paramref name="buyer"/> at the settlement.</summary>
-        internal static int FeeFor(CharacterObject troop, Hero buyer, int price, Settlement settlement)
+        /// <summary>
+        /// What the settlement's lord receives for one recruit of <paramref name="troop"/> bought by
+        /// <paramref name="buyer"/>: the recruiting premium and, in the paid band, the rights fee in its price (0 in the
+        /// buyer's own fief, where rights are refused, or with the rights off). <paramref name="basePrice"/> is
+        /// <see cref="BasePrice"/>.
+        /// </summary>
+        internal static int PaidToLordFor(CharacterObject troop, Hero buyer, int basePrice, Settlement settlement)
         {
             if (troop == null || buyer == null || settlement == null || troop.IsHero || !Settings.On(K.RecruitRights)) return 0;
-            var isPlayer = PlayerHeroes.IsHumanPlayer(buyer);
-            if (!RightsService.Applies(isPlayer)) return 0;
-            var decision = RightsService.Decide(buyer, settlement, isPlayer);
-            return decision.Outcome == RightsOutcome.Paid ? RecruitingRights.Fee(price, decision.FeeFraction) : 0;
+            return RecruitPrices.Compute(troop, buyer, basePrice, settlement).ToLord;
         }
     }
 
@@ -256,7 +289,7 @@ namespace ScarcityAndSteel.Features.Recruitment
         }
     }
 
-    /// <summary>Authority: pays the settlement's lord the rights fee AI parties paid with their recruits.</summary>
+    /// <summary>Authority: pays the settlement's lord the premium and rights fee AI parties paid with their recruits.</summary>
     internal sealed class RecruitingRightsBehavior : CampaignBehaviorBase
     {
         public override void RegisterEvents()
@@ -269,16 +302,16 @@ namespace ScarcityAndSteel.Features.Recruitment
         private static void OnTroopRecruited(Hero recruiter, Settlement settlement, Hero recruitmentSource,
             CharacterObject troop, int count)
         {
-            // Mercenaries (no source hero) and map recruits (no settlement) carry no rights fee.
+            // Mercenaries (no source hero) and map recruits (no settlement) carry no premium or fee.
             if (!NetworkRole.IsAuthority || recruiter == null || settlement == null || recruitmentSource == null
                 || troop == null || count <= 0 || !Settings.On(K.RecruitRights)) return;
             try
             {
                 var model = SnsRightsRecruitCostModel.Instance;
-                // Only pass on a fee that was part of the price paid.
+                // Only pass on a premium or fee that was part of the price paid.
                 if (model == null || SnsRightsRecruitCostModel.SettlementForFee(troop, recruiter) != settlement) return;
-                var fee = SnsRightsRecruitCostModel.FeeFor(troop, recruiter, model.PriceWithoutFee(troop, recruiter), settlement);
-                if (fee > 0) PayOwner(settlement, (long)fee * count);
+                var toLord = SnsRightsRecruitCostModel.PaidToLordFor(troop, recruiter, model.BasePrice(troop, recruiter), settlement);
+                if (toLord > 0) PayOwner(settlement, (long)toLord * count);
             }
             catch (Exception ex)
             {
@@ -286,18 +319,18 @@ namespace ScarcityAndSteel.Features.Recruitment
             }
         }
 
-        /// <summary>The fee was already taken from the buyer with the price (gold sink); the lord receives it.</summary>
+        /// <summary>The premium and fee were already taken from the buyer with the price (gold sink); the lord receives them.</summary>
         internal static void PayOwner(Settlement settlement, long amount)
         {
             var owner = settlement?.OwnerClan?.Leader;
             if (owner == null || !owner.IsAlive || amount <= 0) return;
             var gold = amount > int.MaxValue ? int.MaxValue : (int)amount;
             GiveGoldAction.ApplyBetweenCharacters(null, owner, gold, !PlayerHeroes.IsHumanPlayer(owner));
-            Log.Debug("[" + RecruitingRightsFeature.FeatureId + "] rights fee " + gold + " to " + owner.Name + " (" + settlement.Name + ")");
+            Log.Debug("[" + RecruitingRightsFeature.FeatureId + "] recruiting premium and fee " + gold + " to " + owner.Name + " (" + settlement.Name + ")");
         }
     }
 
-    /// <summary>Marks the settlement an AI party recruits volunteers in, for the rights fee in the price.</summary>
+    /// <summary>Marks the settlement an AI party recruits volunteers in, for the own-fief price, premium and fee in the price.</summary>
     [HarmonyPatch(typeof(RecruitmentCampaignBehavior), "RecruitVolunteersFromNotable")]
     internal static class RecruitContextPatch
     {
@@ -306,7 +339,7 @@ namespace ScarcityAndSteel.Features.Recruitment
         private static void Finalizer() => RecruitContext.Exit();
     }
 
-    /// <summary>Upgrade costs are differences of recruitment prices: no rights fee in them.</summary>
+    /// <summary>Upgrade costs are differences of recruitment prices: no own-fief price, premium or fee in them.</summary>
     [HarmonyPatch(typeof(DefaultPartyTroopUpgradeModel), "GetGoldCostForUpgrade")]
     internal static class UpgradeCostNoFeePatch
     {
@@ -315,7 +348,7 @@ namespace ScarcityAndSteel.Features.Recruitment
         private static void Finalizer() => RecruitContext.Unsuppress();
     }
 
-    /// <summary>Ransom values are based on recruitment prices: no rights fee in them.</summary>
+    /// <summary>Ransom values are based on recruitment prices: no own-fief price, premium or fee in them.</summary>
     [HarmonyPatch(typeof(DefaultRansomValueCalculationModel), "PrisonerRansomValue")]
     internal static class RansomNoFeePatch
     {
@@ -324,7 +357,7 @@ namespace ScarcityAndSteel.Features.Recruitment
         private static void Finalizer() => RecruitContext.Unsuppress();
     }
 
-    /// <summary>A garrison's automatic recruiting happens in its owner's own fiefs: no rights fee.</summary>
+    /// <summary>A garrison's automatic recruiting happens in its owner's own fiefs: no own-fief price, premium or fee.</summary>
     [HarmonyPatch(typeof(GarrisonRecruitmentCampaignBehavior), "TickAutoRecruitmentGarrisonChange")]
     internal static class GarrisonRecruitNoFeePatch
     {
@@ -353,8 +386,9 @@ namespace ScarcityAndSteel.Features.Recruitment
     }
 
     /// <summary>
-    /// Single-player: after the player buys recruits, the lords whose rights were paid for receive the fees.
-    /// (In co-op Coop replaces OnDone with a request to the server; <see cref="CoopRecruitFeePatch"/> pays the lords there.)
+    /// Single-player: after the player buys recruits, the lords of the fiefs they recruited in receive the premiums and
+    /// fees. (In co-op Coop replaces OnDone with a request to the server; <see cref="CoopRecruitFeePatch"/> pays the
+    /// lords there.)
     /// </summary>
     [HarmonyPatch(typeof(RecruitmentVM), "OnDone")]
     internal static class PlayerRecruitFeePatch
@@ -380,7 +414,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                     var troop = item?.Character;
                     var settlement = item?.Owner?.OwnerHero?.CurrentSettlement;
                     if (troop == null || settlement == null) continue;
-                    var fee = SnsRightsRecruitCostModel.FeeFor(troop, main, model.PriceWithoutFee(troop, main), settlement);
+                    var fee = SnsRightsRecruitCostModel.PaidToLordFor(troop, main, model.BasePrice(troop, main), settlement);
                     if (fee <= 0) continue;
                     if (__state == null) __state = new PendingFees { GoldBefore = main.Gold };
                     __state.Fees.TryGetValue(settlement, out var sum);

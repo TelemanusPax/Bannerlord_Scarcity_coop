@@ -190,7 +190,7 @@ namespace ScarcityAndSteel.Core.Recruitment
                     return "Scarcity & Steel: you are at war with " + his + " realm.";
                 case RightsRefusal.Relation:
                     return "Scarcity & Steel: your relation with " + him + " is " + relation + "; " + he
-                           + " sells recruiting rights from " + rules.PaidRelation + " and grants them free from "
+                           + " sells recruiting rights from " + rules.PaidRelation + " and grants them without a fee from "
                            + rules.FreeRelation + ".";
                 case RightsRefusal.PartnerRefuses:
                     return partnerAnswered

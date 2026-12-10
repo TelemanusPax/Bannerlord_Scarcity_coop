@@ -287,7 +287,7 @@ namespace ScarcityAndSteel.Core.Recruitment
                 case PartnerPolicy.NeverGrant:
                     return "rights are refused (the campaign's default for the other player's fiefs)";
                 default:
-                    return "the relation rule applies (free, for a fee or refused, as with any lord)";
+                    return "the relation rule applies (granted, granted for a fee or refused, as with any lord)";
             }
         }
 

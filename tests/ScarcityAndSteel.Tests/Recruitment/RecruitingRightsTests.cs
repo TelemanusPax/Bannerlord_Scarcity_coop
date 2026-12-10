@@ -254,7 +254,7 @@ namespace ScarcityAndSteel.Tests.Recruitment
             Assert.DoesNotContain("You need 0", tier);
 
             Assert.Equal("Lord Derthert has not granted you the rights to recruit from this fief. "
-                         + "Scarcity & Steel: your relation with him is -15; he sells recruiting rights from -10 and grants them free from 10.",
+                         + "Scarcity & Steel: your relation with him is -15; he sells recruiting rights from -10 and grants them without a fee from 10.",
                 RecruitingRights.RefusalMessage(RightsRefusal.Relation, "Derthert", false, false, -15, rules, 3, false));
             Assert.Equal("Lady Rhagaea has not granted you the rights to recruit from this village. "
                          + "Scarcity & Steel: you are at war with her realm.",

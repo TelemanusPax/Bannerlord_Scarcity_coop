@@ -283,10 +283,9 @@ namespace ScarcityAndSteel.Features.Recruitment
                 return AskedAt.TryGetValue(settlement.StringId, out var at) && DateTime.UtcNow - at < AskCooldown;
         }
 
+        /// <summary>The rights now, with what recruits cost: the premium (and in the paid band the fee) go to the lord.</summary>
         private static string DescribeNow(RightsDecision decision)
-            => decision.Outcome == RightsOutcome.Free ? "free"
-                : decision.Outcome == RightsOutcome.Paid ? "for a fee of " + (decision.FeeFraction * 100).ToString("0") + "% of the price"
-                : "refused";
+            => RecruitPricing.DescribeTerms(decision, RecruitPrices.CurrentRules().PremiumPercent);
 
         // ---------------------------------------------------------------- answering
 

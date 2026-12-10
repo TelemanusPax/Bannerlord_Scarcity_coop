@@ -14,7 +14,8 @@ namespace ScarcityAndSteel.Features.Recruitment
     /// <summary>
     /// Playtest Imp #4: every notable offers <c>recruit.slots.mult</c> (5) times vanilla's 6 recruit slots, 30 by default.
     /// Each vanilla slot becomes a group of slots that refill with that slot's chance and open when vanilla opens that
-    /// slot (<see cref="RecruitSlots"/>); with slow refill each slot still takes <c>days_per_slot</c> on average.
+    /// slot (<see cref="RecruitSlots"/>); with slow refill every empty slot refills on its own day of the refill window
+    /// (<c>recruit.slow_refill.min_days</c> to <c>max_days</c>, <see cref="SlowRefillFeature"/>).
     ///
     /// Parts (see RecruitSlotsPatches.cs): the slot arrays (<c>Hero.VolunteerTypes</c>) are enlarged on every machine
     /// (loaded and new games, new heroes, heroes Coop creates on clients, settings changes); the game's loops over 6

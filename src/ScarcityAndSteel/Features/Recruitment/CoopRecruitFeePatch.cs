@@ -14,11 +14,11 @@ namespace ScarcityAndSteel.Features.Recruitment
 {
     /// <summary>
     /// Co-op: a player's recruit purchase runs on the server in Coop's TroopRosterInterface.HandleOnRecruitmentDone
-    /// (written against Coop v0.1.8, found by reflection). Its price includes the rights fee (our PartyWageModel
-    /// decorator) but it fires no troop-recruited event, so nothing passed the fee on to the lord. This prefix replays
-    /// Coop's own checks read-only before anything changes (party, seller, troop and slot, each slot once) and adds up
-    /// the fee per settlement; the postfix pays each lord only if the buyer's gold actually dropped (the purchase went
-    /// through). When the method can't be found the fee stays a gold sink, as before, and the log says so once.
+    /// (written against Coop v0.1.8, found by reflection). Its price includes the recruiting premium and the rights fee
+    /// (our PartyWageModel decorator) but it fires no troop-recruited event, so nothing passed them on to the lord. This
+    /// prefix replays Coop's own checks read-only before anything changes (party, seller, troop and slot, each slot once)
+    /// and adds up premium and fee per settlement; the postfix pays each lord only if the buyer's gold actually dropped
+    /// (the purchase went through). When the method can't be found they stay a gold sink, and the log says so once.
     /// </summary>
     [HarmonyPatch]
     internal static class CoopRecruitFeePatch
@@ -116,7 +116,7 @@ namespace ScarcityAndSteel.Features.Recruitment
 
             if (_target == null)
                 CoopChat.Unavailable("recruitment purchase (TroopRosterInterface.HandleOnRecruitmentDone)",
-                    "rights fees in co-op player purchases are charged but not passed on to the lord", FeatureId);
+                    "recruiting premiums and rights fees in co-op player purchases are charged but not passed on to the lord", FeatureId);
             else if (_tryGetObject == null)
                 Log.Warn("[" + FeatureId + "] Coop's object manager was not found; co-op purchases match sellers and troops by id instead.");
         }
@@ -155,11 +155,11 @@ namespace ScarcityAndSteel.Features.Recruitment
                     : SameId(troopId, troop.StringId, "CharacterObject_");
                 if (!sameTroop || !purchase.Ledger.TryClaimSlot(seller, index)) continue;
 
-                // Only a fee that is part of the price Coop charges (the settlement the buyer stands in).
+                // Only a premium or fee that is part of the price Coop charges (the settlement the buyer stands in).
                 var settlement = seller.CurrentSettlement;
                 if (settlement == null || SnsRightsRecruitCostModel.SettlementForFee(troop, buyer) != settlement) continue;
                 purchase.Ledger.AddFee(settlement,
-                    SnsRightsRecruitCostModel.FeeFor(troop, buyer, model.PriceWithoutFee(troop, buyer), settlement));
+                    SnsRightsRecruitCostModel.PaidToLordFor(troop, buyer, model.BasePrice(troop, buyer), settlement));
             }
 
             return purchase.Ledger.HasFees ? purchase : null;
