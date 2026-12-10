@@ -18,9 +18,25 @@ Compared section by section; only these differ:
   "Control groups" button in the party screen. Package "skills-ui" (SK25–SK35).
 - "Imp: EZ Arena Info": a list of active tournaments from the arena menu, with map tracking. Package
   "arena-info" (TW5–TW10).
-- "Imp: Coop improvement" (merge families, join parties, one player moves the map): a read-only research agent is
-  checking what Coop v0.1.8 synchronises before deciding what can be built.
+- "Imp: Coop improvement" (merge families, join parties, one player moves the map): families merge through Coop's
+  own *join clan* (CO11; real sibling relations are not built: irreversible, and Coop then refuses leaving the
+  clan). "March together" is package "coop-march" (CO12–CO19): the follower's party follows the leader's, waits
+  outside towns and goes to the leader's nearby battles; `!march stop` in the chat ends it (CO22).
 - Unchanged and already built: sections 2, 4, 6–12, Bug #1, Bug #2, Imp #1–#5.
+
+Status (newest last):
+
+- Merged into main: Sturgia (b8ede48), arena-info (43c0467, then the option moved above *Back to town center*,
+  da1d786), recruitment (906b9de), coop-march (2743724) plus `!march stop` (0d7e8ed), the clan-merge fixes
+  (a491daa: a player who joined the other player's clan keeps a leader's party size, CO20; army templates skip
+  players' clans on Coop's server too, CO21). Version 1.2.0 set (b400b22). 1240 unit tests pass; check-patches 54/54
+  with Coop's folder; check-coop PASS (it now also checks the march's Coop lookup).
+- Still running: packages "ammunition" and "skills-ui" (worktree agents); a docs agent applying the arena-info,
+  recruitment and coop-march handoffs to DECISIONS/PLAYTEST/COMPATIBILITY/README (PLAYTEST gets "New in 1.2.0").
+- To do after skills-ui merges: skills after *join clan* (Coop moves the joiner's companions and family into the
+  other clan; the server's rule lets only the clan leader's player spend on them, and the skills windows read
+  `Clan.PlayerClan`, which stays the old clan until rejoining). Then the autotest's UI shots of the control-groups
+  editor, gen-docs, the full checks, a Coop autotest with a battle, setup `--check`, the exe.
 
 Each package works in its own worktree (branch `worktree-agent-<id>`) and leaves `docs/handoff/<package>.md` with
 the DECISIONS/PLAYTEST/COMPATIBILITY/README text. The lead then merges, bumps to 1.2.0, regenerates docs
