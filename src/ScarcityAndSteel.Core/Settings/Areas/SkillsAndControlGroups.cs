@@ -28,6 +28,13 @@ namespace ScarcityAndSteel.Core.Settings
         public const string ControlGroups = "control_groups.enabled";
         public const string ControlGroupsReapply = "control_groups.reapply_after_deployment";
         public const string ControlGroupsPartyButton = "control_groups.party_button";
+
+        // Player cleave (1.3.0)
+        public const string SkillsCleave = "skills.cleave.enabled";
+        public const string SkillsCleavePolearmSkill = "skills.cleave.polearm_skill";
+        public const string SkillsCleaveTwoHandedSkill = "skills.cleave.two_handed_skill";
+        public const string SkillsCleaveForceKept = "skills.cleave.force_kept";
+        public const string SkillsCleaveMaxMen = "skills.cleave.max_men";
     }
 
     public static partial class SettingsCatalog
@@ -76,6 +83,16 @@ namespace ScarcityAndSteel.Core.Settings
                 "Skills can rise up to the maximum below; the XP curve continues the vanilla curve smoothly past level 1024.");
             Int(a, K.SkillsMaxLevel, 2332, 300, 2334, "Maximum skill level",
                 "Highest level any skill can reach (2334 is the most the game's XP numbers can hold).");
+            Bool(a, K.SkillsCleave, true, "Cleave (your character only)",
+                "Your own character's swings cut through the first man and on into the next: a two-handed polearm with Polearm above the skill below, or a two-handed sword, axe or mace with Two Handed above its skill below. Not companions or troops; in co-op each player's own character. A shield block or a hit that does no damage still stops the swing.");
+            Int(a, K.SkillsCleavePolearmSkill, 250, 0, 2334, "Cleave: Polearm skill",
+                "Your Polearm skill must be above this to cleave with a swung two-handed polearm.");
+            Int(a, K.SkillsCleaveTwoHandedSkill, 250, 0, 2334, "Cleave: Two Handed skill",
+                "Your Two Handed skill must be above this to cleave with a two-handed sword, axe or mace.");
+            Float(a, K.SkillsCleaveForceKept, 0.6, 0.5, 0.95, "Cleave: force carried on",
+                "Share of the swing's force carried into the next man: at 0.6 the second man is hit with 60% of it and the third with 36%. The game's own two-handed axes and maces keep at most half (less what armour absorbed), and nothing else carries on.");
+            Int(a, K.SkillsCleaveMaxMen, 3, 2, 10, "Cleave: most men per swing",
+                "Most men one swing cuts through (at least two). The swing also stops when its force would drop below a quarter.");
         }
 
         static partial void RegisterControlGroups()
