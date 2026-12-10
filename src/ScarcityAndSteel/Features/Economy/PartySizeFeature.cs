@@ -128,8 +128,13 @@ namespace ScarcityAndSteel.Features.Economy
 
         private static bool Applies(Hero hero) => hero?.Clan != null && Settings.On(K.PartySize) && CampaignState.Started;
 
+        /// <summary>
+        /// A clan leader's effect for the clan leader and for every human player's hero: a co-op player who joined the other
+        /// player's clan (Coop's "join clan") keeps commanding a party of a leader's size, not a member's share (DECISIONS
+        /// CO20). The same on every machine: Coop's player registry, or the main hero in single-player.
+        /// </summary>
         private static int Effect(Hero hero, int tier)
-            => PartySizeCurve.TierEffect(tier, MaxClanTier(), Settings.Int(K.PartySizeTopTier), hero.Clan.Leader == hero,
-                Settings.Double(K.PartySizeMemberShare));
+            => PartySizeCurve.TierEffect(tier, MaxClanTier(), Settings.Int(K.PartySizeTopTier),
+                hero.Clan.Leader == hero || Recruitment.PlayerHeroes.IsHumanPlayer(hero), Settings.Double(K.PartySizeMemberShare));
     }
 }

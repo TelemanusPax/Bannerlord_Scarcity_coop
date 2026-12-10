@@ -79,11 +79,11 @@ Coop's *join clan* makes the joining player (B) a member of the other player's (
 |---|---|---|
 | `Clan.PlayerClan` on B's game | Coop sets it only when a player joins the session, so until B rejoins it still names B's old clan. | War claims panel fixed here; skills uses listed in the handoff |
 | Skills (`SkillTreeVM`, `SkillRequestClient`, `SkillAwardBehavior` use `Clan.PlayerClan`) | Until B rejoins, B's skill window lists only B (the old clan is empty). After rejoining it lists A's clan, but the server refuses B's requests for those heroes: only the clan leader's player (A) may spend on companions and family (`SkillRequestServer`, `CoopChat.ControllerOfClan`). Each player still spends on their own hero. | Listed for the skills package |
-| Party size (`party.size`) | B is no longer a clan leader, so B's party gets the member share (0.6) of the clan-tier bonus instead of the leader's bonus. | Listed: a design choice for the lead |
+| Party size (`party.size`) | B is no longer the clan leader, but every human player's hero counts as a leader for the clan-tier bonus (CO20), so B keeps a leader's party size at A's clan tier. | Fixed by the lead |
 | Governance and food | Only A (the clan's leader) sets tax rates and food decrees at the clan's fiefs; B sees the usual "only <lord>…" explanation, unless B governs the town (food). | As designed |
 | Recruiting rights | B recruits at the clan's fiefs as the owner clan (no *Ask* option there); answers recorded earlier stay in the table and apply again only if B leaves the clan. | As designed |
 | Ammunition starting crates | Kept per hero: unaffected. | — |
-| Army templates (`TemplateRecruiting`) | Unrelated to joining: on Coop's server `Clan.PlayerClan` is not a player's clan, so companion-led parties of players' clans may follow AI templates. | Listed |
+| Army templates (`TemplateRecruiting`) | Unrelated to joining: on Coop's server `Clan.PlayerClan` is not a player's clan, so companion-led parties of players' clans could follow AI templates. Now any party led by a human player's hero or belonging to a clan a human player leads follows none (CO21). | Fixed by the lead |
 
 ## Playtest checklist
 

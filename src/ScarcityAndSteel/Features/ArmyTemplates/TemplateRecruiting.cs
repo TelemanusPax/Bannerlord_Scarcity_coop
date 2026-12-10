@@ -30,9 +30,11 @@ namespace ScarcityAndSteel.Features.CultureArmies
         {
             if (party == null || !party.IsLordParty || party.IsMainParty || party.IsGarrison) return null;
             var leader = party.LeaderHero;
-            if (leader == null || leader.IsHumanPlayerCharacter) return null;
+            if (leader == null || leader.IsHumanPlayerCharacter || Recruitment.PlayerHeroes.IsHumanPlayer(leader)) return null;
             var clan = leader.Clan ?? party.ActualClan;
             if (clan == null || clan == Clan.PlayerClan || clan.Culture == null) return null;
+            // Players' clans, also on Coop's server, where Clan.PlayerClan is not a player's clan (DECISIONS CO21).
+            if (clan.Leader != null && Recruitment.PlayerHeroes.IsHumanPlayer(clan.Leader)) return null;
             return ArmyTemplates.ChooseFor(clan.Culture.StringId, clan.StringId);
         }
 
