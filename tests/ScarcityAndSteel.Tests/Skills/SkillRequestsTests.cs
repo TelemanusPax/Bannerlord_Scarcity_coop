@@ -553,7 +553,8 @@ namespace ScarcityAndSteel.Tests.Skills
                          SkillRequestProblem.NotYours, SkillRequestProblem.NotPooled, SkillRequestProblem.UnknownSkill,
                          SkillRequestProblem.AtMaxLevel, SkillRequestProblem.NotEnoughXp, SkillRequestProblem.NothingToSpend,
                          SkillRequestProblem.UnknownPerk, SkillRequestProblem.PerkAlreadyPicked, SkillRequestProblem.PerkOtherChosen,
-                         SkillRequestProblem.PerkSkillTooLow, SkillRequestProblem.PerkEarlierTierFirst
+                         SkillRequestProblem.PerkSkillTooLow, SkillRequestProblem.PerkEarlierTierFirst, SkillRequestProblem.SecondPerkOff,
+                         SkillRequestProblem.SecondPerkNeedsFirst, SkillRequestProblem.SecondPerkPriceChanged, SkillRequestProblem.SecondPerkNotEnoughXp
                      })
             {
                 Assert.False(SkillRequests.ClosesRequests(SkillRequests.ProblemText(problem, "Rolf", "Riding")), problem.ToString());
@@ -561,6 +562,7 @@ namespace ScarcityAndSteel.Tests.Skills
 
             Assert.False(SkillRequests.ClosesRequests(SkillRequests.RaisedText("Rolf", "Riding", 1, 2)));
             Assert.False(SkillRequests.ClosesRequests(SkillRequests.PerkPickedText("Rolf", "Nomadic Traditions")));
+            Assert.False(SkillRequests.ClosesRequests(SkillRequests.SecondPerkPickedText("Rolf", "Nomadic Traditions", 635)));
             Assert.False(SkillRequests.ClosesRequests(null));
             Assert.False(SkillRequests.ClosesRequests(string.Empty));
         }
@@ -628,7 +630,17 @@ namespace ScarcityAndSteel.Tests.Skills
         [Theory]
         [InlineData("[sns:skill:Player_1:+]")]
         [InlineData("[sns:skill:Player_1:++Perk]")]
-        [InlineData("[sns:skill:Player_1:+Perk:5]")]
+        [InlineData("[sns:skill:Player_1:+Perk:0]")]
+        [InlineData("[sns:skill:Player_1:+Perk:05]")]
+        [InlineData("[sns:skill:Player_1:+Perk:-5]")]
+        [InlineData("[sns:skill:Player_1:+Perk:+5]")]
+        [InlineData("[sns:skill:Player_1:+Perk:5.0]")]
+        [InlineData("[sns:skill:Player_1:+Perk:1000000000000]")]
+        [InlineData("[sns:skill:Player_1:+Perk:]")]
+        [InlineData("[sns:skill:Player_1:+Perk:5:5]")]
+        [InlineData("[sns:skill:Player_1:++Perk:5]")]
+        [InlineData("[sns:skill:Player_1:+:5]")]
+        [InlineData("[sns:skill:*:+Perk:5]")]
         [InlineData("[sns:skill:Player_1:+Per k]")]
         [InlineData("[sns:skill:Player_1:+*]")]
         [InlineData("[sns:skill:Player_1:Perk+]")]
@@ -776,6 +788,175 @@ namespace ScarcityAndSteel.Tests.Skills
             Assert.Equal("Skill tree: that character's skill is still too low for that perk.",
                 SkillRequests.ProblemText(SkillRequestProblem.PerkSkillTooLow));
             Assert.True(SkillRequests.IsNote(SkillRequests.PerkPickedText("Rolf", "Nomadic Traditions")));
+        }
+
+        // ---------------------------------------------------------------- second perks of a tier
+
+        private static readonly SkillSpendRequest SecondB = SkillSpendRequest.SecondPerk("Player_1", "B", 635);
+
+        /// <summary>Everything the server checks for a second perk is fine.</summary>
+        private static SkillRequestFacts SecondGood()
+        {
+            var facts = PerkGood();
+            facts.SecondPerksOn = true;
+            facts.SecondCost = 635;
+            facts.SecondAffordable = true;
+            return facts;
+        }
+
+        [Fact]
+        public void Second_perk_tags_carry_the_price_and_round_trip()
+        {
+            var tag = SkillRequests.FormatTag(SecondB);
+            Assert.Equal("[sns:skill:Player_1:+B:635]", tag);
+            Assert.True(SkillRequests.TryParse(tag, out var parsed));
+            Assert.True(parsed.IsPerk);
+            Assert.True(parsed.IsSecondPerk);
+            Assert.Equal("B", parsed.PerkId);
+            Assert.Equal(635, parsed.Cost);
+            Assert.Equal(0, parsed.Levels);
+            Assert.False(SkillRequests.TryParse(SkillRequests.FormatTag(PickNomadic), out var plain) && plain.IsSecondPerk);
+            Assert.False(RightsChat.TryParse(tag, out _, out _));
+        }
+
+        [Fact]
+        public void The_largest_price_and_longest_ids_fit_coops_chat_limit()
+        {
+            var id = new string('a', SkillRequests.MaxIdLength);
+            var tag = SkillRequests.FormatTag(SkillSpendRequest.SecondPerk(id, id, SkillRequests.MaxPerkCost));
+            Assert.NotNull(tag);
+            Assert.True(tag.Length <= RightsChat.ClientMessageLength, tag.Length + " characters");
+            Assert.True(SkillRequests.TryParse(tag, out var parsed));
+            Assert.Equal(SkillRequests.MaxPerkCost, parsed.Cost);
+        }
+
+        [Fact]
+        public void Prices_out_of_range_cannot_be_formatted()
+        {
+            Assert.Null(SkillRequests.FormatTag(SkillSpendRequest.SecondPerk("Player_1", "B", SkillRequests.MaxPerkCost + 1)));
+            Assert.Null(SkillRequests.FormatTag(SkillSpendRequest.SecondPerk("Player_1", "B", -1)));
+            Assert.Equal("[sns:skill:Player_1:+B]", SkillRequests.FormatTag(SkillSpendRequest.SecondPerk("Player_1", "B", 0)));
+            var raiseWithCost = SkillSpendRequest.Raise("Player_1", "Riding", 2);
+            raiseWithCost.Cost = 5;
+            Assert.False(SkillRequests.IsValid(raiseWithCost));
+            var autoWithCost = SkillSpendRequest.Auto("Player_1");
+            autoWithCost.Cost = 5;
+            Assert.False(SkillRequests.IsValid(autoWithCost));
+        }
+
+        [Fact]
+        public void A_good_second_perk_passes()
+        {
+            Assert.Equal(SkillRequestProblem.None, SkillRequests.Check(SecondB, SecondGood()));
+        }
+
+        [Fact]
+        public void Second_perks_need_the_setting_the_pool_and_a_working_host()
+        {
+            var facts = SecondGood();
+            facts.SecondPerksOn = false;
+            Assert.Equal(SkillRequestProblem.SecondPerkOff, SkillRequests.Check(SecondB, facts));
+            facts = SecondGood();
+            facts.PoolOn = false;
+            Assert.Equal(SkillRequestProblem.SecondPerkOff, SkillRequests.Check(SecondB, facts));
+            Assert.Equal(SkillRequestProblem.None, SkillRequests.Check(PickNomadic, facts)); // free picks don't need the pool
+            facts = SecondGood();
+            facts.CanSpend = false;
+            Assert.Equal(SkillRequestProblem.CannotSpend, SkillRequests.Check(SecondB, facts));
+            facts = SecondGood();
+            facts.RequestsOn = false;
+            facts.SecondPerksOn = false;
+            Assert.Equal(SkillRequestProblem.RequestsOff, SkillRequests.Check(SecondB, facts));
+        }
+
+        [Fact]
+        public void Second_perks_check_ownership_then_pool_then_perk_then_price()
+        {
+            var facts = SecondGood();
+            facts.SenderPlaysHero = false;
+            facts.SenderLeadsHeroClan = false;
+            facts.HeroPooled = false;
+            facts.PerkKnown = false;
+            facts.SecondCost = 900;
+            facts.SecondAffordable = false;
+            Assert.Equal(SkillRequestProblem.NotYours, SkillRequests.Check(SecondB, facts));
+            facts.SenderLeadsHeroClan = true;
+            Assert.Equal(SkillRequestProblem.NotPooled, SkillRequests.Check(SecondB, facts));
+            facts.HeroPooled = true;
+            Assert.Equal(SkillRequestProblem.UnknownPerk, SkillRequests.Check(SecondB, facts));
+            facts.PerkKnown = true;
+            Assert.Equal(SkillRequestProblem.SecondPerkPriceChanged, SkillRequests.Check(SecondB, facts));
+            facts.SecondCost = 600; // cheaper than offered: fine, the host charges its own price
+            Assert.Equal(SkillRequestProblem.SecondPerkNotEnoughXp, SkillRequests.Check(SecondB, facts));
+            facts.SecondAffordable = true;
+            Assert.Equal(SkillRequestProblem.None, SkillRequests.Check(SecondB, facts));
+            facts.SecondCost = 0;
+            Assert.Equal(SkillRequestProblem.SecondPerkPriceChanged, SkillRequests.Check(SecondB, facts));
+        }
+
+        [Theory]
+        [InlineData(PerkPickProblem.AlreadyPicked, SkillRequestProblem.PerkAlreadyPicked)]
+        [InlineData(PerkPickProblem.FirstPerkMissing, SkillRequestProblem.SecondPerkNeedsFirst)]
+        [InlineData(PerkPickProblem.SkillTooLow, SkillRequestProblem.PerkSkillTooLow)]
+        [InlineData(PerkPickProblem.UnknownPerk, SkillRequestProblem.UnknownPerk)]
+        public void The_trees_second_pick_verdict_becomes_the_answer(PerkPickProblem verdict, SkillRequestProblem expected)
+        {
+            var facts = SecondGood();
+            facts.PerkCheck = verdict;
+            Assert.Equal(expected, SkillRequests.Check(SecondB, facts));
+        }
+
+        [Fact]
+        public void Second_perk_facts_come_from_the_tree_and_the_pool()
+        {
+            var picked = new HashSet<string>();
+            var facts = SkillRequests.WithPerkFacts(SecondGood(), SecondB, Tiers(), 30, picked.Contains);
+            Assert.Equal(PerkPickProblem.FirstPerkMissing, facts.PerkCheck);
+            picked.Add("A");
+            facts = SkillRequests.WithPerkFacts(SecondGood(), SecondB, Tiers(), 30, picked.Contains);
+            Assert.Equal(PerkPickProblem.None, facts.PerkCheck);
+
+            var slots = new[] { Slot("Riding", 30, 400), Slot("Trade", 10, 235) };
+            facts = SkillRequests.WithSecondPerkPrice(facts, SecondB, Tiers(), slots, Req, 10);
+            Assert.Equal(635, facts.SecondCost); // 10% of the 6,350 XP to level 25
+            Assert.True(facts.SecondAffordable);
+            Assert.Equal(SkillRequestProblem.None, SkillRequests.Check(SecondB, facts));
+
+            slots[1] = Slot("Trade", 10, 234);
+            facts = SkillRequests.WithSecondPerkPrice(facts, SecondB, Tiers(), slots, Req, 10);
+            Assert.False(facts.SecondAffordable);
+            Assert.Equal(SkillRequestProblem.SecondPerkNotEnoughXp, SkillRequests.Check(SecondB, facts));
+
+            facts = SkillRequests.WithSecondPerkPrice(facts, SecondB, Tiers(), slots, Req, 20);
+            Assert.Equal(1270, facts.SecondCost);
+            Assert.Equal(SkillRequestProblem.SecondPerkPriceChanged, SkillRequests.Check(SecondB, facts));
+        }
+
+        [Fact]
+        public void Second_perk_price_facts_never_keep_stale_answers()
+        {
+            var facts = SkillRequests.WithSecondPerkPrice(SecondGood(), SecondB, null, new[] { Slot("Riding", 30, 1e6) }, Req, 10);
+            Assert.Equal(0, facts.SecondCost);
+            Assert.False(facts.SecondAffordable);
+            facts = SkillRequests.WithSecondPerkPrice(SecondGood(), PickNomadic, Tiers(), new[] { Slot("Riding", 30, 1e6) }, Req, 10);
+            Assert.Equal(0, facts.SecondCost);
+            facts = SkillRequests.WithSecondPerkPrice(SecondGood(), SkillSpendRequest.SecondPerk("Player_1", "Z", 5), Tiers(),
+                new[] { Slot("Riding", 30, 1e6) }, Req, 10);
+            Assert.Equal(0, facts.SecondCost);
+            Assert.False(facts.SecondAffordable);
+        }
+
+        [Fact]
+        public void Second_perk_notes_name_the_hero_perk_and_price()
+        {
+            Assert.Equal("Skill tree: Rolf also took Nomadic Traditions (6,350 XP from the pool).",
+                SkillRequests.SecondPerkPickedText("Rolf", "Nomadic Traditions", 6350));
+            Assert.Equal("Skill tree: Rolf must take the other perk of the pair to Nomadic Traditions first.",
+                SkillRequests.ProblemText(SkillRequestProblem.SecondPerkNeedsFirst, "Rolf", "Nomadic Traditions"));
+            Assert.Equal("Skill tree: Rolf's pool can't pay for Nomadic Traditions yet.",
+                SkillRequests.ProblemText(SkillRequestProblem.SecondPerkNotEnoughXp, "Rolf", "Nomadic Traditions"));
+            Assert.Equal("635 XP", SkillRequests.Xp(635));
+            Assert.Equal("385,110 XP", SkillRequests.Xp(385110));
         }
     }
 }

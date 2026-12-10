@@ -61,12 +61,15 @@ namespace ScarcityAndSteel.Features.SettingsUi
             else if (Hotkeys.Pressed(K.UiHotkeyControlGroups)) ModScreens.Toggle(ModScreens.ControlGroupsMovie, ModScreens.OpenControlGroups);
         }
 
-        /// <summary>Once per campaign session: tell the player how to reach the presets from the party screen.</summary>
+        /// <summary>
+        /// Once per campaign session: tell the player how to reach the presets from the party screen (not needed while
+        /// the party screen shows its own "Control groups" button).
+        /// </summary>
         private static void ShowPartyHint()
         {
             if (_partyHintShown) return;
             _partyHintShown = true;
-            if (!Settings.On(K.ControlGroups)) return;
+            if (!Settings.On(K.ControlGroups) || Settings.On(K.ControlGroupsPartyButton)) return;
             var key = Hotkeys.KeyName(K.UiHotkeyControlGroups);
             if (key == null) return;
             InformationManager.DisplayMessage(new InformationMessage(

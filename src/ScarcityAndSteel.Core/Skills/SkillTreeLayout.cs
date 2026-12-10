@@ -109,6 +109,45 @@ namespace ScarcityAndSteel.Core.Skills
         }
 
         /// <summary>
+        /// Where to put a label of half-height <paramref name="halfHeight"/> that marks <paramref name="position"/> on the
+        /// trunk without covering a node: <paramref name="obstacles"/> are node centres with their half-heights. The
+        /// label stays on the position when it clears every node; otherwise it moves just past the node it would cover
+        /// (above it when the position is at or above the node's centre, else below), repeating until it clears them all,
+        /// never below <paramref name="floor"/>. Moves at most once per node, so it always ends.
+        /// </summary>
+        public static double Clear(double position, double halfHeight, IReadOnlyList<KeyValuePair<double, double>> obstacles, double floor)
+        {
+            if (obstacles == null || obstacles.Count == 0) return Math.Max(position, floor);
+            var y = Math.Max(position, floor);
+            var preferUp = true;
+            var decided = false;
+            for (var pass = 0; pass <= obstacles.Count; pass++)
+            {
+                var moved = false;
+                foreach (var obstacle in obstacles)
+                {
+                    var centre = obstacle.Key;
+                    var reach = obstacle.Value + halfHeight;
+                    if (Math.Abs(y - centre) >= reach - 1e-9) continue;
+                    if (!decided)
+                    {
+                        preferUp = position >= centre;
+                        decided = true;
+                    }
+
+                    var up = centre + reach;
+                    var down = centre - reach;
+                    y = preferUp || down < floor ? up : down;
+                    moved = true;
+                }
+
+                if (!moved) return y;
+            }
+
+            return y;
+        }
+
+        /// <summary>
         /// Which of a set of markers (positions ascending) to show so none comes closer than <paramref name="minGap"/> to
         /// the one above it: the top marker always shows (unless it is below <paramref name="floor"/>), then going down
         /// each marker shows if it keeps the gap to the last one shown and is not below the floor.

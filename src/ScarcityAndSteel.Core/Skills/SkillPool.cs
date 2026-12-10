@@ -185,6 +185,56 @@ namespace ScarcityAndSteel.Core.Skills
         }
 
         /// <summary>
+        /// Takes <paramref name="amount"/> XP out of the pool without raising anything (what a second perk of a tier
+        /// costs): first from slot <paramref name="preferred"/>'s own excess (-1: none preferred), then from the skills
+        /// with the most excess (ties: lowest index). Levels never change and no skill gives more than its excess.
+        /// Returns false and changes nothing when the pool holds less than the amount; true (nothing taken) for an
+        /// amount of 0 or less.
+        /// </summary>
+        public static bool Spend(IList<SkillSlot> slots, int preferred, double amount, Func<int, double> xpRequired)
+        {
+            if (slots == null) throw new ArgumentNullException(nameof(slots));
+            if (xpRequired == null) throw new ArgumentNullException(nameof(xpRequired));
+            if (double.IsNaN(amount)) return false;
+            if (amount <= 0) return true;
+
+            double total = 0;
+            for (var i = 0; i < slots.Count; i++) total += Excess(slots[i], xpRequired);
+            if (total + Epsilon < amount) return false;
+
+            var remaining = amount;
+            if (preferred >= 0 && preferred < slots.Count)
+            {
+                var own = Excess(slots[preferred], xpRequired);
+                var take = own < remaining ? own : remaining;
+                slots[preferred].Xp -= take;
+                remaining -= take;
+            }
+
+            while (remaining > Epsilon)
+            {
+                var donor = -1;
+                double best = 0;
+                for (var i = 0; i < slots.Count; i++)
+                {
+                    var excess = Excess(slots[i], xpRequired);
+                    if (excess > best + Epsilon)
+                    {
+                        best = excess;
+                        donor = i;
+                    }
+                }
+
+                if (donor < 0) break;
+                var give = best < remaining ? best : remaining;
+                slots[donor].Xp -= give;
+                remaining -= give;
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Spends the pool automatically and returns the number of levels raised.
         /// <see cref="AutoInvestMode.EarningSkill"/>: each skill levels from its own XP only.
         /// <see cref="AutoInvestMode.BestSkills"/>: repeatedly raises the lowest of the hero's

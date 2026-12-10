@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Core.Skills;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
+using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.Core;
 
 namespace ScarcityAndSteel.Features.Skills
@@ -97,6 +99,110 @@ namespace ScarcityAndSteel.Features.Skills
             return true;
         }
 
+        /// <summary>
+        /// Second perks of a tier are allowed in the settings in force (skills.tree.both_perks, which needs the skill XP
+        /// pool that pays for them).
+        /// </summary>
+        public static bool SecondPerksOn => Settings.On(K.SkillsTreeBothPerks) && Settings.On(K.SkillsPool);
+
+        /// <summary>
+        /// Pool XP the perk costs as the second perk of its tier, with this game's settings and XP curve
+        /// (<see cref="SkillTree.SecondPerkCost"/>).
+        /// </summary>
+        public static long SecondCost(PerkObject perk)
+        {
+            if (perk == null) return 0;
+            return SkillTree.SecondPerkCost((int)Math.Round(perk.RequiredSkillValue), Settings.Int(K.SkillsTreeSecondPerkPercent), SkillPoolService.Curve());
+        }
+
+        /// <summary>
+        /// Takes the perk as the second perk of its tier (its pair partner is taken), paying <see cref="SecondCost"/>
+        /// from the hero's pool, the perk's own skill first; refused when that price is above <paramref name="maxCost"/>
+        /// (0: any price). Vanilla keeps both perks of a pair active: HeroDeveloper.AddPerk only sets the perk and runs
+        /// its own effects, nothing clears the partner. Authority only. If the game does not take the perk the XP is
+        /// put back.
+        /// </summary>
+        public static bool TryPickSecond(Hero hero, PerkObject perk, long maxCost, out long cost, out string reason)
+        {
+            cost = 0;
+            if (!CanPick(hero, out reason)) return false;
+            if (perk?.Skill == null)
+            {
+                reason = "Unknown perk.";
+                return false;
+            }
+
+            if (!SecondPerksOn)
+            {
+                reason = "Taking both perks of a tier is switched off in the settings (or the skill XP pool is).";
+                return false;
+            }
+
+            var problem = SkillTree.CheckSecondPick(TiersOf(perk.Skill), perk.StringId, hero.GetSkillValue(perk.Skill), PickedBy(hero));
+            if (problem != PerkPickProblem.None)
+            {
+                reason = Problem(problem, perk);
+                return false;
+            }
+
+            cost = SecondCost(perk);
+            if (maxCost > 0 && cost > maxCost)
+            {
+                reason = perk.Name + " now costs " + SkillRequests.Xp(cost) + ".";
+                return false;
+            }
+
+            if (!SkillPoolService.TrySpend(hero, perk.Skill, cost, out var undo, out reason)) return false;
+            hero.HeroDeveloper.AddPerk(perk);
+            if (!hero.GetPerkValue(perk))
+            {
+                try
+                {
+                    undo?.Invoke();
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("skills", ex, "putting back the XP of a second perk");
+                }
+
+                reason = "The game did not take the perk (see the log); the XP was put back.";
+                Log.Warn("Skills: AddPerk(" + perk.StringId + ") as a second perk for " + hero.StringId + " left the perk unpicked.");
+                return false;
+            }
+
+            Log.Debug("Skill tree: " + hero.StringId + " also took " + perk.StringId + " for " + cost + " XP.");
+            return true;
+        }
+
+        /// <summary>
+        /// The perk's effects as the card on the tree shows them: the game's own texts, "(Role) effect (Land only)" for
+        /// the primary and the secondary effect, each on its own line (<see cref="PerkCardText.Compose"/>).
+        /// </summary>
+        public static string CardText(PerkObject perk)
+        {
+            if (perk == null) return string.Empty;
+            try
+            {
+                return PerkCardText.Compose(
+                    CampaignUIHelper.GetPerkRoleText(perk, false)?.ToString(), perk.PrimaryDescription?.ToString(),
+                    CampaignUIHelper.GetPerkEnvironmentText(perk, false)?.ToString(),
+                    CampaignUIHelper.GetPerkRoleText(perk, true)?.ToString(), perk.SecondaryDescription?.ToString(),
+                    CampaignUIHelper.GetPerkEnvironmentText(perk, true)?.ToString());
+            }
+            catch (Exception ex)
+            {
+                if (!_cardTextFailed)
+                {
+                    _cardTextFailed = true;
+                    Log.Error("skills", ex, "reading a perk's effect texts");
+                }
+
+                return perk.Description?.ToString() ?? string.Empty;
+            }
+        }
+
+        private static bool _cardTextFailed;
+
         /// <summary>Why a pick is refused, as a sentence for the window's status line.</summary>
         public static string Problem(PerkPickProblem problem, PerkObject perk)
         {
@@ -111,6 +217,8 @@ namespace ScarcityAndSteel.Features.Skills
                     return name + " needs " + (perk == null ? "a higher skill" : ((int)Math.Round(perk.RequiredSkillValue)).ToString(CultureInfo.InvariantCulture) + " in " + perk.Skill?.Name) + ".";
                 case PerkPickProblem.EarlierTierFirst:
                     return "Take a perk of the tier below first.";
+                case PerkPickProblem.FirstPerkMissing:
+                    return "Take the other perk of this pair first.";
                 case PerkPickProblem.UnknownPerk:
                     return "Unknown perk.";
                 default:

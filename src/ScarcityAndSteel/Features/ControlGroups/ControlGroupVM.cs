@@ -38,8 +38,8 @@ namespace ScarcityAndSteel.Features.ControlGroups
         {
             _preset = PresetStore.Current ?? new ControlGroupPreset();
             TitleText = "Control-group presets";
-            InfoText = "Choose a control group (1-8) for each troop type and tier. Troops without a preset go to their usual group. " +
-                       "Presets apply to your own party's troops in battles you command.";
+            InfoText = "Choose a control group (1-8) for each troop type and tier; troops without a preset go to their usual group. " +
+                       "Presets apply to your own party's troops in battles you command, from the next one on and with any number of troops.";
             if (!Settings.On(K.ControlGroups)) NoteText = "Control-group presets are switched off in the settings (Control groups).";
             else if (NetworkRole.CoopActive) NoteText = "Co-op: these presets are yours alone and are applied by your own game to your own troops.";
             else NoteText = string.Empty;

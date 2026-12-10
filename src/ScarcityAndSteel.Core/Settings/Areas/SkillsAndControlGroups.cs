@@ -11,6 +11,8 @@ namespace ScarcityAndSteel.Core.Settings
         public const string SkillsTreeReplaceCharacterScreen = "skills.tree.replace_character_screen";
         public const string SkillsTreeHideLevelUpAlert = "skills.tree.hide_level_up_alert";
         public const string SkillsTreeMilestoneStep = "skills.tree.milestone_step";
+        public const string SkillsTreeBothPerks = "skills.tree.both_perks";
+        public const string SkillsTreeSecondPerkPercent = "skills.tree.second_perk_percent";
         public const string SkillsAwards = "skills.awards.enabled";
         public const string SkillsAwardXpPerStrength = "skills.awards.xp_per_enemy_strength";
         public const string SkillsAwardTournamentXp = "skills.awards.tournament_xp";
@@ -25,6 +27,7 @@ namespace ScarcityAndSteel.Core.Settings
 
         public const string ControlGroups = "control_groups.enabled";
         public const string ControlGroupsReapply = "control_groups.reapply_after_deployment";
+        public const string ControlGroupsPartyButton = "control_groups.party_button";
     }
 
     public static partial class SettingsCatalog
@@ -48,6 +51,10 @@ namespace ScarcityAndSteel.Core.Settings
                 "Character level-ups no longer light up the character button: their attribute and focus points do nothing with the skill tree. New perks to pick still do.");
             Int(a, K.SkillsTreeMilestoneStep, 250, 50, 1000, "Mastery milestone spacing",
                 "Above the last perk tier the skill tree shows a mastery stretch up to the level cap, with a marker every this many levels.");
+            Bool(a, K.SkillsTreeBothPerks, true, "Take both perks of a tier",
+                "Once one perk of a tier is taken, the other one can be taken as well on the skill tree (\"Also take\"), paid with skill XP from the hero's pool (price below); both perks then work. Player, companions and family; needs the skill XP pool. The game's own character screen (Classic view) still allows one perk per tier.");
+            Int(a, K.SkillsTreeSecondPerkPercent, 10, 0, 100, "Price of the second perk (%)",
+                "The second perk of a tier costs this percentage of the XP a skill needs from level 0 to the tier's level, at least 1 XP: at 10%, 635 XP for a tier at 25 and 385,110 XP for one at 275. Taken from the hero's pool, the perk's own skill first; no skill loses a level.");
             Bool(a, K.SkillsAwards, true, "Skill XP for victories",
                 "Winning battles (field battles, sieges, raids, hideouts), tournaments and quests puts skill XP into the pool of the player clan's heroes who took part. Needs the skill XP pool.");
             Float(a, K.SkillsAwardXpPerStrength, 400, 0, 5000, "XP per enemy strength",
@@ -75,9 +82,11 @@ namespace ScarcityAndSteel.Core.Settings
         {
             const string a = AreaNames.ControlGroups;
             Bool(a, K.ControlGroups, true, "Control-group presets",
-                "Assign a battle control group to each troop type and tier in the party screen; troops deploy in their group.");
+                "Assign a battle control group to each troop type and tier (Control groups button in the party screen, or the hotkey); your troops deploy in their group in battles you command, with any number of troops.");
             Bool(a, K.ControlGroupsReapply, true, "Re-apply after deployment",
                 "When deployment ends, moves troops that the order-of-battle screen sorted elsewhere back into their preset group.");
+            Bool(a, K.ControlGroupsPartyButton, true, "Control groups button in the party screen",
+                "Shows a \"Control groups\" button in the bottom-right corner of the party screen on the campaign map that opens the preset editor (the hotkey works as well). Presets work with any number of troops.");
         }
     }
 }

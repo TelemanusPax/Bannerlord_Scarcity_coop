@@ -26,6 +26,8 @@ limit), and nothing asks for them any more.
 | `skills.tree.replace_character_screen` | true | The character screen (C key and the character button on the campaign map, also from another screen's navigation bar) opens the skill tree instead. The tree's "Classic view" button still opens the game's own screen. Inside scenes (towns, battles) the game's screen stays. |
 | `skills.tree.hide_level_up_alert` | true | Character level-ups no longer light up the character button (their attribute and focus points do nothing while flat learning is on). New perks to take still do. |
 | `skills.tree.milestone_step` | 250 (50–1000) | Above the last perk tier the tree shows a mastery stretch up to the level cap, with a marker every this many levels. |
+| `skills.tree.both_perks` | true | Once one perk of a tier is taken, the other one can be taken as well on the skill tree ("Also take (N XP)"), paid with skill XP from the hero's pool; both perks then work (the game keeps both of a pair active). Player, companions and family; needs the pool. The game's own character screen (Classic view) still allows one perk per tier. |
+| `skills.tree.second_perk_percent` | 10 (0–100) | Price of that second perk: this percentage of the XP a skill needs from level 0 to the tier's level, at least 1 XP. At 10%: 635 XP for a tier at 25, 3,458 at 50, 385,110 at 275. Taken from the hero's pool, the perk's own skill's unspent XP first, then the skills holding the most; no skill loses a level. |
 | `skills.awards.enabled` | true | Skill XP into the pool for won battles (field battles, sieges, raids, hideouts: any map event with a winner), won tournaments and finished quests. Needs the pool. |
 | `skills.awards.xp_per_enemy_strength` | 400 (0–5000) | Battle award for **every** hero of a player clan in the winning parties: the strength of the enemies defeated (the game's casualty strength: troop power of every enemy killed or wounded, a tenth of it for those who fled; a recruit about 0.7, a tier-3 soldier 1.3, a tier-6 elite 2.6) times this. About 50 ordinary troops beaten give 15,000 to 25,000 XP. Not multiplied by the XP multiplier. |
 | `skills.awards.tournament_xp` | 6000 (0–1,000,000) | For a hero of a player clan who wins a tournament. |
@@ -54,11 +56,19 @@ the character key again. The campaign clock stops while it is open (single-playe
 * Left: every skill, grouped in the six attribute families of the game (Vigor, Control, Endurance, Cunning, Social,
   Intelligence; skills of other modules under "Other"). Each row: the game's skill icon, name, level, a bar to the next
   node ("next 75", "max") and a badge with the number of perks ready to take. Click a row to show that skill.
-* Right: the selected skill as a tree, growing upwards from level 0 to the level cap. The trunk fills up to the
-  current level ("Level N" marker). Every perk tier is a node at the level it needs; its two alternative perks sit left
-  and right of the node as cards (the game's perk icon, name and state; hover for the game's own effect text). Card
-  states: "Taken", "Ready to take" (with a Take button), "Needs N" (level not reached), "Take a perk of the tier below
-  first", "The other perk was chosen" (greyed). Above the last tier: the mastery stretch up to the cap, with a mark
+* Right: the selected skill as a tree, growing upwards from level 0 to the level cap. The tree scrolls inside its area
+  (mouse wheel or the scrollbar on the right) and opens at the bottom, level 0, whenever another skill or hero is
+  shown; taking a perk or buying levels keeps the scroll position. The trunk fills up to the current level; a "Level
+  N" marker sits on the trunk at the level (just past a node it would cover, with a notch at the exact level). Every
+  perk tier is a node at the level it needs; its two alternative perks sit left and right of the node as cards
+  (560 wide): the game's perk icon, the name, the state or a button, and below them the game's own effect texts, the
+  primary and the secondary effect each on its own line, worded as the character screen's tooltip words them
+  ("(Captain) +5% charge damage ... (Land only)"). All cards of a skill are as tall as its longest text needs
+  (`PerkCardText`); a text that still doesn't fit is shrunk by the game. Hovering a card shows the game's full
+  tooltip as well. Card states: "Taken"; a Take button (ready); "Needs N" (level not reached); "Take the tier below
+  first"; "Other perk chosen" (greyed, with `skills.tree.both_perks` off); and, with it on, an "Also take (N XP)"
+  button on the other perk of a taken pair: active when the window may take perks and spend the pool and the pool
+  holds N, and the card gets a gold rim then. Above the last tier: the mastery stretch up to the cap, with a mark
   every `skills.tree.milestone_step` levels ("Mastery: past the last perk, every level still adds to the skill's
   effects.").
 * Buttons above the tree: "+1 level", "+5 levels" and "Up to N" (the next node: perk tier, milestone or cap), each with
@@ -72,13 +82,28 @@ the character key again. The campaign clock stops while it is open (single-playe
 
 | Setting | Default | What it does |
 |---|---|---|
-| `control_groups.enabled` | true | Per-troop control groups: each troop type **and tier** (troop id) can get its own group 1–8; troops without a preset go to their usual group. |
+| `control_groups.enabled` | true | Per-troop control groups: each troop type **and tier** (troop id) can get its own group 1–8; troops without a preset go to their usual group. Works with any number of troops. |
 | `control_groups.reapply_after_deployment` | true | When deployment ends, troops the order-of-battle screen sorted elsewhere go back into their preset group. |
+| `control_groups.party_button` | true | A "Control groups" button in the bottom-right corner of the party screen (campaign map, your own party) that opens the editor. A campaign setting (in co-op the host's). |
 
-Editor: party screen (or map) hotkey Ctrl+F11, or the settings screen's "Control groups" button. Lists the party's
-troops (plus troops that already have a preset; "Show upgrade lines" adds every troop they can upgrade into). Click a
-group to cycle 1..8/usual, `<`/`>` cycle, `x` clears. Saved immediately. Group names follow the game's slots:
-1 Infantry, 2 Ranged, 3 Cavalry, 4 Horse archers, 5 Skirmishers, 6 Heavy infantry, 7 Light cavalry, 8 Heavy cavalry.
+Editor: the "Control groups" button in the party screen (bottom right, below your troop list, right of the game's
+Done/Cancel bar; its tooltip names the hotkey), the hotkey Ctrl+F11 (party screen or map), or the settings screen's
+"Control groups" button. Lists the party's troops (plus troops that already have a preset; "Show upgrade lines" adds
+every troop they can upgrade into). Click a group to cycle 1..8/usual, `<`/`>` cycle, `x` clears. Saved immediately.
+Group names follow the game's slots: 1 Infantry, 2 Ranged, 3 Cavalry, 4 Horse archers, 5 Skirmishers, 6 Heavy
+infantry, 7 Light cavalry, 8 Heavy cavalry. The editor's first line says that presets apply from the next battle you
+command, with any number of troops.
+
+Small battles: with fewer than 20 troops the player can control, the game skips the order-of-battle screen
+(`SandboxBattleInitializationModel.CanPlayerSideDeployWithOrderOfBattle`) and `DeploymentMissionController` finishes
+deployment at once. Presets don't wait for that screen: `ControlGroupMissionLogic` moves each troop into its group as
+it spawns and again when deployment ends, so they apply with any number of troops. Nothing unlocks later.
+
+The party-screen button (`PartyScreenButton`, movie `SnsPartyButton.xml`) is its own small Gauntlet layer (order 50,
+mouse input only, the movie's root takes no events) added to the party screen while it is in front in the normal
+mode (`PartyState.PartyScreenMode.Normal`; not in loot, prisoner, donation or quest screens) and removed as soon as it
+isn't. The party screen keeps its keyboard, focus and every click outside the button. No Harmony patch, no change to
+the game's prefab. The click opens the editor on the next frame, as the hotkey does.
 
 ### Settings screen — area "Interface" (all personal: saved on this machine only)
 
@@ -111,11 +136,14 @@ SettingsService's reason on co-op clients, except the personal Interface area.
 | Skill tree window (`SkillTreeScreen`, `SkillTreeVM`) | machines with a local player. Single-player: buys levels (`SkillPoolService`) and takes perks (`SkillPerks`, vanilla `HeroDeveloper.AddPerk`) itself. Co-op client: sends a request (`SkillRequestClient`) and changes nothing itself; read-only when requests are off or can't be sent |
 | Character screen redirect (prefixes on `MapScreen.OpenCharacterDevelopmentScreen` and both `CharacterDeveloperNavigationElement.OpenCharacterDeveloperScreenAction` overloads) | machines with a local player (`NetworkRole.HasLocalPlayer`); everywhere else the original runs |
 | Level-up alert (prefix and postfix on `ViewDataTrackerCampaignBehavior.OnHeroLevelledUp`: the flag is put back) | every machine; acts only for that machine's main hero |
+| Second perk of a tier ("Also take": `SkillPerks.TryPickSecond` = `SkillPoolService.TrySpend` + `HeroDeveloper.AddPerk`) | where the window can act: single-player itself; co-op client: a request to the host, which checks and applies it |
+| Perk card texts and sizes (`SkillPerks.CardText`, `PerkCardText`) | local UI; reads the game's perk texts only |
 | Request check, spending and perk picks (`SkillRequestServer`, prefix on Coop's `ServerChatHandler.RouteMessage`, shared with the recruiting-rights messages) | Coop server only |
 | Host answers to the window and refresh on synced values (prefix on Coop's `ChatService.Receive`, application tick) | co-op clients |
 | Daily reminder | single-player; co-op clients that spend by hand |
 | `ControlGroupMissionLogic` | machines with a local player (single-player, co-op clients); only agents this machine simulates |
 | Preset store, settings screen, hotkeys, menu entries | local UI on machines with a player |
+| Party-screen "Control groups" button (`PartyScreenButton`, ticked by `ControlGroupsFeature`) | local UI on machines with a player (`NetworkRole.HasLocalPlayer`); never on the Coop server |
 
 ## How state reaches both players (co-op)
 
@@ -144,6 +172,17 @@ SettingsService's reason on co-op clients, except the personal Interface area.
   level). It then applies with `SkillPerks.TryPick` / `SkillPoolService.TryRaise` / `AutoInvest`, the calls the
   single-player window makes, and logs one line per request (`[skills.pool.requests] <controller id> spent <hero>'s
   pool: ...`, `... picked perk ...` or the refusal).
+* Second perks ("Also take (N XP)") use the same tag family with the price the client's tree showed:
+  `[sns:skill:<hero id>:+<perk id>:<price>]` (1 to 999,999,999,999 XP in plain digits, no leading zero; the longest
+  tag still fits Coop's 240-character client limit). A tag with a price is always a second perk; without one, a free
+  pick as before. The server checks, in order: requests on; second perks on (`skills.tree.both_perks`) and the pool
+  on; it is the authority and can spend; the hero; ownership as above; the hero pools XP; the perk exists; the tree
+  allows it as a second perk (`SkillTree.CheckSecondPick`: the other perk of its pair taken, this one not, the level
+  reached); its own price from its own settings (`SkillTree.SecondPerkCost`) is not above the client's price (else
+  "the host's price for <perk> is higher than your skill tree showed (its settings differ); nothing was spent."); and
+  the pool pays it (`SkillRequests.CanPay`). It then charges its own price through `SkillPerks.TryPickSecond` (the XP
+  with `SetSkillXp`, the perk with `AddPerk`, both synced by Coop) and answers "Skill tree: Rolf also took Nomadic
+  Traditions (635 XP from the pool).".
 * The sender alone gets Coop's system chat line ("[Chat] Skill tree: Rolf: Riding +2 (now 57).", "Skill tree: Rolf
   took Nomadic Traditions." or the reason nothing changed; sent without a recipient so Coop opens no direct-message
   tab). The client's window shows it on its status line. The new levels, XP and perks reach the client through Coop's
@@ -164,7 +203,7 @@ SettingsService's reason on co-op clients, except the personal Interface area.
 * Settings (multiplier, cap, rates, awards, toggles) are the campaign's, i.e. the host's, delivered with the save on
   join. The Interface hotkey is personal.
 * Control-group presets are personal files; each client applies them to its own troops, which that client simulates.
-  Nothing has to be synchronised.
+  Nothing has to be synchronised. The party-screen button is local UI; its setting is the campaign's (the host's).
 
 ## Save safety
 
@@ -177,6 +216,10 @@ SettingsService's reason on co-op clients, except the personal Interface area.
   Perks taken stay taken. Attribute and focus points the heroes earned and never spent are still there to spend in
   the game's character screen (also after switching flat learning off).
 * Switching the level cap off or lowering it never lowers levels; it only stops further gains above the new cap.
+* Second perks are ordinary perks in the game's own data, and their price is XP taken out of vanilla's own skill XP;
+  nothing new is saved. Without the mod, or with `skills.tree.both_perks` switched off later, perks already taken
+  stay taken and keep working (the game keeps both perks of a pair active; its character screen then shows both).
+* The party-screen button and the perk card texts save nothing.
 * `skills.pool.auto_mode` was renamed to `skills.pool.auto_pick` with new choices; a campaign saved with the old key
   just gets the new default ("Skill that earned it") instead of a choice that now means something else.
 
@@ -210,12 +253,22 @@ SettingsService's reason on co-op clients, except the personal Interface area.
 * Quest awards go to `Hero.MainHero` when the quest completes. Single-player that is the player; on the Coop server it
   is the player Coop swaps in as main hero while it completes that player's quest (read from Coop's source, not seen in
   a live session). Tournament awards need Coop to raise `TournamentFinished` on the server (not verified live).
+* Second perks in co-op: the price the client shows comes from the campaign settings it got on join; if the host
+  changed `skills.tree.second_perk_percent` since, the host refuses a higher price ("nothing was spent") and charges
+  its own when it is lower. Both perks of a pair reach the clients through Coop's perk sync like any perk; how Coop's
+  character screen on a client shows a pair with both perks taken is untested.
+* The party-screen button looks for the game's `GauntletPartyScreen` as the top screen and the party state's
+  `PartyScreenMode`; a Coop or game update that replaces the party screen hides the button (the hotkey stays). Its
+  layer is added and removed by the mod itself every frame the conditions change; if creating it ever throws, it is
+  logged once and not retried until the next campaign.
 * Control groups need the local player to be the battle's general on that machine (`Team.IsPlayerGeneral`); in co-op
   battles a player who is not the general keeps vanilla groups. Formation membership of puppets on other machines is
   not changed (it does not drive their movement).
 * Untested in a live game (no game launch allowed): the tree's Gauntlet layout (positions are computed for the
-  1820 x 1040 panel), perk icon sprites outside the character screen, perk tooltips, the redirect from the navigation
-  bar, and formation positioning when troops move into a previously empty group are the parts to watch in playtests.
+  1820 x 1040 panel), the scrollable tree (opening at the bottom, the mouse wheel over the cards), how well the card
+  height estimate fits the game's text layout in other languages, perk icon sprites outside the character screen, perk
+  tooltips, the party-screen button's place and click-through, the redirect from the navigation bar, and formation
+  positioning when troops move into a previously empty group are the parts to watch in playtests.
   Co-op requests are covered by unit tests of the tags, the checks and the pool and perk facts only; the chat round
   trip, the answer line, the refresh on synced values, perk sync and the daily reminder on clients need a co-op
   playtest.
@@ -232,8 +285,12 @@ SettingsService's reason on co-op clients, except the personal Interface area.
    game's character screen: "You" in the hero selector, the "Skill XP to spend" box, the 18 skills on the left under
    Vigor / Control / Endurance / Cunning / Social / Intelligence (icon, level, bar, "next 25"). Right: the selected
    skill's trunk from 0 up to 2,332 with a node at each perk tier's level (25, 50, ...), two perk cards per node with
-   the game's perk icons, hover a card for the game's perk effect text; "Level N" on the trunk; above the last node the
-   mastery caption and marks every 250 levels. Click another skill: the right side switches. C, Esc or Close closes.
+   the game's perk icons and, on each card, the perk's effect texts (primary and secondary on their own lines, e.g.
+   "(Captain) ..."), readable without hovering and not cut off; hovering a card still shows the game's tooltip with
+   the same texts. The tree opens at the bottom (level 0) and scrolls with the mouse wheel over the cards or the
+   scrollbar; "Level N" on the trunk, never on top of a node; above the last node the mastery caption and marks every
+   250 levels. Click another skill: the right side switches and starts at the bottom again. C, Esc or Close closes.
+   Repeat at a smaller interface scale (Options > Video > UI scale) and at 1920 x 1080: nothing overlaps.
 5. Open the party screen, click the character button in its top bar: the party screen closes and the tree opens. In
    a town scene, C opens the game's own screen. "Classic view" opens the game's character screen for the hero shown.
    `skills.tree.replace_character_screen` off: C opens the game's screen again; Ctrl+F9 still opens the tree.
@@ -246,9 +303,14 @@ SettingsService's reason on co-op clients, except the personal Interface area.
 8. Buying: select Trade at 0 with a pool of a few thousand. "+1 level" shows its cost and raises Trade by 1, the pool
    drops by that cost, and Riding's "XP earned in this skill and not spent yet" drops when Riding paid for it. "+5
    levels" raises 5, "Up to 25" up to the first node. Buttons grey out when the pool can't pay for all of it.
-9. Perks: at Trade 25 the node lights up and both cards say "Ready to take" with a Take button. Take one: "Taken"; the
-   other turns grey ("The other perk was chosen"); the badge on the left drops; the Classic view shows the same perk
-   taken. With Trade at 50 and no tier-1 perk, tier-2 cards say "Take a perk of the tier below first".
+9. Perks: at Trade 25 the node lights up and both cards show a Take button. Take one: "Taken"; the other card shows
+   "Also take (635 XP)" (active with at least 635 XP in the pool, gold rim; greyed otherwise); the badge on the left
+   drops; the Classic view shows the same perk taken. With Trade at 50 and no tier-1 perk, tier-2 cards say "Take the
+   tier below first". The scroll position stays where it was after each click.
+   Second perk: press "Also take (635 XP)": status "You also took <perk> (635 XP from the pool).", both cards "Taken",
+   the pool 635 lower, Trade's unspent XP used first (its "XP earned in this skill" line drops), no level lower
+   anywhere. The Classic view shows both perks of the pair taken. `skills.tree.second_perk_percent` 20: the button
+   reads 1,270 XP. `skills.tree.both_perks` off: the other card says "Other perk chosen" and has no button.
 10. Character level-up (Classic view shows the new level): no alert on the character button. A perk becoming
     available still lights it; opening the tree clears it.
 11. Companions: `>` to a companion: "Companion - the pool is spent automatically every hour"; after an hour of travel
@@ -262,6 +324,14 @@ SettingsService's reason on co-op clients, except the personal Interface area.
 14. Party screen with tier-4 and tier-5 archers: Ctrl+F11, put tier 5 in group 2 and tier 4 in group 3 (or tiers 1-5 in
     groups 1-5). Start a field battle as commander: in deployment and after it, the order bar shows the troops in those
     groups; groups that were empty start next to the group the troops came from. Reinforcements join their preset group.
+    With fewer than 20 troops (no order-of-battle screen): the same, right from the start of the battle.
+14a. Party screen (P on the map): a "Control groups" button in the bottom-right corner, below your troop list and
+    right of Done/Cancel, not covering anything of the game's. Hover: tooltip naming Ctrl+F11 and "Works with any
+    number of troops". Click: the editor opens, its first line says presets apply from the next battle with any number
+    of troops; Close returns to the party screen, which still takes clicks and keys everywhere (drag troops, Done,
+    Esc). The button is gone after Done/Cancel, and absent in the loot screen after a battle and in a castle's
+    garrison screen. `control_groups.party_button` off (or `control_groups.enabled` off): no button. Check at 1920 x
+    1080 and a smaller UI scale.
 15. Join the battle as a non-leader in an AI army: groups stay vanilla (by design).
 16. Co-op (host + client): client's settings screen is read-only with the host note, Interface area still editable;
     host's log shows "Skills (co-op server): players spend their own pools by hand ..." once, and companions' pools
@@ -279,6 +349,11 @@ SettingsService's reason on co-op clients, except the personal Interface area.
     host log "Skills: battle won ...". With `skills.pool.coop_requests` off before the session: the tree is read-only
     on the client with the note, the host spends everyone hourly, and a perk taken in the Classic view arrives on the
     host and shows as taken in the tree.
+19. Co-op second perk (host + client): the client takes one perk of a tier, then "Also take (N XP)" on the other:
+    status "Request sent to the host: <perk> as well (N XP) ...", then "Skill tree: Name also took <perk> (N XP from
+    the pool)."; both cards "Taken" on the client within a second, the pool N lower; the host's log has one
+    `[skills.pool.requests] ... took perk ... as a second perk ...` line; the host sees both perks in the hero's
+    encyclopedia page or Classic view. The party-screen button shows on the client's own party screen too.
 
 ## Decisions
 
@@ -330,5 +405,35 @@ SettingsService's reason on co-op clients, except the personal Interface area.
 * Presets apply after spawn (next tick, once the spawn batch ended) and again at deployment end, using the game's own "transfer troops" steps (copy orders/position into an empty group).
 * Only the player's own party's regular troops, only when the player commands the battle; heroes, banner bearers and detached agents are left alone.
 * Settings window is a Gauntlet layer on top of the current screen (main menu, map, party screen) instead of a new screen, so it works everywhere with one code path.
+* (SK25) Perk cards carry the game's own effect texts (primary and secondary description with the game's role and
+  land/sea notes, as its tooltip words them), not texts of ours: they follow the game's language, balance patches and
+  other modules' perks.
+* (SK26) The tree scrolls instead of squeezing: cards are as tall as the skill's longest text needs, estimated in Core
+  from the font's glyph widths (`PerkCardText`, unit-tested), and the tiers are that far apart. The drawing is one
+  item of a list that is replaced for another skill or hero, so the game builds a fresh scroll panel that starts at
+  level 0; clicks update it in place and keep the scroll position. The "Level N" marker moved onto the trunk, since
+  the cards now fill both sides.
+* (SK27) Each card's face is one hover area (`DoNotPassEventsToChildren`) holding the `HintWidget`, with the buttons on
+  top: the game's `HintWidget` only relays its parent's hover, and the old card's own frame and text widgets took the
+  hover, so its tooltip could not show.
+* (SK28) The second perk of a tier is bought, not free: a percentage (default 10%) of the XP from level 0 to the
+  tier's level, at least 1 XP, so it scales like the levels themselves (635 XP at 25, 385,110 at 275).
+* (SK29) The price comes out of the pool without lowering any level: the perk's own skill's unspent XP first, then the
+  skills holding the most (`SkillPool.Spend`), written with vanilla `SetSkillXp`; if the game doesn't take the perk
+  the XP is put back.
+* (SK30) Second perks only for heroes whose XP is pooled (player, companions, family) and only with the pool on; the
+  game's character screen keeps its one-per-tier rule.
+* (SK31) Co-op second perks ride the existing request tag with the price the client showed; the host recomputes from
+  its own settings and never charges more than the player saw (refuses, nothing spent).
+* (SK32) "Also take" is active only where the window may both take perks and spend the pool, and the pool holds the
+  price; the host checks everything again.
+* (SK33) The party-screen button is a separate small Gauntlet layer that only takes the mouse over itself, added while
+  the party screen is in front (normal mode) and removed otherwise: no patch of the game's party screen and no prefab
+  extension library; it opens the existing editor the way the hotkey does.
+* (SK34) `control_groups.party_button` lives with the other control-group settings, so it is the campaign's (in co-op
+  the host's); it only shows or hides a button.
+* (SK35) No change to small battles: below 20 controllable troops the game skips the order-of-battle screen, but the
+  presets are applied as troops spawn, so they already work with any number of troops; the editor, the tooltip and the
+  settings now say so.
 * Interface settings are personal (local defaults) and editable even by co-op clients; hotkeys must never depend on the host.
 * Main-menu entry always stays, so the screen can be switched back on.
