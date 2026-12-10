@@ -8,5 +8,6 @@ namespace ScarcityAndSteel.Features.Cavalry
         public const string Impact = "cavalry.impact";
         public const string Speed = "cavalry.speed";
         public const string Fear = "cavalry.fear";
+        public const string Crash = "cavalry.crash";
     }
 }

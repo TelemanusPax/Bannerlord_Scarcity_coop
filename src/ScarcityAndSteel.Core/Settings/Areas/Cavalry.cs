@@ -93,6 +93,18 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CavFearMaxDuration = "cav.fear.max_duration";
         public const string CavFearFleeDistance = "cav.fear.flee_distance";
         public const string CavFearKnockdownDelay = "cav.fear.knockdown_delay";
+
+        // Horse crashes (1.3.0)
+        public const string CavCrash = "cav.crash.enabled";
+        public const string CavCrashGallopShare = "cav.crash.gallop_share";
+        public const string CavCrashFullShare = "cav.crash.full_gallop_share";
+        public const string CavCrashStopSpeed = "cav.crash.stop_speed";
+        public const string CavCrashStopTime = "cav.crash.stop_time";
+        public const string CavCrashThrowChance = "cav.crash.throw_chance";
+        public const string CavCrashDamageMult = "cav.crash.damage_mult";
+        public const string CavCrashRidingLow = "cav.crash.riding_low";
+        public const string CavCrashRidingHigh = "cav.crash.riding_high";
+        public const string CavCrashMen = "cav.crash.men";
     }
 
     public static partial class SettingsCatalog
@@ -206,6 +218,25 @@ namespace ScarcityAndSteel.Core.Settings
             Bool(a, K.CavHorseDamage, true, "Horse vulnerability", "Horses take extra damage from polearms and missiles.");
             Float(a, K.CavHorseDamagePolearmMult, 6, 0, 20, "Horse damage from spears, pikes and lances", "Multiplier on damage horses take from spears, pikes and lances.");
             Float(a, K.CavHorseDamageMissileMult, 3.5, 0, 20, "Horse damage from arrows and bolts", "Multiplier on damage horses take from arrows and bolts.");
+
+            // Horse crashes (every horse with a rider, both sides)
+            Bool(a, K.CavCrash, true, "Horse crashes",
+                "A galloping horse that runs into a tree, rock, wall or fence, or onto a braced pike or a couched lance, and stops dead takes damage, and its rider may be thrown off. Protection is the average of three equal parts: the horse's tier, the saddle's tier and the rider's Riding. Tier 0 or 1 and Riding at or below the no-protection skill give none; tier 6 and Riding at or above the full-protection skill give all of it, so a tier 6 horse with a tier 6 saddle and a master rider takes no damage and keeps his seat.");
+            Float(a, K.CavCrashGallopShare, 0.6, 0.3, 1, "Crash: gallop speed (share of top speed)",
+                "A horse counts as galloping above this share of its top speed (and above 5 m/s); only a galloping horse can crash.");
+            Float(a, K.CavCrashFullShare, 0.9, 0.5, 1, "Crash: full gallop (share of top speed)",
+                "From this share of its top speed a crash throws riders at the highest chance below; slower crashes throw less often (with the square of the speed). The damage already grows with the square of the speed.");
+            Float(a, K.CavCrashStopSpeed, 1.5, 0.2, 5, "Crash: stopped below (m/s)", "Below this speed the horse has stopped.");
+            Float(a, K.CavCrashStopTime, 0.5, 0.1, 2, "Crash: stop time (s)",
+                "A crash is a stop from a gallop within this time. A rider reining in takes longer, so he never crashes.");
+            Float(a, K.CavCrashThrowChance, 0.95, 0, 1, "Crash: highest throw chance",
+                "Chance that the rider is thrown at full gallop with no protection: a tier 0 or 1 horse, a tier 0 or 1 saddle (or none) and Riding at or below the no-protection skill.");
+            Float(a, K.CavCrashDamageMult, 1, 0, 10, "Crash: horse damage factor",
+                "1 = the damage the horse's own charge would deal to an unarmoured man at that speed (with the charge impact bonus when that is on). No protection takes all of it, full protection none.");
+            Int(a, K.CavCrashRidingLow, 25, 0, 500, "Crash: Riding with no protection", "A rider at or below this Riding skill adds no protection.");
+            Int(a, K.CavCrashRidingHigh, 200, 1, 1000, "Crash: Riding with full protection", "A rider at or above this Riding skill adds full protection.");
+            Bool(a, K.CavCrashMen, false, "Crash: count men and horses",
+                "Also count a dead stop against soldiers or horses (a charge into a shield wall). Off: only trees, rocks, walls, fences, pikes and lances.");
         }
     }
 }
