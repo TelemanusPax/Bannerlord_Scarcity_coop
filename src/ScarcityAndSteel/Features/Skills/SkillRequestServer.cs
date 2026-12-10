@@ -122,7 +122,8 @@ namespace ScarcityAndSteel.Features.Skills
                 return;
             }
 
-            if (request.IsPerk) PickPerk(handler, peer, sender, hero, perk, heroName);
+            if (request.IsSecondPerk) PickSecondPerk(handler, peer, sender, hero, perk, request.Cost, heroName);
+            else if (request.IsPerk) PickPerk(handler, peer, sender, hero, perk, heroName);
             else if (request.IsAuto) SpendAutomatically(handler, peer, sender, hero, heroName);
             else Raise(handler, peer, sender, hero, skill, request.Levels, heroName, skillName);
         }
@@ -137,6 +138,7 @@ namespace ScarcityAndSteel.Features.Skills
                 PoolOn = Settings.On(K.SkillsPool),
                 CanSpend = NetworkRole.IsAuthority && SkillPoolService.Available,
                 CanPickPerks = NetworkRole.IsAuthority,
+                SecondPerksOn = Settings.On(K.SkillsTreeBothPerks),
                 HeroFound = hero != null && hero.IsAlive && hero.HeroDeveloper != null,
                 SenderPlaysHero = heroController != null && heroController == sender,
                 HeroIsOtherPlayer = heroController != null && heroController != sender,
@@ -146,9 +148,12 @@ namespace ScarcityAndSteel.Features.Skills
             if (!facts.HeroFound) return facts;
             if (request.IsPerk)
             {
-                return perk?.Skill == null
-                    ? facts
-                    : SkillRequests.WithPerkFacts(facts, request, SkillPerks.TiersOf(perk.Skill), hero.GetSkillValue(perk.Skill), SkillPerks.PickedBy(hero));
+                if (perk?.Skill == null) return facts;
+                var tiers = SkillPerks.TiersOf(perk.Skill);
+                facts = SkillRequests.WithPerkFacts(facts, request, tiers, hero.GetSkillValue(perk.Skill), SkillPerks.PickedBy(hero));
+                if (!request.IsSecondPerk) return facts;
+                return SkillRequests.WithSecondPerkPrice(facts, request, tiers, SkillPoolService.ReadSlots(hero, SkillPoolService.AllSkills()),
+                    SkillPoolService.Curve(), Settings.Int(K.SkillsTreeSecondPerkPercent));
             }
 
             var slots = SkillPoolService.ReadSlots(hero, SkillPoolService.AllSkills());
@@ -189,6 +194,21 @@ namespace ScarcityAndSteel.Features.Skills
             Note(handler, peer, SkillRequests.PerkPickedText(heroName, perkName));
         }
 
+        private static void PickSecondPerk(object handler, object peer, string sender, Hero hero, PerkObject perk, long offered, string heroName)
+        {
+            var perkName = perk.Name?.ToString();
+            if (!SkillPerks.TryPickSecond(hero, perk, offered, out var cost, out var reason))
+            {
+                Log.Info("[" + FeatureId + "] " + sender + ": second perk " + perk.StringId + " not taken for " + hero.StringId + " (" + reason + ").");
+                Note(handler, peer, SkillRequests.NotePrefix + (string.IsNullOrEmpty(reason) ? "nothing was taken." : reason));
+                return;
+            }
+
+            Log.Info("[" + FeatureId + "] " + sender + " took perk " + perk.StringId + " as a second perk for " + hero.StringId + " ("
+                     + cost.ToString(CultureInfo.InvariantCulture) + " XP), " + PoolLeft(hero) + " XP left.");
+            Note(handler, peer, SkillRequests.SecondPerkPickedText(heroName, perkName, cost));
+        }
+
         private static void SpendAutomatically(object handler, object peer, string sender, Hero hero, string heroName)
         {
             var raised = SkillPoolService.AutoInvest(hero, true);
@@ -226,6 +246,8 @@ namespace ScarcityAndSteel.Features.Skills
 
         private static string Describe(SkillSpendRequest request)
         {
+            if (request.IsSecondPerk)
+                return "second perk " + request.PerkId + " (up to " + request.Cost.ToString(CultureInfo.InvariantCulture) + " XP) for " + request.HeroId;
             if (request.IsPerk) return "perk " + request.PerkId + " for " + request.HeroId;
             return request.IsAuto
                 ? "automatic spending for " + request.HeroId

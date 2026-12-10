@@ -7,9 +7,10 @@ using TaleWorlds.MountAndBlade;
 namespace ScarcityAndSteel.Features.ControlGroups
 {
     /// <summary>
-    /// Spec 8 (part): control-group presets per troop type and tier. Edited in the party screen (hotkey) or from the
-    /// settings screen; stored per campaign and player on this machine (PresetStore); applied in battle by
-    /// <see cref="ControlGroupMissionLogic"/> on the machine that runs the player's own troops.
+    /// Spec 8 (part): control-group presets per troop type and tier. Edited in the party screen ("Control groups"
+    /// button, <see cref="PartyScreenButton"/>, or the hotkey) or from the settings screen; stored per campaign and
+    /// player on this machine (PresetStore); applied in battle by <see cref="ControlGroupMissionLogic"/> on the machine
+    /// that runs the player's own troops.
     /// </summary>
     public sealed class ControlGroupsFeature : Feature
     {
@@ -24,7 +25,13 @@ namespace ScarcityAndSteel.Features.ControlGroups
             mission.AddMissionBehavior(new ControlGroupMissionLogic());
         }
 
-        public override void OnGameEnd(Game game) => PresetStore.Reset();
+        public override void OnApplicationTick(float dt) => PartyScreenButton.Tick();
+
+        public override void OnGameEnd(Game game)
+        {
+            PartyScreenButton.Reset();
+            PresetStore.Reset();
+        }
 
         public override string Describe()
         {

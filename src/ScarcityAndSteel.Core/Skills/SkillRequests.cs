@@ -8,7 +8,9 @@ namespace ScarcityAndSteel.Core.Skills
     /// A co-op player's request from the skill tree, as the hidden chat tag carries it to the server:
     /// <c>[sns:skill:Player_1:Riding:5]</c> raises one skill by up to 5 levels (the tree's "+1", "+5" and "to the next
     /// node" buttons); <c>[sns:skill:Player_1:*]</c> spends the pool automatically; <c>[sns:skill:Player_1:+ridingNomadicTraditions]</c>
-    /// picks a perk ('+' can't appear in an id, so a perk tag never reads as a skill tag).
+    /// picks a perk ('+' can't appear in an id, so a perk tag never reads as a skill tag);
+    /// <c>[sns:skill:Player_1:+ridingNomadicTraditions:635]</c> takes it as the second perk of its tier for at most
+    /// 635 pool XP (the price the player's tree showed).
     /// </summary>
     public struct SkillSpendRequest
     {
@@ -27,9 +29,18 @@ namespace ScarcityAndSteel.Core.Skills
         /// <summary>StringId of the perk to pick; null for the other requests.</summary>
         public string PerkId;
 
+        /// <summary>
+        /// Second perk of a tier: the most pool XP the player agreed to pay (the price their tree showed, 1 to
+        /// <see cref="SkillRequests.MaxPerkCost"/>). 0 for the other requests, including an ordinary perk pick.
+        /// </summary>
+        public long Cost;
+
         public bool IsAuto => SkillId == SkillRequests.AutoSkill;
 
         public bool IsPerk => SkillId == SkillRequests.PerkSkill;
+
+        /// <summary>A perk pick that takes the second perk of a tier, paid with pool XP.</summary>
+        public bool IsSecondPerk => IsPerk && Cost > 0;
 
         public static SkillSpendRequest Raise(string heroId, string skillId, int levels)
             => new SkillSpendRequest { HeroId = heroId, SkillId = skillId, Levels = levels };
@@ -39,6 +50,9 @@ namespace ScarcityAndSteel.Core.Skills
 
         public static SkillSpendRequest Perk(string heroId, string perkId)
             => new SkillSpendRequest { HeroId = heroId, SkillId = SkillRequests.PerkSkill, Levels = 0, PerkId = perkId };
+
+        public static SkillSpendRequest SecondPerk(string heroId, string perkId, long cost)
+            => new SkillSpendRequest { HeroId = heroId, SkillId = SkillRequests.PerkSkill, Levels = 0, PerkId = perkId, Cost = cost };
     }
 
     /// <summary>What the authority reads from the game and Coop's player registry about one request.</summary>
@@ -88,8 +102,20 @@ namespace ScarcityAndSteel.Core.Skills
         /// <summary>Perk picks: the perk exists and belongs to a skill.</summary>
         public bool PerkKnown;
 
-        /// <summary>Perk picks: the tree's verdict for this hero (<see cref="SkillTree.CheckPick"/>).</summary>
+        /// <summary>
+        /// Perk picks: the tree's verdict for this hero (<see cref="SkillTree.CheckPick"/>, for a second perk
+        /// <see cref="SkillTree.CheckSecondPick"/>).
+        /// </summary>
         public PerkPickProblem PerkCheck;
+
+        /// <summary>Second perks: the campaign lets heroes take both perks of a tier (skills.tree.both_perks).</summary>
+        public bool SecondPerksOn;
+
+        /// <summary>Second perks: the authority's price for the perk (<see cref="SkillTree.SecondPerkCost"/>; 0 if unknown).</summary>
+        public long SecondCost;
+
+        /// <summary>Second perks: the hero's pool holds at least <see cref="SecondCost"/>.</summary>
+        public bool SecondAffordable;
     }
 
     public enum SkillRequestProblem
@@ -111,7 +137,11 @@ namespace ScarcityAndSteel.Core.Skills
         PerkAlreadyPicked = 14,
         PerkOtherChosen = 15,
         PerkSkillTooLow = 16,
-        PerkEarlierTierFirst = 17
+        PerkEarlierTierFirst = 17,
+        SecondPerkOff = 18,
+        SecondPerkNeedsFirst = 19,
+        SecondPerkPriceChanged = 20,
+        SecondPerkNotEnoughXp = 21
     }
 
     /// <summary>
@@ -134,6 +164,9 @@ namespace ScarcityAndSteel.Core.Skills
 
         /// <summary>Longest hero, skill or perk id a tag carries.</summary>
         public const int MaxIdLength = 64;
+
+        /// <summary>Highest second-perk price a tag carries (12 digits; the game's XP numbers stay far below it).</summary>
+        public const long MaxPerkCost = 999999999999L;
 
         /// <summary>Every note the server sends back starts with this (clients recognise the answers by it).</summary>
         public const string NotePrefix = "Skill tree: ";
@@ -161,13 +194,14 @@ namespace ScarcityAndSteel.Core.Skills
 
         /// <summary>
         /// Safe ids; 1 to <see cref="MaxLevels"/> levels for a raise, none for automatic spending or a perk pick (which
-        /// also needs a safe perk id).
+        /// also needs a safe perk id, and a price from 0 to <see cref="MaxPerkCost"/>: above 0 for a second perk).
         /// </summary>
         public static bool IsValid(SkillSpendRequest request)
         {
             if (!IsSafeId(request.HeroId)) return false;
+            if (request.IsPerk) return request.Levels == 0 && IsSafeId(request.PerkId) && request.Cost >= 0 && request.Cost <= MaxPerkCost;
+            if (request.Cost != 0) return false;
             if (request.IsAuto) return request.Levels == 0 && request.PerkId == null;
-            if (request.IsPerk) return request.Levels == 0 && IsSafeId(request.PerkId);
             return request.PerkId == null && IsSafeId(request.SkillId) && request.Levels >= 1 && request.Levels <= MaxLevels;
         }
 
@@ -176,6 +210,8 @@ namespace ScarcityAndSteel.Core.Skills
         {
             if (!IsValid(request)) return null;
             if (request.IsAuto) return TagStart + request.HeroId + ":" + AutoSkill + "]";
+            if (request.IsSecondPerk)
+                return TagStart + request.HeroId + ":" + PerkSkill + request.PerkId + ":" + request.Cost.ToString(CultureInfo.InvariantCulture) + "]";
             if (request.IsPerk) return TagStart + request.HeroId + ":" + PerkSkill + request.PerkId + "]";
             return TagStart + request.HeroId + ":" + request.SkillId + ":" + request.Levels.ToString(CultureInfo.InvariantCulture) + "]";
         }
@@ -183,7 +219,7 @@ namespace ScarcityAndSteel.Core.Skills
         /// <summary>
         /// Reads a request. The whole message (trimmed) must be exactly one tag: safe ids, and for a raise a level count
         /// from 1 to <see cref="MaxLevels"/> in plain digits (no sign, no leading zero); automatic spending and perk
-        /// picks have none.
+        /// picks have none; a second perk carries its price from 1 to <see cref="MaxPerkCost"/> in plain digits.
         /// </summary>
         public static bool TryParse(string message, out SkillSpendRequest request)
         {
@@ -210,7 +246,16 @@ namespace ScarcityAndSteel.Core.Skills
                 return true;
             }
 
-            if (fields.Length != 3 || !IsSafeId(fields[0]) || !IsSafeId(fields[1]) || !TryParseLevels(fields[2], out var levels)) return false;
+            if (fields.Length != 3 || !IsSafeId(fields[0])) return false;
+            if (fields[1].StartsWith(PerkSkill, StringComparison.Ordinal))
+            {
+                var secondId = fields[1].Substring(PerkSkill.Length);
+                if (!IsSafeId(secondId) || !TryParseCost(fields[2], out var cost)) return false;
+                request = SkillSpendRequest.SecondPerk(fields[0], secondId, cost);
+                return true;
+            }
+
+            if (!IsSafeId(fields[1]) || !TryParseLevels(fields[2], out var levels)) return false;
             request = SkillSpendRequest.Raise(fields[0], fields[1], levels);
             return true;
         }
@@ -218,22 +263,38 @@ namespace ScarcityAndSteel.Core.Skills
         private static bool TryParseLevels(string text, out int levels)
         {
             levels = 0;
-            var digits = MaxLevels.ToString(CultureInfo.InvariantCulture).Length;
-            if (string.IsNullOrEmpty(text) || text.Length > digits || text[0] == '0') return false;
+            if (!IsPlainNumber(text, MaxLevels.ToString(CultureInfo.InvariantCulture).Length)) return false;
+            levels = int.Parse(text, NumberStyles.None, CultureInfo.InvariantCulture);
+            return levels >= 1 && levels <= MaxLevels;
+        }
+
+        private static bool TryParseCost(string text, out long cost)
+        {
+            cost = 0;
+            if (!IsPlainNumber(text, MaxPerkCost.ToString(CultureInfo.InvariantCulture).Length)) return false;
+            cost = long.Parse(text, NumberStyles.None, CultureInfo.InvariantCulture);
+            return cost >= 1 && cost <= MaxPerkCost;
+        }
+
+        /// <summary>1 to <paramref name="maxDigits"/> ASCII digits without a leading zero.</summary>
+        private static bool IsPlainNumber(string text, int maxDigits)
+        {
+            if (string.IsNullOrEmpty(text) || text.Length > maxDigits || text[0] == '0') return false;
             foreach (var c in text)
             {
                 if (c < '0' || c > '9') return false;
             }
 
-            levels = int.Parse(text, NumberStyles.None, CultureInfo.InvariantCulture);
-            return levels >= 1 && levels <= MaxLevels;
+            return true;
         }
 
         /// <summary>
         /// The server's check of a request. Order: requests allowed; for a perk pick then the authority, hero,
         /// ownership (the sender's own character, or a hero of the sender's clan that no other player plays), perk and
         /// the tree's verdict; for spending pool on, spending possible, level count, hero, ownership, pooled, then for
-        /// a raise skill, level cap and cost, for automatic spending whether anything is affordable.
+        /// a raise skill, level cap and cost, for automatic spending whether anything is affordable. A second perk
+        /// checks like a perk pick, plus second perks and the pool on and spending possible (after the authority),
+        /// pooled (after ownership), and last the price (not above what the player agreed to) and whether the pool pays.
         /// </summary>
         public static SkillRequestProblem Check(SkillSpendRequest request, SkillRequestFacts facts)
         {
@@ -253,15 +314,23 @@ namespace ScarcityAndSteel.Core.Skills
 
         private static SkillRequestProblem CheckPerk(SkillSpendRequest request, SkillRequestFacts facts)
         {
+            var second = request.IsSecondPerk;
             if (!facts.CanPickPerks) return SkillRequestProblem.CannotSpend;
-            if (request.Levels != 0) return SkillRequestProblem.BadLevels;
+            if (second)
+            {
+                if (!facts.SecondPerksOn || !facts.PoolOn) return SkillRequestProblem.SecondPerkOff;
+                if (!facts.CanSpend) return SkillRequestProblem.CannotSpend;
+            }
+
+            if (request.Levels != 0 || request.Cost < 0 || request.Cost > MaxPerkCost) return SkillRequestProblem.BadLevels;
             if (!IsSafeId(request.HeroId) || !facts.HeroFound) return SkillRequestProblem.UnknownHero;
             if (!facts.SenderPlaysHero && (facts.HeroIsOtherPlayer || !facts.SenderLeadsHeroClan)) return SkillRequestProblem.NotYours;
+            if (second && !facts.HeroPooled) return SkillRequestProblem.NotPooled;
             if (!IsSafeId(request.PerkId) || !facts.PerkKnown) return SkillRequestProblem.UnknownPerk;
             switch (facts.PerkCheck)
             {
                 case PerkPickProblem.None:
-                    return SkillRequestProblem.None;
+                    break;
                 case PerkPickProblem.AlreadyPicked:
                     return SkillRequestProblem.PerkAlreadyPicked;
                 case PerkPickProblem.OtherChosen:
@@ -270,9 +339,15 @@ namespace ScarcityAndSteel.Core.Skills
                     return SkillRequestProblem.PerkSkillTooLow;
                 case PerkPickProblem.EarlierTierFirst:
                     return SkillRequestProblem.PerkEarlierTierFirst;
+                case PerkPickProblem.FirstPerkMissing:
+                    return SkillRequestProblem.SecondPerkNeedsFirst;
                 default:
                     return SkillRequestProblem.UnknownPerk;
             }
+
+            if (!second) return SkillRequestProblem.None;
+            if (facts.SecondCost < 1 || facts.SecondCost > request.Cost) return SkillRequestProblem.SecondPerkPriceChanged;
+            return facts.SecondAffordable ? SkillRequestProblem.None : SkillRequestProblem.SecondPerkNotEnoughXp;
         }
 
         /// <summary>
@@ -312,7 +387,7 @@ namespace ScarcityAndSteel.Core.Skills
 
         /// <summary>
         /// Fills the perk facts from the perk's skill tree and the hero's level in that skill (<paramref name="tiers"/>
-        /// null: the perk is unknown).
+        /// null: the perk is unknown). A second perk gets <see cref="SkillTree.CheckSecondPick"/>'s verdict.
         /// </summary>
         public static SkillRequestFacts WithPerkFacts(SkillRequestFacts facts, SkillSpendRequest request, IReadOnlyList<PerkTier> tiers,
             int skillLevel, Func<string, bool> isPicked)
@@ -320,9 +395,41 @@ namespace ScarcityAndSteel.Core.Skills
             facts.PerkKnown = false;
             facts.PerkCheck = PerkPickProblem.UnknownPerk;
             if (!request.IsPerk || tiers == null || isPicked == null) return facts;
-            facts.PerkCheck = SkillTree.CheckPick(tiers, request.PerkId, skillLevel, isPicked);
+            facts.PerkCheck = request.IsSecondPerk
+                ? SkillTree.CheckSecondPick(tiers, request.PerkId, skillLevel, isPicked)
+                : SkillTree.CheckPick(tiers, request.PerkId, skillLevel, isPicked);
             facts.PerkKnown = facts.PerkCheck != PerkPickProblem.UnknownPerk;
             return facts;
+        }
+
+        /// <summary>
+        /// Fills the second-perk price facts: the authority's own price for the perk (<see cref="SkillTree.SecondPerkCost"/>
+        /// at <paramref name="percent"/>) and whether the hero's pool (all of <paramref name="slots"/>) holds it. Unknown
+        /// perk, no slots or not a second perk: price 0, not affordable.
+        /// </summary>
+        public static SkillRequestFacts WithSecondPerkPrice(SkillRequestFacts facts, SkillSpendRequest request, IReadOnlyList<PerkTier> tiers,
+            IReadOnlyList<SkillSlot> slots, Func<int, double> xpRequired, int percent)
+        {
+            facts.SecondCost = 0;
+            facts.SecondAffordable = false;
+            if (!request.IsSecondPerk || tiers == null || slots == null || xpRequired == null) return facts;
+            var perk = SkillTree.Find(tiers, request.PerkId);
+            if (perk == null) return facts;
+            foreach (var slot in slots)
+            {
+                if (slot == null) return facts;
+            }
+
+            facts.SecondCost = SkillTree.SecondPerkCost(perk.Required, percent, xpRequired);
+            facts.SecondAffordable = CanPay(slots, facts.SecondCost, xpRequired);
+            return facts;
+        }
+
+        /// <summary>True if the pool of <paramref name="slots"/> holds at least <paramref name="cost"/> XP.</summary>
+        public static bool CanPay(IReadOnlyList<SkillSlot> slots, long cost, Func<int, double> xpRequired)
+        {
+            if (slots == null || xpRequired == null) return false;
+            return SkillPool.Total(slots, xpRequired) + 1e-6 >= cost;
         }
 
         /// <summary>Index of the slot with this skill id (ordinal), or -1.</summary>
@@ -381,6 +488,14 @@ namespace ScarcityAndSteel.Core.Skills
                     return NotePrefix + hero + "'s skill is still too low for " + Perk(skillName) + ".";
                 case SkillRequestProblem.PerkEarlierTierFirst:
                     return NotePrefix + hero + " must pick a perk of the tier below " + Perk(skillName) + " first.";
+                case SkillRequestProblem.SecondPerkOff:
+                    return NotePrefix + "taking both perks of a tier is switched off in this campaign (or the skill XP pool is).";
+                case SkillRequestProblem.SecondPerkNeedsFirst:
+                    return NotePrefix + hero + " must take the other perk of the pair to " + Perk(skillName) + " first.";
+                case SkillRequestProblem.SecondPerkPriceChanged:
+                    return NotePrefix + "the host's price for " + Perk(skillName) + " is higher than your skill tree showed (its settings differ); nothing was spent.";
+                case SkillRequestProblem.SecondPerkNotEnoughXp:
+                    return NotePrefix + hero + "'s pool can't pay for " + Perk(skillName) + " yet.";
                 default:
                     return string.Empty;
             }
@@ -399,6 +514,13 @@ namespace ScarcityAndSteel.Core.Skills
         /// <summary>The note after a perk pick: "Skill tree: Rolf took Nomadic Traditions."</summary>
         public static string PerkPickedText(string heroName, string perkName)
             => NotePrefix + Name(heroName) + " took " + Name(perkName) + ".";
+
+        /// <summary>The note after a second perk: "Skill tree: Rolf also took Nomadic Traditions (635 XP from the pool)."</summary>
+        public static string SecondPerkPickedText(string heroName, string perkName, long cost)
+            => NotePrefix + Name(heroName) + " also took " + Name(perkName) + " (" + Xp(cost) + " from the pool).";
+
+        /// <summary>An XP amount as the tree shows it: "6,350 XP" (invariant thousands separators).</summary>
+        public static string Xp(long amount) => amount.ToString("N0", CultureInfo.InvariantCulture) + " XP";
 
         /// <summary>A server note about a skill tree request (clients recognise the answers by the prefix).</summary>
         public static bool IsNote(string text) => text != null && text.StartsWith(NotePrefix, StringComparison.Ordinal);

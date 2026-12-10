@@ -54,7 +54,13 @@ namespace ScarcityAndSteel.Core.Skills
         Picked = 3,
 
         /// <summary>The hero took the other perk of the pair.</summary>
-        OtherChosen = 4
+        OtherChosen = 4,
+
+        /// <summary>
+        /// The hero took the other perk of the pair and may take this one as well, for skill XP from the pool
+        /// (<see cref="SkillTree.SecondPerkCost"/>); only when second perks are allowed.
+        /// </summary>
+        SecondAvailable = 5
     }
 
     /// <summary>Why a perk can't be picked (None: it can).</summary>
@@ -65,7 +71,10 @@ namespace ScarcityAndSteel.Core.Skills
         AlreadyPicked = 2,
         OtherChosen = 3,
         SkillTooLow = 4,
-        EarlierTierFirst = 5
+        EarlierTierFirst = 5,
+
+        /// <summary>A second perk needs the other perk of its pair taken first (and a perk without a pair has none).</summary>
+        FirstPerkMissing = 6
     }
 
     /// <summary>
@@ -176,6 +185,18 @@ namespace ScarcityAndSteel.Core.Skills
             return PerkState.Available;
         }
 
+        /// <summary>
+        /// <see cref="StateOf(IReadOnlyList{PerkTier}, int, PerkInfo, int, Func{string, bool})"/>, except that with
+        /// <paramref name="secondPerks"/> a perk whose pair partner is taken reads <see cref="PerkState.SecondAvailable"/>
+        /// once the skill has its value (it can be bought as well).
+        /// </summary>
+        public static PerkState StateOf(IReadOnlyList<PerkTier> tiers, int tierIndex, PerkInfo perk, int level, Func<string, bool> isPicked,
+            bool secondPerks)
+        {
+            var state = StateOf(tiers, tierIndex, perk, level, isPicked);
+            return state == PerkState.OtherChosen && secondPerks && level >= perk.Required ? PerkState.SecondAvailable : state;
+        }
+
         /// <summary>Whether the hero may pick the perk now, and if not, why (the co-op host's check).</summary>
         public static PerkPickProblem CheckPick(IReadOnlyList<PerkTier> tiers, string perkId, int level, Func<string, bool> isPicked)
         {
@@ -195,6 +216,38 @@ namespace ScarcityAndSteel.Core.Skills
                 default:
                     return PerkPickProblem.None;
             }
+        }
+
+        /// <summary>
+        /// Whether the hero may take the perk as the second perk of its tier (both perks of a pair, the second one paid
+        /// with pool XP), and if not, why: the perk must exist and not be taken yet, its pair partner must be taken, and
+        /// the skill must have the perk's value. The tier-below rule needs no check: it held when the partner was taken.
+        /// </summary>
+        public static PerkPickProblem CheckSecondPick(IReadOnlyList<PerkTier> tiers, string perkId, int level, Func<string, bool> isPicked)
+        {
+            var perk = Find(tiers, perkId);
+            if (perk == null || isPicked == null) return PerkPickProblem.UnknownPerk;
+            if (isPicked(perk.Id)) return PerkPickProblem.AlreadyPicked;
+            if (perk.AlternativeId == null || !isPicked(perk.AlternativeId)) return PerkPickProblem.FirstPerkMissing;
+            if (level < perk.Required) return PerkPickProblem.SkillTooLow;
+            return PerkPickProblem.None;
+        }
+
+        /// <summary>
+        /// Pool XP a tier's second perk costs: <paramref name="percent"/> % (clamped to 0-100) of the XP a skill needs
+        /// from level 0 to the tier's value <paramref name="required"/> on the curve, rounded up, at least 1. With the
+        /// vanilla curve and 10 %: 635 XP for a tier at 25, 385,110 XP for one at 275.
+        /// </summary>
+        public static long SecondPerkCost(int required, int percent, Func<int, double> xpRequired)
+        {
+            if (xpRequired == null) throw new ArgumentNullException(nameof(xpRequired));
+            if (percent < 0) percent = 0;
+            if (percent > 100) percent = 100;
+            var xp = required > 0 ? xpRequired(required) - xpRequired(0) : 0;
+            if (double.IsNaN(xp) || xp <= 0) return 1;
+            var cost = Math.Ceiling(xp * percent / 100.0 - 1e-6);
+            if (cost >= long.MaxValue) return long.MaxValue;
+            return cost < 1 ? 1 : (long)cost;
         }
 
         /// <summary>Number of tiers with a perk the hero can pick right now (the "perks to pick" badge).</summary>

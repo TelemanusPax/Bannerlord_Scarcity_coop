@@ -111,6 +111,31 @@ namespace ScarcityAndSteel.Features.Skills
             return raised;
         }
 
+        /// <summary>
+        /// Takes <paramref name="amount"/> XP out of the hero's pool without changing any level (<see cref="SkillPool.Spend"/>:
+        /// <paramref name="preferred"/>'s own excess first, then the skills with the most): the price of a second perk of
+        /// a tier. Authority only. On success <paramref name="undo"/> puts the XP back, for when the perk then fails to land.
+        /// </summary>
+        public static bool TrySpend(Hero hero, SkillObject preferred, long amount, out Action undo, out string reason)
+        {
+            undo = null;
+            if (!CanSpend(hero, out reason)) return false;
+            var skills = AllSkills();
+            var slots = ReadSlots(hero, skills);
+            var before = Clone(slots);
+            if (!SkillPool.Spend(slots, preferred == null ? -1 : IndexOf(skills, preferred), amount, Curve()))
+            {
+                reason = "Not enough XP in the pool.";
+                return false;
+            }
+
+            Apply(hero, skills, before, slots, false);
+            var spent = slots;
+            undo = () => Apply(hero, skills, spent, before, false);
+            Log.Debug("Skill pool: " + hero.StringId + " spent " + amount + " XP" + (preferred != null ? " (" + preferred.StringId + " first)" : string.Empty) + ".");
+            return true;
+        }
+
         /// <summary>How automatic spending picks skills (skills.pool.auto_pick).</summary>
         public static AutoInvestMode CurrentAutoMode()
             => Settings.Int(K.SkillsPoolAutoMode) == 1 ? AutoInvestMode.BestSkills : AutoInvestMode.EarningSkill;

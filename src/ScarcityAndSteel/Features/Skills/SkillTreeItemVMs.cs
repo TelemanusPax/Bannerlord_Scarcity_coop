@@ -182,12 +182,189 @@ namespace ScarcityAndSteel.Features.Skills
     }
 
     /// <summary>
+    /// The drawing of one skill's tree for one hero, inside the window's scrollable tree panel: trunk, fill, current
+    /// level, tier rows, milestones. The window replaces it (a new list item, so Gauntlet builds a new scrollable
+    /// panel that starts at the bottom, level 0) when another skill or hero is shown, and updates it in place
+    /// otherwise, so taking a perk or buying levels keeps the scroll position.
+    /// </summary>
+    internal sealed class SkillTreeCanvasVM : ViewModel
+    {
+        private float _treeHeight;
+        private float _trunkHeight;
+        private float _fillHeight;
+        private float _notchOffset;
+        private bool _showNotch;
+        private float _levelOffset;
+        private string _levelText;
+        private float _masteryOffset;
+        private bool _showMastery;
+        private MBBindingList<SkillTreeTierVM> _tierRows;
+        private MBBindingList<SkillTreeMarkVM> _marks;
+
+        public SkillTreeCanvasVM(string key)
+        {
+            Key = key;
+            TierRows = new MBBindingList<SkillTreeTierVM>();
+            Marks = new MBBindingList<SkillTreeMarkVM>();
+        }
+
+        /// <summary>Hero and skill this drawing is for.</summary>
+        public string Key { get; }
+
+        public override void OnFinalize()
+        {
+            base.OnFinalize();
+            foreach (var row in TierRows) row.OnFinalize();
+        }
+
+        /// <summary>Height of the scrolled content (the whole tree, root to cap).</summary>
+        [DataSourceProperty]
+        public float TreeHeight
+        {
+            get => _treeHeight;
+            set
+            {
+                if (Math.Abs(value - _treeHeight) < 0.01f) return;
+                _treeHeight = value;
+                OnPropertyChangedWithValue(value, nameof(TreeHeight));
+            }
+        }
+
+        /// <summary>Length of the trunk from level 0 to its top (pixels).</summary>
+        [DataSourceProperty]
+        public float TrunkHeight
+        {
+            get => _trunkHeight;
+            set
+            {
+                if (Math.Abs(value - _trunkHeight) < 0.01f) return;
+                _trunkHeight = value;
+                OnPropertyChangedWithValue(value, nameof(TrunkHeight));
+            }
+        }
+
+        /// <summary>Length of the trunk's fill: from level 0 up to the current level.</summary>
+        [DataSourceProperty]
+        public float FillHeight
+        {
+            get => _fillHeight;
+            set
+            {
+                if (Math.Abs(value - _fillHeight) < 0.01f) return;
+                _fillHeight = value;
+                OnPropertyChangedWithValue(value, nameof(FillHeight));
+            }
+        }
+
+        /// <summary>PositionYOffset of the notch across the trunk at the exact current level.</summary>
+        [DataSourceProperty]
+        public float NotchOffset
+        {
+            get => _notchOffset;
+            set
+            {
+                if (Math.Abs(value - _notchOffset) < 0.01f) return;
+                _notchOffset = value;
+                OnPropertyChangedWithValue(value, nameof(NotchOffset));
+            }
+        }
+
+        /// <summary>The notch shows (not across a node).</summary>
+        [DataSourceProperty]
+        public bool ShowNotch
+        {
+            get => _showNotch;
+            set
+            {
+                if (value == _showNotch) return;
+                _showNotch = value;
+                OnPropertyChangedWithValue(value, nameof(ShowNotch));
+            }
+        }
+
+        /// <summary>PositionYOffset of the "Level N" marker on the trunk (moved off the nodes when it would cover one).</summary>
+        [DataSourceProperty]
+        public float LevelOffset
+        {
+            get => _levelOffset;
+            set
+            {
+                if (Math.Abs(value - _levelOffset) < 0.01f) return;
+                _levelOffset = value;
+                OnPropertyChangedWithValue(value, nameof(LevelOffset));
+            }
+        }
+
+        [DataSourceProperty]
+        public string LevelText
+        {
+            get => _levelText;
+            set
+            {
+                if (value == _levelText) return;
+                _levelText = value;
+                OnPropertyChangedWithValue(value, nameof(LevelText));
+            }
+        }
+
+        /// <summary>PositionYOffset of the mastery caption (left of the trunk, halfway up the free stretch above the last tier).</summary>
+        [DataSourceProperty]
+        public float MasteryOffset
+        {
+            get => _masteryOffset;
+            set
+            {
+                if (Math.Abs(value - _masteryOffset) < 0.01f) return;
+                _masteryOffset = value;
+                OnPropertyChangedWithValue(value, nameof(MasteryOffset));
+            }
+        }
+
+        [DataSourceProperty]
+        public bool ShowMastery
+        {
+            get => _showMastery;
+            set
+            {
+                if (value == _showMastery) return;
+                _showMastery = value;
+                OnPropertyChangedWithValue(value, nameof(ShowMastery));
+            }
+        }
+
+        [DataSourceProperty]
+        public MBBindingList<SkillTreeTierVM> TierRows
+        {
+            get => _tierRows;
+            set
+            {
+                if (value == _tierRows) return;
+                _tierRows = value;
+                OnPropertyChangedWithValue(value, nameof(TierRows));
+            }
+        }
+
+        [DataSourceProperty]
+        public MBBindingList<SkillTreeMarkVM> Marks
+        {
+            get => _marks;
+            set
+            {
+                if (value == _marks) return;
+                _marks = value;
+                OnPropertyChangedWithValue(value, nameof(Marks));
+            }
+        }
+    }
+
+    /// <summary>
     /// A node of the tree at one perk tier: the required value on the trunk and the tier's perks on either side
     /// (vanilla pairs alternatives; a single perk sits on the left, a third or later perk of a modded tier is left out).
     /// </summary>
     internal sealed class SkillTreeTierVM : ViewModel
     {
         private float _offset;
+        private float _rowHeight;
         private string _requiredText;
         private bool _isReached;
         private bool _isNext;
@@ -197,16 +374,20 @@ namespace ScarcityAndSteel.Features.Skills
         private SkillTreePerkVM _left;
         private SkillTreePerkVM _right;
 
-        public SkillTreeTierVM(Action<PerkObject> pick)
+        public SkillTreeTierVM(Action<PerkObject, long> pick)
         {
             Left = new SkillTreePerkVM(pick);
             Right = new SkillTreePerkVM(pick);
         }
 
-        /// <summary>Places the row: <paramref name="centre"/> in pixels from the bottom of the tree area.</summary>
-        public void Update(double centre, int required, bool reached, bool isNext)
+        /// <summary>
+        /// Places the row: <paramref name="centre"/> in pixels from the bottom of the tree, <paramref name="rowHeight"/>
+        /// the height of its perk cards.
+        /// </summary>
+        public void Update(double centre, double rowHeight, int required, bool reached, bool isNext)
         {
-            Offset = (float)-(centre - SkillTreeVM.RowHeight / 2);
+            RowHeight = (float)rowHeight;
+            Offset = (float)-(centre - rowHeight / 2);
             RequiredText = required.ToString(System.Globalization.CultureInfo.InvariantCulture);
             IsReached = reached;
             IsNext = isNext;
@@ -222,7 +403,7 @@ namespace ScarcityAndSteel.Features.Skills
             Right?.OnFinalize();
         }
 
-        /// <summary>PositionYOffset of the row (negative: up from the bottom of the tree area).</summary>
+        /// <summary>PositionYOffset of the row (negative: up from the bottom of the tree).</summary>
         [DataSourceProperty]
         public float Offset
         {
@@ -232,6 +413,19 @@ namespace ScarcityAndSteel.Features.Skills
                 if (Math.Abs(value - _offset) < 0.01f) return;
                 _offset = value;
                 OnPropertyChangedWithValue(value, nameof(Offset));
+            }
+        }
+
+        /// <summary>Height of the row: the height of its perk cards.</summary>
+        [DataSourceProperty]
+        public float RowHeight
+        {
+            get => _rowHeight;
+            set
+            {
+                if (Math.Abs(value - _rowHeight) < 0.01f) return;
+                _rowHeight = value;
+                OnPropertyChangedWithValue(value, nameof(RowHeight));
             }
         }
 
@@ -338,28 +532,38 @@ namespace ScarcityAndSteel.Features.Skills
     }
 
     /// <summary>
-    /// A perk card: icon (the game's own perk sprite, category ui_characterdeveloper), name, state, the game's own
-    /// effect text on hover (CampaignUIHelper.GetPerkEffectText, as the character screen shows it) and a Take button.
+    /// A perk card: icon (the game's own perk sprite, category ui_characterdeveloper), name, state or button, and the
+    /// game's own effect text written on the card (<see cref="SkillPerks.CardText"/>); hovering shows the game's full
+    /// tooltip as well (CampaignUIHelper.GetPerkEffectText, as the character screen shows it). The button is "Take" for
+    /// a free pick and "Also take (N XP)" for the second perk of a tier whose other perk is taken.
     /// </summary>
     internal sealed class SkillTreePerkVM : ViewModel
     {
-        private readonly Action<PerkObject> _pick;
+        private readonly Action<PerkObject, long> _pick;
         private PerkObject _perk;
         private PerkState _state;
+        private long _secondCost;
         private bool _isShown;
         private string _nameText;
         private string _stateText;
+        private string _descriptionText;
         private string _iconSprite;
+        private string _secondText;
         private bool _isPicked;
         private bool _isAvailable;
+        private bool _isSecond;
         private bool _isLocked;
         private bool _isOtherChosen;
         private bool _showTake;
         private bool _canTake;
+        private bool _showSecond;
+        private bool _canTakeSecond;
+        private bool _showState;
         private float _alpha = 1f;
+        private float _descAlpha = 1f;
         private BasicTooltipViewModel _hint;
 
-        public SkillTreePerkVM(Action<PerkObject> pick)
+        public SkillTreePerkVM(Action<PerkObject, long> pick)
         {
             _pick = pick;
             Hint = new BasicTooltipViewModel(() => _perk == null
@@ -371,58 +575,80 @@ namespace ScarcityAndSteel.Features.Skills
         {
             _perk = null;
             IsShown = false;
-            ShowTake = false;
-            CanTake = false;
+            ShowTake = CanTake = false;
+            ShowSecond = CanTakeSecond = false;
         }
 
-        public void Update(PerkObject perk, PerkState state, int required, bool canTake)
+        /// <param name="perk">The perk (null hides the card).</param>
+        /// <param name="state">Its state for the hero (with second perks: <see cref="PerkState.SecondAvailable"/>).</param>
+        /// <param name="required">The tier's skill value.</param>
+        /// <param name="canTake">This window may take perks for the hero now.</param>
+        /// <param name="secondCost">Pool XP the perk costs as a second perk.</param>
+        /// <param name="canPaySecond">This window may spend the pool and the pool holds <paramref name="secondCost"/>.</param>
+        /// <param name="description">The effect text to write on the card.</param>
+        public void Update(PerkObject perk, PerkState state, int required, bool canTake, long secondCost, bool canPaySecond, string description)
         {
             _perk = perk;
             _state = state;
             IsShown = perk != null;
             if (perk == null)
             {
-                ShowTake = false;
-                CanTake = false;
+                Hide();
                 return;
             }
 
+            _secondCost = state == PerkState.SecondAvailable ? secondCost : 0;
             NameText = perk.Name?.ToString() ?? perk.StringId;
             IconSprite = "SPPerks\\" + perk.StringId;
+            DescriptionText = description ?? string.Empty;
             IsPicked = state == PerkState.Picked;
             IsAvailable = state == PerkState.Available;
             IsOtherChosen = state == PerkState.OtherChosen;
             IsLocked = state == PerkState.Locked || state == PerkState.NeedsEarlierPick;
             ShowTake = state == PerkState.Available;
             CanTake = canTake && state == PerkState.Available;
+            ShowSecond = state == PerkState.SecondAvailable;
+            CanTakeSecond = canTake && canPaySecond && state == PerkState.SecondAvailable && secondCost > 0;
+            IsSecond = CanTakeSecond;
+            SecondText = "Also take (" + SkillRequests.Xp(secondCost) + ")";
+            ShowState = !ShowTake && !ShowSecond;
             switch (state)
             {
                 case PerkState.Picked:
                     StateText = "Taken";
-                    Alpha = 1f;
+                    Alpha = DescAlpha = 1f;
                     break;
                 case PerkState.Available:
-                    StateText = "Ready to take";
-                    Alpha = 1f;
+                case PerkState.SecondAvailable:
+                    StateText = string.Empty;
+                    Alpha = DescAlpha = 1f;
                     break;
                 case PerkState.NeedsEarlierPick:
-                    StateText = "Take a perk of the tier below first";
+                    StateText = "Take the tier below first";
                     Alpha = 0.85f;
+                    DescAlpha = 0.9f;
                     break;
                 case PerkState.OtherChosen:
-                    StateText = "The other perk was chosen";
-                    Alpha = 0.45f;
+                    StateText = "Other perk chosen";
+                    Alpha = 0.5f;
+                    DescAlpha = 0.7f;
                     break;
                 default:
                     StateText = "Needs " + required.ToString(System.Globalization.CultureInfo.InvariantCulture);
                     Alpha = 0.7f;
+                    DescAlpha = 0.8f;
                     break;
             }
         }
 
         public void ExecuteTake()
         {
-            if (_perk != null && CanTake) _pick?.Invoke(_perk);
+            if (_perk != null && CanTake) _pick?.Invoke(_perk, 0);
+        }
+
+        public void ExecuteTakeSecond()
+        {
+            if (_perk != null && CanTakeSecond && _secondCost > 0) _pick?.Invoke(_perk, _secondCost);
         }
 
         public override void OnFinalize()
@@ -464,6 +690,97 @@ namespace ScarcityAndSteel.Features.Skills
                 if (value == _stateText) return;
                 _stateText = value;
                 OnPropertyChangedWithValue(value, nameof(StateText));
+            }
+        }
+
+        /// <summary>The state text shows (no button in the card's top row).</summary>
+        [DataSourceProperty]
+        public bool ShowState
+        {
+            get => _showState;
+            set
+            {
+                if (value == _showState) return;
+                _showState = value;
+                OnPropertyChangedWithValue(value, nameof(ShowState));
+            }
+        }
+
+        /// <summary>The game's effect texts of the perk, written on the card.</summary>
+        [DataSourceProperty]
+        public string DescriptionText
+        {
+            get => _descriptionText;
+            set
+            {
+                if (value == _descriptionText) return;
+                _descriptionText = value;
+                OnPropertyChangedWithValue(value, nameof(DescriptionText));
+            }
+        }
+
+        /// <summary>Label of the second-perk button: "Also take (635 XP)".</summary>
+        [DataSourceProperty]
+        public string SecondText
+        {
+            get => _secondText;
+            set
+            {
+                if (value == _secondText) return;
+                _secondText = value;
+                OnPropertyChangedWithValue(value, nameof(SecondText));
+            }
+        }
+
+        /// <summary>The other perk of the tier is taken and this one can be bought as well (button shows).</summary>
+        [DataSourceProperty]
+        public bool ShowSecond
+        {
+            get => _showSecond;
+            set
+            {
+                if (value == _showSecond) return;
+                _showSecond = value;
+                OnPropertyChangedWithValue(value, nameof(ShowSecond));
+            }
+        }
+
+        /// <summary>The second-perk button is active: allowed here and the pool pays.</summary>
+        [DataSourceProperty]
+        public bool CanTakeSecond
+        {
+            get => _canTakeSecond;
+            set
+            {
+                if (value == _canTakeSecond) return;
+                _canTakeSecond = value;
+                OnPropertyChangedWithValue(value, nameof(CanTakeSecond));
+            }
+        }
+
+        /// <summary>Highlights the card of a perk the pool can buy as a second perk.</summary>
+        [DataSourceProperty]
+        public bool IsSecond
+        {
+            get => _isSecond;
+            set
+            {
+                if (value == _isSecond) return;
+                _isSecond = value;
+                OnPropertyChangedWithValue(value, nameof(IsSecond));
+            }
+        }
+
+        /// <summary>Opacity of the effect text (kept readable on locked and closed perks).</summary>
+        [DataSourceProperty]
+        public float DescAlpha
+        {
+            get => _descAlpha;
+            set
+            {
+                if (Math.Abs(value - _descAlpha) < 0.001f) return;
+                _descAlpha = value;
+                OnPropertyChangedWithValue(value, nameof(DescAlpha));
             }
         }
 

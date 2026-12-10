@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: the "Control groups" button on the party screen. Data source:
+     ScarcityAndSteel.Features.ControlGroups.PartyButtonVM (PartyScreenButton.cs), shown in its own layer on top of the
+     game's party screen. The root and the frame take no events, so the layer is hit only over the button itself and
+     the party screen keeps every other click. Bottom-right corner: below the party's troop list (which ends 70 above
+     the bottom edge) and right of the game's Done/Cancel bar in the middle. The tooltip relays the button's hover. -->
+<Prefab>
+  <Window>
+    <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+      <Children>
+        <BrushWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="254" SuggestedHeight="50" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="22" MarginBottom="10" Brush="Sns.Frame">
+          <Children>
+            <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteOpen">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@ButtonText" />
+                <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+              </Children>
+            </ButtonWidget>
+          </Children>
+        </BrushWidget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

@@ -63,9 +63,14 @@
                                   <Children>
                                     <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Row" />
 
-                                    <!-- Label with the setting's help as tooltip -->
-                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="12" MarginRight="540" Brush="Sns.Text" Text="@LabelText" />
-                                    <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="540" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                    <!-- Label with the setting's help as tooltip. The game's HintWidget only passes on its parent's
+                                         hover, so label and hint sit in one hover area that takes the mouse itself. -->
+                                    <Widget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="540">
+                                      <Children>
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="12" Brush="Sns.Text" Text="@LabelText" />
+                                        <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                      </Children>
+                                    </Widget>
                                     <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="130" HorizontalAlignment="Right" MarginRight="405" Brush="Sns.Text.Small.Right" Text="@DefaultText" />
 
                                     <!-- Numbers and choices: - value + -->

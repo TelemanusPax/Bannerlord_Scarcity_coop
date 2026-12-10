@@ -15,9 +15,11 @@ namespace ScarcityAndSteel.Features.Skills
 {
     /// <summary>
     /// The skill tree window (SnsSkillTree.xml). One hero of the player's clan at a time; on the left every skill
-    /// grouped into the vanilla attribute families (names only), on the right the selected skill as a tree: a trunk
-    /// from level 0 up to the level cap, a node at every perk tier with its two perks side by side, a mastery stretch
-    /// with milestones above the last tier, and buttons that buy levels from the skill XP pool. Single-player (and the
+    /// grouped into the vanilla attribute families (names only), on the right the selected skill as a scrollable tree:
+    /// a trunk from level 0 up to the level cap, a node at every perk tier with its two perk cards side by side (each
+    /// with the game's effect texts written on it), a mastery stretch with milestones above the last tier, and buttons
+    /// that buy levels from the skill XP pool. Once a perk of a tier is taken, the other one can be bought as well with
+    /// pool XP (skills.tree.both_perks). Single-player (and the
     /// co-op server) spends and picks through <see cref="SkillPoolService"/> / <see cref="SkillPerks"/>. A co-op client
     /// that can send requests (<see cref="SkillRequestClient.Active"/>) sends every click to the host instead, shows the
     /// host's answer and refreshes when the synchronised levels, XP and perks change; otherwise the window is read-only
@@ -25,20 +27,26 @@ namespace ScarcityAndSteel.Features.Skills
     /// </summary>
     internal sealed class SkillTreeVM : ViewModel
     {
-        // Tree area geometry in the prefab's pixels (SnsSkillTree.xml: the tree area is 1344 x 704; positions are
-        // measured up from its bottom edge). Heights must match the prefab's row, node, mark, pill and caption heights.
+        // Tree geometry in the prefab's pixels (SnsSkillTree.xml). The tree scrolls inside the tree area (1344 x 704,
+        // 1328 wide inside the scrollbar's margin); positions are measured up from the bottom of the scrolled content.
+        // Heights must match the prefab's node, mark, pill, notch and caption heights; the card width and its text
+        // margins must match the perk cards (560 wide, 12 on either side of the effect text).
         internal const double RootY = 22;
-        internal const double TopY = 688;
-        private const double MinMastery = 150;
-        private const double MaxSpacing = 56;
-        internal const double RowHeight = 40;
         internal const double NodeHeight = 30;
         internal const double MarkHeight = 20;
         internal const double PillHeight = 24;
+        private const double NotchHeight = 4;
         private const double CaptionHeight = 40;
         private const double LabelGap = 20;
         private const double TickGap = 6;
-        private const double MinCaptionStretch = 70;
+        private const double RootHalf = 17;
+        private const double NodeHalf = 18; // the next-node ring is 36 high
+        private const double MasteryRoom = 200; // free stretch between the last tier's cards and the cap
+        private const double TopRoom = 24; // above the cap (its label)
+        private const double CardTopRoom = 10; // above the last tier's cards when the cap is the last tier
+        private const double VisibleHeight = 704; // the tree area: the scrolled content is never shorter
+        internal const double CardWidth = 560;
+        internal const double DescriptionWidth = CardWidth - 24;
 
         private const string NoAnswerText =
             "No answer from the host yet; the window updates when the change arrives (the answer also shows in the chat).";
@@ -52,7 +60,10 @@ namespace ScarcityAndSteel.Features.Skills
         private readonly IReadOnlyList<SkillObject> _skills;
         private readonly Dictionary<SkillObject, IReadOnlyList<PerkTier>> _tiers = new Dictionary<SkillObject, IReadOnlyList<PerkTier>>();
         private readonly Dictionary<SkillObject, string> _familyOf = new Dictionary<SkillObject, string>();
+        private readonly Dictionary<SkillObject, int> _cardLines = new Dictionary<SkillObject, int>();
+        private readonly Dictionary<string, string> _cardTexts = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly List<SkillTreeEntryVM> _entries = new List<SkillTreeEntryVM>();
+        private SkillTreeCanvasVM _canvas;
         private int _heroIndex;
         private SkillObject _skill;
         private bool _requests;
@@ -85,15 +96,8 @@ namespace ScarcityAndSteel.Features.Skills
         private bool _canBuyFive;
         private bool _canBuyTo;
         private bool _showBuyTo;
-        private float _trunkHeight;
-        private float _fillHeight;
-        private float _levelOffset;
-        private string _levelText;
-        private float _masteryOffset;
-        private bool _showMastery;
         private MBBindingList<SkillTreeFamilyVM> _families;
-        private MBBindingList<SkillTreeTierVM> _tierRows;
-        private MBBindingList<SkillTreeMarkVM> _marks;
+        private MBBindingList<SkillTreeCanvasVM> _canvasList;
 
         public SkillTreeVM(Hero initialHero)
         {
@@ -106,8 +110,7 @@ namespace ScarcityAndSteel.Features.Skills
             StatusText = string.Empty;
             CanCycle = _heroes.Count > 1;
             Families = new MBBindingList<SkillTreeFamilyVM>();
-            TierRows = new MBBindingList<SkillTreeTierVM>();
-            Marks = new MBBindingList<SkillTreeMarkVM>();
+            Canvas = new MBBindingList<SkillTreeCanvasVM>();
             BuildOverview();
             _skill = _skills.FirstOrDefault(s => s != null && s.StringId == _lastSkillId) ?? _skills.FirstOrDefault(s => s != null);
             Refresh();
@@ -182,8 +185,7 @@ namespace ScarcityAndSteel.Features.Skills
                 PoolText = "-";
                 NoteText = "There is no hero to show.";
                 CanAutoSpend = CanClassic = ShowBuy = false;
-                TierRows.Clear();
-                Marks.Clear();
+                ReplaceCanvas(null);
                 _signature = 0;
                 return;
             }
@@ -261,38 +263,95 @@ namespace ScarcityAndSteel.Features.Skills
             CanBuyFive = canBuy && _buyFiveTarget > level + 1 && SkillPool.CanReach(slots, index, _buyFiveTarget, curve, max);
             CanBuyTo = canBuy && _buyToTarget > 0 && SkillPool.CanReach(slots, index, _buyToTarget, curve, max);
 
-            // The tree.
-            var layout = new SkillTreeLayout(tiers.Select(t => t.Required).ToList(), max, RootY, TopY, MinMastery, MaxSpacing);
-            TrunkHeight = (float)(layout.Top - RootY);
-            var levelY = layout.PositionOf(level);
-            FillHeight = (float)Math.Max(0, levelY - RootY);
-            LevelOffset = (float)-(levelY - PillHeight / 2);
-            LevelText = "Level " + level.ToString("N0", CultureInfo.InvariantCulture);
-            var stretch = layout.Top - layout.LastTierPosition;
-            ShowMastery = tiers.Count > 0 && stretch >= MinCaptionStretch;
-            MasteryOffset = (float)-((layout.LastTierPosition + layout.Top) / 2 - CaptionHeight / 2);
+            // The tree: one drawing per hero and skill (a new one starts the scrollable panel at level 0).
+            var key = hero.StringId + "|" + _skill.StringId;
+            var canvas = _canvas != null && _canvas.Key == key ? _canvas : new SkillTreeCanvasVM(key);
+            var second = new SecondPerkContext
+            {
+                On = SkillPerks.SecondPerksOn,
+                Allowed = canPick && canBuy,
+                Pool = poolOn ? SkillPool.Total(slots, curve) : 0,
+                Percent = Settings.Int(K.SkillsTreeSecondPerkPercent),
+                Curve = curve
+            };
+            FillCanvas(canvas, tiers, milestones, level, max, next, isPicked, canPick, second);
+            if (canvas != _canvas) ReplaceCanvas(canvas);
+        }
 
-            Resize(TierRows, tiers.Count, () => new SkillTreeTierVM(Pick));
+        /// <summary>What the cards need to offer a tier's second perk.</summary>
+        private struct SecondPerkContext
+        {
+            public bool On;
+            public bool Allowed;
+            public double Pool;
+            public int Percent;
+            public Func<int, double> Curve;
+        }
+
+        private void FillCanvas(SkillTreeCanvasVM canvas, IReadOnlyList<PerkTier> tiers, IReadOnlyList<int> milestones, int level, int max, int next,
+            Func<string, bool> isPicked, bool canPick, SecondPerkContext second)
+        {
+            // Every card of the skill is as tall as its longest effect text needs; the tiers are that far apart. Above the
+            // last tier's cards the mastery stretch runs to the cap; a short tree stretches it to fill the visible area.
+            var lines = CardLines(_skill, tiers);
+            double cardHeight = PerkCardText.CardHeight(lines);
+            double pitch = PerkCardText.Pitch(lines);
+            var hasMastery = max > LastTier(tiers);
+            var mastery = hasMastery ? (tiers.Count == 0 ? MasteryRoom : cardHeight / 2 + MasteryRoom) : 0;
+            var top = RootY + tiers.Count * pitch + mastery;
+            if (hasMastery) top = Math.Max(top, VisibleHeight - TopRoom);
+            var layout = new SkillTreeLayout(tiers.Select(t => t.Required).ToList(), max, RootY, top, mastery, pitch);
+            var lastCardTop = layout.TierCount > 0 ? layout.LastTierPosition + cardHeight / 2 : RootY;
+
+            canvas.TreeHeight = (float)Math.Max(VisibleHeight, Math.Max(layout.Top + TopRoom, lastCardTop + CardTopRoom));
+            canvas.TrunkHeight = (float)(layout.Top - RootY);
+            var levelY = layout.PositionOf(level);
+            canvas.FillHeight = (float)Math.Max(0, levelY - RootY);
+
+            // The "Level N" marker sits on the trunk at the level, or just past a node it would cover; the notch then
+            // still shows the exact level (unless it would cross a node itself).
+            var nodes = new List<KeyValuePair<double, double>> { new KeyValuePair<double, double>(RootY, RootHalf) };
+            for (var t = 0; t < layout.TierCount; t++) nodes.Add(new KeyValuePair<double, double>(layout.TierPosition(t), NodeHalf));
+            var pillY = SkillTreeLayout.Clear(levelY, PillHeight / 2, nodes, RootY);
+            canvas.LevelOffset = (float)-(pillY - PillHeight / 2);
+            canvas.LevelText = "Level " + level.ToString("N0", CultureInfo.InvariantCulture);
+            canvas.NotchOffset = (float)-(levelY - NotchHeight / 2);
+            canvas.ShowNotch = !nodes.Any(n => Math.Abs(levelY - n.Key) < n.Value + NotchHeight / 2);
+
+            canvas.ShowMastery = layout.TierCount > 0 && hasMastery;
+            canvas.MasteryOffset = (float)-((lastCardTop + layout.Top) / 2 - CaptionHeight / 2);
+
+            Resize(canvas.TierRows, tiers.Count, () => new SkillTreeTierVM(Pick));
             for (var t = 0; t < tiers.Count; t++)
             {
                 var tier = tiers[t];
-                var row = TierRows[t];
-                FillPerk(row.Left, tier, 0, tiers, t, level, isPicked, canPick);
-                FillPerk(row.Right, tier, 1, tiers, t, level, isPicked, canPick);
-                row.Update(layout.PositionOf(tier.Required), tier.Required, level >= tier.Required, tier.Required == next);
+                var row = canvas.TierRows[t];
+                FillPerk(row.Left, tier, 0, tiers, t, level, isPicked, canPick, second);
+                FillPerk(row.Right, tier, 1, tiers, t, level, isPicked, canPick, second);
+                row.Update(layout.PositionOf(tier.Required), cardHeight, tier.Required, level >= tier.Required, tier.Required == next);
             }
 
             var positions = milestones.Select(m => layout.PositionOf(m)).ToList();
-            // Labels sit beside the trunk where the right-hand perk cards are, ticks across it where the nodes are.
-            var labels = SkillTreeLayout.Thin(positions, LabelGap, layout.LastTierPosition + RowHeight / 2 + MarkHeight / 2 + 2);
+            // Labels sit beside the trunk above the last tier's cards, ticks across the trunk above its node.
+            var labels = SkillTreeLayout.Thin(positions, LabelGap, lastCardTop + MarkHeight / 2 + 2);
             var ticks = SkillTreeLayout.Thin(positions, TickGap, layout.LastTierPosition + NodeHeight / 2 + 2);
-            Resize(Marks, milestones.Count, () => new SkillTreeMarkVM());
+            Resize(canvas.Marks, milestones.Count, () => new SkillTreeMarkVM());
             for (var m = 0; m < milestones.Count; m++)
-                Marks[m].Update(positions[m], milestones[m], milestones[m] == max, labels[m], ticks[m], level >= milestones[m]);
+                canvas.Marks[m].Update(positions[m], milestones[m], milestones[m] == max, labels[m], ticks[m], level >= milestones[m]);
         }
 
-        private static void FillPerk(SkillTreePerkVM card, PerkTier tier, int position, IReadOnlyList<PerkTier> tiers, int tierIndex, int level,
-            Func<string, bool> isPicked, bool canPick)
+        /// <summary>Shows <paramref name="canvas"/> as the window's one tree drawing (null: none) and finalizes the old one.</summary>
+        private void ReplaceCanvas(SkillTreeCanvasVM canvas)
+        {
+            var old = _canvas;
+            _canvas = canvas;
+            Canvas.Clear();
+            if (canvas != null) Canvas.Add(canvas);
+            if (old != null && old != canvas) old.OnFinalize();
+        }
+
+        private void FillPerk(SkillTreePerkVM card, PerkTier tier, int position, IReadOnlyList<PerkTier> tiers, int tierIndex, int level,
+            Func<string, bool> isPicked, bool canPick, SecondPerkContext second)
         {
             var info = position < tier.Perks.Count ? tier.Perks[position] : null;
             var perk = info == null ? null : SkillPerks.Find(info.Id);
@@ -302,7 +361,34 @@ namespace ScarcityAndSteel.Features.Skills
                 return;
             }
 
-            card.Update(perk, SkillTree.StateOf(tiers, tierIndex, info, level, isPicked), tier.Required, canPick);
+            var state = SkillTree.StateOf(tiers, tierIndex, info, level, isPicked, second.On);
+            long cost = 0;
+            if (state == PerkState.SecondAvailable) cost = SkillTree.SecondPerkCost(tier.Required, second.Percent, second.Curve);
+            card.Update(perk, state, tier.Required, canPick, cost, second.Allowed && cost > 0 && second.Pool + 1e-6 >= cost, CardText(info.Id));
+        }
+
+        /// <summary>The card text of a perk (the game's effect texts), read once per window.</summary>
+        private string CardText(string perkId)
+        {
+            if (_cardTexts.TryGetValue(perkId, out var text)) return text;
+            text = SkillPerks.CardText(SkillPerks.Find(perkId));
+            _cardTexts[perkId] = text;
+            return text;
+        }
+
+        /// <summary>Lines the longest card text of the skill wraps into (the two perks shown per tier).</summary>
+        private int CardLines(SkillObject skill, IReadOnlyList<PerkTier> tiers)
+        {
+            if (_cardLines.TryGetValue(skill, out var lines)) return lines;
+            var texts = new List<string>();
+            foreach (var tier in tiers)
+            {
+                for (var i = 0; i < tier.Perks.Count && i < 2; i++) texts.Add(CardText(tier.Perks[i].Id));
+            }
+
+            lines = PerkCardText.MostLines(texts, DescriptionWidth);
+            _cardLines[skill] = lines;
+            return lines;
         }
 
         private static void Resize<T>(MBBindingList<T> list, int count, Func<T> create) where T : ViewModel
@@ -353,6 +439,7 @@ namespace ScarcityAndSteel.Features.Skills
                       + (Settings.On(K.SkillsAwards) ? "; victories, tournaments and quests add XP to the pool." : ".")
                     : buyReason ?? string.Empty;
             if (!canPick && !string.IsNullOrEmpty(pickReason) && pickReason != buyReason) text += " " + pickReason;
+            if (canBuy && canPick && SkillPerks.SecondPerksOn) text += " Once a perk of a tier is taken, the other can be bought with pool XP too (\"Also take\").";
             if (_requests && (canBuy || canPick)) text += " The host checks and applies every click; its answer shows below and in the chat.";
             return text.Trim();
         }
@@ -462,22 +549,34 @@ namespace ScarcityAndSteel.Features.Skills
             Refresh();
         }
 
-        private void Pick(PerkObject perk)
+        /// <summary>Takes a perk: a free pick (<paramref name="cost"/> 0) or the second perk of a tier for that much pool XP.</summary>
+        private void Pick(PerkObject perk, long cost)
         {
             var hero = CurrentHero;
             if (hero == null || perk == null) return;
             var name = perk.Name?.ToString() ?? perk.StringId;
+            var who = hero == Hero.MainHero ? "You" : hero.Name?.ToString();
             if (_requests)
             {
-                Request(SkillSpendRequest.Perk(hero.StringId, perk.StringId), name);
+                Request(cost > 0 ? SkillSpendRequest.SecondPerk(hero.StringId, perk.StringId, cost) : SkillSpendRequest.Perk(hero.StringId, perk.StringId),
+                    cost > 0 ? name + " as well (" + SkillRequests.Xp(cost) + ")" : name);
                 return;
             }
 
             try
             {
-                StatusText = SkillPerks.TryPick(hero, perk, out var reason)
-                    ? (hero == Hero.MainHero ? "You" : hero.Name?.ToString()) + " took " + name + "."
-                    : reason ?? string.Empty;
+                if (cost > 0)
+                {
+                    StatusText = SkillPerks.TryPickSecond(hero, perk, cost, out var paid, out var why)
+                        ? who + " also took " + name + " (" + SkillRequests.Xp(paid) + " from the pool)."
+                        : why ?? string.Empty;
+                }
+                else
+                {
+                    StatusText = SkillPerks.TryPick(hero, perk, out var reason)
+                        ? who + " took " + name + "."
+                        : reason ?? string.Empty;
+                }
             }
             catch (Exception ex)
             {
@@ -568,7 +667,8 @@ namespace ScarcityAndSteel.Features.Skills
         public override void OnFinalize()
         {
             base.OnFinalize();
-            foreach (var row in TierRows) row.OnFinalize();
+            _canvas?.OnFinalize();
+            _canvas = null;
         }
 
         // ---------------------------------------------------------------- bindings
@@ -849,82 +949,6 @@ namespace ScarcityAndSteel.Features.Skills
             }
         }
 
-        /// <summary>Length of the trunk from level 0 to its top (pixels).</summary>
-        [DataSourceProperty]
-        public float TrunkHeight
-        {
-            get => _trunkHeight;
-            set
-            {
-                if (Math.Abs(value - _trunkHeight) < 0.01f) return;
-                _trunkHeight = value;
-                OnPropertyChangedWithValue(value, nameof(TrunkHeight));
-            }
-        }
-
-        /// <summary>Length of the trunk's fill: from level 0 up to the current level.</summary>
-        [DataSourceProperty]
-        public float FillHeight
-        {
-            get => _fillHeight;
-            set
-            {
-                if (Math.Abs(value - _fillHeight) < 0.01f) return;
-                _fillHeight = value;
-                OnPropertyChangedWithValue(value, nameof(FillHeight));
-            }
-        }
-
-        /// <summary>PositionYOffset of the current-level marker.</summary>
-        [DataSourceProperty]
-        public float LevelOffset
-        {
-            get => _levelOffset;
-            set
-            {
-                if (Math.Abs(value - _levelOffset) < 0.01f) return;
-                _levelOffset = value;
-                OnPropertyChangedWithValue(value, nameof(LevelOffset));
-            }
-        }
-
-        [DataSourceProperty]
-        public string LevelText
-        {
-            get => _levelText;
-            set
-            {
-                if (value == _levelText) return;
-                _levelText = value;
-                OnPropertyChangedWithValue(value, nameof(LevelText));
-            }
-        }
-
-        /// <summary>PositionYOffset of the mastery caption (beside the trunk, halfway up the stretch above the last tier).</summary>
-        [DataSourceProperty]
-        public float MasteryOffset
-        {
-            get => _masteryOffset;
-            set
-            {
-                if (Math.Abs(value - _masteryOffset) < 0.01f) return;
-                _masteryOffset = value;
-                OnPropertyChangedWithValue(value, nameof(MasteryOffset));
-            }
-        }
-
-        [DataSourceProperty]
-        public bool ShowMastery
-        {
-            get => _showMastery;
-            set
-            {
-                if (value == _showMastery) return;
-                _showMastery = value;
-                OnPropertyChangedWithValue(value, nameof(ShowMastery));
-            }
-        }
-
         [DataSourceProperty]
         public MBBindingList<SkillTreeFamilyVM> Families
         {
@@ -937,27 +961,16 @@ namespace ScarcityAndSteel.Features.Skills
             }
         }
 
+        /// <summary>The tree drawing of the shown hero and skill: always one item (none without a hero).</summary>
         [DataSourceProperty]
-        public MBBindingList<SkillTreeTierVM> TierRows
+        public MBBindingList<SkillTreeCanvasVM> Canvas
         {
-            get => _tierRows;
+            get => _canvasList;
             set
             {
-                if (value == _tierRows) return;
-                _tierRows = value;
-                OnPropertyChangedWithValue(value, nameof(TierRows));
-            }
-        }
-
-        [DataSourceProperty]
-        public MBBindingList<SkillTreeMarkVM> Marks
-        {
-            get => _marks;
-            set
-            {
-                if (value == _marks) return;
-                _marks = value;
-                OnPropertyChangedWithValue(value, nameof(Marks));
+                if (value == _canvasList) return;
+                _canvasList = value;
+                OnPropertyChangedWithValue(value, nameof(Canvas));
             }
         }
     }
