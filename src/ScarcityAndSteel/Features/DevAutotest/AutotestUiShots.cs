@@ -43,7 +43,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Add("governance_close", OverlayHost.Close, 1, false);
             Add("skill_tree", () => Skills.SkillTreeScreen.Open(null, false), 4, true);
             Add("skill_tree_close", OverlayHost.Close, 1, false);
-            Add("party_screen", Helpers.PartyScreenHelper.OpenScreenAsNormal, 4, true);
+            Add("settings", ModScreens.OpenSettings, 3, true);
+            Add("settings_close", OverlayHost.Close, 1, false);
+            Add("party_screen", Helpers.PartyScreenHelper.OpenScreenAsNormal, 4, true); // with the Control groups button
+            Add("control_groups", ModScreens.OpenControlGroups, 3, true); // what that button opens, over the party screen
+            Add("control_groups_close", OverlayHost.Close, 1, false);
             Add("party_screen_close", () => Helpers.PartyScreenHelper.CloseScreen(true), 2, false);
             Add("town_enter", () => EnterTown(settlement), 4, false);
             Add("recruitment", () => Campaign.Current?.CurrentMenuContext?.OpenRecruitVolunteers(), 4, true);
