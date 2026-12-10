@@ -85,8 +85,10 @@ namespace ScarcityAndSteel.Tests.Tactics
         [InlineData("battania", 60, 30, 0, 10, 0, "battania_infantry")]
         [InlineData("empire", 70, 15, 5, 10, 0, "empire_legion")]
         [InlineData("empire", 40, 10, 10, 40, 0, "empire_cataphract")]
+        [InlineData("sturgia", 75, 20, 0, 5, 0, "sturgia_shieldwall")]
         [InlineData("sturgia", 70, 20, 0, 10, 0, "sturgia_shieldwall")]
         [InlineData("sturgia", 60, 5, 0, 35, 0, "sturgia_shock")]
+        [InlineData("sturgia", 60, 10, 0, 30, 0, "sturgia_shock")]
         [InlineData("aserai", 10, 10, 0, 50, 30, "aserai_cavalry")]
         [InlineData("aserai", 40, 25, 0, 20, 15, "aserai_combined")]
         public void Commander_uses_the_culture_template_closest_to_the_army(string culture, int inf, int arch, int xbow,

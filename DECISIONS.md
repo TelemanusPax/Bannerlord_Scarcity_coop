@@ -133,6 +133,7 @@ set-up, settings, testing and the docs. From the second feature list (version 1.
 | CU16 | An upgrade branch is preferred only when it fills the gaps better by at least half a troop. | Otherwise the game's (or another mod's) choice stands. |
 | CU17 | Recruit rarity: a per-culture noble share fitted to its templates, castle villages first, a hash per notable and day. | Changes the mix, never the number, and matches vanilla's one draw per notable per day. |
 | CU18 | The volunteer patches run at high Harmony priority. | They run before Coop's postfixes, so its snapshots carry our changes. |
+| CU19 | Sturgian templates from the 1.2 feature document: Shield Wall 75% infantry, 20% archers, 5% cavalry; Shock Army 60% infantry, 5% archers, 35% cavalry. | The document gives the Shock Army 65/5/35, which adds up to 105. Archers (10 → 5) and cavalry (25 → 35) are the numbers that changed, so they stay and infantry gives up the extra 5. The Sturgian noble recruit share stays at 10%. |
 | CV1 | The cycle charge starts and stops on the formation's movement order only (Charge, or charge-to-target on foot). | The one signal shared by the player, the vanilla team AI and the battle plans, so we never fight their orders. |
 | CV2 | An AI target change mid-cycle waits for the next re-charge. | Riders don't turn around each time the "closest formation" flips. |
 | CV3 | Any formation that isn't cavalry or horse archers counts as infantry for cycle charges. | The aim is riding through men on foot. |
