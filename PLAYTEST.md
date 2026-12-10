@@ -221,8 +221,9 @@ give, and Coop sends them to the server like any other order. In its rows B foll
   used up, nothing recovered." and B's supplies lower on both screens; no error in either log.
 - [ ] **S2** With a companion: "Also take" works for the companion too. With too little XP in the pool the button is
   greyed out.
-- [ ] **S2** Both: open the party screen (P). **Expect:** a *Control groups* button in the bottom-right corner,
-  covering nothing of the game's; its tooltip names Ctrl+F11 and says presets work with any number of troops. Click
+- [ ] **S2** Both: open the party screen (P). **Expect:** a *Control groups* button at the bottom centre, just
+  above *Cancel*/*Done*, covering nothing of the game's (gold, speed and morale stay visible). The upgrade popup
+  hides it until closed; its tooltip names Ctrl+F11 and says presets work with any number of troops. Click
   it: the preset editor opens, and its first line says presets apply from the next battle, with any number of troops.
   Close it: the party screen works as before (drag troops, *Done*, Esc). *Done*: the button is gone. The loot screen
   after a battle has no button.

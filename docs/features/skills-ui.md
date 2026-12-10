@@ -84,10 +84,10 @@ the character key again. The campaign clock stops while it is open (single-playe
 |---|---|---|
 | `control_groups.enabled` | true | Per-troop control groups: each troop type **and tier** (troop id) can get its own group 1–8; troops without a preset go to their usual group. Works with any number of troops. |
 | `control_groups.reapply_after_deployment` | true | When deployment ends, troops the order-of-battle screen sorted elsewhere go back into their preset group. |
-| `control_groups.party_button` | true | A "Control groups" button in the bottom-right corner of the party screen (campaign map, your own party) that opens the editor. A campaign setting (in co-op the host's). |
+| `control_groups.party_button` | true | A "Control groups" button at the bottom centre of the party screen, above Cancel/Done (campaign map, your own party), that opens the editor. A campaign setting (in co-op the host's). |
 
-Editor: the "Control groups" button in the party screen (bottom right, below your troop list, right of the game's
-Done/Cancel bar; its tooltip names the hotkey), the hotkey Ctrl+F11 (party screen or map), or the settings screen's
+Editor: the "Control groups" button in the party screen (bottom centre, just above the game's Cancel/Done buttons;
+hidden while the upgrade or recruit popup is open; its tooltip names the hotkey), the hotkey Ctrl+F11 (party screen or map), or the settings screen's
 "Control groups" button. Lists the party's troops (plus troops that already have a preset; "Show upgrade lines" adds
 every troop they can upgrade into). Click a group to cycle 1..8/usual, `<`/`>` cycle, `x` clears. Saved immediately.
 Group names follow the game's slots: 1 Infantry, 2 Ranged, 3 Cavalry, 4 Horse archers, 5 Skirmishers, 6 Heavy
@@ -328,8 +328,9 @@ did not show.
     groups 1-5). Start a field battle as commander: in deployment and after it, the order bar shows the troops in those
     groups; groups that were empty start next to the group the troops came from. Reinforcements join their preset group.
     With fewer than 20 troops (no order-of-battle screen): the same, right from the start of the battle.
-14a. Party screen (P on the map): a "Control groups" button in the bottom-right corner, below your troop list and
-    right of Done/Cancel, not covering anything of the game's. Hover: tooltip naming Ctrl+F11 and "Works with any
+14a. Party screen (P on the map): a "Control groups" button at the bottom centre, just above Cancel/Done and below
+    the character, not covering anything of the game's (the map bar's gold and speed stay visible); hidden while the
+    upgrade or recruit popup is open. Hover: tooltip naming Ctrl+F11 and "Works with any
     number of troops". Click: the editor opens, its first line says presets apply from the next battle with any number
     of troops; Close returns to the party screen, which still takes clicks and keys everywhere (drag troops, Done,
     Esc). The button is gone after Done/Cancel, and absent in the loot screen after a battle and in a castle's

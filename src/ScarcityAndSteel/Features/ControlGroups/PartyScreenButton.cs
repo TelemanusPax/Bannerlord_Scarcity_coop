@@ -7,6 +7,7 @@ using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.ViewModelCollection.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Engine.GauntletUI;
@@ -16,12 +17,16 @@ using TaleWorlds.ScreenSystem;
 namespace ScarcityAndSteel.Features.ControlGroups
 {
     /// <summary>
-    /// The "Control groups" button in the bottom-right corner of the party screen (campaign map, the player's own
-    /// party: <see cref="PartyScreenHelper.PartyScreenMode.Normal"/>), below the party's troop list and right of the
-    /// game's Done/Cancel bar. It opens the preset editor like the hotkey. Native Gauntlet only: its own small layer
-    /// (movie SnsPartyButton) on the party screen, added while that screen is in front and removed as soon as it is
-    /// not. The layer takes only the mouse, and only over the button (the movie's root takes no events), so the party
-    /// screen keeps its keyboard, focus and every click elsewhere. Purely local UI on machines with a player.
+    /// The "Control groups" button at the bottom centre of the party screen (campaign map, the player's own party:
+    /// <see cref="PartyScreenHelper.PartyScreenMode.Normal"/>), just above the game's Cancel/Done buttons. It opens the
+    /// preset editor like the hotkey. Native Gauntlet only: its own small layer (movie SnsPartyButton) on the party
+    /// screen, added while that screen is in front and removed as soon as it is not. The layer takes only the mouse,
+    /// and only over the button (the movie's root takes no events), so the party screen keeps its keyboard, focus and
+    /// every click elsewhere. Purely local UI on machines with a player.
+    /// Placement: the bottom corners belong to the campaign's map bar (navigation icons left, gold/speed/morale right),
+    /// a global layer drawn above every screen's layers, so a button there is hidden under it (it was, in 1.2.0's first
+    /// build). The layer is drawn above the party screen's own, so the button hides while the screen's upgrade or
+    /// recruit popup is open instead of covering it.
     /// </summary>
     internal static class PartyScreenButton
     {
@@ -44,9 +49,12 @@ namespace ScarcityAndSteel.Features.ControlGroups
             try
             {
                 var top = ScreenManager.TopScreen;
-                var wanted = Wanted(top);
+                var why = Unwanted(top);
+                var wanted = why == null;
                 if (_layer != null && (!wanted || top != _screen || _screen.IsFinalized || !_screen.HasLayer(_layer))) Remove();
                 if (wanted && _layer == null) Show(top);
+                if (_viewModel != null) _viewModel.IsShown = !PopUpOpen(top);
+                Report(top, _layer != null ? "shown" : "not shown: " + (why ?? "no layer"));
             }
             catch (Exception ex)
             {
@@ -57,6 +65,52 @@ namespace ScarcityAndSteel.Features.ControlGroups
             }
         }
 
+        /// <summary>The button's layer and widgets, for the autotest's log (where it is and whether it is drawn).</summary>
+        internal static string State()
+        {
+            var layer = _layer;
+            if (layer == null) return "no layer";
+            var text = new System.Text.StringBuilder();
+            text.Append("layer active ").Append(layer.IsActive).Append(", order ").Append(layer.InputRestrictions.Order)
+                .Append(", button shown ").Append(_viewModel?.IsShown);
+            var screen = _screen;
+            if (screen != null)
+            {
+                text.Append("; screen layers:");
+                foreach (var each in screen.Layers)
+                {
+                    text.Append(' ').Append(each.Name).Append('/').Append(each.InputRestrictions.Order).Append(each.IsActive ? string.Empty : "(inactive)");
+                }
+            }
+
+            var root = _movie?.Movie?.RootWidget;
+            text.Append("; movie loaded ").Append(_movie?.Movie?.IsLoaded);
+            Describe(root, 0, text);
+            return text.ToString();
+        }
+
+        // Size and position are System.Numerics vectors, which this project does not reference; read them as text.
+        private static string Prop(object target, string name)
+        {
+            try
+            {
+                return target.GetType().GetProperty(name)?.GetValue(target)?.ToString() ?? "?";
+            }
+            catch (Exception ex)
+            {
+                return "(" + ex.GetType().Name + ")";
+            }
+        }
+
+        private static void Describe(TaleWorlds.GauntletUI.BaseTypes.Widget widget, int depth, System.Text.StringBuilder text)
+        {
+            if (widget == null || depth > 5) return;
+            text.Append(" | ").Append(new string('>', depth)).Append(widget.GetType().Name)
+                .Append(" size ").Append(Prop(widget, "Size")).Append(" at ").Append(Prop(widget, "GlobalPosition"))
+                .Append(widget.IsVisible ? string.Empty : " hidden");
+            for (var i = 0; i < widget.ChildCount; i++) Describe(widget.GetChild(i), depth + 1, text);
+        }
+
         /// <summary>Removes the button (screen closed, setting off, campaign ended) and allows a new try.</summary>
         public static void Reset()
         {
@@ -64,13 +118,67 @@ namespace ScarcityAndSteel.Features.ControlGroups
             _failed = false;
         }
 
-        private static bool Wanted(ScreenBase top)
+        /// <summary>Why the button is not wanted on this screen, or null when it is.</summary>
+        private static string Unwanted(ScreenBase top)
         {
-            if (!(top is GauntletPartyScreen) || top.IsFinalized) return false;
-            if (!NetworkRole.HasLocalPlayer || Campaign.Current == null || MobileParty.MainParty == null) return false;
-            if (!Settings.On(K.ControlGroups) || !Settings.On(K.ControlGroupsPartyButton)) return false;
-            return Game.Current?.GameStateManager?.ActiveState is PartyState state
-                   && state.PartyScreenMode == PartyScreenHelper.PartyScreenMode.Normal;
+            if (top == null || top.IsFinalized) return "no screen";
+            if (!(top is GauntletPartyScreen)) return "top screen is " + top.GetType().Name;
+            if (!NetworkRole.HasLocalPlayer) return "no local player";
+            if (Campaign.Current == null || MobileParty.MainParty == null) return "no campaign";
+            if (!Settings.On(K.ControlGroups)) return K.ControlGroups + " is off";
+            if (!Settings.On(K.ControlGroupsPartyButton)) return K.ControlGroupsPartyButton + " is off";
+            var active = Game.Current?.GameStateManager?.ActiveState;
+            if (!(active is PartyState state)) return "active state is " + (active?.GetType().Name ?? "none");
+            return state.PartyScreenMode == PartyScreenHelper.PartyScreenMode.Normal ? null : "mode " + state.PartyScreenMode;
+        }
+
+        private static readonly System.Reflection.FieldInfo PartyDataSource =
+            HarmonyLib.AccessTools.Field(typeof(GauntletPartyScreen), "_dataSource");
+
+        /// <summary>The game's view model of a party screen, or null.</summary>
+        internal static PartyVM PartyOf(ScreenBase screen)
+        {
+            try
+            {
+                return screen is GauntletPartyScreen ? PartyDataSource?.GetValue(screen) as PartyVM : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// The party screen's upgrade or recruit popup is open (false if the game's screen can't be read). The game's
+        /// flag is set by its own open buttons; the popups' IsOpen also covers a popup opened any other way.
+        /// </summary>
+        private static bool PopUpOpen(ScreenBase screen)
+        {
+            var party = PartyOf(screen);
+            if (party == null) return false;
+            try
+            {
+                return party.IsAnyPopUpOpen || party.UpgradePopUp?.IsOpen == true || party.RecruitPopUp?.IsOpen == true;
+            }
+            catch
+            {
+                return party.IsAnyPopUpOpen;
+            }
+        }
+
+        private static object _reportedState;
+        private static string _reported;
+
+        /// <summary>One log line per party screen and outcome (shown, or why not), so a missing button can be traced.</summary>
+        private static void Report(ScreenBase top, string outcome)
+        {
+            var state = Game.Current?.GameStateManager?.ActiveState as PartyState;
+            if (state == null && !(top is GauntletPartyScreen)) return;
+            var key = (object)state ?? top;
+            if (ReferenceEquals(key, _reportedState) && outcome == _reported) return;
+            _reportedState = key;
+            _reported = outcome;
+            Log.Debug("control-groups: party screen button " + outcome);
         }
 
         private static void Show(ScreenBase screen)
@@ -142,6 +250,7 @@ namespace ScarcityAndSteel.Features.ControlGroups
     {
         private string _buttonText;
         private BasicTooltipViewModel _hint;
+        private bool _isShown = true;
 
         public PartyButtonVM()
         {
@@ -171,6 +280,19 @@ namespace ScarcityAndSteel.Features.ControlGroups
                 if (value == _buttonText) return;
                 _buttonText = value;
                 OnPropertyChangedWithValue(value, nameof(ButtonText));
+            }
+        }
+
+        /// <summary>False while the party screen's upgrade or recruit popup is open (the button would cover it).</summary>
+        [DataSourceProperty]
+        public bool IsShown
+        {
+            get => _isShown;
+            set
+            {
+                if (value == _isShown) return;
+                _isShown = value;
+                OnPropertyChangedWithValue(value, nameof(IsShown));
             }
         }
 

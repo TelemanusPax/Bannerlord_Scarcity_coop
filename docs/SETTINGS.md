@@ -417,7 +417,7 @@ Where settings live:
 |---|---|---|---|---|
 | Control-group presets | `control_groups.enabled` | on | on / off | Assign a battle control group to each troop type and tier (Control groups button in the party screen, or the hotkey); your troops deploy in their group in battles you command, with any number of troops. |
 | Re-apply after deployment | `control_groups.reapply_after_deployment` | on | on / off | When deployment ends, moves troops that the order-of-battle screen sorted elsewhere back into their preset group. |
-| Control groups button in the party screen | `control_groups.party_button` | on | on / off | Shows a "Control groups" button in the bottom-right corner of the party screen on the campaign map that opens the preset editor (the hotkey works as well). Presets work with any number of troops. |
+| Control groups button in the party screen | `control_groups.party_button` | on | on / off | Shows a "Control groups" button at the bottom of the party screen on the campaign map, above Cancel and Done, that opens the preset editor (the hotkey works as well). Presets work with any number of troops. |
 
 ### Settlement culture
 

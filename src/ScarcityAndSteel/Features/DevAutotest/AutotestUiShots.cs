@@ -46,6 +46,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Add("settings", ModScreens.OpenSettings, 3, true);
             Add("settings_close", OverlayHost.Close, 1, false);
             Add("party_screen", Helpers.PartyScreenHelper.OpenScreenAsNormal, 4, true); // with the Control groups button
+            Add("party_button_state", () => Log.Info("[autotest] party screen button: " + ControlGroups.PartyScreenButton.State()), 0.5, false);
+            // The upgrade popup: the button hides instead of covering it.
+            Add("party_popup", () => ControlGroups.PartyScreenButton.PartyOf(TaleWorlds.ScreenSystem.ScreenManager.TopScreen)?.ExecuteOpenUpgradePopUp(), 2, true);
+            Add("party_popup_state", () => Log.Info("[autotest] party screen button with the popup open: " + ControlGroups.PartyScreenButton.State()), 0.5, false);
+            Add("party_popup_close", () => ControlGroups.PartyScreenButton.PartyOf(TaleWorlds.ScreenSystem.ScreenManager.TopScreen)?.UpgradePopUp?.ExecuteCancel(), 1, false);
             Add("control_groups", ModScreens.OpenControlGroups, 3, true); // what that button opens, over the party screen
             Add("control_groups_close", OverlayHost.Close, 1, false);
             Add("party_screen_close", () => Helpers.PartyScreenHelper.CloseScreen(true), 2, false);

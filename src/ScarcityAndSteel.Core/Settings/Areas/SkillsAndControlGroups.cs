@@ -86,7 +86,7 @@ namespace ScarcityAndSteel.Core.Settings
             Bool(a, K.ControlGroupsReapply, true, "Re-apply after deployment",
                 "When deployment ends, moves troops that the order-of-battle screen sorted elsewhere back into their preset group.");
             Bool(a, K.ControlGroupsPartyButton, true, "Control groups button in the party screen",
-                "Shows a \"Control groups\" button in the bottom-right corner of the party screen on the campaign map that opens the preset editor (the hotkey works as well). Presets work with any number of troops.");
+                "Shows a \"Control groups\" button at the bottom of the party screen on the campaign map, above Cancel and Done, that opens the preset editor (the hotkey works as well). Presets work with any number of troops.");
         }
     }
 }
