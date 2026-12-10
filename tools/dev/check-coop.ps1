@@ -97,6 +97,8 @@ $rph = $modAsm.GetType('ScarcityAndSteel.Features.Recruitment.PlayerHeroes', $tr
 Report 'HeroExtensions.IsPlayerHero (recruiting rights)' ($null -ne $rph.GetMethod('Resolve', $st).Invoke($null, @())) ''
 $sph = $modAsm.GetType('ScarcityAndSteel.Features.Skills.PlayerHeroes', $true)
 Report 'PlayerManager.TryGetControlledObjectInfo (skills)' ($null -ne $sph.GetMethod('CoopLookup', $st).Invoke($null, @())) ''
+$cds = $modAsm.GetType('ScarcityAndSteel.Features.Coop.CoopDialogState', $true)
+Report 'PlayerPartyInteractionDialogState.HasActiveState / Phase (march together)' ([bool]$cds.GetProperty('Found', $st).GetValue($null)) ''
 $isServer = $role.GetMethod('FindCoopIsServer', $st).Invoke($null, @())
 Report 'Common.ModInformation.IsServer (server flag)' ($null -ne $isServer) ''
 $session = $role.GetMethod('FindCoopSession', $st).Invoke($null, @())

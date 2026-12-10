@@ -194,7 +194,10 @@ namespace ScarcityAndSteel.Features.Recruitment
         }
     }
 
-    /// <summary>Clients: typed !grant / !refuse / !withdraw in a direct chat become answers instead of chat lines.</summary>
+    /// <summary>
+    /// Clients: typed !grant / !refuse / !withdraw in a direct chat become answers instead of chat lines; "!march stop"
+    /// in any channel ends a march together (Features/Coop, <see cref="ScarcityAndSteel.Features.Coop.CoopMarch"/>).
+    /// </summary>
     [HarmonyPatch]
     internal static class ClientChatCommandPatch
     {
@@ -206,6 +209,7 @@ namespace ScarcityAndSteel.Features.Recruitment
         {
             try
             {
+                if (ScarcityAndSteel.Features.Coop.CoopMarch.TryHandleCommand(__instance)) return false;
                 return !PartnerRightsUi.TryHandleCommand(__instance);
             }
             catch (Exception ex)

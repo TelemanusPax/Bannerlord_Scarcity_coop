@@ -237,5 +237,30 @@ namespace ScarcityAndSteel.Tests.Coop
             Assert.Contains("Pravend", MarchRules.Waiting("Bo", "Pravend"));
             Assert.Contains("a settlement", MarchRules.Waiting("Bo", null));
         }
+
+        [Theory]
+        [InlineData("!march stop", true)]
+        [InlineData("  !March   STOP ", true)]
+        [InlineData("!march off", true)]
+        [InlineData("!unfollow", true)]
+        [InlineData("!march", false)]
+        [InlineData("!march stop now", false)]
+        [InlineData("march stop", false)]
+        [InlineData("!grant all", false)]
+        [InlineData("", false)]
+        [InlineData(null, false)]
+        public void Stop_command_is_recognised(string text, bool expected)
+        {
+            Assert.Equal(expected, MarchRules.IsStopCommand(text));
+        }
+
+        [Fact]
+        public void Messages_tell_how_to_stop()
+        {
+            Assert.True(MarchRules.IsStopCommand(MarchRules.StopCommand));
+            Assert.Contains(MarchRules.StopCommand, MarchRules.Started("Bo"));
+            Assert.Contains(MarchRules.StopCommand, MarchRules.Paused("Bo"));
+            Assert.Contains(MarchRules.StopCommand, MarchRules.OfferReply("Bo"));
+        }
     }
 }

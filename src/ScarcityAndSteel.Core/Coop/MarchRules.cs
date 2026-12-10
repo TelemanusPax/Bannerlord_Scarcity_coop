@@ -1,3 +1,5 @@
+using System;
+
 namespace ScarcityAndSteel.Core.Coop
 {
     /// <summary>The one thing the follower's game does on a march check (docs/features/coop.md, CO13-CO17).</summary>
@@ -181,13 +183,31 @@ namespace ScarcityAndSteel.Core.Coop
 
         public const string Tag = " (Scarcity & Steel)";
 
+        /// <summary>Typed in Coop's chat box by the follower: stops the march wherever the leader is.</summary>
+        public const string StopCommand = "!march stop";
+
+        /// <summary>
+        /// The follower's chat line is the stop command ("!march stop", also "!march off" or "!unfollow"; any case,
+        /// surrounding spaces ignored, one or more spaces between the words).
+        /// </summary>
+        public static bool IsStopCommand(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            var words = text.Trim().ToLowerInvariant().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 1) return words[0] == "!unfollow";
+            return words.Length == 2 && words[0] == "!march" && (words[1] == "stop" || words[1] == "off");
+        }
+
+        public static string NotMarching => "You are not marching with anyone.";
+
         public static string OfferLine => "Let's march together: I will follow your party." + Tag;
 
         public static string LeaveLine => "I will go my own way now." + Tag;
 
         public static string OfferReply(string leader)
             => "You will follow " + Name(leader) + "'s party when you leave this conversation. Any order you give pauses the "
-               + "march; it resumes when that order is done.";
+               + "march; it resumes when that order is done. To stop, talk to " + Name(leader) + " again or type " + StopCommand
+               + " in the chat.";
 
         public static string LeaveReply(string leader) => "You no longer follow " + Name(leader) + "'s party.";
 
@@ -197,10 +217,12 @@ namespace ScarcityAndSteel.Core.Coop
         public static string LeaderNoticeStop(string follower) => Name(follower) + " goes their own way" + Tag;
 
         public static string Started(string leader)
-            => "You march with " + Name(leader) + "'s party. Any order you give pauses the march.";
+            => "You march with " + Name(leader) + "'s party. Any order you give pauses the march; type " + StopCommand
+               + " in the chat to stop.";
 
         public static string Paused(string leader)
-            => "March with " + Name(leader) + " paused: your own order comes first. It resumes when that order is done.";
+            => "March with " + Name(leader) + " paused: your own order comes first. It resumes when that order is done ("
+               + StopCommand + " in the chat stops it).";
 
         public static string Resumed(string leader) => "You follow " + Name(leader) + "'s party again.";
 

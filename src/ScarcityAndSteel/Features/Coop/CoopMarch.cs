@@ -170,6 +170,20 @@ namespace ScarcityAndSteel.Features.Coop
 
         private static bool IsWith(Hero hero) => _phase != Phase.Off && hero != null && hero == _leader;
 
+        /// <summary>
+        /// Coop's chat box, before it sends a typed line: "!march stop" (see <see cref="MarchRules.IsStopCommand"/>) ends the
+        /// march from anywhere and is not sent. True when the line was ours.
+        /// </summary>
+        internal static bool TryHandleCommand(object chatVm)
+        {
+            if (!NetworkRole.IsCoopClient || !NetworkRole.HasLocalPlayer) return false;
+            if (!MarchRules.IsStopCommand(CoopChat.WrittenText(chatVm))) return false;
+            if (_phase == Phase.Off) Say(MarchRules.NotMarching, Colors.Yellow);
+            else Stop(MarchStopReason.PlayerChoice);
+            CoopChat.SetWrittenText(chatVm, string.Empty);
+            return true;
+        }
+
         // ---------------------------------------------------------------- follower checks
 
         internal static void Tick(float dt)
