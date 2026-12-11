@@ -1,5 +1,8 @@
 # Handoff: arena-info ("EZ Arena Info", TW5-TW10)
 
+> Superseded in 1.4.0: the popup became a panel beside the arena's menu that tracks any number of towns (DECISIONS
+> TW11-TW13). The current design is in `docs/features/towns.md`; this page records the 1.2.0 hand-over.
+
 The user: pressing "Go to the arena" should tell you where all the active arenas are, and pressing a town in the list
 should track it, so you don't have to enter the arena to ask the tournament master.
 

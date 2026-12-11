@@ -154,6 +154,9 @@ Version 1.4.0 removes arrow logistics, as you decided: ammunition works as in th
 starts with full quivers and javelin stacks, and there are no Ammunition Supplies to buy, carry or restock. Saves
 from earlier versions still load; their Ammunition Supplies are taken out of the world when they are loaded.
 
+It also turns the arena's tournament list into a panel beside the arena's menu, as you asked: the menu stays usable
+while it is shown, and every town has its own *Track* button, so you can track several towns at once.
+
 ### Co-op: two players
 
 - [ ] **S1** A hosts a save from 1.3.x whose parties carry Ammunition Supplies. **Expect:** the server log has "Arrow
@@ -161,6 +164,13 @@ from earlier versions still load; their Ammunition Supplies are taken out of the
   inventory nor any town market has Ammunition Supplies, and no town menu offers *Restock ammunition*.
 - [ ] **S2** Both: two battles in a row with archers or javelin throwers. **Expect:** full quivers and javelin stacks
   at the start of both.
+- [ ] **S1** Both, in a town: choose *Go to the arena*. **Expect:** a *Tournaments* panel beside the arena's menu, not
+  a popup: the town you are in first, "(you are here)", if it holds a tournament, then the other towns nearest first,
+  each "<town>, N hours away" or "about N days away" with "Prize: <item>" below and a *Track* button. Both panels show
+  the same towns and prizes; the times are each player's own. The menu's options still work while the panel is up.
+- [ ] **S1** Both: press *Track* on two towns. **Expect:** a green "Tracking <town> on the map: …" for each, both
+  towns marked on your map at the same time, and their buttons now say *Untrack*; the other player's map marks
+  neither. Press *Untrack* on one: "Stopped tracking <town> on the map." and only that mark is gone.
 
 ### Either player (real game)
 
@@ -169,6 +179,19 @@ from earlier versions still load; their Ammunition Supplies are taken out of the
   quivers, as in the base game."; none left in the party screen or a town market. The settings screen (Ctrl+F10) has
   no Arrow logistics area; the log warns "unknown setting … ignored" for each old `ammo.*` line. Save and reload: no
   message.
+- [ ] **S1** Hover a row of the arena's panel. **Expect:** the prize, the exact travel time ("1 day 5 hours away at
+  your party's current speed."), when the tournament ends, the town's realm and whether you are at war with it; for a
+  far town whose tournament ends sooner than you can get there, "It may be over before you get there." Each row's two
+  lines fit; nothing is cut off, and the panel doesn't cover the menu.
+- [ ] **S1** With the panel up: *Tournament leaderboard* (the panel steps aside and comes back when the leaderboard
+  closes), join the tournament or a practice fight and come back (the panel is there again), then *Back to town
+  center* (the panel goes). Esc in the arena's menu opens the game's menu as usual.
+- [ ] **S1** Press *Hide* on the panel. **Expect:** it goes; *Tournaments elsewhere (N)*, above *Back to town center*,
+  shows it again, and N counts the other towns. Hidden, it stays hidden at later arenas until you show it again, load
+  a save or rejoin.
+- [ ] **S3** In single-player, `towns.arena_info.popup_on_enter` ("Show the list in the arena's menu") off.
+  **Expect:** the panel starts hidden in the arena's menu; *Tournaments elsewhere (N)* shows it.
+  `towns.arena_info.enabled` off: no panel and no option.
 
 ## New in 1.3.1
 
@@ -285,21 +308,14 @@ marching together in co-op (`!march stop` in the chat ends it), a clan leader's 
 companions and family in the skill tree for a player who joins the other player's clan, and new Sturgian army template
 shares. Other sections of this page were updated for it too: recruitment (the prices, your own fiefs, the refill
 window), the recruiting rights between the two players (the prices), control groups (the button) and the 1.1.0 row
-on the perk cards. (Its rows on Ammunition Supplies are gone: arrow logistics was removed in 1.4.0.)
+on the perk cards. (Its rows on Ammunition Supplies are gone, since arrow logistics was removed in 1.4.0, and its
+rows on the tournament list moved to [New in 1.4.0](#new-in-140), which turned the popup into a panel.)
 
 Marching together runs only in the follower's game: it gives the follower's party the orders a click on the map would
 give, and Coop sends them to the server like any other order. In its rows B follows and A leads.
 
 ### Co-op: two players
 
-- [ ] **S1** Both, in a town: choose *Go to the arena*. **Expect:** a *Tournaments* list pops up: the town you are in
-  first, "(you are here)", if it holds a tournament, then the other towns nearest first, each "<town>, N hours away"
-  or "about N days away" and "Prize: <item>". Both lists show the same towns and prizes; the times are each player's
-  own.
-- [ ] **S1** Both: pick another town and press *Track / untrack*. **Expect:** a green "Tracking <town> on the map: …"
-  and the town marked on the map as when tracked from the encyclopedia; the other player's map doesn't mark it. Open
-  the list again: the line says "(tracked)"; pick it and press *Track / untrack*: "Stopped tracking <town> on the
-  map." and the mark is gone.
 - [ ] **S1** B clicks A's party on the map (not at war, neither of you in an army). **Expect:** Coop's conversation;
   after Coop's options, *Let's march together: I will follow your party. (Scarcity & Steel)*. A sees Coop's waiting
   text and no line of ours.
@@ -370,14 +386,6 @@ give, and Coop sends them to the server like any other order. In its rows B foll
 
 These need the real game but not both players.
 
-- [ ] **S1** Hover a line of the arena's tournament list. **Expect:** the prize, the exact travel time ("1 day 5 hours
-  away at your party's current speed."), when the tournament ends, the town's realm and whether you are at war with
-  it; for a far town whose tournament ends sooner than you can get there, "It may be over before you get there."
-  Each row's two lines fit; nothing is cut off.
-- [ ] **S1** At the arena, join the tournament or a practice fight and come back to the arena's menu. **Expect:** the
-  list doesn't pop up again. *Back to town center*, then *Go to the arena*: it pops up again. *Tournaments elsewhere
-  (N)*, above *Back to town center*, opens it any time; N counts the other towns; greyed out with "No other town is
-  holding a tournament right now." when N is 0.
 - [ ] **S1** Load a 1.1.1 save that still has `recruit.slow_refill.days_per_slot` in settings.ini. **Expect:** one
   "unknown setting … ignored" warning in the log; empty slots refill 84 to 126 days after loading, none sooner.
 - [ ] **S2** Check a troop's upgrade cost and a captured lord's ransom value in your own fief, then in a town where you
@@ -385,8 +393,6 @@ These need the real game but not both players.
   price.
 - [ ] **S2** With fewer than 20 troops: set presets and start a battle you command. **Expect:** no order-of-battle
   screen, and the troops are in their preset groups from the start.
-- [ ] **S3** In single-player, `towns.arena_info.popup_on_enter` off. **Expect:** *Go to the arena* opens no list;
-  *Tournaments elsewhere (N)* still does. `towns.arena_info.enabled` off: neither.
 
 ## New in 1.1.0
 

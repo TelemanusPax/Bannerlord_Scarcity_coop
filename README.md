@@ -329,10 +329,11 @@ For every hero of a player's clan (player, companions, family):
 
 - **A tournament in every town** (`towns.tournaments.*`): each runs its full 15 days and the next starts the day after.
   Besieged towns and towns in unrest have none, as in the game.
-- **Tournament list at the arena** (`towns.arena_info.*`): choosing *Go to the arena* lists every town holding a
-  tournament, nearest first, with the travel time at your party's speed and the prize, and the town you are in as
-  "you are here". Pick a town to track it on the map, or a tracked one to stop. The arena's *Tournaments elsewhere
-  (N)* option opens the list any time.
+- **Tournament list at the arena** (`towns.arena_info.*`): in a town's arena menu, a panel beside the menu lists
+  every town holding a tournament, nearest first, with the travel time at your party's speed and the prize, and the
+  town you are in as "you are here". Each town's *Track* button marks it on the map (*Untrack* removes the mark);
+  track as many as you like. The menu stays usable while the panel is shown. Its *Hide* button hides it, and the
+  arena's *Tournaments elsewhere (N)* option shows or hides it.
 - **Development on the map** (`towns.development.nameplate`): town and castle names show the building levels completed
   beyond what they started with, for example "Pravend [12]". The Governance window's *Development* section lists the
   buildings.
@@ -807,8 +808,8 @@ Every setting, with its console key, default and range (generated from the mod's
 | A tournament in every town | `towns.tournaments.enabled` | on | on / off | Every town's arena always holds a tournament: each one runs its full 15 days, and the next starts the day after (vanilla holds them now and then and ends them early at random). Not while the town is besieged. |
 | Daily chance a new tournament starts | `towns.tournaments.start_chance` | 1 | 0 to 1 | Each day, the chance that a town without a tournament starts one (once vanilla's 15 days since the last one have passed). 1 = the next day. |
 | Development on the map | `towns.development.nameplate` | on | on / off | Shows each town's and castle's development on its name on the campaign map: the number of building levels completed beyond the ones every settlement starts with, for example "Pravend [12]". The Governance window lists them. |
-| Tournament list at the arena | `towns.arena_info.enabled` | on | on / off | Lists every town holding a tournament, nearest first: how far it is at your party's speed, its prize, and the town you are in. Pick a town to track it on the map; pick a tracked town to stop tracking it. The arena's "Tournaments elsewhere" option opens the list. |
-| Show the list on going to the arena | `towns.arena_info.popup_on_enter` | on | on / off | Shows the tournament list each time you choose "Go to the arena" in a town (once per visit, and only when another town holds a tournament). Off: only the arena's "Tournaments elsewhere" option shows it. |
+| Tournament list at the arena | `towns.arena_info.enabled` | on | on / off | A panel beside the arena's menu lists every town holding a tournament, nearest first: how far it is at your party's speed, its prize, and the town you are in. Each town's Track button marks it on the map (Untrack removes the mark); track as many as you like. The menu stays usable while the list is shown. The arena's "Tournaments elsewhere" option shows or hides the list. |
+| Show the list in the arena's menu | `towns.arena_info.popup_on_enter` | on | on / off | Shows the tournament list whenever you are in the arena's menu, until you hide it (its Hide button, or the arena's "Tournaments elsewhere" option, which shows it again). Off: the list starts hidden and that option shows it. |
 
 ### Co-op
 

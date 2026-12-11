@@ -15,6 +15,8 @@ v0.1.8, the build for v1.5.7, and of Steam's v0.1.7 (table below). The co-op che
 playtest: [PLAYTEST.md](PLAYTEST.md).
 
 **Version 1.4.0** removes arrow logistics (section 3, DECISIONS AT31): ammunition works as in the base game again.
+The arena's tournament list becomes a panel beside the arena's menu that tracks any number of towns (section 14,
+DECISIONS TW11-TW13).
 
 **Version 1.1.0** adds sections 10 to 14 (government and approval, food, war and diplomacy, sieges, towns), the skill
 tree, 30 recruit slots per notable, tavern mercenaries at three times the price, heroes' ammunition with *Restock
@@ -875,15 +877,15 @@ cuts through up to three men per swing (DECISIONS SK37 to SK40).
 
 ### Tournament list at the arena (`towns.arena_info.*`)
 
-- **Where it runs:** local UI on machines with a player (not Coop's server window). It reacts to the player's own
-  choice of *Go to the arena* (the game's option-selected event) and adds *Tournaments elsewhere (N)* to the arena's
-  menu. No Harmony patch.
+- **Where it runs:** local UI on machines with a player (not Coop's server window): a panel in its own layer on the
+  map screen while the arena's menu is open (mouse only, so the menu keeps its options and the keyboard), and
+  *Tournaments elsewhere (N)* in the arena's menu to show or hide it. No Harmony patch.
 - **How state reaches both players:** each player's game reads its own copy of the tournament list, which Coop keeps
   current (the server's full list, prizes included, when a player's campaign is ready and on every change). The map
   tracker isn't shared: each player's marks are their own and last until they leave the session.
 - **Save safety:** nothing of the mod's is saved. A town tracked from the list is the game's own tracking: in
-  single-player it stays in later saves, also after removing the mod.
-- **Co-op risk: Low.** It only reads; the one change is the player's own map mark. Both players get the host's values
+  single-player it stays in later saves, also after removing the mod. Whether the panel is shown isn't saved.
+- **Co-op risk: Low.** It only reads; the one change is the player's own map marks. Both players get the host's values
   of the two settings.
 
 ### Development on the map (`towns.development.nameplate`)
