@@ -30,7 +30,7 @@
     </SubModule>
   </SubModules>
   <Xmls>
-    <!-- Arrow logistics: the Ammunition Supplies trade item (campaigns only). -->
+    <!-- The retired Ammunition Supplies item (arrow logistics, removed in 1.4.0), kept only so older saves load. -->
     <XmlNode>
       <XmlName id="Items" path="sns_items"/>
       <IncludedGameTypes>

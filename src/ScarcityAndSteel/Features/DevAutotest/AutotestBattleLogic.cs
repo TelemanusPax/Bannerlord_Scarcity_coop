@@ -38,6 +38,21 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         public int WatchedHitsTaken { get; private set; }
 
+        /// <summary>
+        /// Soldiers who spawned with arrows, bolts or throwing weapons. Arrow logistics is gone (1.4.0, DECISIONS AT31),
+        /// so every stack must be full, as in the base game; checked on the first tick after the spawn, once every
+        /// logic's own spawn hook has run. The game loads each crossbow at spawn with a bolt from its quiver
+        /// (MissionEquipment.CheckLoadedAmmos), so a loaded bolt counts as in the quiver.
+        /// </summary>
+        public int AmmoCarriers { get; private set; }
+
+        /// <summary>Those of <see cref="AmmoCarriers"/> with a stack short of full, and the first of them.</summary>
+        public int AmmoShort { get; private set; }
+
+        public string AmmoShortExample { get; private set; }
+
+        private readonly List<Agent> _ammoPending = new List<Agent>();
+
         public SideStats For(BattleSideEnum side) =>
             side == BattleSideEnum.Attacker ? Attackers : side == BattleSideEnum.Defender ? Defenders : null;
 
@@ -55,11 +70,72 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (!agent.IsHuman) return;
                 var side = For(agent.Team?.Side ?? BattleSideEnum.None);
                 if (side != null) side.Spawned++;
+                _ammoPending.Add(agent);
             }
             catch (Exception ex)
             {
                 Log.Error("dev.autotest", ex, "counting a spawned agent");
             }
+        }
+
+        public override void OnMissionTick(float dt)
+        {
+            if (_ammoPending.Count == 0) return;
+            try
+            {
+                foreach (var agent in _ammoPending) CheckAmmo(agent);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "checking spawned soldiers' ammunition");
+            }
+
+            _ammoPending.Clear();
+        }
+
+        private void CheckAmmo(Agent agent)
+        {
+            if (agent == null || !agent.IsActive()) return;
+            var equipment = agent.Equipment;
+            if (equipment == null) return;
+            // What the launchers hold: a loaded crossbow's bolt came out of its quiver.
+            var loaded = new Dictionary<ItemObject, int>();
+            for (var slot = EquipmentIndex.Weapon0; slot <= EquipmentIndex.Weapon3; slot++)
+            {
+                var weapon = equipment[slot];
+                if (weapon.IsEmpty) continue;
+                var ammo = weapon.AmmoWeapon;
+                if (ammo.IsEmpty || ammo.Item == null || ammo.Amount <= 0) continue;
+                loaded.TryGetValue(ammo.Item, out var count);
+                loaded[ammo.Item] = count + ammo.Amount;
+            }
+
+            var carries = false;
+            string shortStack = null;
+            for (var slot = EquipmentIndex.Weapon0; slot <= EquipmentIndex.Weapon3; slot++)
+            {
+                var weapon = equipment[slot];
+                if (weapon.IsEmpty || !weapon.IsAnyConsumable()) continue;
+                int max = weapon.ModifiedMaxAmount;
+                if (max <= 0) continue;
+                carries = true;
+                int amount = weapon.Amount;
+                if (amount < max && weapon.Item != null && loaded.TryGetValue(weapon.Item, out var inLauncher) && inLauncher > 0)
+                {
+                    var back = Math.Min(inLauncher, max - amount);
+                    amount += back;
+                    loaded[weapon.Item] = inLauncher - back;
+                }
+
+                if (amount < max && shortStack == null)
+                    shortStack = (agent.Character?.StringId ?? "?") + " " + amount + "/" + max + " " + (weapon.Item?.StringId ?? "?");
+            }
+
+            if (!carries) return;
+            AmmoCarriers++;
+            if (shortStack == null) return;
+            AmmoShort++;
+            if (AmmoShortExample == null) AmmoShortExample = shortStack;
         }
 
         public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)

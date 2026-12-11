@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Items>
-	<!-- Scarcity & Steel, arrow logistics: one supply fills one soldier's quivers (ammo.soldiers_per_supply), a full
-	     load of arrows, bolts or stones, for 1 denar. Value and weight are overwritten at run time from
-	     ammo.supply_price / ammo.supply_weight (the weight is a float, so 0.8 works). The id is kept from the time of
-	     crates of five loads: an old save's crates become five supplies each when it is loaded (DECISIONS AT28). The
-	     mesh is still a crate picture. -->
+	<!-- Scarcity & Steel: arrow logistics was removed in 1.4.0 (DECISIONS AT31); ammunition works as in the base game.
+	     This item stays defined only so that saves holding Ammunition Supplies keep loading. It is not merchandise
+	     (no market, caravan or AI trader deals in it) and nothing creates it; RetiredAmmunitionBehavior takes every
+	     copy out of the world when such a save is loaded. -->
 	<Item
 		id="sns_ammunition_supplies"
 		name="{=sns_ammo_supplies}Ammunition Supplies{@Plural}ammunition supplies{\@}"
@@ -12,6 +11,7 @@
 		item_category="arrows"
 		value="1"
 		weight="0.8"
+		is_merchandise="false"
 		Type="Goods">
 		<Flags
 			Civilian="true" />

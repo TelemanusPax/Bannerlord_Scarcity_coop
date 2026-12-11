@@ -1,6 +1,6 @@
 namespace ScarcityAndSteel.Core.Settings
 {
-    // Owner: sieges & ammunition work package. Defender advantage in siege assaults (battles, auto-resolve, AI).
+    // Owner: sieges work package. Defender advantage in siege assaults (battles, auto-resolve, AI).
     public static partial class K
     {
         public const string SiegeDefence = "siege.defender.enabled";

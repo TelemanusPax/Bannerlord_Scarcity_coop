@@ -164,7 +164,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         public int Failed => _failed;
 
-        /// <summary>Feature checks inside the battles (crash test, control groups, squad test) that failed.</summary>
+        /// <summary>Feature checks inside the battles (crash test, control groups, squad test, full quivers) that failed.</summary>
         public int ChecksFailed => _checksFailed;
 
         public string Summary => _run + " run / " + _failed + " failed" + (_run + _failed < _total ? " of " + _total : string.Empty) +
@@ -805,6 +805,17 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (_crashNote != null && _crashNote.Contains("FAILED")) _checksFailed++;
                 notes.Add("cleave by every agent: " + CleaveDamageModel.Stats());
             }
+
+            if (_logic != null)
+            {
+                // Arrow logistics is gone (1.4.0): every soldier starts with full stacks, as in the base game (a loaded
+                // crossbow's bolt counts as in the quiver).
+                notes.Add(_logic.AmmoShort == 0
+                    ? "quivers full at spawn (" + _logic.AmmoCarriers + " soldier(s) with arrows, bolts or throwing weapons)"
+                    : "quivers FAILED (" + _logic.AmmoShort + " of " + _logic.AmmoCarriers + " soldier(s) started short, e.g. " + _logic.AmmoShortExample + ")");
+                if (_logic.AmmoShort > 0) _checksFailed++;
+            }
+
             if (_failure == null) _run++;
             else _failed++;
             LogBattle(notes);

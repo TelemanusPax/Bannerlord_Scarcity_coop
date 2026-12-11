@@ -98,28 +98,6 @@ namespace ScarcityAndSteel.Core.Settings
             return sb.ToString();
         }
 
-        /// <summary>
-        /// The number a "key = value" line of settings text gives <paramref name="key"/>, whether or not the key is still
-        /// in the catalogue (a removed key's last value), or null when there is no such line or it holds no number.
-        /// </summary>
-        public static double? RawNumber(string text, string key)
-        {
-            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(key)) return null;
-            foreach (var rawLine in text.Split('\n'))
-            {
-                var line = rawLine.Trim();
-                if (line.Length == 0 || line[0] == '#' || line[0] == ';') continue;
-                var eq = line.IndexOf('=');
-                if (eq <= 0 || !string.Equals(line.Substring(0, eq).Trim(), key, StringComparison.Ordinal)) continue;
-                if (double.TryParse(line.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
-                    && !double.IsNaN(value) && !double.IsInfinity(value))
-                    return value;
-                return null;
-            }
-
-            return null;
-        }
-
         public static SettingsValues Parse(string text, ICollection<string> warnings = null)
         {
             var values = new Dictionary<string, double>(StringComparer.Ordinal);

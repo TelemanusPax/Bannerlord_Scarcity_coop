@@ -30,7 +30,6 @@ namespace ScarcityAndSteel.Core.Settings
             RegisterFood();
             RegisterCampaignAi();
             RegisterDiplomacy();
-            RegisterAmmunition();
             RegisterArmour();
             RegisterArmy();
             RegisterTactics();
@@ -48,7 +47,6 @@ namespace ScarcityAndSteel.Core.Settings
         static partial void RegisterCaptivity();
         static partial void RegisterEconomy();
         static partial void RegisterCampaignAi();
-        static partial void RegisterAmmunition();
         static partial void RegisterArmour();
         static partial void RegisterArmy();
         static partial void RegisterTactics();
@@ -121,7 +119,6 @@ namespace ScarcityAndSteel.Core.Settings
             public const string Captivity = "Captivity and ransom";
             public const string Economy = "Party, clan and economy";
             public const string CampaignAi = "Campaign AI";
-            public const string Ammunition = "Arrow logistics";
             public const string Armour = "Armour";
             public const string Army = "Culture armies";
             public const string Tactics = "Battle tactics";

@@ -267,6 +267,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.DaysFromNow(TargetDays + 60));
                     WatchFiefOwners();
                     LogSnapshot("start");
+                    AutotestRetiredAmmo.CheckAtStart();
                     if (UiShotsRequested && !NetworkRole.IsCoopServer)
                         _ui = new AutotestUiShots(System.IO.Path.GetDirectoryName(Log.FilePath));
                 }
@@ -676,6 +677,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 LogSnapshot("end");
                 LogWars();
                 LogStatus();
+                AutotestRetiredAmmo.CheckAtEnd();
             }
             var battlesFailed = _battles != null && (_battles.Failed > 0 || _battles.ChecksFailed > 0);
             var verdict = failure == null && Log.ErrorCount == 0 && !battlesFailed ? "PASS" : "FAIL";
