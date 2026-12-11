@@ -2,6 +2,51 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.3.1: troops that stood idle under Charge (2026-12-10)
+
+The user reported: early game, a few Sellswords hired in a tavern were held in a shield wall until looters came
+close, then got F1 F3 (Charge). They threw no javelins, never attacked and stood in the shield wall until the
+looters killed them. The user asked for the cause to be found and fixed, not for different troop behaviour.
+
+Done:
+
+- The battle's logs on the user's PC (a co-op battle hosted by the user's game: Coop's client log, the game's rgl
+  log, this mod's log) show the orders (shield wall, moves, four Charges) and no error or warning, but nothing in them
+  records the soldiers' AI state. Ruled out from the code: the mod's battle logics (charge fear, control groups,
+  template tactics), Coop's blow, missile, formation and deployment code, and the shield wall itself (the game gives
+  charging men the Charge behaviour values whatever their arrangement).
+- Reproduced with a new squad autotest (`tools\autotest.ps1 -Battles 6 -Squad`; four Sellswords and the player
+  against ten looters, shield wall, Charge at 15 m). Sellswords charged from a shield wall or from a line always
+  fought. Sellswords left unalerted after deployment (the state the game's start-of-battle wake-up leaves for anyone
+  it misses) behaved exactly as reported: shields up, 0 javelins, 0 hits after the Charge, 50 hits taken, and
+  nothing in the game alerted them again (2 of 2 FAILED). Coop's own code documents this failure ("NPCs don't move")
+  on several of its spawn paths.
+- Fix (DECISIONS AT29-AT30; `tactics.troop_wake`, `tactics.troop_wake_seconds`): `TroopReadinessLogic` repeats the
+  game's own wake for any AI soldier in a formation who is unalerted or AI-paused, every second from a second after
+  the local deployment ends and at once for formations ordered to charge. Field battles only (open field, caravans,
+  sally-outs), this game's own AI soldiers only; soldiers already battle-ready and all orders are left alone. It logs
+  the wakes, the ordered men's state on the first three Charges, and one line per battle.
+- Checked in the game's and Coop's code that nothing lowers an alert or pauses the AI in a field battle after
+  deployment (Coop pauses the host's own troops, and the game its banner bearers, only while deploying), and that
+  hideouts, dialogue fights, sieges and naval battles are not field battles.
+
+- The squad autotest (460ea0c) stays: `-Squad` makes every battle that fight, in three variants (Charge from the
+  shield wall, line first, the men left unalerted), from both sides; a FAILED check fails the run. The forced
+  horse-crash check now uses the crash logic's own look at the rider 1.5 s after the throw: an AI rider sometimes got
+  back on the same horse before the slower campaign-side look, which read as STILL MOUNTED in 3 of 6 battles while
+  the crash logic had seen every thrown rider on foot. The wake leaves the player's own character alone: the
+  autotest hands it to the AI, and waking it (unalerted and paused there) changed the large battles.
+- Commits: fix 8c009c4, squad autotest and crash check 460ea0c, docs db4ffa0 (DECISIONS AT29-AT30, PLAYTEST "New in
+  1.3.1", COMPATIBILITY with the results, README, generated settings docs), version 1.3.1 3bd10de.
+- Checks on the final build (mod build 736f04d3): 0 warnings; 1442 unit tests pass; check-patches 56 of 56 with
+  Coop's folder; check-coop RESULT PASS (13 methods shared with Coop, none skippable by a prefix of ours). Autotests
+  on 2026-12-10: squad, 6 battles: PASS, 6 of 6 squad tests, both unalerted squads woken 1.0 s after deployment
+  and fighting; 3 large battles with Coop v0.1.8 loaded: PASS, 0 errors, control groups and the forced crash PASS in
+  every battle, every soldier battle-ready at every check. Setup `--check`: Coop's 88 files and the mod's 25 match.
+- The setup exe (`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt from main: version 1.3.1, mod build 736f04d3.
+- Next: in the next co-op battle with tavern troops, the mod's log shows whether anyone needed waking ("Troop
+  readiness: woke ..."); PLAYTEST "New in 1.3.1".
+
 ## Version 1.3.0: horse crashes, the player's cleave, march fixes (2026-12-10)
 
 The user confirmed the 1.2.0 co-op features (march together, *join clan*, skills after joining), asked to make sure
