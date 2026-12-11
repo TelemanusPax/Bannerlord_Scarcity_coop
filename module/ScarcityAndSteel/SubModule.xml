@@ -2,7 +2,7 @@
 <Module>
   <Name value="Scarcity &amp; Steel"/>
   <Id value="ScarcityAndSteel"/>
-  <Version value="v1.3.1"/>
+  <Version value="v1.4.0"/>
   <DefaultModule value="false"/>
   <ModuleCategory value="Singleplayer"/>
   <ModuleType value="Community"/>
