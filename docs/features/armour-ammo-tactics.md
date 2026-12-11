@@ -169,6 +169,35 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
 | `tactics.fallback_ratio` | 0.35 | 0-2 | |
 | `tactics.announce` | true | | |
 
+### Battle-ready troops (`tactics.troop_wake`)
+
+A bug fix with its own switch (1.3.1; DECISIONS AT29-AT30). While a field battle deploys, the game keeps every AI
+soldier unalerted with the AI paused. When deployment ends it wakes everyone in a formation: it alerts them,
+un-pauses their AI, refreshes their picture of the enemy and their behaviour values. Soldiers who miss that wake stay
+AI-controlled but unalerted. They keep their place in the formation and their shields up in a shield wall, but never
+throw, charge or swing, even under Charge, and let the enemy cut them down. A player saw exactly that in a co-op
+battle: tavern Sellswords in a shield wall threw no javelins and stood still after F1 F3. The automated squad test
+(`tools\autotest.ps1 -Squad`) reproduces it with men left unalerted, and nothing in the game alerts them again.
+
+`TroopReadinessLogic` repeats the game's own wake, step by step, for any soldier in a formation who is unalerted or
+AI-paused. It checks every `tactics.troop_wake_seconds` (1 s) from a second after the local deployment ends, and at
+once for the formations the player orders to charge. Alerted, unpaused soldiers and all orders are left alone, so
+troops behave as the game intends. Only the machine's own AI-controlled soldiers count (Coop puppets and the
+player's own character are never touched), and only field battles (open field, caravans, sally-outs). Hideouts, dialogue fights, sieges and naval
+battles keep soldiers unalerted on purpose and are left alone. No Harmony patch.
+
+The log shows the first six wakes of a battle with the soldiers' state before them ("Troop readiness: woke 4
+soldier(s) (4 unalerted, 0 with the AI paused) in Defender (player) Infantry, 1.1 s after deployment (regular check);
+before: eastern_mercenary unalerted, eastern_mercenary unalerted, eastern_mercenary unalerted and 1 more."), the
+ordered men's state on the first three Charge orders ("Troop readiness: Charge ordered for Infantry (4 AI soldier(s):
+4 alerted, 0 paused)."), and one line when the battle ends ("Troop readiness: 180 check(s) after deployment; every
+soldier was battle-ready each time.", or how many were woken).
+
+| Setting | Default | Range | Meaning |
+|---|---|---|---|
+| `tactics.troop_wake` | true | | Keep troops battle-ready |
+| `tactics.troop_wake_seconds` | 1 | 0.25-10 | Seconds between two checks |
+
 ## 2. Where each part runs
 
 | Part | Runs on |
@@ -182,6 +211,7 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
 | Restock menu option | Machines with a player (shown); the purchase runs on the authority (request `ammo.restock`) at exactly `ammo.supply_price` per supply |
 | Loot-sale skip (Harmony Prefix on `SellItemsAction.ApplyInternal`) | Wherever the campaign AI runs (authority) |
 | Template tactics | The machine that runs the team's AI; teams containing Coop puppets stay vanilla on that machine |
+| Battle-ready check (`TroopReadinessLogic`) | Every machine, for the AI soldiers it simulates (Coop puppets and the player's own character are skipped); field battles only |
 | Messages | Machines with a local player |
 
 ## 3. How state reaches both players
@@ -258,6 +288,11 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
   late roster update could make one machine cut ammo from a slightly older stock (only affects that player's troops).
 * Teams that mix several machines' soldiers (shared battles) fall back to vanilla tactics on the hosting machine, so two
   machines never give conflicting orders. AI-only teams on the host use the templates.
+* The battle-ready check (AT29) runs in each game for that game's own AI soldiers. Coop keeps the host's own troops
+  AI-paused, on purpose, while the host is still deploying; the check starts only a second after that game's own
+  deployment ends, so it never wakes them early. It has not run in a co-op battle yet (the automated test can't host
+  one). The reported battle's logs could not show the soldiers' AI state, so the cause there is inferred from the
+  reproduction; the next co-op battle's "Troop readiness:" lines show whether the check had to wake anyone.
 * The loot-sale skip is a Prefix returning false on the server: the sale never happens, so there is no roster or gold
   change to replicate (Coop 0.1.8 does not patch `SellItemsAction`; it replicates the roster and `Hero.Gold` changes).
 * Players' parties on the server are lord parties. The campaign's start gives the player's supplies to the server's
@@ -330,6 +365,11 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
 17. Co-op: the client's party joins a battle with the host's party, fights and leaves through Coop's leave while the
     battle goes on. Expect the server log "<client's party> left a battle before it ended; ..." and the client's
     supplies dropping on both machines; no error in either log.
+18. Bug report 1.3.1 (co-op and single player): early game, hire a few Sellswords in a tavern and fight looters. Put
+    the infantry in a shield wall and wait. Expect javelins thrown as the looters come in range. Press F1 F3 (Charge):
+    expect them to break formation and fight. The log has "Troop readiness: Charge ordered for Infantry (N AI
+    soldier(s): N alerted, 0 paused)" and, when the battle ends, "Troop readiness: ... check(s) after deployment;
+    ...". If it says "woke N soldier(s)", the check caught the reported fault; send that log.
 
 ## 7. Decisions
 
@@ -386,3 +426,7 @@ options (about 0-3, switching needs 1.5x). With `tactics.announce` each army's t
   retreat logic still works, and tactics stay deterministic.
 * Field battles only: siege and naval AI use dedicated vanilla team AIs with siege engines and walls.
 * Cautious advance and shield-wall shape use the vanilla advance behaviour; the formation shape is left to vanilla.
+* Battle-ready safeguard (AT29): soldiers left unalerted or AI-paused after deployment are woken exactly as the game
+  wakes everyone when deployment ends. The mod may change neither Coop nor the game's files, and the safeguard fixes
+  the state whatever left it. Only that broken state is touched, so troops behave as the game intends.
+* Its log lines (AT30) say in the next co-op battle whether it was needed and what state the ordered men were in.

@@ -169,6 +169,10 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
   30% or after 150 s, and attacks all-out at 60% or 300 s; each plan adjusts these (shock armies go in sooner,
   Fians later). A clearly losing army falls back to the game's own tactics, retreat included. A message names each
   army's plan.
+- **Battle-ready troops** (`tactics.troop_wake`, 1.3.1): a fix for troops that stood idle in a shield wall and didn't
+  charge on F1 F3. Soldiers the game left unalerted or AI-paused after deployment are woken the way the game wakes
+  everyone when a battle starts: every second, and at once when you order a charge. Troops that already fight are
+  left alone.
 
 ### 6. Cavalry
 
@@ -657,6 +661,8 @@ Every setting, with its console key, default and range (generated from the mod's
 | All-out attack at the latest after (seconds) | `tactics.assault_seconds` | 300 | 0 to 3600 | Everybody charges after this many seconds, so two defensive plans never stall a battle (scaled per plan). |
 | Give up the plan below this strength ratio | `tactics.fallback_ratio` | 0.35 | 0 to 2 | When a side's active troops fall below this fraction of the enemy's and keep falling, its commander drops the plan and the game's own battle AI takes over (it may retreat). |
 | Announce battle plans | `tactics.announce` | on | on / off | Shows which army template each AI commander fights with when a battle starts. |
+| Keep troops battle-ready | `tactics.troop_wake` | on | on / off | Field battles: soldiers the game left unalerted or with the AI paused once deployment is over are woken the way the game wakes everyone when a battle starts, so they throw, charge and fight instead of standing idle under your orders. Checked every few moments, and at once for formations ordered to charge. |
+| Battle-ready check every (seconds) | `tactics.troop_wake_seconds` | 1 | 0.25 to 10 | How often the soldiers are checked once deployment is over. |
 
 ### Sieges
 

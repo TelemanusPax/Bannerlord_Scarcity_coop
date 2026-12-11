@@ -96,6 +96,15 @@ day soak; the days are counted after them.
   `battles X run / Y failed (totals)` in the RESULT line. A failed battle makes the verdict FAIL; a state the test cannot
   recover from ends the run with a FAIL reason.
 * Never runs in a Coop process (reported as skipped) and never saves, like the rest of the autotest.
+* `tools\autotest.ps1 -Days 1 -Battles 6 -Squad` (`/sns_autotest_squad`) makes every battle the squad test instead
+  (`AutotestSquad`), the early-game fight of the 1.3.1 bug report: the player (mounted, invulnerable, no input) with
+  four tavern Sellswords against ten looters. The Sellswords are put in a shield wall and get Charge when a looter is
+  within 15 m. The test logs their AI state while they hold and every second after the Charge, counts their melee
+  hits, throws and attack frames, and judges 25 s after first contact: PASS if they attacked, FAILED if a looter was
+  within reach and they never did. Three variants take turns: Charge straight from the shield wall, line first (the
+  comparison), and the men left unalerted after deployment (the reported state). With `tactics.troop_wake` on (the
+  default) the unalerted men must be woken and fight, else FAILED; with it off they stand and die, as reported. The
+  player attacks in battles 1-3 and the looters attack in 4-6. A FAILED check fails the run.
 * `tools\autotest.ps1 -Days 3 -Battles 1 -WithCoop` loads Coop with no session, as each player's game stands before
   hosting or joining (log `ScarcityAndSteel_client.log`). Coop v0.1.8 applies its game patches only when a session
   starts, so the days and battles run as in single-player, with Coop's assemblies and start-up patches loaded.

@@ -41,6 +41,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.1.1 (the culture setting renamed, DECISIONS TW4): 1 day with Coop loaded, then setup `--check` on the development PC | Passed: 0 errors, all 52 patch classes applied, culture off the map's names, and the one expected warning for the old key in settings.ini. Setup reports the PC ready: Coop v0.1.8's 88 files and the mod's 24 files (build 514986e6) match. |
 | 1.2.0: perk texts on the skill tree's cards, second perks of a tier and the party screen's *Control groups* button | Unit tests of the price, the pool payment, the request tag and its checks, the card height estimate and the settings pass (1,177 tests). Not used in game yet: the card layout, scrolling, tooltips, the button's place and click-through, and the co-op round trip of a second perk. |
 | 1.3.0: horse crashes, the player's cleave, the march fixes and the battle logics' setup (DECISIONS S11) | Unit tests (1,425). Automated battles on 2026-12-10, 3 without Coop and 3 with Coop v0.1.8 loaded and no session (341 men with 194 horses against 256 looters): all won, 0 errors, all 56 patch classes applied. In every battle the control-group presets put the crossbowmen in group 5 and the lancers in group 8, and a forced worst-case crash at 17.1 m/s took a horse from 235 to 208 hit points and put its rider on foot. The run with Coop used the final obstacle probe (objects only, 2.5 m): 2, 0 and 2 crashes of the battles' own, every thrown rider on foot. The test lets every agent cleave, since the player's agent is AI-controlled there: 67 to 123 second men per battle. check-patches 56 of 56 with Coop's folder; check-coop PASS (13 methods shared with Coop). Not used in game yet: the player's own cleave, a crash the player rides, the full-gallop speed, the lord's hall and every co-op path (march, take-back, join clan). |
+| 1.3.1: battle-ready troops (`tactics.troop_wake`, DECISIONS AT29-AT30) | Unit tests (1,442). Automated battles on 2026-12-10. The new squad test (four Sellswords and the player against ten looters, shield wall, then Charge, from both sides, 6 battles): before the fix, Sellswords left unalerted after deployment behaved as reported (no javelins, no hits after the Charge; 2 of 2 FAILED); with it, each such squad was woken 1.0 s after deployment and fought, and all 6 squad tests passed. 3 large battles with Coop v0.1.8 loaded and no session: every soldier battle-ready at every check (nothing to wake), control groups and the forced crash PASS in every battle, 0 errors. check-patches 56 of 56 with Coop's folder; check-coop PASS (13 methods shared with Coop). Not used in game yet: the reported case itself (a co-op battle with tavern Sellswords) and a co-op client's own troops. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, *Restock ammunition*, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -125,6 +126,7 @@ Each feature has four items:
 | 5 Army templates (recruiting, upgrades) | `army.templates.*` | authority | Coop's roster and volunteer sync | – | Medium |
 | 5 Template recruit rarities | `army.rarity.*` | every machine (called on authority) | Coop's volunteer sync | – | Low |
 | 5 Battle tactics | `tactics.*` | mission | battle sync | – | Medium |
+| 5 Battle-ready troops | `tactics.troop_wake*` | mission (each game's own AI soldiers) | nothing to send (local AI state); the woken soldiers' actions through battle sync | – | Low |
 | 6 Cavalry AI | `cav.gallop/lance/cycle/spread/push/follow/fear.*` | mission | battle sync | – | Medium |
 | 6 Charge combat and horse damage | `cav.impact/knockdown/weight/horse_damage.*` | every machine (attacker's machine per hit) | Coop's blow transfer | – | Low |
 | 6 Horse crashes | `cav.crash.*` | mission (the rider's machine) | Coop's mount sync (dismount) and death replication | – | Medium |
@@ -489,6 +491,22 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
   replicates. The plan uses only battle time and troop counts, no randomness.
 - **Save safety:** nothing saved.
 - **Co-op risk: Medium.** Not yet watched in play; a side shared with a player fights with vanilla tactics.
+
+### Battle-ready troops (`tactics.troop_wake`, `tactics.troop_wake_seconds`)
+
+New in 1.3.1, a bug fix: soldiers that the game left unalerted or AI-paused after a field battle's deployment are
+woken the way the game wakes everyone when deployment ends (see
+[armour-ammo-tactics](docs/features/armour-ammo-tactics.md), DECISIONS AT29-AT30).
+
+- **Where it runs:** mission, in each game for the AI soldiers it simulates; Coop puppets and the player's own
+  character are never touched. It starts a second after that game's own deployment ends, so Coop's pause of the
+  host's troops while the host deploys stays as Coop intends. Field battles only.
+- **How state reaches both players:** nothing to send. A soldier's alert and AI pause are local AI state; what the
+  woken soldiers then do reaches the other game through Coop's battle sync, like any soldier's movement and blows.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** It only repeats the game's own wake (the steps Coop's own `AgentAiWaker` uses too) on soldiers
+  left in the state that wake fixes, and after deployment no game or Coop code lowers an alert or pauses the AI in a
+  field battle. Not yet run in a co-op battle.
 
 ## 6. Cavalry
 
@@ -1089,6 +1107,10 @@ the game skips the launcher, so this prompt doesn't appear.
   takes no crash damage: Coop drops a blow a horse deals itself in a game that doesn't own it.
 - Cleave (1.3.0) can't be checked by the automated test with a real player (its player agent is AI-controlled), so
   the test lets every agent cleave instead; the player-only check and a co-op session are untested in play.
+- The battle-ready check (1.3.1) is untested in a co-op battle. The reported battle's logs could not show the
+  soldiers' AI state, so its cause is inferred: the automated squad test reproduces the reported behaviour exactly
+  with soldiers left unalerted, and the check wakes them. The "Troop readiness:" lines of the next co-op battle's log
+  show whether any soldier had to be woken.
 - Shots can't be counted in co-op battles; ammunition use is estimated, heroes' arrows and javelins included.
 - Culture replay drift is possible; compare `sns.culture` fingerprints and rejoin if they differ.
 - A setting changed on the server mid-session reaches clients only when they rejoin.

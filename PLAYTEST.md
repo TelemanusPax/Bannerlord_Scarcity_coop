@@ -15,8 +15,9 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.3.0, 1.2.0 and 1.1.0 have their own sections, [New in 1.3.0](#new-in-130),
-[New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
+The new features of versions 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections, [New in 1.3.1](#new-in-131),
+[New in 1.3.0](#new-in-130), [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks
+first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
 See [What to send back](#what-to-send-back).
@@ -146,6 +147,30 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.3.1
+
+Version 1.3.1 fixes a reported bug: hired Sellswords held in a shield wall threw no javelins and didn't attack after
+F1 F3 (Charge). They stood with their shields up until the looters killed them. Soldiers that the game's
+start-of-battle wake-up missed behave exactly like that, and the mod now wakes any such soldier the way the game does
+(*Keep troops battle-ready*, on). Troops that already fight are left alone, so nothing else about their behaviour
+changes.
+
+### Co-op: two players
+
+- [ ] **S1** Early game, A hires a few Sellswords in a tavern and fights looters. Put the infantry in a shield wall
+  and wait for the looters. **Expect:** the Sellswords throw javelins once the looters are in range. Press F1 F3
+  (Charge). **Expect:** they break formation and fight. Afterwards, send A's `ScarcityAndSteel_client.log`: its
+  "Troop readiness:" lines show the men's state at each Charge order and whether any soldier had to be woken.
+- [ ] **S2** A battle A and B fight on the same side. **Expect:** both players' troops engage. B's
+  `ScarcityAndSteel_client.log` has a "Troop readiness:" line for the battle; send it if it says "woke".
+
+### Either player (real game)
+
+- [ ] **S1** Any field battle you command: order everyone to charge (F1 F3). **Expect:** everyone charges. The log
+  has "Troop readiness: Charge ordered for ... (N AI soldier(s): N alerted, 0 paused)" and, when the battle ends,
+  "Troop readiness: ... check(s) after deployment; every soldier was battle-ready each time." If it says "woke N
+  soldier(s)" instead, the fault happened and was fixed; please send that log.
 
 ## New in 1.3.0
 
