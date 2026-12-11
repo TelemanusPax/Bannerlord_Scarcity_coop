@@ -2,6 +2,40 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.4.0: arrow logistics removed, the arena's tournament panel (2026-12-10)
+
+The user decided that arrow logistics and resupplying were too complicated and asked for them to be removed
+completely, back to the base game. They also asked for the arena's tournament list to become an active part of the
+arena menu's UI: the 1.2.0 popup locked out everything else, and only one town could be tracked at a time.
+
+Done:
+
+- Arrow logistics removed (3d899fe; DECISIONS AT31): ammunition works as in the base game, with full quivers in every
+  battle, no Ammunition Supplies, no *Restock ammunition* and no `ammo.*` settings. Its three Harmony patches and its
+  trade-price model are gone (53 patch classes now, 12 methods shared with Coop). Older saves still load: the item
+  stays defined but is no longer merchandise, and a sweep on the authority takes every copy out of parties, markets and
+  stashes when a session starts. The old save keys are read by nothing, and old `ammo.*` lines in settings.ini are
+  ignored with a warning. The tactics docs are now `docs/features/armour-tactics.md`; the ammunition handoff is deleted.
+- The autotest's quiver check counts a crossbow's loaded bolt. The base game loads crossbows at spawn
+  (`MissionEquipment.CheckLoadedAmmos`), which the first removal run reported as 88 short quivers (crossbowmen 17/18).
+- Arena panel (f7c7b8f; TW11-TW13): the tournament list is a panel beside the arena's menu, on its own layer that
+  takes only the mouse and only over the panel, so the menu keeps working. Its order, 95, is above the map's town names
+  (90; the first screenshots showed them drawn over the title) and below the menu (100). It shows whenever the arena's
+  menu is open until the player hides it. It steps aside for the Esc menu, the encyclopedia, the tournament leaderboard
+  and the game's other windows over the menu. Every row has a Track / Untrack button, any number of towns at once.
+  *Tournaments elsewhere (N)* shows or hides the panel and is never greyed out. The setting keeps its 1.2.0 key, now
+  labelled "Show the list in the arena's menu".
+- Commits: removal 3d899fe, its docs 7be7f59; arena f7c7b8f, its docs 6de5e0f; version 1.4.0 803e0ac.
+- Checks on the final build (mod build ba2d1d45): 0 warnings; 1335 unit tests pass; check-patches 53 of 53 with
+  Coop's folder; check-coop RESULT PASS (12 methods shared with Coop, none skippable by a prefix of ours). Autotests on
+  2026-12-10, 1 in-game day each: `-UiShots` with 2 battles PASS, every arena check PASS; with Coop v0.1.8 loaded and
+  3 battles PASS. Both had 0 errors, full quivers at spawn in every battle and the retired-ammunition check PASS (17
+  put in, all 17 swept, none at the end). Setup `--check`: Coop's 88 files and the mod's 26 match.
+- The setup exe (`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt from main: version 1.4.0, mod build
+  ba2d1d45. It replaces the 1.3.1 exe (mod build 736f04d3); both players need the new one.
+- Next: PLAYTEST "New in 1.4.0": the arena panel by hand, alone and in co-op, and loading a 1.3.x save that held
+  supplies (the mod's log says how many the sweep took).
+
 ## Version 1.3.1: troops that stood idle under Charge (2026-12-10)
 
 The user reported: early game, a few Sellswords hired in a tavern were held in a shield wall until looters came
