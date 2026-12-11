@@ -21,7 +21,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// (optionally /sns_autotest_days:N, default 30). It starts a fresh sandbox campaign, steps through character
     /// creation with default choices, keeps the player's party out of fights, runs the campaign at fast-forward for N
     /// in-game days, logs a daily summary and a final verdict to the Scarcity & Steel log, and quits the game.
-    /// With /sns_autotest_battles:N (default 0) it first runs N real field battles (<see cref="AutotestBattles"/>).
+    /// With /sns_autotest_battles:N (default 0) it first runs N real field battles (<see cref="AutotestBattles"/>);
+    /// with /sns_autotest_squad as well, each of them is the squad test (<see cref="AutotestSquad"/>).
     /// It never saves. In a Coop server process it only observes (Coop creates the campaign, no battles) and quits after
     /// N days.
     /// </summary>
@@ -37,6 +38,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static readonly int TargetDays = ReadIntArg("/sns_autotest_days:", 30);
         private static readonly int TargetBattles = ReadIntArg("/sns_autotest_battles:", 0);
         private static readonly bool UiShotsRequested = HasFlag("/sns_autotest_ui");
+        private static readonly bool SquadRequested = HasFlag("/sns_autotest_squad");
 
         private static double MaxRunMinutes => MaxRealMinutes + TargetBattles * MinutesPerBattle;
 
@@ -185,7 +187,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
 
             Enter(Phase.Battles, "running " + TargetBattles + " field battle(s) before the day soak");
-            _battles = new AutotestBattles(TargetBattles);
+            _battles = new AutotestBattles(TargetBattles, SquadRequested);
             return true;
         }
 

@@ -50,6 +50,13 @@ namespace ScarcityAndSteel.Features.Cavalry
         /// <summary>The logic of the battle in progress, or null.</summary>
         internal static HorseCrashLogic Current { get; private set; }
 
+        /// <summary>
+        /// Autotest only: whether the last forced test crash's rider was seen on foot at the throw check
+        /// (<see cref="ThrowCheckDelay"/> after the throw); null until that check has run. A thrown AI rider may get back
+        /// on the same horse soon after, so a later look can't tell whether the throw worked.
+        /// </summary>
+        internal bool? LastTestThrowOnFoot { get; private set; }
+
         /// <summary>What happened in the last battle that ended (for the status line and the autotest).</summary>
         internal static CrashStats LastBattle { get; private set; }
 
@@ -72,6 +79,7 @@ namespace ScarcityAndSteel.Features.Cavalry
             public Agent Rider;
             public Agent Mount;
             public float At;
+            public bool Test;
         }
 
         // Not OnBehaviorInitialize: the game calls that before it asks the modules for their behaviours, so a logic
@@ -335,7 +343,7 @@ namespace ScarcityAndSteel.Features.Cavalry
             if (throwRider && rider.IsActive() && ReferenceEquals(rider.MountAgent, horse))
             {
                 ThrowRider(rider, dir, speed);
-                _checks.Add(new ThrowCheck { Rider = rider, Mount = horse, At = now + ThrowCheckDelay });
+                _checks.Add(new ThrowCheck { Rider = rider, Mount = horse, At = now + ThrowCheckDelay, Test = test });
                 _stats.Thrown++;
                 thrown = true;
             }
@@ -401,8 +409,10 @@ namespace ScarcityAndSteel.Features.Cavalry
                 if (now < c.At) continue;
                 _checks.RemoveAt(i);
                 if (c.Rider == null || !c.Rider.IsActive()) continue;
-                if (ReferenceEquals(c.Rider.MountAgent, c.Mount)) _stats.ThrowsFailed++;
-                else _stats.ThrowsConfirmed++;
+                var onFoot = !ReferenceEquals(c.Rider.MountAgent, c.Mount);
+                if (onFoot) _stats.ThrowsConfirmed++;
+                else _stats.ThrowsFailed++;
+                if (c.Test) LastTestThrowOnFoot = onFoot;
             }
         }
 
@@ -423,6 +433,7 @@ namespace ScarcityAndSteel.Features.Cavalry
             heading.Normalize();
             var before = horse.Health;
             r.CooldownUntil = now + Cooldown;
+            LastTestThrowOnFoot = null;
             Crash(horse, rider, speed, r.TopSpeed, heading.x, heading.y, CrashCause.Obstacle, now, true);
             return "horse " + before.ToString("0") + " -> " + (horse.IsActive() ? horse.Health.ToString("0") : "dead") + " hp at " +
                    speed.ToString("0.0") + " m/s (charge " + horse.GetAgentDrivenPropertyValue(DrivenProperty.MountChargeDamage).ToString("0.00") +

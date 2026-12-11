@@ -29,6 +29,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// beaten (or a real-time cap). Back on the map the post-battle screens and menus are closed, the opponents are
     /// removed if they survived and the player's party is put back as it was. Every battle is logged with an
     /// "[autotest] battle" line. Driven from the feature's application tick (every step is time-capped).
+    /// With /sns_autotest_squad each battle is the squad test instead (<see cref="AutotestSquad"/>): four sellswords
+    /// against ten looters, held in shield wall and charged when the looters come close; the variants take turns (charge
+    /// straight from the shield wall, switch to line first, men left unalerted); battles 1-3 the player attacks, 4-6 the
+    /// looters attack him, and so on.
     /// </summary>
     internal sealed class AutotestBattles
     {
@@ -58,8 +62,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
         // Mission time, as the crash logic's own check: in fast-forward a few real seconds are long enough for a thrown
         // AI rider to get up and mount again.
         private const float CrashCheckMissionSeconds = 1.5f;
+        private const float CrashCheckGraceSeconds = 5f;
 
         private readonly int _total;
+        private readonly bool _squadMode;
+        private AutotestSquad _squad;
         private int _number = 1;
         private int _run;
         private int _failed;
@@ -125,10 +132,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private string _crashNote;
         private string _groupNote;
 
-        public AutotestBattles(int total)
+        public AutotestBattles(int total, bool squad)
         {
             _total = total;
-            Log.Info("[autotest] battle 1/" + _total + ": preparing.");
+            _squadMode = squad;
+            Log.Info("[autotest] battle 1/" + _total + ": preparing" + (squad
+                ? " (squad test: " + AutotestSquad.OwnCount + " " + AutotestSquad.OwnTroopId + " against " + AutotestSquad.EnemyCount + " " +
+                  AutotestSquad.EnemyTroopId + ")."
+                : "."));
         }
 
         private enum Step
@@ -153,7 +164,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         public int Failed => _failed;
 
-        /// <summary>Feature checks inside the battles (crash test, control groups) that failed.</summary>
+        /// <summary>Feature checks inside the battles (crash test, control groups, squad test) that failed.</summary>
         public int ChecksFailed => _checksFailed;
 
         public string Summary => _run + " run / " + _failed + " failed" + (_run + _failed < _total ? " of " + _total : string.Empty) +
@@ -282,30 +293,45 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
             campaign.TimeControlMode = CampaignTimeControlMode.Stop;
             if (_original == null) _original = RosterSnapshot.Take(main);
-            if (_army == null)
-            {
-                _army = AutotestArmy.Pick();
-                Log.Info("[autotest] battle army (opponents get " + (int)(AutotestArmy.EnemyShare * 100) + "%): " + _army.Describe() + ".");
-                var missing = _army.MissingKinds;
-                if (missing != null) Log.Warn("[autotest] no troops found for: " + missing + "; the battles run without them.");
-            }
-
-            if (_army.IsEmpty)
-            {
-                Fail("no culture troops found for the test army");
-                return;
-            }
-
-            if (!_presetsTried)
-            {
-                _presetsTried = true;
-                SetControlGroupPresets();
-            }
-
-            hero.HitPoints = hero.MaxHitPoints;
-            _army.AddTo(main.MemberRoster, 1f);
             var opponents = TroopRoster.CreateDummyTroopRoster();
-            _army.AddTo(opponents, AutotestArmy.EnemyShare);
+            if (_squadMode)
+            {
+                hero.HitPoints = hero.MaxHitPoints;
+                if (!AutotestSquad.AddTroops(main.MemberRoster, opponents, out var missingTroop))
+                {
+                    Fatal = "squad test: no troop " + missingTroop + " in this game";
+                    return;
+                }
+
+                _squad = new AutotestSquad(Tag, (SquadVariant)((_number - 1) % 3));
+            }
+            else
+            {
+                if (_army == null)
+                {
+                    _army = AutotestArmy.Pick();
+                    Log.Info("[autotest] battle army (opponents get " + (int)(AutotestArmy.EnemyShare * 100) + "%): " + _army.Describe() + ".");
+                    var missing = _army.MissingKinds;
+                    if (missing != null) Log.Warn("[autotest] no troops found for: " + missing + "; the battles run without them.");
+                }
+
+                if (_army.IsEmpty)
+                {
+                    Fail("no culture troops found for the test army");
+                    return;
+                }
+
+                if (!_presetsTried)
+                {
+                    _presetsTried = true;
+                    SetControlGroupPresets();
+                }
+
+                hero.HitPoints = hero.MaxHitPoints;
+                _army.AddTo(main.MemberRoster, 1f);
+                _army.AddTo(opponents, AutotestArmy.EnemyShare);
+            }
+
             _enemy = AutotestArmy.SpawnOpponents(main, opponents, out _enemyClan);
             if (_enemy == null)
             {
@@ -315,7 +341,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
             // The vanilla quest pattern for a forced battle: a fresh encounter (player attacks), the map event, then the
             // encounter menu, whose "attack" option opens the mission like the player's click does.
-            PlayerEncounter.RestartPlayerEncounter(_enemy.Party, PartyBase.MainParty, false, false);
+            // The squad test alternates in threes (one of each variant): battles 1-3 the player attacks, 4-6 the looters
+            // attack him (as reported), ...
+            if (_squadMode && (_number - 1) / 3 % 2 == 1) PlayerEncounter.RestartPlayerEncounter(PartyBase.MainParty, _enemy.Party, false, false);
+            else PlayerEncounter.RestartPlayerEncounter(_enemy.Party, PartyBase.MainParty, false, false);
             var battle = PlayerEncounter.StartBattle();
             _playerSide = PartyBase.MainParty.Side;
             var enemySide = PartyBase.MainParty.OpponentSide;
@@ -442,6 +471,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private void StartFight(Mission mission)
         {
+            if (_squad != null)
+            {
+                StartSquad(mission);
+                return;
+            }
+
             var team = mission.PlayerTeam;
             _playerSide = team?.Side ?? _playerSide;
             var charged = Charge(team, false);
@@ -468,6 +503,24 @@ namespace ScarcityAndSteel.Features.DevAutotest
                      (team != null && team.IsPlayerGeneral ? "is" : "is NOT") + " the general; formations " + DescribeFormations(team) + "; " +
                      CountLancers(team) + " riders with couchable lances; Charge ordered to " + charged + " formation(s); " + mainNote +
                      "; fast-forward " + (mission.IsFastForward ? "on" : "OFF") + ".");
+            Enter(Step.Fighting);
+        }
+
+        /// <summary>Squad test: the player's agent stays player-controlled (no input) and invulnerable; the squad holds.</summary>
+        private void StartSquad(Mission mission)
+        {
+            var team = mission.PlayerTeam;
+            _playerSide = team?.Side ?? _playerSide;
+            var main = mission.MainAgent;
+            if (main != null && main.IsActive()) main.SetMortalityState(Agent.MortalityState.Invulnerable);
+            mission.SetFastForwardingFromUI(true);
+            _fastForwardSeen |= mission.IsFastForward;
+            _lastCharge = DateTime.UtcNow;
+            var note = _squad.Start(mission, _logic);
+            Log.Info(Tag + "deployment over " + Seconds((DateTime.UtcNow - _missionSince).TotalSeconds) + " s into the mission; player " +
+                     (team != null && team.IsPlayerGeneral ? "is" : "is NOT") + " the general; formations " + DescribeFormations(team) + "; player agent " +
+                     (main == null ? "missing" : main.Controller + (main.HasMount ? ", mounted" : ", on foot")) + "; squad test: " + note + "; fast-forward " +
+                     (mission.IsFastForward ? "on" : "OFF") + ".");
             Enter(Step.Fighting);
         }
 
@@ -500,6 +553,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
             if (mission.MissionEnded)
             {
+                _squad?.Abandon(mission, _logic);
                 if (_outcome == null)
                 {
                     RecordMission(mission);
@@ -538,12 +592,22 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
             if (!mission.IsFastForward) mission.SetFastForwardingFromUI(true);
             _fastForwardSeen |= mission.IsFastForward;
-            KeepPlayerAgentSafe(mission);
-            TickCrashTest(mission, now);
-            if ((now - _lastCharge).TotalSeconds >= RechargeSeconds)
+            if (_squad != null && !_squad.IsJudged)
             {
+                // Squad test running: nothing else orders the player's troops; afterwards the battle is finished as usual.
+                KeepPlayerAgentSafe(mission, false);
+                _squad.Tick(mission, _logic);
                 _lastCharge = now;
-                Charge(mission.PlayerTeam, true);
+            }
+            else
+            {
+                KeepPlayerAgentSafe(mission, true);
+                if (_squad == null) TickCrashTest(mission, now);
+                if ((now - _lastCharge).TotalSeconds >= RechargeSeconds)
+                {
+                    _lastCharge = now;
+                    Charge(mission.PlayerTeam, true);
+                }
             }
 
             // The invulnerable player agent alone would keep a lost battle open forever.
@@ -727,11 +791,20 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 }
             }
 
-            notes.Add(_groupNote ?? "no control-group check");
-            notes.Add(_crashNote ?? "no crash test");
-            if (_groupNote != null && _groupNote.Contains("FAILED")) _checksFailed++;
-            if (_crashNote != null && _crashNote.Contains("FAILED")) _checksFailed++;
-            notes.Add("cleave by every agent: " + CleaveDamageModel.Stats());
+            if (_squad != null)
+            {
+                var squadNote = _squad.Note ?? "squad test not judged (the battle ended first)";
+                notes.Add(squadNote);
+                if (squadNote.Contains("FAILED")) _checksFailed++;
+            }
+            else
+            {
+                notes.Add(_groupNote ?? "no control-group check");
+                notes.Add(_crashNote ?? "no crash test");
+                if (_groupNote != null && _groupNote.Contains("FAILED")) _checksFailed++;
+                if (_crashNote != null && _crashNote.Contains("FAILED")) _checksFailed++;
+                notes.Add("cleave by every agent: " + CleaveDamageModel.Stats());
+            }
             if (_failure == null) _run++;
             else _failed++;
             LogBattle(notes);
@@ -801,6 +874,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _crashRider = _crashHorse = null;
             _crashNote = null;
             _groupNote = null;
+            _squad = null;
         }
 
         /// <summary>
@@ -834,17 +908,24 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 }
 
                 if (_crashCheckAt < 0f || mission.CurrentTime < _crashCheckAt) return;
+
+                // The crash logic looks at the rider exactly 1.5 s after the throw, in its own mission tick; this check
+                // runs on the slower campaign tick, by when a thrown AI rider may be back on the same horse.
+                var onFoot = HorseCrashLogic.Current?.LastTestThrowOnFoot;
+                if (onFoot == null && mission.CurrentTime < _crashCheckAt + CrashCheckGraceSeconds) return;
                 _crashCheckAt = -1f;
-                if (_crashRider == null || !_crashRider.IsActive())
+                if (onFoot == null)
                 {
-                    _crashNote = "crash test inconclusive (the rider died)";
+                    _crashNote = _crashRider == null || !_crashRider.IsActive()
+                        ? "crash test inconclusive (the rider died)"
+                        : "crash test FAILED (the crash logic never checked the throw)";
                 }
                 else
                 {
-                    var thrown = !ReferenceEquals(_crashRider.MountAgent, _crashHorse);
+                    var thrown = onFoot.Value;
                     var hurt = _crashHorse != null && (!_crashHorse.IsActive() || _crashHorse.Health < _crashHealthBefore);
-                    _crashNote = "crash test " + (thrown && hurt ? "PASS" : "FAILED") + " (rider " + (thrown ? "on foot" : "STILL MOUNTED") + ", horse " +
-                                 (hurt ? "hurt" : "NOT HURT") + ")";
+                    _crashNote = "crash test " + (thrown && hurt ? "PASS" : "FAILED") + " (rider " + (thrown ? "on foot" : "STILL MOUNTED") +
+                                 " 1.5 s after the throw, horse " + (hurt ? "hurt" : "NOT HURT") + ")";
                 }
 
                 if (_crashNote.Contains("FAILED")) Log.Warn(Tag + _crashNote + ".");
@@ -943,12 +1024,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
             return kind == MovementOrder.MovementOrderEnum.Charge || kind == MovementOrder.MovementOrderEnum.ChargeToTarget;
         }
 
-        private static void KeepPlayerAgentSafe(Mission mission)
+        private static void KeepPlayerAgentSafe(Mission mission, bool handToAi)
         {
             var main = mission.MainAgent;
             if (main == null || !main.IsActive()) return;
             if (main.CurrentMortalityState != Agent.MortalityState.Invulnerable) main.SetMortalityState(Agent.MortalityState.Invulnerable);
-            if (main.Controller == AgentControllerType.Player) main.Controller = AgentControllerType.AI;
+            if (handToAi && main.Controller == AgentControllerType.Player) main.Controller = AgentControllerType.AI;
         }
 
         /// <summary>No active, non-fleeing man left on the player's side except the player agent, and no reinforcements.</summary>

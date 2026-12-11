@@ -10,6 +10,12 @@
   against a hostile party next to the player, started through the encounter menu's "attack", Charge ordered, run at
   fast-forward until one side is beaten (5 real minutes at most), then the post-battle screens are closed and the day
   soak follows. Battles never run in a Coop process.
+  With -Squad (and -Battles N) each battle is the squad test instead (/sns_autotest_squad): four tavern sellswords
+  against ten looters, held in shield wall and charged when the looters come close; it checks that they attack.
+  Three variants take turns: Charge straight from the shield wall, line first (the comparison), and the men left
+  unalerted after deployment (the state of soldiers the game's start-of-battle wake-up missed), which tactics.troop_wake
+  must wake (the check fails if nothing does); the player attacks in battles 1-3, the looters attack in 4-6, and so
+  on.
   With -UiShots it first opens the mod's windows on the campaign map and saves a screenshot of each next to the
   log (sns_ui_*.png; /sns_autotest_ui).
   With -WithCoop, Coop is loaded but no Coop session runs, as in each player's game before hosting or joining; the
@@ -24,6 +30,7 @@
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 30
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 2   # battle smoke test
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 6 -Squad   # squad test, every variant from both sides
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 30 -CoopServer   # Coop server process
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -Battles 1 -WithCoop   # Coop loaded, no session
 #>
@@ -31,6 +38,7 @@ param(
     [int]$Days = 30,
     [int]$Battles = 0,
     [switch]$UiShots,
+    [switch]$Squad,
     [switch]$CoopServer,
     [switch]$WithCoop,
     [int]$TimeoutMinutes = 75,
@@ -55,6 +63,7 @@ if ($CoopServer) { $gameArgs += '/server' }
 $gameArgs += @('/sns_autotest', "/sns_autotest_days:$Days")
 if ($Battles -gt 0) { $gameArgs += "/sns_autotest_battles:$Battles" }
 if ($UiShots) { $gameArgs += '/sns_autotest_ui' }
+if ($Squad) { $gameArgs += '/sns_autotest_squad' }
 $gameArgs += ('_MODULES_*' + ($modules -join '*') + '*_MODULES_')
 
 # The harness allows itself 12 more real minutes per battle; wait a little longer than that.
