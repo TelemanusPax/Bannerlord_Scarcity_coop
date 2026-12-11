@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections, [New in 1.3.1](#new-in-131),
-[New in 1.3.0](#new-in-130), [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks
+The new features of versions 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections, [New in 1.4.0](#new-in-140),
+[New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130), [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks
 first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -142,11 +142,33 @@ new one.
   line shows which `0Harmony.dll` is in use).
 - [ ] **S1** Both logs (and the server log): no line with "not found" or "was not found". Those mean a Coop part the
   mod looks for is missing: partner rights, the rights premium and fee, the skill tree's requests, the Governance
-  window's requests and numbers, *Restock ammunition* or the 30 slots of notables created during the session would
+  window's requests and numbers or the 30 slots of notables created during the session would
   then fall back. A missing Coop part also stops the "march together" line being offered in the player conversation
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.4.0
+
+Version 1.4.0 removes arrow logistics, as you decided: ammunition works as in the base game again. Every battle
+starts with full quivers and javelin stacks, and there are no Ammunition Supplies to buy, carry or restock. Saves
+from earlier versions still load; their Ammunition Supplies are taken out of the world when they are loaded.
+
+### Co-op: two players
+
+- [ ] **S1** A hosts a save from 1.3.x whose parties carry Ammunition Supplies. **Expect:** the server log has "Arrow
+  logistics was removed in 1.4.0: took N Ammunition Supplies out of M parties and K settlements …"; neither player's
+  inventory nor any town market has Ammunition Supplies, and no town menu offers *Restock ammunition*.
+- [ ] **S2** Both: two battles in a row with archers or javelin throwers. **Expect:** full quivers and javelin stacks
+  at the start of both.
+
+### Either player (real game)
+
+- [ ] **S1** Single player: load a save from 1.3.x whose party carried supplies. **Expect:** a yellow "Arrow logistics
+  has been removed: your party's N Ammunition Supplies are gone, and your troops start every battle with full
+  quivers, as in the base game."; none left in the party screen or a town market. The settings screen (Ctrl+F10) has
+  no Arrow logistics area; the log warns "unknown setting … ignored" for each old `ammo.*` line. Save and reload: no
+  message.
 
 ## New in 1.3.1
 
@@ -257,14 +279,13 @@ real skill.
 
 Version 1.2.0 adds a refill window for recruits (each empty slot refills on a random day 84 to 126 days after it was
 emptied, never sooner), cheap or free recruits in your own fiefs, a 50% recruiting premium paid to the lord wherever
-another lord grants you rights, Ammunition Supplies of one soldier's full load at exactly 1 denar (an old save's
-crates become five supplies each), the tournament list at the arena, perk texts on the skill tree's cards, both perks
+another lord grants you rights, the tournament list at the arena, perk texts on the skill tree's cards, both perks
 of a tier for some extra XP, a *Control groups* button in the party screen, the settings window's help tooltips,
 marching together in co-op (`!march stop` in the chat ends it), a clan leader's party size and the merged clan's
 companions and family in the skill tree for a player who joins the other player's clan, and new Sturgian army template
 shares. Other sections of this page were updated for it too: recruitment (the prices, your own fiefs, the refill
-window), the recruiting rights between the two players (the prices), arrow logistics (supplies instead of crates),
-control groups (the button) and the 1.1.0 rows on starting supplies, *Restock ammunition* and the perk cards.
+window), the recruiting rights between the two players (the prices), control groups (the button) and the 1.1.0 row
+on the perk cards. (Its rows on Ammunition Supplies are gone: arrow logistics was removed in 1.4.0.)
 
 Marching together runs only in the follower's game: it gives the follower's party the orders a click on the map would
 give, and Coop sends them to the server like any other order. In its rows B follows and A leads.
@@ -303,13 +324,6 @@ give, and Coop sends them to the server like any other order. In its rows B foll
 - [ ] **S1** While B marches with A: save, host again and rejoin, as in
   [Save, host again, rejoin](#save-host-again-rejoin). **Expect:** no march (see also the 1.3.0 row on a follow order
   left in the save).
-- [ ] **S1** A hosts the 1.1.x co-op save. **Expect:** in the server log "Ammunition: this save is from before 1.2.0,
-  when a crate held 5 full loads …: N crate(s) in M parties and settlements became 5N Ammunition Supplies"; both
-  players' inventories show five times their old supply count. Save on the host, both rejoin: no second conversion.
-- [ ] **S1** Either player, in a town's trade screen. **Expect:** *Ammunition Supplies* cost exactly 1 denar to buy and
-  1 to sell.
-- [ ] **S1** B enters a town with fewer supplies than B's ranged troops need and does nothing. **Expect:** B's
-  supplies and gold don't change (players' parties never auto-buy).
 - [ ] **S1** Both: open the skill tree (C on the map) and pick a skill with perks. **Expect:** every perk card shows
   its effect texts, one line per effect (such as "(Captain) …"), with nothing cut off; hovering a card shows the
   game's tooltip. The tree opens at level 0 and scrolls with the mouse wheel over the cards; another skill starts at
@@ -324,9 +338,6 @@ give, and Coop sends them to the server like any other order. In its rows B foll
 - [ ] **S2** B recruits in B's own fief (a village counts if B owns its town or castle). **Expect:** a quarter of the
   usual price, and B's gold drops by exactly the price shown; with Serfdom or Noble Retinues in B's kingdom, 0, and
   the recruits still join.
-- [ ] **S2** B's party joins a battle beside A's or an AI lord's party, fights, and leaves through Coop's leave while
-  the battle goes on. **Expect:** the server log "Ammunition: <B's party> left a battle before it ended; N supplies
-  used up, nothing recovered." and B's supplies lower on both screens; no error in either log.
 - [ ] **S2** With a companion: "Also take" works for the companion too. With too little XP in the pool the button is
   greyed out.
 - [ ] **S2** Both: open the party screen (P). **Expect:** a *Control groups* button at the bottom centre, just
@@ -369,22 +380,9 @@ These need the real game but not both players.
   holding a tournament right now." when N is 0.
 - [ ] **S1** Load a 1.1.1 save that still has `recruit.slow_refill.days_per_slot` in settings.ini. **Expect:** one
   "unknown setting … ignored" warning in the log; empty slots refill 84 to 126 days after loading, none sooner.
-- [ ] **S1** Single player: load a save from 1.1.x. **Expect:** a green "Scarcity & Steel 1.2: one Ammunition Supply
-  now fills one soldier's quivers (a crate filled 5). Your N crates are now 5N supplies."; the log counts what was
-  converted and warns "unknown setting" for `ammo.troops_per_supply`, `ammo.crate_value` and the other old ammo keys in
-  settings.ini or the save; the settings screen shows the new keys at their defaults.
 - [ ] **S2** Check a troop's upgrade cost and a captured lord's ransom value in your own fief, then in a town where you
   pay the fee. **Expect:** the same values in both places. Tavern mercenaries in your own town cost their tavern
   price.
-- [ ] **S2** Single player, the document's example: one supply, the player alone with a bow, win a battle after
-  shooting every arrow and picking none up. **Expect:** "… 0 supplies used up, 1 left, 0.5 of it already used (0.5
-  for the next battle)."; the next battle's start message says 50% and the quiver is half full.
-- [ ] **S2** Single player: join an allied lord's battle, fight with archers, retreat and choose *Leave* while the ally
-  fights on. **Expect:** "Ammunition: you left the battle before it ended; about X supplies shot, nothing recovered;
-  …", and no second charge when that battle ends.
-- [ ] **S2** Single player: lead a battle, let the archers shoot most of their arrows, retreat, then attack again.
-  **Expect:** the battle-start message adds "about M supplies of them already shot in this battle" and the quivers
-  are filled only from what is left.
 - [ ] **S2** With fewer than 20 troops: set presets and start a battle you command. **Expect:** no order-of-battle
   screen, and the troops are in their preset groups from the start.
 - [ ] **S3** In single-player, `towns.arena_info.popup_on_enter` off. **Expect:** *Go to the arena* opens no list;
@@ -393,12 +391,12 @@ These need the real game but not both players.
 ## New in 1.1.0
 
 Version 1.1.0 adds the Governance window (approval, taxes, food, wars, development, culture), the skill tree with
-perks, 30 recruit slots per notable, heroes' ammunition with *Restock ammunition*, stronger siege defenders, a patient
-siege AI, AI war and peace with claims, and a tournament in every town. Other sections of this page were updated for
-it too: recruitment (the clan tier message, mercenaries at three times the price, the refill of 30 slots), arrow
-logistics (heroes first), skills (the skill tree) and settlement culture.
+perks, 30 recruit slots per notable, heroes' ammunition (removed with arrow logistics in 1.4.0), stronger siege
+defenders, a patient siege AI, AI war and peace with claims, and a tournament in every town. Other sections of this
+page were updated for it too: recruitment (the clan tier message, mercenaries at three times the price, the refill of
+30 slots), skills (the skill tree) and settlement culture.
 
-In co-op, each choice in these windows (a tax slider, the noble tax, a food decree, *Restock ammunition*) is a request
+In co-op, each choice in these windows (a tax slider, the noble tax, a food decree) is a request
 to Coop's server, and the numbers only the server keeps (tax rates, rebellion days, refugees, hoards, herds, war
 claims) come back as answers, all as hidden lines in Coop's chat. A's own game asks the server just as B's does. A
 refused request shows in red: "Scarcity & Steel: <reason>". The server log has one line per request:
@@ -427,18 +425,6 @@ refused request shows in red: "Scarcity & Steel: <reason>". The server log has o
 - [ ] **S1** Both on the map. **Expect:** town and castle names end with the same development number on both screens,
   such as "Pravend [3]"; the town's Governance window → *Development* shows the same number and the buildings behind
   it.
-- [ ] **S1** B's new character, an in-game hour after joining: open the inventory. **Expect:** 20 *Ammunition
-  Supplies* (the host's log: "Ammunition: 20 supplies given at the start to <B's character>'s party (a co-op
-  player)."), and B's first battle with a bow, a crossbow or throwing weapons starts with full quivers.
-- [ ] **S1** B's character carries a bow, a crossbow or throwing weapons, and B has sold every *Ammunition Supplies*
-  in a town: fight a battle. **Expect:** "Your quivers are at 0%: buy Ammunition Supplies in a town." on B's screen,
-  and B's character starts with empty quivers and no javelins or throwing axes. One supply fills one hero's quivers.
-- [ ] **S1** B, in a town, with fewer supplies than B's heroes and ranged troops need: *Restock ammunition (N
-  denars)*, right after *Trade*, where N is 1 denar per missing supply. **Expect:** green "Ammunition: buying K
-  Ammunition Supplies for N denars (the host makes the trade).", then within a second or two B's gold drops by exactly
-  N and the supplies are in B's inventory. A, in the same town, sees the market's stock K lower. The server log has
-  "Ammunition: <B's name> bought K Ammunition Supplies in <town> for N denars." and a `[net] … ammo.restock …:
-  applied` line.
 - [ ] **S1** B, in the skill tree: a perk card's *Take* button. **Expect:** "Request sent to the host: <perk>. Waiting
   for its answer...", then "<your name> took <perk>."; the card turns *Taken*, and the other perk of its pair offers
   "Also take (N XP)" (see [New in 1.2.0](#new-in-120)). *Classic view* shows the perk taken too. The server log has a
@@ -604,27 +590,6 @@ are connected.
   unchanged. Captured lords stay prisoners much longer (about ×3 in a party, ×10 in a dungeon). A captured player
   keeps the usual ransom value and escapes as usual.
 
-## Arrow logistics
-
-- [ ] **S1** A: the server log, within the first in-game hour after hosting, has "Ammunition: starting supplies given
-  to N lord parties (M supplies) …". After a re-host it does not appear again.
-- [ ] **S1** Both: in a town market, hover *Ammunition Supplies* and buy a few. **Expect:** the tooltip has the line
-  "One supply fills one soldier's quivers."; the price is exactly 1 denar to buy and 1 to sell; weight 0.8 each. The
-  supplies appear in your inventory, and the town's stock drops by the same number on the other player's trade
-  screen. The next day the town has restocked by 25, up to 125.
-- [ ] **S1** Both: `sns.status`. **Expect:** the ammunition line "N Ammunition Supplies for M ranged troop(s), X% of a
-  full load … (one supply fills one soldier's quivers)", and, when your character or a companion has a bow, a
-  crossbow or throwing weapons, those heroes' share of a full load.
-- [ ] **S2** With ranged troops, start a battle. **Expect:** on your own screen, "Ammunition: your ranged troops carry
-  N% of a full load (X Ammunition Supplies)". Your heroes take full loads first, so N = (supplies − your heroes with
-  ranged or throwing weapons) ÷ healthy ranged troops, at most 100%: 20 archers with 10 supplies and no hero with a
-  bow carry 50%. Quivers hold that share. With 0 supplies, archers have no arrows and draw melee weapons.
-- [ ] **S2** After a co-op battle with casualties. **Expect:** the supplies drop by an estimate (60% of the carried
-  load, heroes included, is counted as shot; after a win, half of that comes back; after a loss, retreat or capture,
-  nothing). There is no after-battle message in co-op.
-- [ ] **S2** An AI lord's party (encyclopedia, or after fighting him) carries about one supply per archer, and still
-  has them after entering a town.
-
 ## Armour
 
 - [ ] **S1** Both: in the inventory or a shop, compare the same items. **Expect:** a Mail Shirt shows body armour 35
@@ -720,7 +685,7 @@ are connected.
 
 - [ ] **S1** At the end of the session: A saves in the server's window (Esc → Save), both exit the game, A closes
   the server's window and hosts the same save again, and B rejoins. **Expect:** the same settings fingerprint as
-  before, equal `sns.culture` fingerprints, no second "starting supplies" line in the server log, skill levels, pools
+  before, equal `sns.culture` fingerprints, skill levels, pools
   and perks as they were, and in the Governance window the same tax rates, food numbers and war claims as before the
   save. Keep the save's `.sav` and `.json` files together.
 - [ ] **S3** Change a setting between sessions. A backs up the save's `.sav` and `.json`, loads the co-op save in

@@ -1,7 +1,7 @@
 # Scarcity & Steel
 
 A Mount & Blade II: Bannerlord overhaul for a two-player campaign with the Bannerlord Coop mod. Soldiers are
-precious and defeat is costly; logistics and armour matter; the AI campaigns like a real commander. Every feature has
+precious and defeat is costly; armour matters; the AI campaigns like a real commander. Every feature has
 its own on/off switch, and every number can be changed (the defaults are the design values).
 
 - **Game:** Bannerlord **v1.5.7** (Steam). The War Sails DLC must be disabled (Coop doesn't support it).
@@ -136,17 +136,11 @@ session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
 
 Together with no free troops, slow refills and expensive upgrades, a defeat is crippling.
 
-### 3. Arrow logistics
+### 3. Arrow logistics (removed in 1.4.0)
 
-**Ammunition Supplies** is a new trade good: one supply fills one soldier's quivers and costs 1 denar
-(`ammo.supply_price`). Your ranged troops go into battle with the share of a full load your supplies cover (supplies ÷
-ranged troops, at most 100%), and you and your companions draw on them first, javelins included (`ammo.heroes.*`), so
-nothing refills for free. Battles use them up, counted in your own single-player battles and estimated elsewhere; only
-a win gives back half of what was shot, while a loss, retreat, flight, surrender or capture gives nothing.
-*Restock ammunition* after *Trade* in a town buys just the missing supplies at exactly 1 denar each. Towns restock 25
-a day up to 125, AI lords buy their own, and you start with 20 (`ammo.player_start_supply`). Parties without supplies
-(bandits, caravans, garrisons) carry full quivers (`ammo.unsupplied_percent`). A 1.1 campaign keeps its ammunition:
-each old crate becomes five supplies when the save is loaded.
+Removed in 1.4.0: ammunition works as in the base game again, with full quivers in every battle and no Ammunition
+Supplies to buy or carry. A campaign saved with an earlier version loads as usual; its Ammunition Supplies are taken
+out of every party and town when it is loaded.
 
 ### 4. Expensive armour
 
@@ -595,31 +589,6 @@ Every setting, with its console key, default and range (generated from the mod's
 | Imperial new war below exhaustion | `war.ai.imperial_rewar_below` | 30 | 0 to 100 | An empire kingdom wants a new war with another empire kingdom once its exhaustion left from their last war is below this. The game itself allows no new war within 20 days of a peace. |
 | Exhausted kingdoms avoid new wars | `war.ai.exhausted_war_weight` | 1 | 0 to 10 | How strongly exhaustion (left from a recent war with the target, or from the kingdom's worst ongoing war) holds a kingdom back from declaring a new war; full weight at 100. |
 | War and peace messages | `war.messages.enabled` | on | on / off | Messages when wars start (with their claims) and end (with the claims taken and both sides' exhaustion). |
-
-### Arrow logistics
-
-| Setting | Console key | Default | Range | What it does |
-|---|---|---|---|---|
-| Arrow logistics | `ammo.enabled` | on | on / off | Ranged troops carry ammunition according to their party's Ammunition Supplies. |
-| Ammunition recovered after a win (%) | `ammo.win_recovery_percent` | 50 | 0 to 100 | Share of the ammunition spent in a won battle that the winning side's parties get back. Losing, retreating, fleeing, surrendering or leaving a battle early recovers nothing. |
-| Soldiers per supply | `ammo.soldiers_per_supply` | 1 | 1 to 100 | One Ammunition Supplies fills the quivers of this many soldiers or heroes: a full load of arrows, bolts or stones each (and throwing weapons where those count). |
-| Minimum ammunition carried (%) | `ammo.min_percent` | 0 | 0 to 100 | Ranged troops of a lord's party always carry at least this share of a full load, even with no supplies. |
-| Ammunition of other parties (%) | `ammo.unsupplied_percent` | 100 | 0 to 100 | Bandits, caravans, garrisons, militia, villagers and custom battles have no supply stock; their ranged troops carry this share of a full load. |
-| Supplies also limit throwing weapons | `ammo.thrown` | off | on / off | Also scale javelins, throwing axes, knives and stones (normally only arrows and bolts). |
-| Ammunition used in unobserved battles (%) | `ammo.battle_use_percent` | 60 | 0 to 100 | Share of the carried ammunition assumed fired in auto-resolved battles and in co-op battles, where shots cannot be counted. |
-| Count shots in your own battles | `ammo.measure_player_battles` | on | on / off | Single-player: the ammunition actually fired in battles you fight decides how many supplies are used. |
-| Town stock of supplies | `ammo.town_supplies` | 125 | 0 to 5000 | Towns restock Ammunition Supplies up to this many (one supply is one soldier's full load). |
-| Town restock per day | `ammo.town_supplies_per_day` | 25 | 0 to 5000 | Ammunition Supplies each town adds per day until it reaches its stock. |
-| AI lords' supply target (%) | `ammo.ai_target_percent` | 100 | 0 to 200 | AI lords buy Ammunition Supplies in towns until this share of their ranged troops is supplied. 0 = they never buy. |
-| Gold AI lords keep | `ammo.ai_keep_gold` | 1000 | 0 to 1000000 | AI lords only spend gold above this amount on Ammunition Supplies. |
-| Starting supplies of AI lords (%) | `ammo.start_percent` | 100 | 0 to 200 | At a new campaign (or when the mod is added to a running one) every AI lord party gets Ammunition Supplies for this share of its ranged troops. |
-| Starting supplies of the player | `ammo.player_start_supply` | 20 | 0 to 5000 | Ammunition Supplies the player's party starts with (in co-op, each player's party), one per soldier's full load. |
-| Price of one supply (denars) | `ammo.supply_price` | 1 | 1 to 10000 | Value of one Ammunition Supplies, and exactly what the Restock ammunition town option charges per supply. On the trade screen the market's price varies around it. |
-| Weight of one supply | `ammo.supply_weight` | 0.8 | 0 to 20 | Inventory weight of one Ammunition Supplies (one soldier's full load). |
-| Ammunition messages | `ammo.notify` | on | on / off | Shows your party's ammunition supply when a battle starts and the supplies used after a battle. |
-| Heroes use supplies too | `ammo.heroes.enabled` | on | on / off | The heroes of a player's party (the player and companions; in co-op every player's party) take their arrows, bolts and throwing weapons from the party's Ammunition Supplies, one supply per full load, before the troops. Without supplies they start a battle with empty quivers. AI lords' heroes keep their own. |
-| Heroes' throwing weapons use supplies | `ammo.heroes.thrown` | on | on / off | Javelins, throwing axes and knives of a player's heroes also come from the supplies, whatever the troops' setting above. |
-| Restock option in towns | `ammo.restock_menu` | on | on / off | A town menu option buys just the Ammunition Supplies your heroes and ranged troops need for full loads, each at exactly the price of one supply set above. |
 
 ### Armour
 

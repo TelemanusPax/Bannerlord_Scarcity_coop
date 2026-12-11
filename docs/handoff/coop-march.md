@@ -71,7 +71,7 @@ orders always come first; *I will go my own way now* ends it. To merge families,
   so companion-led parties of players' clans can follow AI templates (independent of joining).
 - Governance / food: only the clan's leader sets taxes and food decrees at the merged clan's fiefs (as designed).
 - Recruiting rights: keyed by heroes; the joined player recruits at the clan's fiefs as owner; earlier answers stay and
-  apply again only if they leave the clan. Ammunition starting crates are keyed by hero: unaffected.
+  apply again only if they leave the clan.
 
 ## Only a two-player session can confirm
 

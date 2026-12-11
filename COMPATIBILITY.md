@@ -14,6 +14,8 @@ v0.1.8's source, not from play. The mod's hooks into Coop were also checked outs
 v0.1.8, the build for v1.5.7, and of Steam's v0.1.7 (table below). The co-op checks move to the first two-player
 playtest: [PLAYTEST.md](PLAYTEST.md).
 
+**Version 1.4.0** removes arrow logistics (section 3, DECISIONS AT31): ammunition works as in the base game again.
+
 **Version 1.1.0** adds sections 10 to 14 (government and approval, food, war and diplomacy, sieges, towns), the skill
 tree, 30 recruit slots per notable, tavern mercenaries at three times the price, heroes' ammunition with *Restock
 ammunition*, and SnsNet, the channel that takes players' choices to the host's game. None of it has been played by
@@ -44,7 +46,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.3.1: battle-ready troops (`tactics.troop_wake`, DECISIONS AT29-AT30) | Unit tests (1,442). Automated battles on 2026-12-10. The new squad test (four Sellswords and the player against ten looters, shield wall, then Charge, from both sides, 6 battles): before the fix, Sellswords left unalerted after deployment behaved as reported (no javelins, no hits after the Charge; 2 of 2 FAILED); with it, each such squad was woken 1.0 s after deployment and fought, and all 6 squad tests passed. 3 large battles with Coop v0.1.8 loaded and no session: every soldier battle-ready at every check (nothing to wake), control groups and the forced crash PASS in every battle, 0 errors. check-patches 56 of 56 with Coop's folder; check-coop PASS (13 methods shared with Coop). Not used in game yet: the reported case itself (a co-op battle with tavern Sellswords) and a co-op client's own troops. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
-| Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, *Restock ammunition*, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
+| Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
 
 What 1.0.0's 30-day soak showed about the campaign (start → day 30): lord parties 200 → 173, troops in lord parties
 23,265 → 11,893, garrisons 21,014 → 19,447 troops, volunteers waiting at notables 1,803 → 1,296. Kingdoms formed 4
@@ -119,9 +121,7 @@ Each feature has four items:
 | 2 Campaign AI | `ai.cohesion.*`, `ai.frontline.*`, `ai.small_party.*` | authority | Coop's sync of vanilla AI actions | – | Low |
 | 2 Ransom ×5 | `captivity.ransom.*` | every machine | same model; gold via Coop | – | Low |
 | 2 Slower lord escapes | `captivity.escape.*` | authority | Coop's captivity sync | – | Low |
-| 3 Ammunition supplies (map) | `ammo.*` | authority; item data and trade price everywhere | Coop's inventory sync | `sns_ammo_start_v1`, `sns_ammo_per_soldier_v1`, item `sns_ammunition_supplies` | Medium |
-| 3 Ammunition carried in battle | `ammo.*` | mission; leaving a running battle charged on authority (side setter Prefix) | read from synced inventories | – | Medium |
-| 3 Heroes' ammunition, *Restock ammunition* | `ammo.heroes.*`, `ammo.restock_menu` | mission (each player's heroes); supplies used and purchases on authority (SnsNet); tooltip line UI only | Coop's inventory, gold and town sync | `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` | Medium |
+| 3 Arrow logistics (removed in 1.4.0) | – | authority: old supplies taken out of the world when a session starts | players get the cleared world | old `sns_ammo_*` keys left unread; item `sns_ammunition_supplies` still defined | Low |
 | 4 Armour curve | `armour.*` | every machine | same settings everywhere | – | Low |
 | 5 Army templates (recruiting, upgrades) | `army.templates.*` | authority | Coop's roster and volunteer sync | – | Medium |
 | 5 Template recruit rarities | `army.rarity.*` | every machine (called on authority) | Coop's volunteer sync | – | Low |
@@ -174,7 +174,8 @@ Each feature has four items:
   defaults and skips the old keys, with a warning in the log for each. 1.2.0 removed
   `recruit.slow_refill.days_per_slot` in favour of `recruit.slow_refill.min_days` and `max_days`, and renamed the six
   ammunition keys whose unit or default changed (DECISIONS AT19): a saved or ini line with an old key is ignored with
-  a warning, and the new keys start at their defaults.
+  a warning, and the new keys start at their defaults. 1.4.0 removed the 20 `ammo.*` keys with arrow logistics
+  (DECISIONS AT31); their lines are ignored the same way.
 - **Co-op risk: Low.** Clients can't edit the campaign's settings (the settings screen is read-only there, except
   the personal Interface tab); its note tells the host how to change them. To change a co-op campaign's settings,
   the host loads the save in single-player (Coop can stay enabled), changes them (Esc → *Scarcity & Steel*, or
@@ -188,7 +189,7 @@ Each feature has four items:
 New in 1.1.0: one channel for players' choices and for the numbers only the host's game keeps (DECISIONS CO10).
 
 - **Where it runs:** a player's game sends *requests*, which are choices (`gov.tax`, `gov.noble_tax`,
-  `food.requisition`, `food.slaughter`, `ammo.restock`), and *queries*, which ask for a window's numbers
+  `food.requisition`, `food.slaughter`; `ammo.restock` until 1.4.0), and *queries*, which ask for a window's numbers
   (`gov.state`, `food.state`, `war.state`). The authority checks each request against the hero who sent it and
   applies it, or answers the query. In single-player both run at once, inside the call.
 - **How state reaches both players:** in co-op each message is a tagged line `[snsnet:…]` of at most 256 characters
@@ -200,11 +201,11 @@ New in 1.1.0: one channel for players' choices and for the numbers only the host
   syncs (loyalty, food stocks, gold, items). The server pushes nothing: a player's game has the host's own state from
   the save it joined with, plus the answers to its own queries. The server log has one line per request:
   `[net] <player id> <topic> <key> '<value>': applied` or `refused (…)`.
-- **Save safety:** nothing of its own; each area saves its own state (sections 3 and 10 to 12).
+- **Save safety:** nothing of its own; each area saves its own state (sections 10 to 12).
 - **Co-op risk: Medium.** It uses the same Coop chat internals as the recruiting rights (found by reflection, written
   against v0.1.8; checked outside the game, see [Testing status](#testing-status)). While a player's game has no
   hooked chat, the tax sliders are read-only ("Scarcity & Steel can't reach the host's game right now (Coop's chat
-  isn't ready)."), *Restock ammunition* is disabled, and the windows show the joined save's numbers. Between queries
+  isn't ready)."), and the windows show the joined save's numbers. Between queries
   a player's numbers can be out of date; the host decides with its own. Untested in a real co-op session.
 
 ## 1. Recruitment scarcity
@@ -376,78 +377,25 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 - **Save safety:** nothing saved.
 - **Co-op risk: Low.**
 
-## 3. Arrow logistics
+## 3. Arrow logistics (removed in 1.4.0)
 
-### Ammunition Supplies on the campaign map (`ammo.*`)
+Removed in 1.4.0 at the user's request (DECISIONS AT31): ammunition works as in the base game, with full quivers in
+every battle, no Ammunition Supplies to buy or carry, no *Restock ammunition* and no `ammo.*` settings.
 
-- **Where it runs:** the item's value and weight on every machine; town restock, AI purchases (never for players'
-  parties), the one-time starting supplies, supplies used and recovered after battles, supplies used by a party that
-  leaves a battle before it ends, and keeping supplies out of AI lords' loot sales on the authority. One supply is one
-  soldier's full load at 1 denar (`ammo.soldiers_per_supply`, `ammo.supply_price`). A TradeItemPriceFactorModel
-  decorator sets the supplies' trade price (every machine, deterministic; other items keep the game's price).
-- **How state reaches both players:** supplies live in party and town inventories. The server changes them through
-  vanilla calls (`ItemRoster.AddToCounts`, vanilla sales), which Coop replicates.
-- **Save safety:** key `sns_ammo_start_v1` (true once the starting supplies were given). If it can't be read, lords
-  may get starting supplies once more (logged). The supplies are an ordinary module item, `sns_ammunition_supplies`,
-  saved by id in inventories. Key `sns_ammo_per_soldier_v1` (int, 1 since 1.2.0; missing = a save from before 1.2.0,
-  whose crates are converted once on the authority when it loads): old crates become five supplies each (the save's
-  own crate size). If the mod is removed, the game is expected to drop the unknown item when it loads the save, as it
-  does for other module items; this is not yet confirmed.
-- **Co-op risk: Medium.** Shots can only be counted where the battle runs, and the server can't see that, so every
-  co-op battle uses the estimate (`ammo.battle_use_percent`, 60% of the carried load). Each player's party gets the
-  player's starting supplies once, on the server, the first in-game hour it exists (see the next section). A party
-  that leaves a battle that goes on is charged when it leaves, by a Prefix on `PartyBase.MapEventSide`'s setter, a
-  method Coop patches too (Prefix, Postfix, Finalizer). Ours is void and never skips the original or Coop's code; on
-  the server it runs inside Coop's leave flow and changes that party's inventory, which Coop replicates. check-coop:
-  RESULT PASS, 13 shared methods.
-
-### Ammunition carried in battle
-
-- **Where it runs:** mission. The machine that simulates a soldier cuts his arrows and bolts to his party's supply
-  share when he spawns: the mission host for NPC parties, each player's game for that player's troops. Puppets are
-  skipped. The battle-start message shows on every machine with a player; the after-battle supplies message only in
-  single-player. Single player: a second mission of the same battle (retreat, then attack again) starts from the
-  stock minus the earlier missions' shots, and the fraction of a supply the player's party already used is taken off
-  before the quivers are filled (DECISIONS AT26). Neither happens in co-op: the server sees no shots, so a second
-  mission starts from the whole stock as before, and shares stay whole supplies, the same on every machine.
-- **How state reaches both players:** each machine reads the party's supplies from the synchronised inventory when
-  the battle starts.
-- **Save safety:** nothing saved.
-- **Co-op risk: Medium.** A late inventory update could make one machine cut from a slightly older stock (it only
-  affects that player's troops). Not yet watched in play.
-
-### Heroes' ammunition and *Restock ammunition* (`ammo.heroes.*`, `ammo.restock_menu`)
-
-- **Where it runs:**
-  - cutting heroes' quivers and throwing stacks when they spawn: mission, on the machine that simulates the hero, so
-    each player's own character and companions on that player's game. Heroes of players' parties draw on the supplies
-    before the troops; AI lords' heroes keep their kit. A player's party is the main party, or a party led by a hero
-    Coop marks as a player (`PlayerHeroes.IsHumanPlayer`, by reflection);
-  - the battle-start message "Your quivers are at N%: buy Ammunition Supplies in a town.": machines with a player;
-  - supplies used after a battle, and the carried-over fraction of a supply: authority;
-  - *Restock ammunition (N denars)* after *Trade* in a town menu: shown on machines with a player. The purchase is a
-    request (`ammo.restock`) that the authority checks (the sender leads a party that is in that town) and carries
-    out at exactly `ammo.supply_price` per supply: the supplies move from the market to the party
-    (`ItemRoster.AddToCounts`), the hero pays the town (`GiveGoldAction`), and the town passes the trade tax on to its
-    owner as in a vanilla purchase, all calls Coop replicates; no more than the party needs, the market holds and the
-    gold covers.
-- **How state reaches both players:** supplies and gold change on the server through vanilla calls, which Coop
-  replicates. Each machine reads the supplies from the synchronised inventory at battle start; only whole supplies
-  count, so the shares agree.
-- **Save safety:** key `sns_ammo_debt_v1` (`partyId=fraction;…`: players' parties' unpaid fractions of a supply, each
-  below 1; converted with the crates in a save from before 1.2.0). A save without it owes nothing; unreadable entries
-  are skipped with a warning. Key `sns_ammo_start_players_v1` (`heroId;…`: the co-op players whose parties have had
-  their starting supplies); if it can't be read, players' parties are topped up to the starting supplies once more
-  (logged). Without the mod both strings are ignored.
-- **Co-op risk: Medium.** Every co-op battle uses the estimate (60% of the carried load, heroes included). If Coop's
-  player check isn't found, the server estimates other players' parties without their heroes, while each player's
-  own game still cuts that player's quivers. *Restock ammunition* is disabled with a tooltip until Coop's chat is
-  hooked; the market works as usual. The campaign's own start gives the player's `ammo.player_start_supply` (20) to
-  the server campaign's main party, which is no player's, so the server also gives each player's party those supplies
-  once, by hero, within an in-game hour of the party appearing (logged as "Ammunition: 20 supplies given at the start
-  to <name>'s party (a co-op player)."); without them a new character with a bow would start its first battle with
-  empty quivers. The supplies' tooltip line (a Postfix on `ItemMenuVM.RefreshItemTooltips`) is UI only. All of this
-  is read from the code; none of it has been watched in play.
+- **Where it runs:** what is left runs on the authority (single player or Coop's server) when a session starts: every
+  Ammunition Supplies in parties, town markets and stashes is taken out of the world (`RetiredAmmunitionBehavior`),
+  with one log line and, when the player's own party held some, a message. No Harmony patch: arrow logistics' three
+  patches (one of them on `PartyBase.MapEventSide`'s setter, which Coop patches too) and its trade-price model are
+  gone.
+- **How state reaches both players:** Coop's server clears the old supplies when it loads the campaign, before any
+  player joins, so players receive a world without them.
+- **Save safety:** the item `sns_ammunition_supplies` stays defined (`sns_items.xml`), now not merchandise, so a save
+  that holds it loads as before; the sweep then removes every copy (no refund: a supply cost 1 denar). The keys
+  `sns_ammo_start_v1`, `sns_ammo_debt_v1`, `sns_ammo_per_soldier_v1` and `sns_ammo_start_players_v1` are read by
+  nothing and dropped by the game on the next save; old `ammo.*` settings lines are ignored with a log warning. A save
+  made with 1.4.0 and loaded in an older version would hand out starting supplies again: going back is not supported.
+- **Co-op risk: Low.** Both players need 1.4.0. A game still on 1.3.x would cut its own troops' quivers, and a 1.4.0
+  host refuses its *Restock ammunition* requests; Coop refuses a different module version.
 
 ## 4. Armour (`armour.*`)
 
@@ -496,7 +444,7 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 
 New in 1.3.1, a bug fix: soldiers that the game left unalerted or AI-paused after a field battle's deployment are
 woken the way the game wakes everyone when deployment ends (see
-[armour-ammo-tactics](docs/features/armour-ammo-tactics.md), DECISIONS AT29-AT30).
+[armour-tactics](docs/features/armour-tactics.md), DECISIONS AT29-AT30).
 
 - **Where it runs:** mission, in each game for the AI soldiers it simulates; Coop puppets and the player's own
   character are never touched. It starts a second after that game's own deployment ends, so Coop's pause of the
@@ -1024,7 +972,7 @@ What that means for this mod:
   `recruitmentDifficulty` is `VeryEasy`, which lets players recruit from two more of the game's six slots per notable
   than `Realistic`. With 30 slots that is two more groups of five, so 10 more recruits per notable. Scarcity & Steel
   doesn't change this option; set it to `Realistic` there for the game's normal access.
-- Players' choices in the Governance window and *Restock ammunition*, and the numbers those windows show, go to and
+- Players' choices in the Governance window, and the numbers it shows, go to and
   from the server through Coop's chat (see [Requests and the host's numbers](#requests-and-the-hosts-numbers-snsnet)).
   The server log has a `[net]` line for each request.
 
@@ -1061,14 +1009,14 @@ the game skips the launcher, so this prompt doesn't appear.
 
 - Single-player has only been run by the automated soaks (30 days and 3 battles, then 7 days and 1 battle on the
   final build, all without errors). Nobody has yet watched the battle features in play (armour in hits, horse
-  damage, charge impact and knockdown, cavalry AI, ammunition in quivers, battle plans, control groups), and the
+  damage, charge impact and knockdown, cavalry AI, battle plans, control groups), and the
   settings screen and preset editor are untested in game.
 - Until 1.3.0 three battle logics never ran their setup (DECISIONS S11): control-group presets did nothing in battle,
   charging and *Follow Me* cavalry kept the game's formation speed, and the lord's hall defenders got no bonus. Since
   1.3.0 the automated battles check that the presets put troops into their groups; the full-gallop speed and the lord's
   hall are covered only by the absence of errors.
 - Version 1.1.0's features have run only in short automated runs. The Governance window with its sliders and decree
-  buttons, the skill tree and its perk cards, the 30-slot recruitment screen, *Restock ammunition* and the stronger
+  buttons, the skill tree and its perk cards, the 30-slot recruitment screen and the stronger
   siege defenders are untested in play.
 - Saving and loading with the mod, and removing it from a save, are untested in game.
 - 1.1.0 has not been run in co-op; 1.0 was hosted as a Coop server and the host reported that it worked well (see
@@ -1084,8 +1032,8 @@ the game skips the launcher, so this prompt doesn't appear.
   view*.
 - SnsNet: the server pushes nothing. A player's Governance window shows the joined save's tax rates, rebellion days,
   food records and war claims, plus the answers to that game's own queries, so AI lords' rates and other fiefs'
-  refugees, hoards and herds can be out of date in tooltips. Without Coop's chat hook the sliders are read-only,
-  *Restock ammunition* is disabled and no war or peace messages of ours appear.
+  refugees, hoards and herds can be out of date in tooltips. Without Coop's chat hook the sliders are read-only and no
+  war or peace messages of ours appear.
 - A food decree that succeeds shows no message on a co-op player's screen (the host's log has it).
 - Coop pauses a player clan's daily gold change while its leader is in a settlement or a battle: a player vassal pays
   no noble tax that day, and a player ruler's noble tax waits and is paid later.
@@ -1111,7 +1059,6 @@ the game skips the launcher, so this prompt doesn't appear.
   soldiers' AI state, so its cause is inferred: the automated squad test reproduces the reported behaviour exactly
   with soldiers left unalerted, and the check wakes them. The "Troop readiness:" lines of the next co-op battle's log
   show whether any soldier had to be woken.
-- Shots can't be counted in co-op battles; ammunition use is estimated, heroes' arrows and javelins included.
 - Culture replay drift is possible; compare `sns.culture` fingerprints and rejoin if they differ.
 - A setting changed on the server mid-session reaches clients only when they rejoin.
 - A side shared by players and AI fights with the game's own tactics; control-group presets apply only for the
@@ -1123,11 +1070,12 @@ the game skips the launcher, so this prompt doesn't appear.
 
 **Saves**
 
-- Removing the mod relies on the game dropping the unknown Ammunition Supplies item when it loads the save (not yet
-  confirmed).
+- Removing the mod from a campaign that still holds the old Ammunition Supplies (a save from before 1.4.0 that was
+  never loaded with 1.4.0) relies on the game dropping the unknown item when it loads the save (not confirmed).
+  Loading it with 1.4.0 and saving once removes them.
 - Removing the mod keeps loyalty, food stocks and the recruits in the 30 slots (the game uses the first 6 and keeps
   the rest). Fief and noble tax rates, noble tax owed, rebellion days, hoards, herds, refugees not yet
-  settled, war claims and carried-over fractions of ammunition supplies are dropped. Untested in game.
+  settled and war claims are dropped. Untested in game.
 
 **Battles (engine limits)**
 
@@ -1149,7 +1097,7 @@ the game skips the launcher, so this prompt doesn't appear.
 
 **Other mods**
 
-- The mod decorates 32 of the game's models (`AddModel`) and has 56 Harmony patch classes. A mod that replaces one of
+- The mod decorates 32 of the game's models (`AddModel`) and has 53 Harmony patch classes. A mod that replaces one of
   those models after ours without calling the previous one switches that part off: for example a diplomacy or
   alliance model (the war AI), the combat simulation (siege auto-resolve) or the damage model (stronger defenders;
   the log says when it couldn't be registered).
@@ -1174,7 +1122,7 @@ the game skips the launcher, so this prompt doesn't appear.
 - **A red message** "Scarcity & Steel: '<feature>' hit an error": the details are in the log. The mod never switches
   a feature off by itself, because that could make co-op machines disagree. Switch that feature off in the settings
   (before hosting, in co-op).
-- **A red "Scarcity & Steel: …" after a tax slider, a decree or *Restock ammunition***: the host refused the request
+- **A red "Scarcity & Steel: …" after a tax slider or a decree**: the host refused the request
   and says why, for example "only the leader of the clan that owns Pravend sets its taxes". The server log has the
   same in a `[net]` line.
 - **Logs:** `C:\ProgramData\Mount and Blade II Bannerlord\logs\ScarcityAndSteel_<role>.log`, where the role is

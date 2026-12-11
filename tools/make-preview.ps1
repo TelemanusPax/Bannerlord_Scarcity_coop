@@ -67,7 +67,7 @@ $listFont = New-Object System.Drawing.Font 'Segoe UI', 27, ([System.Drawing.Font
 $g.DrawString('SCARCITY & STEEL', $titleFont, $shadow, 293, 153)
 $g.DrawString('SCARCITY & STEEL', $titleFont, $gold, 288, 148)
 $g.DrawString('Every soldier precious. Every defeat costly.', $subFont, $pale, 292, 252)
-$lines = @('Months to refill recruits  |  Recruiting rights  |  Arrow logistics',
+$lines = @('Months to refill recruits  |  Recruiting rights  |  Battle-ready troops',
            'Heavy armour that matters  |  Cycle-charging cavalry  |  Culture that drifts',
            'Built for Bannerlord Co-op  |  Every feature can be switched off')
 $y = 330
