@@ -43,9 +43,9 @@ namespace ScarcityAndSteel.Core.Towns
     }
 
     /// <summary>
-    /// The arena's list of towns holding a tournament (towns.arena_info): order, wording and the popup's texts. Pure;
-    /// the game side fills <see cref="ArenaListing"/>s from the tournament list (Coop keeps a player's copy in step with
-    /// the host's) and shows the game's own selection popup.
+    /// The arena's list of towns holding a tournament (towns.arena_info): order and wording of the panel beside the
+    /// arena's menu. Pure; the game side fills <see cref="ArenaListing"/>s from the tournament list (Coop keeps a
+    /// player's copy in step with the host's) and shows the panel.
     /// </summary>
     public static class ArenaList
     {
@@ -57,10 +57,13 @@ namespace ScarcityAndSteel.Core.Towns
         /// <summary>Distances at or above this are the game's "no path" values, not real ones.</summary>
         public const double MaxDistance = 1e7;
 
-        public const string PopupTitle = "Tournaments";
-        public const string TrackButton = "Track / untrack";
-        public const string CloseButton = "Close";
+        public const string PanelTitle = "Tournaments";
+        public const string HideButton = "Hide";
         public const string NoneElsewhere = "No other town is holding a tournament right now.";
+        public const string HideHint = "Hide this list. The arena's \"Tournaments elsewhere\" option shows it again.";
+
+        /// <summary>The label of a town's button: what pressing it does.</summary>
+        public static string TrackLabel(bool tracked) => tracked ? "Untrack" : "Track";
 
         public static bool KnownDistance(double distance)
             => !double.IsNaN(distance) && !double.IsInfinity(distance) && distance >= 0 && distance < MaxDistance;
@@ -162,30 +165,18 @@ namespace ScarcityAndSteel.Core.Towns
             => "Prize: " + (string.IsNullOrWhiteSpace(listing?.PrizeName) ? "not announced yet" : listing.PrizeName.Trim());
 
         /// <summary>
-        /// The list's line for a town, two rows: "Sargot, 5 hours away (tracked)" or "Pravend (you are here)", then
-        /// "Prize: Vlandian Banded Mail".
+        /// A town's line in the panel: "Sargot, about 1.5 days away", "Pravend (you are here)", or the name alone when the
+        /// distance is unknown. Its prize is the line below (<see cref="PrizeLine"/>); its button shows whether it is tracked.
         /// </summary>
-        public static string Title(ArenaListing listing)
+        public static string RowName(ArenaListing listing)
         {
             if (listing == null) return string.Empty;
-            var text = new StringBuilder(Name(listing));
-            var marks = new List<string>();
-            if (listing.IsHere)
-            {
-                marks.Add("you are here");
-            }
-            else
-            {
-                var away = Away(listing, true);
-                if (away != null) text.Append(", ").Append(away);
-            }
-
-            if (listing.IsTracked) marks.Add("tracked");
-            if (marks.Count > 0) text.Append(" (").Append(string.Join(", ", marks)).Append(')');
-            return text.Append('\n').Append(PrizeLine(listing)).ToString();
+            if (listing.IsHere) return Name(listing) + " (you are here)";
+            var away = Away(listing, true);
+            return away != null ? Name(listing) + ", " + away : Name(listing);
         }
 
-        /// <summary>The line's tooltip: exact travel time, when the tournament ends, the town's realm and what picking it does.</summary>
+        /// <summary>The line's tooltip: exact travel time, when the tournament ends, the town's realm and what its button does.</summary>
         public static string Hint(ArenaListing listing)
         {
             if (listing == null) return string.Empty;
@@ -207,28 +198,33 @@ namespace ScarcityAndSteel.Core.Towns
             if (MayEndFirst(listing)) lines.Add("It may be over before you get there.");
             if (!string.IsNullOrWhiteSpace(listing.FactionName))
                 lines.Add(Name(listing) + " belongs to " + listing.FactionName.Trim() + (listing.AtWar ? ", which is at war with you." : "."));
-            if (listing.IsTracked) lines.Add("Tracked on the map: pick it to stop tracking it.");
-            else if (!listing.IsHere) lines.Add("Pick it to track it on the map.");
+            if (listing.IsTracked) lines.Add("Tracked on the map: Untrack stops tracking it.");
+            else if (!listing.IsHere) lines.Add("Track marks it on the map; you can track several towns at once.");
             return string.Join("\n", lines);
         }
 
-        /// <summary>The popup's text above the list.</summary>
-        public static string Description(int elsewhere, bool hereHasTournament)
+        /// <summary>
+        /// The line under the panel's title: "12 other towns are holding a tournament, nearest first. 2 tracked on the
+        /// map.", with "No tournament here right now." first when the player's town holds none.
+        /// </summary>
+        public static string Summary(int elsewhere, bool hereHasTournament, int tracked)
         {
-            var text = new StringBuilder();
-            if (!hereHasTournament) text.Append("There is no tournament here right now. ");
-            if (elsewhere <= 0) return text.Append(NoneElsewhere).ToString();
-            text.Append(elsewhere == 1 ? "1 other town is" : elsewhere.ToString(CultureInfo.InvariantCulture) + " other towns are")
-                .Append(" holding a tournament, nearest first. Pick a town to track it on the map, or a tracked town to stop tracking it.");
-            return text.ToString();
+            var parts = new List<string>();
+            if (!hereHasTournament) parts.Add("No tournament here right now.");
+            if (elsewhere <= 0) parts.Add(NoneElsewhere);
+            else if (elsewhere == 1) parts.Add("1 other town is holding a tournament.");
+            else parts.Add(elsewhere.ToString(CultureInfo.InvariantCulture) + " other towns are holding a tournament, nearest first.");
+            if (tracked > 0) parts.Add(tracked.ToString(CultureInfo.InvariantCulture) + " tracked on the map.");
+            return string.Join(" ", parts);
         }
 
-        /// <summary>The arena option's tooltip.</summary>
+        /// <summary>The arena option's tooltip: it shows or hides the panel.</summary>
         public static string OptionTooltip(int elsewhere)
-            => elsewhere <= 0 ? NoneElsewhere
-                : elsewhere == 1 ? "1 other town is holding a tournament: see how far it is and its prize, and track it on the map."
-                : elsewhere.ToString(CultureInfo.InvariantCulture)
-                  + " other towns are holding a tournament: see how far they are and their prizes, and track one on the map.";
+            => "Shows or hides the list of towns holding a tournament, beside this menu: how far each is, its prize, and a "
+               + "button to track it on the map. "
+               + (elsewhere <= 0 ? NoneElsewhere
+                   : elsewhere == 1 ? "1 other town is holding a tournament."
+                   : elsewhere.ToString(CultureInfo.InvariantCulture) + " other towns are holding a tournament.");
 
         /// <summary>The message after tracking a town; <paramref name="listing"/> is null when its tournament has just ended.</summary>
         public static string TrackedMessage(string townName, ArenaListing listing)
@@ -261,29 +257,5 @@ namespace ScarcityAndSteel.Core.Towns
 
         private static string Capitalise(string text)
             => string.IsNullOrEmpty(text) ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
-    }
-
-    /// <summary>
-    /// "Once per visit": the tournament list pops up when the player chooses "Go to the arena", and not again until they
-    /// have left the arena's menu (back to the town centre, out of the town, or a reloaded campaign). The arena option
-    /// "Tournaments elsewhere" shows the list whenever it is chosen and does not use this gate.
-    /// </summary>
-    public sealed class ArenaVisitGate
-    {
-        private string _visiting;
-
-        /// <summary>The town whose arena the player is visiting since the list popped up, or null.</summary>
-        public string Visiting => _visiting;
-
-        /// <summary>The player went to the arena of <paramref name="townId"/>: true when the list should pop up.</summary>
-        public bool TryEnter(string townId)
-        {
-            if (string.IsNullOrEmpty(townId) || string.Equals(_visiting, townId, StringComparison.Ordinal)) return false;
-            _visiting = townId;
-            return true;
-        }
-
-        /// <summary>The player left the arena's menu: the next "Go to the arena" pops the list up again.</summary>
-        public void Leave() => _visiting = null;
     }
 }

@@ -21,7 +21,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// /sns_autotest_ui: before the day soak, opens the mod's windows one after another on the campaign map (the
     /// Governance window's settlement and realm pages, the skill tree, the party screen, and the recruitment screen and the arena's tournament list in a town the main
     /// party is moved into) and saves a screenshot of each next to the log (sns_ui_*.png), so a run shows the layouts without anyone clicking. A window
-    /// that fails to open logs an error, which fails the run like any other.
+    /// that fails to open logs an error, which fails the run like any other; so does a failed check of the tournament list (AutotestArenaPanel).
     /// </summary>
     internal sealed class AutotestUiShots
     {
@@ -57,9 +57,29 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Add("town_enter", () => EnterTown(settlement), 4, false);
             Add("recruitment", () => Campaign.Current?.CurrentMenuContext?.OpenRecruitVolunteers(), 4, true);
             Add("recruitment_close", CloseRecruitment, 1, false);
-            Add("arena_menu", () => GameMenu.SwitchToMenu(Towns.ArenaInfoPopup.ArenaMenuId), 2, false);
-            Add("arena_list", Towns.ArenaInfoPopup.OnWentToArena, 3, true, keepPopups: true);
-            Add("arena_list_close", TaleWorlds.Library.InformationManager.HideInquiry, 1, false);
+            // The tournament list beside the arena's menu (1.4.0): shown with the menu, out of the way of the game's
+            // leaderboard and the encyclopedia, two towns tracked at once, Hide and the arena's option, then the menu's
+            // own "Back to town center" with the list up.
+            Add("arena_menu", () => GameMenu.SwitchToMenu(Towns.ArenaMenuOption.ArenaMenuId), 2, false);
+            Add("arena_panel", AutotestArenaPanel.CheckShown, 1, true);
+            Add("arena_leaderboard_open", AutotestArenaPanel.OpenLeaderboard, 2, false);
+            Add("arena_leaderboard", AutotestArenaPanel.CheckBesideLeaderboard, 1, true);
+            Add("arena_leaderboard_close", AutotestArenaPanel.CloseLeaderboard, 1.5, false);
+            Add("arena_leaderboard_closed", AutotestArenaPanel.CheckBackAfterLeaderboard, 0.5, false);
+            Add("arena_encyclopedia_open", AutotestArenaPanel.OpenEncyclopedia, 3, false);
+            Add("arena_encyclopedia", AutotestArenaPanel.CheckBesideEncyclopedia, 1, true);
+            Add("arena_encyclopedia_close", AutotestArenaPanel.CloseEncyclopedia, 1.5, false);
+            Add("arena_encyclopedia_closed", AutotestArenaPanel.CheckBackAfterEncyclopedia, 0.5, false);
+            Add("arena_track", AutotestArenaPanel.TrackTwo, 1.5, false);
+            Add("arena_tracked", AutotestArenaPanel.CheckTracked, 1, true);
+            Add("arena_untrack", AutotestArenaPanel.UntrackAll, 1.5, false);
+            Add("arena_untracked", AutotestArenaPanel.CheckUntracked, 0.5, false);
+            Add("arena_hide", AutotestArenaPanel.Hide, 1, false);
+            Add("arena_hidden", AutotestArenaPanel.CheckHidden, 0.5, false);
+            Add("arena_option", AutotestArenaPanel.RunArenaOption, 1.5, false);
+            Add("arena_shown_again", AutotestArenaPanel.CheckShownAgain, 0.5, false);
+            Add("arena_back", AutotestArenaPanel.GoBack, 1.5, false);
+            Add("arena_gone", AutotestArenaPanel.CheckGone, 0.5, false);
             Add("town_leave", LeaveTown, 2, false);
             Log.Info("[autotest] UI shots: " + _steps.Count + " step(s) in " + (settlement?.Name?.ToString() ?? "no town") + ", saving to " + folder);
         }

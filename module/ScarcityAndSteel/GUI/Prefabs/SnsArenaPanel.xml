@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: the tournament list beside the arena's menu (towns.arena_info). Data source:
+     ScarcityAndSteel.Features.Towns.ArenaPanelVM (ArenaPanel.cs), shown in its own layer on the campaign map while the
+     arena's menu is open. The root takes no events, so the layer is hit only over the panel and the menu keeps every
+     other click and the keyboard. Placed just right of the game's menu (which reaches about 580 from the left edge,
+     its expand button included) and centred like it (PositionYOffset 20). Hidden while the Esc menu or one of the
+     game's windows over the menu is open (IsShown). Each town's row: its name and distance, its prize, a tooltip with
+     the details, and Track / Untrack (Selected while tracked; hidden for the town the player is in unless it is
+     tracked). -->
+<Prefab>
+  <Window>
+    <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+      <Children>
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="506" SuggestedHeight="662" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="594" PositionYOffset="20" Brush="Sns.Frame" IsVisible="@IsShown">
+          <Children>
+            <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Brush="Sns.Panel">
+              <Children>
+
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginTop="8" MarginLeft="100" MarginRight="100" Brush="Sns.Title.Text" Text="@TitleText" />
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="32" HorizontalAlignment="Right" MarginRight="12" MarginTop="14" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteHide">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@HideText" />
+                    <HintWidget DataSource="{HideHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                  </Children>
+                </ButtonWidget>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="54" MarginTop="56" MarginLeft="18" MarginRight="18" Brush="Sns.Text.Small" Text="@SummaryText" />
+
+                <!-- The towns -->
+                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="114" MarginBottom="12" MarginLeft="12" MarginRight="12" Brush="Sns.Section">
+                  <Children>
+                    <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="RowsClip" InnerPanel="RowsClip\RowsList" VerticalScrollbar="..\RowsScrollbar">
+                      <Children>
+                        <Widget Id="RowsClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="6" MarginBottom="6" MarginLeft="6" MarginRight="16" ClipContents="true">
+                          <Children>
+                            <ListPanel Id="RowsList" DataSource="{Rows}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                              <ItemTemplate>
+                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" MarginBottom="3">
+                                  <Children>
+                                    <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Row" />
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="26" MarginTop="4" MarginLeft="12" MarginRight="104" Brush="Sns.Text" Text="@NameText" />
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24" MarginTop="30" MarginLeft="12" MarginRight="104" Brush="Sns.Text.Small" Text="@PrizeText" />
+                                    <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="100" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="86" SuggestedHeight="34" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="10" Brush="Sns.Button" UpdateChildrenStates="true" IsSelected="@IsTracked" IsVisible="@CanToggle" Command.Click="ExecuteToggleTrack">
+                                      <Children>
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@TrackText" />
+                                      </Children>
+                                    </ButtonWidget>
+                                  </Children>
+                                </Widget>
+                              </ItemTemplate>
+                            </ListPanel>
+                          </Children>
+                        </Widget>
+                      </Children>
+                    </ScrollablePanel>
+                    <ScrollbarWidget Id="RowsScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="6" HorizontalAlignment="Right" MarginRight="4" MarginTop="6" MarginBottom="6" AlignmentAxis="Vertical" Handle="RowsScrollbarHandle" MaxValue="100" MinValue="0">
+                      <Children>
+                        <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Scrollbar.Bed" />
+                        <BrushWidget Id="RowsScrollbarHandle" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" Brush="Sns.Scrollbar.Handle" />
+                      </Children>
+                    </ScrollbarWidget>
+                  </Children>
+                </BrushWidget>
+
+              </Children>
+            </BrushWidget>
+          </Children>
+        </BrushWidget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

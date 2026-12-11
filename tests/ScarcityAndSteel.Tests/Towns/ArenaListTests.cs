@@ -117,26 +117,37 @@ namespace ScarcityAndSteel.Tests.Towns
         }
 
         [Fact]
-        public void A_line_shows_the_town_how_far_it_is_and_the_prize()
+        public void A_row_shows_the_town_how_far_it_is_and_the_prize()
         {
-            Assert.Equal("Sargot, 5 hours away\nPrize: Vlandian Banded Mail", ArenaList.Title(Town("Sargot", 20, 5)));
-            Assert.Equal("Sargot, about 1.5 days away (tracked)\nPrize: Vlandian Banded Mail",
-                ArenaList.Title(Town("Sargot", 140, 34, tracked: true)));
+            Assert.Equal("Sargot, 5 hours away", ArenaList.RowName(Town("Sargot", 20, 5)));
+            Assert.Equal("Sargot, about 1.5 days away", ArenaList.RowName(Town("Sargot", 140, 34, tracked: true)));
+            Assert.Equal("Prize: Vlandian Banded Mail", ArenaList.PrizeLine(Town("Sargot", 20, 5)));
         }
 
         [Fact]
         public void The_players_town_says_you_are_here()
         {
-            Assert.Equal("Pravend (you are here)\nPrize: Vlandian Banded Mail", ArenaList.Title(Town("Pravend", 0, 0, here: true)));
-            Assert.Equal("Pravend (you are here, tracked)\nPrize: Vlandian Banded Mail",
-                ArenaList.Title(Town("Pravend", 0, 0, here: true, tracked: true)));
+            Assert.Equal("Pravend (you are here)", ArenaList.RowName(Town("Pravend", 0, 0, here: true)));
+            Assert.Equal("Pravend (you are here)", ArenaList.RowName(Town("Pravend", 0, 0, here: true, tracked: true)));
         }
 
         [Fact]
-        public void A_missing_prize_or_distance_still_makes_a_line()
+        public void A_missing_prize_or_distance_still_makes_a_row()
         {
-            Assert.Equal("Sargot\nPrize: not announced yet", ArenaList.Title(Town("Sargot", double.NaN, prize: null)));
-            Assert.Equal("town_x, 2 hours away\nPrize: Sword", ArenaList.Title(new ArenaListing { TownId = "town_x", TravelHours = 2, PrizeName = " Sword " }));
+            Assert.Equal("Sargot", ArenaList.RowName(Town("Sargot", double.NaN, prize: null)));
+            Assert.Equal("Prize: not announced yet", ArenaList.PrizeLine(Town("Sargot", double.NaN, prize: null)));
+            var unnamed = new ArenaListing { TownId = "town_x", TravelHours = 2, PrizeName = " Sword " };
+            Assert.Equal("town_x, 2 hours away", ArenaList.RowName(unnamed));
+            Assert.Equal("Prize: Sword", ArenaList.PrizeLine(unnamed));
+            Assert.Equal("Sargot, 152 map units away", ArenaList.RowName(Town("Sargot", 151.6)));
+            Assert.Equal(string.Empty, ArenaList.RowName(null));
+        }
+
+        [Fact]
+        public void A_rows_button_tracks_or_untracks()
+        {
+            Assert.Equal("Track", ArenaList.TrackLabel(false));
+            Assert.Equal("Untrack", ArenaList.TrackLabel(true));
         }
 
         [Theory]
@@ -181,7 +192,7 @@ namespace ScarcityAndSteel.Tests.Towns
         }
 
         [Fact]
-        public void The_tooltip_has_the_exact_time_the_end_the_realm_and_what_picking_does()
+        public void The_tooltip_has_the_exact_time_the_end_the_realm_and_what_the_button_does()
         {
             var sargot = Town("Sargot", 120, 29);
             sargot.FactionName = "Vlandia";
@@ -193,27 +204,36 @@ namespace ScarcityAndSteel.Tests.Towns
                 "1 day 5 hours away at your party's current speed.",
                 "The tournament ends in about 10 days.",
                 "Sargot belongs to Vlandia, which is at war with you.",
-                "Pick it to track it on the map.",
+                "Track marks it on the map; you can track several towns at once.",
             }, hint);
 
             var tracked = ArenaList.Hint(Town("Ocs Hall", 20, 4, tracked: true));
-            Assert.EndsWith("Tracked on the map: pick it to stop tracking it.", tracked);
+            Assert.EndsWith("Tracked on the map: Untrack stops tracking it.", tracked);
 
             var here = ArenaList.Hint(Town("Pravend", 0, 0, here: true));
             Assert.Contains("You are in Pravend.", here);
-            Assert.DoesNotContain("Pick it", here);
+            Assert.DoesNotContain("Track", here);
+            Assert.EndsWith("Tracked on the map: Untrack stops tracking it.", ArenaList.Hint(Town("Pravend", 0, 0, here: true, tracked: true)));
         }
 
         [Fact]
-        public void The_popup_text_counts_the_other_towns()
+        public void The_panels_summary_counts_the_other_towns_and_the_tracked_ones()
         {
-            Assert.Equal("3 other towns are holding a tournament, nearest first. Pick a town to track it on the map, or a tracked town to stop tracking it.",
-                ArenaList.Description(3, true));
-            Assert.StartsWith("There is no tournament here right now. 1 other town is holding a tournament", ArenaList.Description(1, false));
-            Assert.Equal(ArenaList.NoneElsewhere, ArenaList.Description(0, true));
-            Assert.Equal(ArenaList.NoneElsewhere, ArenaList.OptionTooltip(0));
-            Assert.StartsWith("4 other towns are holding a tournament", ArenaList.OptionTooltip(4));
-            Assert.StartsWith("1 other town is holding a tournament", ArenaList.OptionTooltip(1));
+            Assert.Equal("3 other towns are holding a tournament, nearest first.", ArenaList.Summary(3, true, 0));
+            Assert.Equal("3 other towns are holding a tournament, nearest first. 2 tracked on the map.", ArenaList.Summary(3, true, 2));
+            Assert.Equal("No tournament here right now. 1 other town is holding a tournament.", ArenaList.Summary(1, false, 0));
+            Assert.Equal(ArenaList.NoneElsewhere, ArenaList.Summary(0, true, 0));
+            Assert.Equal("No tournament here right now. " + ArenaList.NoneElsewhere, ArenaList.Summary(0, false, 0));
+        }
+
+        [Fact]
+        public void The_arena_option_shows_or_hides_the_list()
+        {
+            Assert.StartsWith("Shows or hides the list of towns holding a tournament", ArenaList.OptionTooltip(4));
+            Assert.EndsWith(" 4 other towns are holding a tournament.", ArenaList.OptionTooltip(4));
+            Assert.EndsWith(" 1 other town is holding a tournament.", ArenaList.OptionTooltip(1));
+            Assert.EndsWith(" " + ArenaList.NoneElsewhere, ArenaList.OptionTooltip(0));
+            Assert.Contains("\"Tournaments elsewhere\"", ArenaList.HideHint);
         }
 
         [Fact]
@@ -230,30 +250,18 @@ namespace ScarcityAndSteel.Tests.Towns
         }
 
         [Fact]
-        public void The_list_pops_up_once_per_visit_to_the_arena()
-        {
-            var gate = new ArenaVisitGate();
-            Assert.True(gate.TryEnter("town_V1")); // Go to the arena
-            Assert.False(gate.TryEnter("town_V1")); // anything raising it again while still at the arena
-            gate.Leave(); // back to the town centre
-            Assert.True(gate.TryEnter("town_V1")); // Go to the arena again: a new visit
-            Assert.True(gate.TryEnter("town_V2")); // another town's arena is another visit
-            Assert.Equal("town_V2", gate.Visiting);
-            Assert.False(gate.TryEnter(null));
-            Assert.False(gate.TryEnter(string.Empty));
-        }
-
-        [Fact]
         public void The_settings_are_on_by_default_in_the_towns_area()
         {
             var defaults = SettingsValues.Defaults();
             Assert.True(defaults.GetBool(K.TownsArenaInfo));
-            Assert.True(defaults.GetBool(K.TownsArenaInfoPopup));
+            Assert.True(defaults.GetBool(K.TownsArenaInfoShow));
             Assert.Equal("towns.arena_info.enabled", K.TownsArenaInfo);
-            Assert.Equal("towns.arena_info.popup_on_enter", K.TownsArenaInfoPopup);
+            // 1.2.0's key, kept so a choice already made carries over (DECISIONS TW11).
+            Assert.Equal("towns.arena_info.popup_on_enter", K.TownsArenaInfoShow);
             Assert.Equal(SettingsCatalog.AreaNames.Towns, SettingsCatalog.Get(K.TownsArenaInfo).Area);
-            Assert.Equal(SettingsCatalog.AreaNames.Towns, SettingsCatalog.Get(K.TownsArenaInfoPopup).Area);
-            Assert.Equal(SettingKind.Bool, SettingsCatalog.Get(K.TownsArenaInfoPopup).Kind);
+            Assert.Equal(SettingsCatalog.AreaNames.Towns, SettingsCatalog.Get(K.TownsArenaInfoShow).Area);
+            Assert.Equal(SettingKind.Bool, SettingsCatalog.Get(K.TownsArenaInfoShow).Kind);
+            Assert.Equal("Show the list in the arena's menu", SettingsCatalog.Get(K.TownsArenaInfoShow).Label);
         }
     }
 }
