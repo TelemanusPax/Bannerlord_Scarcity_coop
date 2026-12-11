@@ -45,6 +45,8 @@ namespace ScarcityAndSteel.Core.Settings
         public const string TacticsAssaultSeconds = "tactics.assault_seconds";
         public const string TacticsFallbackRatio = "tactics.fallback_ratio";
         public const string TacticsAnnounce = "tactics.announce";
+        public const string TacticsTroopWake = "tactics.troop_wake";
+        public const string TacticsTroopWakeSeconds = "tactics.troop_wake_seconds";
     }
 
     public static partial class SettingsCatalog
@@ -129,6 +131,10 @@ namespace ScarcityAndSteel.Core.Settings
                 "When a side's active troops fall below this fraction of the enemy's and keep falling, its commander drops the plan and the game's own battle AI takes over (it may retreat).");
             Bool(a, K.TacticsAnnounce, true, "Announce battle plans",
                 "Shows which army template each AI commander fights with when a battle starts.");
+            Bool(a, K.TacticsTroopWake, true, "Keep troops battle-ready",
+                "Field battles: soldiers the game left unalerted or with the AI paused once deployment is over are woken the way the game wakes everyone when a battle starts, so they throw, charge and fight instead of standing idle under your orders. Checked every few moments, and at once for formations ordered to charge.");
+            Float(a, K.TacticsTroopWakeSeconds, 1, 0.25, 10, "Battle-ready check every (seconds)",
+                "How often the soldiers are checked once deployment is over.");
         }
     }
 }
