@@ -139,6 +139,8 @@ namespace ScarcityAndSteel.Tests.Towns
             var unnamed = new ArenaListing { TownId = "town_x", TravelHours = 2, PrizeName = " Sword " };
             Assert.Equal("town_x, 2 hours away", ArenaList.RowName(unnamed));
             Assert.Equal("Prize: Sword", ArenaList.PrizeLine(unnamed));
+            var three = new ArenaListing { TownId = "town_x", PrizeName = "Mail, Sword and Banner", PrizeCount = 3 };
+            Assert.Equal("Prizes: Mail, Sword and Banner", ArenaList.PrizeLine(three));
             Assert.Equal("Sargot, 152 map units away", ArenaList.RowName(Town("Sargot", 151.6)));
             Assert.Equal(string.Empty, ArenaList.RowName(null));
         }

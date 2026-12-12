@@ -99,6 +99,8 @@ $sph = $modAsm.GetType('ScarcityAndSteel.Features.Skills.PlayerHeroes', $true)
 Report 'PlayerManager.TryGetControlledObjectInfo (skills)' ($null -ne $sph.GetMethod('CoopLookup', $st).Invoke($null, @())) ''
 $cds = $modAsm.GetType('ScarcityAndSteel.Features.Coop.CoopDialogState', $true)
 Report 'PlayerPartyInteractionDialogState.HasActiveState / Phase (march together)' ([bool]$cds.GetProperty('Found', $st).GetValue($null)) ''
+$tpn = $modAsm.GetType('ScarcityAndSteel.Features.Towns.CoopTournamentPrizeNamePatch', $true)
+Report 'TournamentUIController.GetPreparationPrizeName (three tournament prizes)' ($null -ne $tpn.GetMethod('Resolve', $st).Invoke($null, @())) ''
 $isServer = $role.GetMethod('FindCoopIsServer', $st).Invoke($null, @())
 Report 'Common.ModInformation.IsServer (server flag)' ($null -ne $isServer) ''
 $session = $role.GetMethod('FindCoopSession', $st).Invoke($null, @())

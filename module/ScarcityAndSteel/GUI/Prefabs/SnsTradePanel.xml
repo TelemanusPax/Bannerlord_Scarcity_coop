@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: trade tips in a town's market (towns.trade_panel). Data source:
+     ScarcityAndSteel.Features.Towns.TradePanelVM (TradePanel.cs), shown in its own layer on the trade screen. The root
+     takes no events, so the layer is hit only over the panel and the trade screen keeps every other click and the
+     keyboard. Placed in the middle of the screen between the two equipment columns (the market's and the party's lists
+     are 578 wide each; the slots and their shield icons reach 160 into the middle), below the character selection and
+     above the screen's warnings and trade total. Hidden while an item's tooltip or the item preview is open (IsShown),
+     since those are drawn under it. Its height follows the tips (PanelHeight); Hide folds it to its title bar. Each
+     tip: the good and the town to sell it in, then one line per figure the player's Trade skill shows. -->
+<Prefab>
+  <Window>
+    <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+      <Children>
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="440" SuggestedHeight="@PanelHeight" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="180" Brush="Sns.Frame" IsVisible="@IsShown">
+          <Children>
+            <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Brush="Sns.Panel">
+              <Children>
+
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginTop="3" MarginLeft="16" MarginRight="110" Brush="Sns.Heading.Text" Text="@TitleText" />
+                <HintWidget DataSource="{TitleHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginTop="3" MarginRight="110" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="32" HorizontalAlignment="Right" MarginRight="10" MarginTop="9" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteToggle">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@ToggleText" />
+                  </Children>
+                </ButtonWidget>
+
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="62" MarginTop="50" MarginLeft="16" MarginRight="16" Brush="Sns.Text.Small" Text="@SummaryText" IsVisible="@IsOpen" />
+
+                <!-- The tips -->
+                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="116" MarginBottom="10" MarginLeft="8" MarginRight="8" Brush="Sns.Section" IsVisible="@HasRows">
+                  <Children>
+                    <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="TipsClip" InnerPanel="TipsClip\TipsList" VerticalScrollbar="..\TipsScrollbar">
+                      <Children>
+                        <Widget Id="TipsClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="6" MarginBottom="6" MarginLeft="6" MarginRight="12" ClipContents="true">
+                          <Children>
+                            <ListPanel Id="TipsList" DataSource="{Rows}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                              <ItemTemplate>
+                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="3" Brush="Sns.Row">
+                                  <Children>
+                                    <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="5" MarginBottom="6" MarginLeft="10" MarginRight="10" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                      <Children>
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="26" Brush="Sns.Text" Text="@NameText" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="22" Brush="Sns.Text.Small" Text="@ProfitText" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="22" Brush="Sns.Text.Small" Text="@QuantityText" IsVisible="@HasQuantity" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="22" Brush="Sns.Text.Small" Text="@SecondText" IsVisible="@HasSecond" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="22" Brush="Sns.Text.Small" Text="@AgeText" IsVisible="@HasAge" />
+                                      </Children>
+                                    </ListPanel>
+                                  </Children>
+                                </BrushWidget>
+                              </ItemTemplate>
+                            </ListPanel>
+                          </Children>
+                        </Widget>
+                      </Children>
+                    </ScrollablePanel>
+                    <ScrollbarWidget Id="TipsScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="6" HorizontalAlignment="Right" MarginRight="4" MarginTop="6" MarginBottom="6" AlignmentAxis="Vertical" Handle="TipsScrollbarHandle" MaxValue="100" MinValue="0">
+                      <Children>
+                        <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Scrollbar.Bed" />
+                        <BrushWidget Id="TipsScrollbarHandle" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" Brush="Sns.Scrollbar.Handle" />
+                      </Children>
+                    </ScrollbarWidget>
+                  </Children>
+                </BrushWidget>
+
+              </Children>
+            </BrushWidget>
+          </Children>
+        </BrushWidget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

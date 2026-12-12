@@ -341,7 +341,8 @@ namespace ScarcityAndSteel.Features.Towns
             {
                 TownId = settlement.StringId,
                 TownName = settlement.Name?.ToString(),
-                PrizeName = tournament.Prize?.Name?.ToString(),
+                PrizeName = TournamentPrizeSet.Names(tournament, out var prizeCount),
+                PrizeCount = prizeCount,
                 IsHere = isHere,
                 IsTracked = tracker != null && tracker.CheckTracked(settlement),
                 Distance = distance,

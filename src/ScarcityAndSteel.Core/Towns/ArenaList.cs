@@ -14,8 +14,11 @@ namespace ScarcityAndSteel.Core.Towns
 
         public string TownName;
 
-        /// <summary>The prize's name, or null or empty when none is announced.</summary>
+        /// <summary>The prize's name (or the prizes' names joined), or null or empty when none is announced.</summary>
         public string PrizeName;
+
+        /// <summary>How many prizes <see cref="PrizeName"/> names (three with towns.tournament_prizes on).</summary>
+        public int PrizeCount = 1;
 
         /// <summary>The player's party is in this town.</summary>
         public bool IsHere;
@@ -162,7 +165,10 @@ namespace ScarcityAndSteel.Core.Towns
         }
 
         public static string PrizeLine(ArenaListing listing)
-            => "Prize: " + (string.IsNullOrWhiteSpace(listing?.PrizeName) ? "not announced yet" : listing.PrizeName.Trim());
+        {
+            if (string.IsNullOrWhiteSpace(listing?.PrizeName)) return "Prize: not announced yet";
+            return (listing.PrizeCount > 1 ? "Prizes: " : "Prize: ") + listing.PrizeName.Trim();
+        }
 
         /// <summary>
         /// A town's line in the panel: "Sargot, about 1.5 days away", "Pravend (you are here)", or the name alone when the
