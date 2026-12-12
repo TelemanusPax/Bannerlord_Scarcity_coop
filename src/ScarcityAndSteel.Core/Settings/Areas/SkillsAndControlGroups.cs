@@ -19,6 +19,8 @@ namespace ScarcityAndSteel.Core.Settings
         public const string SkillsAwardQuestXp = "skills.awards.quest_xp";
         public const string SkillsXpBoost = "skills.xp_boost.enabled";
         public const string SkillsXpMult = "skills.xp_mult";
+        public const string SkillsCompanionXp = "skills.companion_xp.enabled";
+        public const string SkillsCompanionXpMult = "skills.companion_xp.mult";
         public const string SkillsFlatLearning = "skills.flat_learning.enabled";
         public const string SkillsLearningRate = "skills.learning_rate";
         public const string SkillsNoLearningDecay = "skills.no_learning_decay";
@@ -73,6 +75,10 @@ namespace ScarcityAndSteel.Core.Settings
             Bool(a, K.SkillsXpBoost, true, "Faster skill XP for your clan",
                 "Multiplies skill XP for the player, companions and family by the value below.");
             Float(a, K.SkillsXpMult, 4, 1, 50, "XP multiplier", "Multiplier on skill XP for the player, companions and family.");
+            Bool(a, K.SkillsCompanionXp, true, "Extra XP for companions and family",
+                "Companions and family members of your clan (not you) gain skill XP this many times faster again, on top of the multiplier above: at 4 and 5 they learn 20 times as fast as in vanilla, you 4 times.");
+            Float(a, K.SkillsCompanionXpMult, 5, 1, 50, "Companion and family XP multiplier",
+                "Extra multiplier on skill XP for your companions and family members, on top of the clan's XP multiplier.");
             Bool(a, K.SkillsFlatLearning, true, "Learning rate ignores attributes and focus",
                 "Player, companions and family learn every skill at the rate below, whatever their attributes, focus points or skill level (no learning limit). Off: vanilla learning rates.");
             Float(a, K.SkillsLearningRate, 5, 0.5, 20, "Learning rate",

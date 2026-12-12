@@ -19,6 +19,9 @@ namespace ScarcityAndSteel.Core.Settings
         public const string PartySizeTopTier = "party.size.top_tier_limit";
         public const string PartySizeMemberShare = "party.size.member_share";
         public const string PartySizeAiVanillaJudgement = "party.size.ai_vanilla_judgement";
+        public const string PartyCompanions = "party.companions.enabled";
+        public const string PartyCompanionsMult = "party.companions.limit_mult";
+        public const string EconomyStartsUnlock = "economy.starts.unlock_all";
     }
 
     public static partial class SettingsCatalog
@@ -39,6 +42,12 @@ namespace ScarcityAndSteel.Core.Settings
         static partial void RegisterEconomy()
         {
             const string a = AreaNames.Economy;
+            Bool(a, K.PartyCompanions, true, "More companions",
+                "Your clan's companion limit is multiplied by the value below at every clan tier (vanilla: clan tier + 3, plus perks). Players' clans only; AI clans keep vanilla.");
+            Float(a, K.PartyCompanionsMult, 5, 1, 20, "Companion limit multiplier",
+                "Multiplier on your clan's companion limit: at 5, 15 companions at clan tier 0 and 5 more at every tier (45 at tier 6), perks included.");
+            Bool(a, K.EconomyStartsUnlock, true, "All sandbox starts",
+                "Every start on the new-campaign screen can be picked (king, vassal, mercenary and the naval fleet admiral) without first reaching that stage in another campaign. The game's own record of finished playthroughs is not changed. Single-player: Coop players create their characters without this screen.");
             Bool(a, K.PartySize, true, "Party size grows with clan tier",
                 "Party size limits grow at every clan tier, reaching the top-tier limit at the highest tier.");
             Int(a, K.PartySizeTopTier, 3250, 100, 10000, "Party size at top clan tier",

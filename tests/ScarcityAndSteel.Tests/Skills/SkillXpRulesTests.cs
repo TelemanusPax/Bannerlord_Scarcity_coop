@@ -40,6 +40,44 @@ namespace ScarcityAndSteel.Tests.Skills
         }
 
         [Fact]
+        public void Companions_and_family_get_five_times_more_on_top_of_the_clan_boost()
+        {
+            var defaults = SettingsValues.Defaults();
+            Assert.True(defaults.GetBool(K.SkillsCompanionXp));
+            var clan = SkillXpRules.Multiplier(1f, true, true, defaults.Get(K.SkillsXpMult), false);
+            var companion = SkillXpRules.CompanionAndFamilyMultiplier(clan, true, true, defaults.Get(K.SkillsCompanionXpMult), false);
+            Assert.Equal(20f, companion, 5);
+            // The human players keep the clan boost alone.
+            Assert.Equal(4f, SkillXpRules.CompanionAndFamilyMultiplier(clan, false, true, defaults.Get(K.SkillsCompanionXpMult), false), 5);
+        }
+
+        [Theory]
+        [InlineData(false, true, false)] // a human player
+        [InlineData(true, false, false)] // switched off
+        [InlineData(true, true, true)] // "+N levels" grant
+        public void Companion_multiplier_is_left_alone_when_it_does_not_apply(bool companionOrFamily, bool enabled, bool levelGrant)
+        {
+            Assert.Equal(4f, SkillXpRules.CompanionAndFamilyMultiplier(4f, companionOrFamily, enabled, 5, levelGrant), 5);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        public void Invalid_companion_multipliers_change_nothing(double extra)
+        {
+            Assert.Equal(4f, SkillXpRules.CompanionAndFamilyMultiplier(4f, true, true, extra, false), 5);
+        }
+
+        [Fact]
+        public void Companion_multiplier_works_without_the_clan_boost()
+        {
+            var clan = SkillXpRules.Multiplier(1f, true, false, 4, false);
+            Assert.Equal(5f, SkillXpRules.CompanionAndFamilyMultiplier(clan, true, true, 5, false), 5);
+        }
+
+        [Fact]
         public void Multiplier_follows_the_setting()
         {
             Assert.Equal(10f, SkillXpRules.Multiplier(1f, true, true, 10, false), 5);

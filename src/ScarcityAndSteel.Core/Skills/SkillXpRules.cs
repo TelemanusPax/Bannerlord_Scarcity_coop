@@ -20,6 +20,19 @@ namespace ScarcityAndSteel.Core.Skills
             return (float)(baseMultiplier * boost);
         }
 
+        /// <summary>
+        /// The extra skill XP multiplier for companions and family (1.5.0, DECISIONS SK41), applied on top of
+        /// <see cref="Multiplier"/>: the player clan's heroes other than the human players. Level grants are never
+        /// boosted; a value that is not a positive number leaves the multiplier as it is.
+        /// </summary>
+        public static float CompanionAndFamilyMultiplier(float multiplier, bool isCompanionOrFamily, bool enabled, double extra,
+            bool isLevelGrant)
+        {
+            if (!isCompanionOrFamily || !enabled || isLevelGrant) return multiplier;
+            if (double.IsNaN(extra) || double.IsInfinity(extra) || extra <= 0) return multiplier;
+            return (float)(multiplier * extra);
+        }
+
         /// <summary>Vanilla's base learning rate (before attributes, focus and the learning limit).</summary>
         public const float VanillaBaseLearningRate = 1.25f;
 

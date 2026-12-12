@@ -34,6 +34,9 @@ namespace ScarcityAndSteel.Features.Skills
         {
             return "pool " + (Settings.On(K.SkillsPool) ? "on" : "off") +
                    ", XP x" + (Settings.On(K.SkillsXpBoost) ? Settings.Double(K.SkillsXpMult).ToString("0.##", CultureInfo.InvariantCulture) : "1") +
+                   (Settings.On(K.SkillsCompanionXp)
+                       ? " (companions and family x" + Settings.Double(K.SkillsCompanionXpMult).ToString("0.##", CultureInfo.InvariantCulture) + " more)"
+                       : string.Empty) +
                    ", learning " + (Settings.On(K.SkillsFlatLearning)
                        ? "flat " + Settings.Double(K.SkillsLearningRate).ToString("0.##", CultureInfo.InvariantCulture)
                        : "vanilla, decay " + (Settings.On(K.SkillsNoLearningDecay) ? "off" : "on")) +
