@@ -441,7 +441,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                     text = RefillWindowState.Schedule.Serialize(alive.Contains);
                 }
 
-                dataStore.SyncData(SaveKey, ref text);
+                SavedTextStore.Sync(dataStore, SaveKey, ref text);
                 if (dataStore.IsLoading) Load(text);
             }
             catch (Exception ex)

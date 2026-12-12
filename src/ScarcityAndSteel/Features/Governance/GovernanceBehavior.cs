@@ -53,7 +53,7 @@ namespace ScarcityAndSteel.Features.Governance
             {
                 string text = null;
                 if (dataStore.IsSaving && _state != null) text = GovSerializer.Write(_state);
-                dataStore.SyncData(SaveKey, ref text);
+                SavedTextStore.Sync(dataStore, SaveKey, ref text);
                 if (!dataStore.IsLoading) return;
                 if (text == null)
                 {

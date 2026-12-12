@@ -86,7 +86,7 @@ namespace ScarcityAndSteel.Features.Diplomacy
                 string text = null;
                 // A co-op player's game (if it saves at all) keeps the freshest ledger it has seen.
                 if (dataStore.IsSaving) text = WarLedgerCodec.Write(View);
-                dataStore.SyncData(SaveKey, ref text);
+                SavedTextStore.Sync(dataStore, SaveKey, ref text);
                 if (!dataStore.IsLoading) return;
                 if (text == null)
                 {

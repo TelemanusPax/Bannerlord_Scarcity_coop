@@ -25,7 +25,7 @@ namespace ScarcityAndSteel.Infrastructure
             try
             {
                 var text = dataStore.IsSaving ? SettingsService.SerializeForSave() : null;
-                dataStore.SyncData(SettingsKey, ref text);
+                SavedTextStore.Sync(dataStore, SettingsKey, ref text);
                 if (dataStore.IsLoading) SettingsService.ApplyFromSave(text);
             }
             catch (Exception ex)

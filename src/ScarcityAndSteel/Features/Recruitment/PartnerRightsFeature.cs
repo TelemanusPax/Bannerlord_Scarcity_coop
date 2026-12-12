@@ -70,7 +70,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             try
             {
                 var text = dataStore.IsSaving ? PartnerRights.Table.Serialize() : null;
-                dataStore.SyncData(SaveKey, ref text);
+                SavedTextStore.Sync(dataStore, SaveKey, ref text);
                 if (dataStore.IsLoading) PartnerRights.Load(text);
             }
             catch (Exception ex)
