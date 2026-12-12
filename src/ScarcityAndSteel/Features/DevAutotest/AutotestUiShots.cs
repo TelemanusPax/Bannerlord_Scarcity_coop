@@ -80,6 +80,25 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Add("arena_shown_again", AutotestArenaPanel.CheckShownAgain, 0.5, false);
             Add("arena_back", AutotestArenaPanel.GoBack, 1.5, false);
             Add("arena_gone", AutotestArenaPanel.CheckGone, 0.5, false);
+            // Trade tips (1.5.0): in a second town, so the first town's prices have been heard; the panel on the market's
+            // trade screen, out of the way of an item's tooltip, folded and opened, every figure at Trade 150, gone
+            // with the screen.
+            var second = AutotestTradePanel.SecondTown(settlement);
+            Add("trade_town", () => EnterTown(second), 4, false);
+            Add("trade_open", AutotestTradePanel.OpenMarket, 3, false);
+            Add("trade_panel", AutotestTradePanel.CheckShown, 1, true);
+            Add("trade_hover", AutotestTradePanel.HoverItem, 1, false);
+            Add("trade_tooltip", AutotestTradePanel.CheckBesideTooltip, 0.5, true);
+            Add("trade_unhover", AutotestTradePanel.Unhover, 1, false);
+            Add("trade_back", AutotestTradePanel.CheckBackAfterTooltip, 0.5, false);
+            Add("trade_fold", AutotestTradePanel.Fold, 1, false);
+            Add("trade_folded", AutotestTradePanel.CheckFolded, 0.5, true);
+            Add("trade_unfold", AutotestTradePanel.Unfold, 1, false);
+            Add("trade_opened", AutotestTradePanel.CheckOpen, 0.5, false);
+            Add("trade_master", AutotestTradePanel.MasterTrader, 1, false);
+            Add("trade_panel_full", AutotestTradePanel.CheckAllFigures, 0.5, true);
+            Add("trade_close", AutotestTradePanel.Close, 2, false);
+            Add("trade_gone", AutotestTradePanel.CheckGone, 0.5, false);
             Add("town_leave", LeaveTown, 2, false);
             Log.Info("[autotest] UI shots: " + _steps.Count + " step(s) in " + (settlement?.Name?.ToString() ?? "no town") + ", saving to " + folder);
         }
@@ -153,7 +172,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             LeaveTown();
             main.Position = town.GatePosition;
             EncounterManager.StartSettlementEncounter(main, town);
-            Log.Info("[autotest] entered " + town.Name + " for the recruitment screen (menu " +
+            Log.Info("[autotest] entered " + town.Name + " (menu " +
                      (Campaign.Current?.CurrentMenuContext?.GameMenu?.StringId ?? "none") + ")");
         }
 

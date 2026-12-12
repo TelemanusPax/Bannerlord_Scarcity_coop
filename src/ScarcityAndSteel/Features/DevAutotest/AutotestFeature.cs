@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using HarmonyLib;
@@ -23,6 +24,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// in-game days, logs a daily summary and a final verdict to the Scarcity & Steel log, and quits the game.
     /// With /sns_autotest_battles:N (default 0) it first runs N real field battles (<see cref="AutotestBattles"/>);
     /// with /sns_autotest_squad as well, each of them is the squad test (<see cref="AutotestSquad"/>).
+    /// With /sns_autotest_load:NAME it loads the save NAME (a copy the script makes of a real campaign) instead of starting
+    /// a new campaign, to check that an ongoing campaign carries on under this build.
     /// It never saves. In a Coop server process it only observes (Coop creates the campaign, no battles) and quits after
     /// N days.
     /// </summary>
@@ -39,6 +42,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static readonly int TargetBattles = ReadIntArg("/sns_autotest_battles:", 0);
         private static readonly bool UiShotsRequested = HasFlag("/sns_autotest_ui");
         private static readonly bool SquadRequested = HasFlag("/sns_autotest_squad");
+        private static readonly string LoadSaveName = ReadStringArg("/sns_autotest_load:");
+
+        /// <summary>The run loaded an existing save (/sns_autotest_load) instead of starting a new campaign.</summary>
+        internal static bool LoadedSave => IsActive && LoadSaveName != null;
 
         private static double MaxRunMinutes => MaxRealMinutes + TargetBattles * MinutesPerBattle;
 
@@ -138,6 +145,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     {
                         Finish("save blocking failed; not starting a campaign");
                     }
+                    else if (state is InitialState && _phaseSeconds > 3 && LoadSaveName != null)
+                    {
+                        Enter(Phase.StartingGame, "loading the save " + LoadSaveName);
+                        LoadSave(LoadSaveName);
+                    }
                     else if (state is InitialState && _phaseSeconds > 3)
                     {
                         Enter(Phase.StartingGame, "starting a new sandbox campaign");
@@ -172,6 +184,36 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 case Phase.Running:
                     TickRunning(state);
                     break;
+            }
+        }
+
+        /// <summary>
+        /// Loads a save the way the game's load screen does once the player has confirmed (SandBoxSaveHelper's
+        /// LoadGameAction), without its module and version prompts: the save is a copy of a campaign made with an earlier
+        /// version of this mod, which is what the run checks.
+        /// </summary>
+        private void LoadSave(string name)
+        {
+            try
+            {
+                var result = MBSaveLoad.LoadSaveGameData(name);
+                if (result == null || !result.Successful)
+                {
+                    var errors = result?.Errors == null ? "no result" : string.Join("; ", result.Errors.Select(e => e?.ToString()));
+                    Finish("could not load the save " + name + ": " + errors);
+                    return;
+                }
+
+                var meta = result.MetaData;
+                string Read(string key) => meta != null && meta.TryGetValue(key, out var v) ? v : "?";
+                Log.Info("[autotest] loading the save " + name + ": made with Scarcity & Steel " + Read("Module_ScarcityAndSteel") + ", Coop " +
+                         Read("Module_Coop") + ", game " + Read("ApplicationVersion") + ", day " + Read("DayLong") + ", modules " + Read("Modules") + ".");
+                MBGameManager.StartNewGame(new SandBox.SandBoxGameManager(result));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("dev.autotest", ex, "loading the save " + name);
+                Finish("could not load the save " + name + ": " + ex.Message);
             }
         }
 
@@ -255,6 +297,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (campaign == null || !(state is TaleWorlds.CampaignSystem.GameState.MapState))
             {
                 if (_startDay >= 0 && _phaseSeconds > 900) Finish("STUCK outside the map (state " + state?.GetType().Name + ")");
+                // A Coop server waits here for Coop to create or load the campaign; a save that fails to load leaves it at the menu.
+                else if (_startDay < 0 && campaign == null && _phaseSeconds > 600) Finish("STUCK: no campaign after 10 minutes (state " + state?.GetType().Name + ")");
                 return;
             }
 
@@ -268,6 +312,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     WatchFiefOwners();
                     LogSnapshot("start");
                     AutotestRetiredAmmo.CheckAtStart();
+                    AutotestTournamentDuel.Check();
+                    AutotestSaveCheck.Run("start");
                     if (UiShotsRequested && !NetworkRole.IsCoopServer)
                         _ui = new AutotestUiShots(System.IO.Path.GetDirectoryName(Log.FilePath));
                 }
@@ -301,7 +347,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             CloseInterruptions();
             if (CheckStall(state)) return;
 
-            if (!NetworkRole.IsCoopServer && campaign.TimeControlMode != CampaignTimeControlMode.UnstoppableFastForward)
+            if (NetworkRole.IsCoopServer) KeepCoopServerTimeRunning(campaign);
+            else if (campaign.TimeControlMode != CampaignTimeControlMode.UnstoppableFastForward)
                 campaign.TimeControlMode = CampaignTimeControlMode.UnstoppableFastForward;
 
             var elapsed = CampaignTime.Now.ToDays - _startDay;
@@ -678,6 +725,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 LogWars();
                 LogStatus();
                 AutotestRetiredAmmo.CheckAtEnd();
+                AutotestSaveCheck.Run("end");
             }
             var battlesFailed = _battles != null && (_battles.Failed > 0 || _battles.ChecksFailed > 0);
             var verdict = failure == null && Log.ErrorCount == 0 && !battlesFailed ? "PASS" : "FAIL";
@@ -716,6 +764,24 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
         }
 
+        private static string ReadStringArg(string prefix)
+        {
+            try
+            {
+                foreach (var a in Environment.GetCommandLineArgs())
+                {
+                    if (a.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && a.Length > prefix.Length)
+                        return a.Substring(prefix.Length).Trim('"');
+                }
+            }
+            catch
+            {
+                // ignored
+            }
+
+            return null;
+        }
+
         private static int ReadIntArg(string prefix, int fallback)
         {
             try
@@ -737,26 +803,55 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         /// <summary>
         /// In soak-test mode nothing may ever be written to the player's save folder: every save path of the
-        /// campaign's SaveHandler (autosave, forced autosave, quick save, save as) is blocked.
+        /// campaign's SaveHandler (autosave, forced autosave, quick save, save as) is blocked, and so is Game.Save itself,
+        /// where every save ends (a Coop server also saves through it directly, and Coop writes the session's .json from
+        /// its own prefix there). The blocks run first (Priority.First), so a prefix of another mod's after them is
+        /// skipped with the save.
         /// </summary>
         public override void OnLoad(Harmony harmony)
         {
             if (!IsActive) return;
             Log.Info("[autotest] enabled: " + TargetDays + " days" + (TargetBattles > 0 ? " after " + TargetBattles + " field battle(s)" : string.Empty) +
                      ". All saving is blocked in this session.");
-            var block = new HarmonyMethod(AccessTools.Method(typeof(AutotestFeature), nameof(BlockSave)));
+            var block = new HarmonyMethod(AccessTools.Method(typeof(AutotestFeature), nameof(BlockSave))) { priority = Priority.First };
+            var targets = new List<(string Name, System.Reflection.MethodInfo Method)>();
             foreach (var name in new[] { "TryAutoSave", "ForceAutoSave", "SignalAutoSave", "QuickSaveCurrentGame", "SaveAs" })
+                targets.Add(("SaveHandler." + name, AccessTools.Method(typeof(SaveHandler), name)));
+            targets.Add(("Game.Save", AccessTools.Method(typeof(Game), "Save")));
+            foreach (var target in targets)
             {
-                var target = AccessTools.Method(typeof(SaveHandler), name);
-                if (target == null)
+                if (target.Method == null)
                 {
-                    Log.Error("dev.autotest", "SaveHandler." + name + " not found; refusing to run the soak test.");
+                    Log.Error("dev.autotest", target.Name + " not found; refusing to run the soak test.");
                     _saveBlockFailed = true;
                     continue;
                 }
 
-                harmony.Patch(target, prefix: block);
+                harmony.Patch(target.Method, prefix: block);
             }
+        }
+
+        private static System.Reflection.MethodInfo _coopOverrideTime;
+        private static bool _coopTimeLooked;
+
+        /// <summary>
+        /// A Coop server with no player connected keeps campaign time paused (Coop's DisconnectedPlayersServerHandler:
+        /// unpausing needs a connected player) and ignores the TimeControlMode setter. For the soak of a server run, set
+        /// it through Coop's own TimePatches.OverrideTimeControlMode (reflection; test runs only, never in play).
+        /// </summary>
+        private static void KeepCoopServerTimeRunning(Campaign campaign)
+        {
+            if (campaign.TimeControlMode == CampaignTimeControlMode.UnstoppableFastForward) return;
+            if (!_coopTimeLooked)
+            {
+                _coopTimeLooked = true;
+                var type = AccessTools.TypeByName("GameInterface.Services.Heroes.Patches.TimePatches");
+                _coopOverrideTime = type == null ? null : AccessTools.Method(type, "OverrideTimeControlMode", new[] { typeof(CampaignTimeControlMode) });
+                Log.Info("[autotest] Coop server: no player is connected, so Coop keeps time paused; " +
+                         (_coopOverrideTime != null ? "running it at fast-forward through Coop's TimePatches.OverrideTimeControlMode (test only)." : "Coop's TimePatches.OverrideTimeControlMode was not found, so time stays paused."));
+            }
+
+            _coopOverrideTime?.Invoke(null, new object[] { CampaignTimeControlMode.UnstoppableFastForward });
         }
 
         private static bool _saveBlockFailed;

@@ -42,6 +42,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
                 var before = RetiredAmmunitionBehavior.CountEverywhere();
                 var main = MobileParty.MainParty;
+                // A Coop server's own main party is a placeholder outside MobileParty.All: no player uses it and no sweep visits it.
+                if (main != null && !MobileParty.All.Contains(main)) main = null;
                 var town = Town.AllTowns.FirstOrDefault(t => t?.Settlement != null)?.Settlement;
                 var lord = MobileParty.AllLordParties.FirstOrDefault(p => p != null && p != main && p.IsActive && p.ItemRoster != null);
                 var put = 0;

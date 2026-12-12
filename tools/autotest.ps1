@@ -22,6 +22,19 @@
   mod's log is then ScarcityAndSteel_client.log. Coop v0.1.8 applies its game patches only when a session starts
   (hosting or joining) and keeps them until the game closes, so this run plays like single-player with Coop's
   assemblies and start-up patches loaded.
+  With -LoadSave NAME the harness loads a copy of the save NAME from the game's save folder instead of starting a new
+  campaign (/sns_autotest_load), to check that an ongoing campaign carries on under this build. The script copies
+  NAME.sav to SnsAutotest_NAME.sav, loads that copy and deletes it when the game has exited; the original is only
+  read. A save made in co-op lists Coop among its modules, so pass -WithCoop with it.
+  With -CoopServer -LoadSave NAME the copy is loaded the way Coop's Host button loads a save: a Coop server process
+  (/server /coopsave), which applies Coop's patches first and then loads the copy and its co-op session (NAME.json,
+  copied too). No player connects, so the run checks that the server loads the campaign and runs it with this build;
+  Coop keeps time paused without a player, and the harness sets it running through Coop's own time control. The
+  server is not listed (every -CoopServer run passes /coopvisibility None). Add -NoStoryMode when the save was made
+  without StoryMode (co-op saves are).
+  Before every run the script fingerprints each file in the game's save folder (and, for -LoadSave and -CoopServer
+  runs, copies them aside); afterwards it compares them, puts back any file the run changed or deleted, deletes the
+  copies it made and lists any other new file.
   When the list of loaded modules differs from the game's last start (with and without -WithCoop, say), the game
   shows an OK-only "Mod change detected" notice (it clears its runtime shader cache) and waits; the script presses
   OK on that exact notice and on nothing else.
@@ -33,6 +46,8 @@
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 6 -Squad   # squad test, every variant from both sides
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 30 -CoopServer   # Coop server process
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -Battles 1 -WithCoop   # Coop loaded, no session
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 2 -WithCoop -LoadSave CoopPrePatchSave   # a copy of a real campaign
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -CoopServer -NoStoryMode -LoadSave CoopPrePatchSave   # as Coop hosts it
 #>
 param(
     [int]$Days = 30,
@@ -41,6 +56,8 @@ param(
     [switch]$Squad,
     [switch]$CoopServer,
     [switch]$WithCoop,
+    [string]$LoadSave,
+    [switch]$NoStoryMode,
     [int]$TimeoutMinutes = 75,
     [string]$GameFolder = 'C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord'
 )
@@ -55,15 +72,59 @@ if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { throw 'Ste
 
 & (Join-Path $PSScriptRoot 'deploy.ps1') -GameFolder $GameFolder
 
-$modules = @('Native', 'SandBoxCore', 'Sandbox', 'StoryMode', 'CustomBattle')
+$modules = @('Native', 'SandBoxCore', 'Sandbox')
+if (-not $NoStoryMode) { $modules += 'StoryMode' }
+$modules += 'CustomBattle'
 if ($CoopServer -or $WithCoop) { $modules += 'Coop' }
 $modules += 'ScarcityAndSteel'
 $gameArgs = @('/singleplayer')
-if ($CoopServer) { $gameArgs += '/server' }
+# A test server is never listed: Coop lists a server publicly unless told otherwise (/coopvisibility).
+if ($CoopServer) { $gameArgs += @('/server', '/coopvisibility', 'None') }
 $gameArgs += @('/sns_autotest', "/sns_autotest_days:$Days")
 if ($Battles -gt 0) { $gameArgs += "/sns_autotest_battles:$Battles" }
 if ($UiShots) { $gameArgs += '/sns_autotest_ui' }
 if ($Squad) { $gameArgs += '/sns_autotest_squad' }
+$saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
+
+# The save folder before the run: every file's size and hash, and for -LoadSave / -CoopServer runs a copy of each, so a
+# file the run changes or deletes can be put back.
+function Get-SaveFolderState([string]$folder) {
+    $state = @{}
+    if (-not (Test-Path -LiteralPath $folder)) { return $state }
+    foreach ($file in Get-ChildItem -LiteralPath $folder -File) {
+        $state[$file.Name] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+    }
+    return $state
+}
+$savesBefore = Get-SaveFolderState $saveDir
+$saveBackup = $null
+if ($LoadSave -or $CoopServer) {
+    $saveBackup = Join-Path $env:TEMP ('sns_autotest_saves_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+    New-Item -ItemType Directory -Path $saveBackup -Force | Out-Null
+    foreach ($name in $savesBefore.Keys) { Copy-Item -LiteralPath (Join-Path $saveDir $name) -Destination (Join-Path $saveBackup $name) }
+    "Save folder: $($savesBefore.Count) file(s) fingerprinted and copied to $saveBackup for the run."
+} else {
+    "Save folder: $($savesBefore.Count) file(s) fingerprinted for the run."
+}
+
+$saveCopies = @()
+if ($LoadSave) {
+    $saveFile = Join-Path $saveDir "$LoadSave.sav"
+    if (-not (Test-Path -LiteralPath $saveFile)) { throw "No save named $LoadSave in $saveDir." }
+    $copyName = "SnsAutotest_$LoadSave"
+    $saveCopy = Join-Path $saveDir "$copyName.sav"
+    Copy-Item -LiteralPath $saveFile -Destination $saveCopy -Force
+    $saveCopies += $saveCopy
+    $sessionFile = Join-Path $saveDir "$LoadSave.json"
+    if ($CoopServer -and (Test-Path -LiteralPath $sessionFile)) {
+        $sessionCopy = Join-Path $saveDir "$copyName.json"
+        Copy-Item -LiteralPath $sessionFile -Destination $sessionCopy -Force
+        $saveCopies += $sessionCopy
+    }
+    "Loading a copy of $LoadSave ($(($saveCopies | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')); the original is only read."
+    if ($CoopServer) { $gameArgs += @('/coopsave', $copyName) }
+    else { $gameArgs += "/sns_autotest_load:$copyName" }
+}
 $gameArgs += ('_MODULES_*' + ($modules -join '*') + '*_MODULES_')
 
 # The harness allows itself 12 more real minutes per battle; wait a little longer than that.
@@ -124,6 +185,42 @@ while (-not $p.WaitForExit(2000)) {
     }
 }
 "Game exited after $([int]((Get-Date) - $started).TotalMinutes) minutes with code $($p.ExitCode)."
+foreach ($copy in $saveCopies) {
+    if (Test-Path -LiteralPath $copy) {
+        Remove-Item -LiteralPath $copy -Force
+        "Deleted the save copy $copy."
+    }
+}
+
+# The save folder after the run: put back anything changed or deleted, delete the run's own new files, list others.
+$savesAfter = Get-SaveFolderState $saveDir
+$saveFolderChanged = $false
+foreach ($name in $savesBefore.Keys) {
+    if ($savesAfter.ContainsKey($name) -and $savesAfter[$name] -eq $savesBefore[$name]) { continue }
+    $saveFolderChanged = $true
+    $what = if ($savesAfter.ContainsKey($name)) { 'changed' } else { 'deleted' }
+    if ($saveBackup -and (Test-Path -LiteralPath (Join-Path $saveBackup $name))) {
+        Copy-Item -LiteralPath (Join-Path $saveBackup $name) -Destination (Join-Path $saveDir $name) -Force
+        "SAVE FOLDER: $name was $what by the run; put back from the copy taken before it."
+    } else {
+        "SAVE FOLDER: $name was $what by the run (no copy to put back)."
+    }
+}
+foreach ($name in $savesAfter.Keys) {
+    if ($savesBefore.ContainsKey($name)) { continue }
+    if ($name -like 'SnsAutotest_*') {
+        Remove-Item -LiteralPath (Join-Path $saveDir $name) -Force
+        "Save folder: deleted $name, written by the run."
+    } else {
+        $saveFolderChanged = $true
+        "SAVE FOLDER: new file $name after the run (left in place)."
+    }
+}
+if (-not $saveFolderChanged) { "Save folder: unchanged by the run ($($savesBefore.Count) file(s) checked)." }
+if ($saveBackup) {
+    if ($saveFolderChanged) { "Kept the copies in $saveBackup." }
+    else { Remove-Item -LiteralPath $saveBackup -Recurse -Force }
+}
 
 $role = if ($CoopServer) { 'server' } elseif ($WithCoop) { 'client' } else { 'local' }
 $ourLog = Join-Path $logDir "ScarcityAndSteel_$role.log"
