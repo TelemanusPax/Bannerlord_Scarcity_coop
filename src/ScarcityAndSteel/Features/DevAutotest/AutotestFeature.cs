@@ -286,8 +286,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private void TickRunning(GameState state)
         {
             var campaign = Campaign.Current;
-            // A UI shot step can have the party screen open: the game's PartyState sits on top of the map.
-            if (campaign != null && _ui != null && !_ui.IsDone && state is TaleWorlds.CampaignSystem.GameState.PartyState)
+            // A UI shot step can have the party screen or a market's trade screen open: the game's PartyState or
+            // InventoryState sits on top of the map.
+            if (campaign != null && _ui != null && !_ui.IsDone &&
+                (state is TaleWorlds.CampaignSystem.GameState.PartyState || state is TaleWorlds.CampaignSystem.GameState.InventoryState))
             {
                 _ui.Tick();
                 _lastProgressUtc = DateTime.UtcNow;
