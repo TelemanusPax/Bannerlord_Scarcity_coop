@@ -1,9 +1,11 @@
 # Recruitment, captivity and economy (work package A)
 
-Spec sections 1 (recruitment scarcity), 2 (ransom, escape) and 8 (party size, wages, upgrades, workshops).
-Code: `src/ScarcityAndSteel/Features/Recruitment/`, `src/ScarcityAndSteel/Features/Economy/`; pure maths in
-`src/ScarcityAndSteel.Core/Recruitment/` and `src/ScarcityAndSteel.Core/Economy/` (tests in
-`tests/ScarcityAndSteel.Tests/Recruitment/` and `/Economy/`). Vanilla formulas below were read from the v1.5.7 IL.
+Spec sections 1 (recruitment scarcity), 2 (ransom, escape) and 8 (party size, wages, upgrades, workshops). 1.5.0 adds
+a larger companion limit for the players' clans and every sandbox start unlocked (DECISIONS RE41, RE42).
+Code: `src/ScarcityAndSteel/Features/Recruitment/`, `src/ScarcityAndSteel/Features/Economy/`,
+`src/ScarcityAndSteel/Features/Starts/`; pure maths in `src/ScarcityAndSteel.Core/Recruitment/` and
+`src/ScarcityAndSteel.Core/Economy/` (tests in `tests/ScarcityAndSteel.Tests/Recruitment/` and `/Economy/`). Vanilla
+formulas below were read from the v1.5.7 IL.
 
 ## Features and settings
 
@@ -22,6 +24,8 @@ Code: `src/ScarcityAndSteel/Features/Recruitment/`, `src/ScarcityAndSteel/Featur
 | Wages (`economy.wages`) | Party wage total ×0.2, players and AI, garrisons included (exact scaling of the `GetTotalWage` ExplainedNumber; a tooltip line shows it). Per-troop wage displays stay vanilla. | `economy.wages.enabled` (true), `.mult` (0.2) |
 | Upgrade cost (`economy.upgrade`) | Troop upgrade gold cost ×7, players and AI (exact scaling of `GetGoldCostForUpgrade`). | `economy.upgrade.enabled` (true), `.mult` (7) |
 | Workshop revenue (`economy.workshop`) | Vanilla pays the clan leader `max(0, capital − initial capital) / RevenueSmoothenFraction` per workshop per day and withdraws the same from the workshop. The withdrawal stays vanilla; the clan's daily income gets a "Workshop revenue bonus" line of (mult − 1) × that payout, so the owner receives ×15. | `economy.workshop.enabled` (true), `.mult` (15) |
+| More companions (`party.companions`, 1.5.0) | DECISIONS RE41. A human player's clan (the main hero's in single-player; either player's in co-op, Coop's *join clan* included: the clan counts when its leader is a human player) gets the game's companion limit × `limit_mult`. Vanilla (`DefaultClanTierModel.GetCompanionLimit`): clan tier + 3, plus the clan leader's Leadership perk *We Pledge Our Swords* and Charm perk *Camaraderie*. The whole limit is multiplied, so at 5 every clan tier adds 5 companions instead of 1: 15 at tier 0, 20 at tier 1 … 45 at tier 6, and the perks' bonus is multiplied too. Rounded to whole companions and never below vanilla; a multiplier of 1 or less keeps vanilla. A `ClanTierModel` decorator over `GetCompanionLimit`, the only source of `Clan.CompanionLimit`, which the hiring dialogs and the clan screen read. AI clans keep vanilla. | `party.companions.enabled` (true, new), `.limit_mult` (5, 1 to 20, new) |
+| All sandbox starts (`economy.starts`, 1.5.0) | DECISIONS RE42. Every start on the new-campaign screen can be picked: the king, vassal and mercenary starts (and the naval DLC's fleet admiral, when present) are no longer greyed out until a campaign has reached that stage once. A postfix on `ListAdvancedStartOption.GetItemCondition` answers "enabled" for the screen's start list (`StartType`); the world-scenario and kingdom lists keep their own conditions. The game's unlock flags in the player's game config are never written, so switching the setting off brings the locks back. The game applies the chosen start as usual and doesn't check the lock again. It only matters when a campaign is created, so it changes nothing in a running campaign. | `economy.starts.unlock_all` (true, new) |
 
 "Defeat is crippling" is the combined effect: a defeated lord's new party starts empty (no-spawn), refills only
 from slow volunteer pools he has rights to (paying a premium outside his own fiefs), mercenaries at three times the vanilla price and his own garrisons, pays ×7 to upgrade, and lords
@@ -49,6 +53,8 @@ sit in captivity ×3 / ×10 longer and cost ×5 to ransom.
 | Partner rights, owner client: pop-up, fief menu option, typed `!grant` / `!refuse` / `!withdraw` (prefix on Coop's `ChatVM.ActionSend`) | Co-op client of the fief's lord. Sends the answer as a tagged direct message; it counts when the stamped copy comes back. |
 | Partner rights in the rules (`RightsService.Decide`) | Every machine, from its copy of the answers table; the server's copy decides the price Coop charges. |
 | Who is a human player | Single-player: the main hero. Co-op: Coop's player registry (`HeroExtensions.IsPlayerHero`, by reflection). |
+| Companion limit: `ClanTierModel` decorator over `GetCompanionLimit` (1.5.0); every other `ClanTierModel` member goes straight to the previous model | Every machine; deterministic (clan leader, clan tier, perks, settings), so every machine gives a clan the same limit. A client counts its own main hero as a player directly and the other player through Coop's registry. |
+| All sandbox starts: postfix on `ListAdvancedStartOption.GetItemCondition` (1.5.0) | The machine showing the new-campaign screen; UI only. In co-op that is the host's single-player screen: Coop's joiners create their characters without it, and a host's single-player hero is not the one the host plays. |
 
 ## How state reaches both players
 
@@ -75,6 +81,9 @@ sit in captivity ×3 / ×10 longer and cost ×5 to ransom.
   a player who joins later gets the server's table with the save. The table is the only custom save data.
 * Co-op premiums and rights fees: the lord's gold is changed on the server with `GiveGoldAction`, which Coop
   replicates.
+* Companion limit (1.5.0): nothing travels. Each machine computes the limit from the synchronised clan (leader, tier,
+  perks) and the host's settings. Hiring itself is unchanged: the game's own hiring, which Coop handles as before.
+* All sandbox starts (1.5.0): nothing to send; the screen exists only before a campaign is created.
 
 ## Save safety
 
@@ -83,7 +92,8 @@ Two strings are saved, each by its own campaign behaviour, no saveable types:
 * the partner-rights answers table, key `sns_partner_rights_v1` (`v1;owner|requester|settlement|G or R|day;...`,
   hero and settlement StringIds, `*` for all fiefs). Single-player saves hold an empty table. An unknown format or
   unreadable entries are skipped with a log warning (the partner policy decides there).
-* the refill window's due days, key `sns_refill_due_v1` (`v1;notable|day,day;...`: the notable's StringId,
+* the refill window's due days, key `sns_refill_due_v1`, saved in pieces when too long for one saved string (since
+  1.5.0, DECISIONS S12) (`v1;notable|day,day;...`: the notable's StringId,
   percent-escaped where it holds a separator, and whole campaign days, earliest first; notables that have died are
   left out). An unknown format or unreadable entries are skipped with a log warning; those notables' empty slots then
   get a full window at the next daily update. A save from before this version has no such string: every empty slot
@@ -100,6 +110,12 @@ loads without the mod; checked against the v1.5.7 code, every game use of the ar
 or within the array's length (daily refill and ordering, AI recruiting, the player's list, AI scoring, garrison
 auto-recruitment, the purchase, the Naval DLC's fix-up, the story-mode tutorial), so slots 6–29 are simply ignored
 and kept. Their recruits come back if the mod returns.
+
+The companion limit and the sandbox starts (1.5.0) save nothing: a model and a screen condition, no save keys, no
+saveable types. A campaign saved with 1.4.0 loads as before and gets the larger limit at once. The game's unlock
+flags for the starts live in the player's game config, which the mod never writes. If the limit is lowered again
+(setting off, a smaller multiplier, the mod removed), the mod dismisses nobody; the clan just has more companions than
+its limit.
 
 ## Co-op risks and limits
 
@@ -170,6 +186,14 @@ and kept. Their recruits come back if the mod returns.
 * Chaining: the culture package's VolunteerModel decorator (troop type) and AI-recruitment patches chain with ours.
   If another decorator of `FindAppropriateInitialRosterForMobileParty` builds rosters itself instead of calling its
   base model, it must respect `recruit.no_spawn` after the campaign has started.
+* **Companion limit (1.5.0)** tells the players' clans apart with Coop's `HeroExtensions.IsPlayerHero` (by
+  reflection, as above). If a Coop update renames it, the server gives every clan the vanilla limit, while each
+  client still shows the larger limit for the clan its own character leads (logged once). A player who joined the
+  other player's clan counts through that clan's leader. Another mod's `ClanTierModel` added after ours that doesn't
+  call the previous one replaces the larger limit.
+* **All sandbox starts (1.5.0)** is single-player only in practice: Coop's joiners create their characters without
+  the new-campaign screen, so it changes nothing in a co-op session. A game version whose start list has another id
+  than `StartType` keeps its locks (the patch finds nothing to unlock).
 
 ## Playtest checklist
 
@@ -211,6 +235,8 @@ and kept. Their recruits come back if the mod returns.
 | Co-op: B recruits in B's own fief (both with and without Serfdom / Noble Retinues in B's kingdom). | Host and client show the same price (a quarter, or 0); the gold taken matches; with 0 the recruits still join. |
 | Co-op: empty a notable on the client, then play on for 84 to 126 days. | The slots refill on the host and on the client together (Coop's slot sync), never before day 84; the client's hint on an empty slot stays the game's own. Host `sns.status` shows the timed slots; the client's says "timed by the host". |
 | Co-op host log (`ScarcityAndSteel_server.log`). | No "was not found" warnings for Coop's chat, player registry or recruitment purchase; each confirmed answer is logged. |
+| (1.5.0) Clan screen and tavern companions at clan tier 0 and after the clan reaches tier 1. | Companion limit 15 at tier 0, 20 at tier 1 (plus the perks' bonus, times 5), and you can hire companions up to it. `sns.status`: "companion limit x5 for players' clans (your clan: 15 at tier 0)". AI clans keep the vanilla limit. Co-op: both players' clans get the larger limit, and each player can hire up to it; the host's log has no "Coop's IsPlayerHero not found" warning. |
+| (1.5.0) Start a new sandbox campaign. | The king, vassal and mercenary starts (and the naval DLC's fleet admiral, if installed) can all be picked, none greyed out; the chosen start is applied. With `economy.starts.unlock_all` off (main-menu settings) the game's locks are back. |
 
 ## Decisions
 
@@ -260,3 +286,5 @@ and kept. Their recruits come back if the mod returns.
 | Wages scale the total, not per-troop wages. | ×0.2 of small integer wages would round most troops to 0. |
 | Scaling via `Add(base × (mult − 1))`, not `AddFactor`. | ExplainedNumber factors add up; a −80% factor plus perks could reach 0. |
 | Workshop bonus paid on top of an unchanged withdrawal. | Withdrawing ×15 from the workshop would bankrupt it. |
+| (RE41) 1.5.0: a human player's clan (Coop's *join clan* included) gets the game's companion limit × 5: 15 at clan tier 0, 5 more at every tier, 45 at tier 6, the perks' bonus multiplied too; a `ClanTierModel` decorator over `GetCompanionLimit`; AI clans keep vanilla. | The user asked to increase the companion limit "by 5x per level". Multiplying the whole limit makes it 5 times vanilla at every tier and makes each tier add 5 instead of 1, which fits both readings. The limit belongs to the clan, so it counts companions leading their own parties too, as in vanilla. |
+| (RE42) 1.5.0: every start on the new-campaign screen can be picked (`economy.starts.unlock_all`); the screen's start list is answered "enabled", the game's unlock flags are never written, and the world-scenario and kingdom lists keep their conditions. | The user asked to unlock all sandbox starts, vassal and king included. The game applies the chosen start as usual and doesn't check the lock again. It only matters when a campaign is created, so it changes nothing in the running campaign, and in co-op it is the host's single-player screen only. |

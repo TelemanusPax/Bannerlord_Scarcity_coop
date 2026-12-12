@@ -1,9 +1,10 @@
-# Towns: tournaments everywhere, the arena's tournament list, development on the map, culture in the town windows
+# Towns: tournaments everywhere, three prizes and bigger bets, the arena's tournament list, trade tips, development on the map, culture in the town windows
 
 Lead-owned items from the second feature list (Imp #1, Imp #2 and "City Upgrades aka Projects ... visible counter or
 icon that can be seen on the world map"), and the tournament list at the arena ("EZ Arena Info": where the active
 arenas are, without talking to the tournament master). Settings area "Towns" (`towns.*`), plus
-`culture.nameplate.on_map`.
+`culture.nameplate.on_map`. 1.5.0 adds three prizes per tournament, bigger tournament bets and trade tips in town
+markets (DECISIONS TW14-TW16), and player duels in co-op tournaments (DECISIONS CO30, described in coop.md).
 
 ## Features and settings
 
@@ -11,6 +12,29 @@ arenas are, without talking to the tournament master). Settings area "Towns" (`t
   and at the latest on day 15, then waits until 15 days after it began before a new one may start, by chance. With
   this on, a tournament runs its full 15 days and a new one starts the next day (`towns.tournaments.start_chance`,
   1 = always; lower it for a gap). Besieged towns and towns in revolt keep vanilla's chance (none).
+- **Three tournament prizes** (`towns.tournament_prizes.enabled`, on; 1.5.0, DECISIONS TW14). A tournament awards an
+  armour piece (head, body, leg or hand armour, or a cape), a weapon and a standard instead of one prize. The game's
+  own prize is one of the three. The other two come from the pool the game drew its prize from (the elite pool of a
+  big tournament if it holds the prize, else the regular one), each at about the same relative value in its own kind:
+  the item at the prize's place in that kind's list sorted by value, within a window a quarter of the list wide,
+  picked by a hash of the town and the game's prize, so every machine gets the same three. The elite pool holds no
+  standards, so a big tournament's standard comes from the upper half of the regular pool. When the game draws a
+  prize of another kind (a horse), it becomes armour or a weapon at the same relative value. The winner's party gets
+  all three when a human player leads it (a companion of yours who wins counts): the game gives its prize as usual
+  and the other two are added to the party's inventory, with a green "Tournament prizes: you also receive A and B."
+  in single-player. An AI winner keeps the game's single prize. The arena's menu, the arena panel ("Prizes: A, B and
+  C") and the tournament screen's prize line name all three (the picture stays the game's prize), and the rewards
+  list at the end shows the two extras under the game's prize when you win. In co-op, Coop's tournament menu names
+  all three too. `sns.status`: "armour, weapon and standard for each tournament; e.g. <town>: A, B and C (the game
+  drew X)".
+- **Bigger tournament bets** (`towns.tournament_bets.enabled`, on; `towns.tournament_bets.mult`, 15, 1-50; 1.5.0,
+  DECISIONS TW15). The most you can bet on yourself per round is 15 times the game's: 2,250 denars instead of 150,
+  4,500 with Deep Pockets instead of 300. The stake, the total over the tournament's rounds, grows by the same factor.
+  `sns.status`: "maximum bet per round x15 (2250 denars before perks)".
+- **Player duels in co-op tournaments** (`towns.tournament_duels.enabled`, on; 1.5.0, DECISIONS CO30). When two or
+  more players enter the same tournament, round one is fought one against one and the players are drawn against
+  each other, so the tournament opens with a live duel. It is a tournament duel, not one you can challenge anywhere;
+  coop.md says why. Single-player tournaments are unchanged.
 - **Tournament list at the arena** (`towns.arena_info.enabled`, on; `towns.arena_info.popup_on_enter`, on: "Show
   the list in the arena's menu"). While you are in a town's arena menu, a *Tournaments* panel beside the menu lists the
   towns holding a tournament: the town you are in first, "(you are here)", when it holds one, then the others nearest
@@ -32,6 +56,34 @@ arenas are, without talking to the tournament master). Settings area "Towns" (`t
   Travel time is the game's own reckoning, as in its "distance by time" texts: the path distance between the two
   towns over the party's speed, rounded up to the hour. Lines show hours under a day and half days beyond; when the
   party's speed is unknown they show the map distance ("152 map units away").
+- **Trade tips in town markets** (`towns.trade_panel.enabled`, on; 1.5.0, DECISIONS TW16). While you trade in a
+  town's market, a *Trade tips* panel at the top centre of the trade screen, between the two item lists, lists the
+  goods on sale here that sell for more in another town, by the prices you have heard: the game's trade rumours, the
+  lines its item tooltips show under "Trade rumors" (the game records them in the towns you visit, and each lasts 10
+  days).
+  Nothing new is revealed; the panel does the sums. Only trade goods in stock with a price count, and each town's
+  newest rumour. Best first: the most profit on what you can afford now (your gold, counting the deals already on the
+  screen, up to the stock), then the most profit per item, then the name. The line under the title gives your Trade
+  skill and how many other towns you have heard prices from ("Trade 30. Best buys here, by the prices you heard in 4
+  other towns."), or that you have heard none yet, or that nothing here sells for more in those towns. Detail grows
+  with Trade, one step every `towns.trade_panel.skill_step` (25) points, up to four, and each step also lists 2 more
+  goods (`towns.trade_panel.rows`, 3, at any skill; 11 at Trade 100):
+  - any skill: the good and the best town to sell it in ("Velvet: sell in Danustica"), "Sells for more there than it
+    costs here.";
+  - Trade 25: the profit per item with both prices ("+45 each: buy for 120, sell for 165.");
+  - Trade 50: how many you can afford and the profit on them ("You can afford 12 of 20: about +540 in all.");
+  - Trade 75: the second-best town ("Also Lageta: +30 each.", or "No second town pays more.");
+  - Trade 100: how old the price is and how far the town is at your party's speed ("Heard 3 days ago, about 1.5
+    days away.").
+
+  `skill_step` 0 shows everything at any skill. The title's tooltip lists the steps and warns that prices move as you
+  buy and sell, so totals are estimates at today's prices. *Hide* folds the panel to its title bar and *Show* opens it
+  again; that choice lasts until you load a save, start a campaign or leave, and `towns.trade_panel.open` (on) decides
+  how it starts. The panel takes only the clicks on itself, so the trade screen keeps its keyboard and every other
+  click, and it steps aside while an item's tooltip or the item preview is open, since it would cover them. A list
+  longer than the panel's maximum height scrolls. Not shown in villages (no rumours there) or on any other inventory
+  screen.
+  `sns.status`: "trade tips in town markets: 3 goods at Trade 0, one more figure every 25 Trade, up to 11 goods".
 - **Development on the map** (`towns.development.nameplate`, on). Town and castle names on the campaign map show
   the development, the number of building levels completed beyond the levels every town or castle starts with:
   "Pravend [12]". Daily projects (the town's "daily" defaults) don't count. The Governance window's *Development*
@@ -52,6 +104,25 @@ arenas are, without talking to the tournament master). Settings area "Towns" (`t
   Its order, 95, puts it above the map's town and party names (90) and below the menu (100); `ArenaInfoBehavior` (`Features/Towns/ArenaInfoFeature.cs`) adds the arena option at session launch.
   Ordering and wording in `Core/Towns/ArenaList.cs`. No Harmony patch. It reads the tournament list and changes only
   the player's own map tracker.
+- Three prizes (1.5.0): the set is computed on every machine from the town and the game's prize (`TournamentPrizeSet`
+  in `Features/Towns/TournamentRewardsFeature.cs`, the choice in `Core/Towns/TournamentPrizes.cs`; integer and string
+  arithmetic only, cached). A postfix on the game's private `FightTournamentGame.GetTournamentPrize` swaps a drawn
+  horse wherever the game draws a prize, with the same answer everywhere. The two extras are added on the authority
+  only (single-player or Coop's server) by a `TournamentFinished` listener (`TournamentPrizesBehavior`). The names
+  are patched into `FightTournamentGame.GetMenuText`, `TournamentVM.RefreshValues` and `TournamentVM.OnTournamentEnd`
+  on every machine with a player, and, with Coop, into Coop's `TournamentUIController.GetPreparationPrizeName` (found
+  by reflection).
+- Bets (1.5.0): one postfix on `TournamentBehavior.GetMaximumBet`, on every machine: the bet screen, its description
+  and Coop's server-side bet check all read it.
+- Trade tips (1.5.0): UI only, on every machine with a player. `TradePanel` (`Features/Towns/TradePanel.cs`) adds its
+  own Gauntlet layer (movie `SnsTradePanel`, mouse only) to the trade screen while you trade in a town's market and
+  removes it as soon as you don't, checked every frame; it reads the market, your gold and the rumours again every
+  0.4 s. Its order, 16, puts it just above the trade screen's layer (15) and below the game's popups and tooltips.
+  Sums and wording in `Core/Towns/TradeAdvice.cs`. No Harmony patch; to step aside for item tooltips it reads two
+  private fields of the game's inventory screen by reflection. It changes nothing. If it fails, it is logged and
+  dropped until the next campaign, and the trade screen carries on.
+- Duels (1.5.0): a prefix on `TournamentBehavior.FillParticipants`, acting on the authority only (single-player or
+  Coop's server, where the bracket is drawn); see coop.md.
 - Development: computed from `Town.Buildings` on every machine with a player (`DevelopmentBehavior`, display only).
 - Culture section and Manage town row: every machine with a player, from its own replayed culture mixture.
 
@@ -67,6 +138,14 @@ arenas are, without talking to the tournament master). Settings area "Towns" (`t
   and start time updated). A prize the player's game can't resolve shows as "not announced yet". Distances and
   speeds are each player's own party's. The map tracker isn't shared (Coop has no handling for it): each player's
   marks are their own.
+- Three prizes (1.5.0): nothing of ours is sent. Each machine computes the set from the town and the game's prize,
+  which Coop sends with the tournament list, so both players see the same three names. The extras are added to the
+  winner's party on the server, and Coop sends roster changes made on its server to the players: the extras reach a
+  co-op winner when someone leaves the finished tournament (DECISIONS TW14).
+- Bets (1.5.0): Coop's server checks each bet against the same method, with the host's setting, so the screen and
+  the check agree.
+- Trade tips (1.5.0): nothing is sent. Coop v0.1.8 keeps each player's trade rumours on that player's own game, so
+  each player's tips come from the towns that player has visited, with their own gold, Trade skill and party speed.
 - Development: built from `Building.CurrentLevel`, which Coop synchronises, so both players read the same number.
   The snapshot is republished daily, when a building's level changes and when a session starts.
 - Culture: unchanged (replayed deterministically on every machine; see culture.md).
@@ -79,6 +158,12 @@ on their next refresh. A town tracked from the tournament list is the game's own
 marked in later saves, also after removing the mod, like a town tracked from the encyclopedia; untrack it from the
 list, the map or the encyclopedia. In co-op the players' games don't save (Coop's server does), so a player's marks
 last until they leave the session. Whether the panel is shown or hidden isn't saved: it lasts the session.
+
+1.5.0's prizes, bets, trade tips and duels save nothing either (the prize behaviour's save data is empty): the prize
+set follows from the town and the game's prize, the tips from the market and the rumours, and the trade tips' *Hide*
+/ *Show* choice lasts the session, like the arena panel's. A campaign saved with 1.4.0 loads as before. A
+tournament in it whose prize the game drew earlier as a horse keeps that horse as one of the three (in the armour
+or weapon place), and the other two are added.
 
 ## Co-op risks and limits
 
@@ -96,6 +181,20 @@ last until they leave the session. Whether the panel is shown or hidden isn't sa
   host's values; a player who doesn't want the panel hides it with its *Hide* button, for the session.
 - Travel time is an estimate at the party's current speed, as the game's own texts estimate it: a bigger party,
   night, terrain or a sea crossing change it on the way.
+- Three prizes (1.5.0): the extras for a co-op winner depend on Coop raising the game's `TournamentFinished` event on
+  its server after a shared tournament, as its source shows (Coop adds the game's prize itself, then raises the
+  event); not yet seen in a co-op tournament. They would be lost only if the server stopped before someone left the
+  finished tournament. If Coop's `TournamentUIController.GetPreparationPrizeName` isn't found (log: "towns: Coop's
+  TournamentUIController.GetPreparationPrizeName not found; Coop's tournament menu names one prize."), Coop's
+  tournament menu names one prize; the prizes themselves don't change. An AI winner, or a party not led by a player,
+  gets the game's prize only.
+- Bets (1.5.0): the screen and Coop's server check must agree on the maximum, which the host's settings (sent with
+  the save) ensure.
+- Trade tips (1.5.0): to step aside for item tooltips the panel reads two private fields of the game's inventory
+  screen (`SPInventoryVM._selectedItem`, `GauntletInventoryScreen._dataSource`); if a game update renames them, the
+  panel no longer steps aside and may cover a tooltip. Totals are estimates: prices move as you buy and sell, and a
+  rumour may be up to 10 days old.
+- Duels (1.5.0): see coop.md.
 
 ## Playtest checklist
 
@@ -119,6 +218,21 @@ last until they leave the session. Whether the panel is shown or hidden isn't sa
    off: no panel and no option.
 10. Co-op: both players' lists show the same towns and prizes, each from their own town with their own travel times;
     a town one player tracks isn't marked on the other's map.
+11. (1.5.0) The arena's menu and the panel name three prizes ("Prizes: A, B and C"): an armour piece, a weapon and a
+    standard, the game's prize among them. Win a tournament: the rewards list shows the two extras under the game's
+    prize, a green "Tournament prizes: you also receive A and B." appears, and all three are in your inventory. When
+    an AI hero wins, no extras (the log has no "Tournament prizes:" line).
+12. (1.5.0) Bet on yourself in a round: up to 2,250 denars (4,500 with Deep Pockets). `towns.tournament_bets.enabled`
+    off: 150 again.
+13. (1.5.0) Visit two or three towns, then trade in a town's market: the *Trade tips* panel shows between the two item
+    lists, with three goods and where to sell them at low Trade. Hover an item: the panel steps aside until the
+    tooltip closes. *Hide* folds it to its title bar until you load or leave. With `towns.trade_panel.skill_step` 0:
+    every figure and 11 goods. A village's market: no panel.
+14. (1.5.0) Co-op: both players see the same three prizes. A player who wins gets the two extras after the
+    tournament (once someone has left it). Bets go up to 2,250 on both games. Each player's trade tips come from the
+    towns that player visited.
+15. (1.5.0) Co-op: both players enter the same tournament: round one is one against one and the two players meet in
+    the first match (coop.md has the details).
 
 ## Decisions
 
@@ -157,3 +271,20 @@ last until they leave the session. Whether the panel is shown or hidden isn't sa
   user: the popup tracked only one town at a time).
 - TW13 (1.4.0): *Tournaments elsewhere (N)* shows or hides the panel and is never greyed out; with no other town
   holding a tournament the panel says so.
+- TW14 (1.5.0): Three prizes, an armour piece, a weapon and a standard, all from the game's own prize pool at the
+  same relative value as the game's prize, which is one of the three (a drawn horse is swapped for armour or a
+  weapon). The user asked for one armour piece, one weapon and one standard instead of one reward, with no change to
+  loot value and the same loot pool. The set follows from the town and the game's prize, so every machine computes
+  the same items and nothing is saved. Only a human player's party gets the extras; AI winners keep one prize.
+- TW15 (1.5.0): The maximum bet per round is 15 times the game's (2,250 denars, 4,500 with Deep Pockets), as the user
+  asked (stake and maximum bet 15 times); the stake, the total over the rounds, grows with it. One postfix on
+  `TournamentBehavior.GetMaximumBet`, which the game, its screen and Coop's server all read, so co-op works with the
+  host's setting.
+- TW16 (1.5.0): A trade tips panel in town markets, from the prices you have heard only (the game's trade rumours,
+  the ones its item tooltips show), so nothing new is revealed; the user asked for a menu of the items that would
+  yield the highest profit sold in another town, scaling with Trade and only consolidating what the player already
+  knows. Best profit in all first, given your gold now. One step of detail every 25 Trade, each also listing 2 more
+  goods. It steps aside for item tooltips, since it would cover them, and its *Hide* choice lasts the session.
+  Towns only: villages have no rumours. In co-op each player's rumours stay on their own game, so each sees their
+  own tips.
+- CO30 (1.5.0): Player duels in co-op tournaments; the decision and its reasons are in coop.md.

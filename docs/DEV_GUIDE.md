@@ -255,7 +255,10 @@ open window rebuild; `GovernancePanels.Open(settlement, kingdom)` opens it.
 
 ### Save data
 Each area that needs persistent state adds its own `CampaignBehaviorBase` (registered in `OnCampaignGameStart`) and
-stores only strings/primitives with versioned keys, e.g. `dataStore.SyncData("sns_culture_v1", ref text)`.
+stores only strings/primitives with versioned keys. Save text through `SavedTextStore.Sync(dataStore, "sns_culture_v1", ref text)`,
+never `dataStore.SyncData` directly (a unit test checks): the game's save format records each saved string's size in
+16 bits, so one string over 32,767 bytes makes the whole save unreadable. The store saves text that would break it
+in pieces and reads old one-string saves (DECISIONS S12); `SaveRepairPatch` loads saves broken before 1.5.0 (S13).
 No `SaveableTypeDefiner`, no custom saveable classes, no new saveable fields on game objects: saves must still load
 if the mod is removed. Treat missing/garbled data as "start fresh" and log a warning.
 

@@ -10,11 +10,11 @@ Imp #5 replaced the Skill pool window with the skill tree and dropped attribute 
 "Player, companions and family" = every hero of a player clan (single-player: `Clan.PlayerClan`; co-op: clans whose
 leader Coop's PlayerManager lists as a player). Everyone else is vanilla.
 
-How they develop: everything they do earns skill XP as in the game (x4, at one flat learning rate, no learning limit),
-and winning battles, tournaments and quests adds more. All of it banks in one skill XP pool per hero, which buys levels
-in **any** skill at the vanilla cost of each level. Levels unlock the perk tiers, and the perks are taken in the skill
-tree. Attribute and focus points do nothing for them (in v1.5.7 the game reads them only for the learning rate and
-limit), and nothing asks for them any more.
+How they develop: everything they do earns skill XP as in the game (x4, and since 1.5.0 x20 for companions and
+family; at one flat learning rate, no learning limit), and winning battles, tournaments and quests adds more. All of
+it banks in one skill XP pool per hero, which buys levels in **any** skill at the vanilla cost of each level. Levels
+unlock the perk tiers, and the perks are taken in the skill tree. Attribute and focus points do nothing for them (in
+v1.5.7 the game reads them only for the learning rate and limit), and nothing asks for them any more.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -34,6 +34,8 @@ limit), and nothing asks for them any more.
 | `skills.awards.quest_xp` | 4000 (0–1,000,000) | For the player's character when a quest ends successfully. |
 | `skills.xp_boost.enabled` | true | Skill XP multiplier for their skill XP ... |
 | `skills.xp_mult` | 4 (1–50) | ... of x4, on top of whatever the game already applies. |
+| `skills.companion_xp.enabled` | true | (1.5.0; DECISIONS SK41) Extra skill XP for companions and family: the heroes of a player clan who are not human players (in co-op, neither player's own character). Their skill XP is multiplied by the value below on top of the x4, so at 4 and 5 they learn 20 times as fast as in vanilla, you 4 times. Also works with `skills.xp_boost.enabled` off (then x5 alone). "+N levels" grants are never multiplied, and character level is not affected (the game adds raw XP to it). |
+| `skills.companion_xp.mult` | 5 (1–50) | ... that extra multiplier. |
 | `skills.flat_learning.enabled` | true | Learning rate ignores attributes and focus: every skill learns at the rate below, and the learning limit is the level cap (no limit). Off: vanilla learning rates and limits. |
 | `skills.learning_rate` | 5 (0.5–20) | That rate (vanilla gives 5.25 for a skill with attribute 3 and two focus points). |
 | `skills.no_learning_decay` | true | With flat learning off: the learning rate no longer falls past the learning limit (the over-limit penalty is ignored). |
@@ -149,7 +151,7 @@ did not show.
 
 | Part | Runs on |
 |---|---|
-| `SnsGenericXpModel` (x4) | every machine; only the authority's XP gains matter (Coop blocks client XP writes) |
+| `SnsGenericXpModel` (x4; since 1.5.0 x5 more for companions and family) | every machine; only the authority's XP gains matter (Coop blocks client XP writes). The players' own characters are told apart from their companions and family with Coop's `HeroExtensions.IsPlayerHero` (reflection, the recruiting rights' lookup); single-player: the main hero |
 | `SnsCharacterDevelopmentModel` (flat learning rate and no learning limit, curve past 1024, level cap, pool "no self-levelling", no decay) | every machine, deterministic (hero data + settings) |
 | HeroDeveloper patches (learning-rate context, "+N levels" grants) | every machine; grants write only where vanilla would (authority) |
 | `SkillAwardBehavior` (victory, tournament and quest XP) | authority only (single-player, Coop server); the green chat line only where a local player gets the award (single-player) |
@@ -221,6 +223,9 @@ did not show.
   hand is off", "the pool is switched off" or "the host's game can't spend", or Coop's own "Choose a player before
   sending a direct message." bounce (the host has no hook; the client replaces that line with an explanation), turn
   the window read-only for the rest of the session.
+* Companion and family XP (1.5.0): the same XP model on every machine, and only the server's XP gains count, so
+  each player's own character gets x4 and the rest of the players' clans x20 through Coop's normal XP sync. Nothing
+  new travels.
 * Settings (multiplier, cap, rates, awards, toggles) are the campaign's, i.e. the host's, delivered with the save on
   join. The Interface hotkey is personal.
 * Control-group presets are personal files; each client applies them to its own troops, which that client simulates.
@@ -241,14 +246,20 @@ did not show.
   nothing new is saved. Without the mod, or with `skills.tree.both_perks` switched off later, perks already taken
   stay taken and keep working (the game keeps both perks of a pair active; its character screen then shows both).
 * The party-screen button and the perk card texts save nothing.
+* The companion and family multiplier (1.5.0) saves nothing: it is a model. A campaign saved with 1.4.0 loads as
+  before, and the extra XP starts with the next gain.
 * `skills.pool.auto_mode` was renamed to `skills.pool.auto_pick` with new choices; a campaign saved with the old key
   just gets the new default ("Skill that earned it") instead of a choice that now means something else.
 
 ## Co-op risks and limits
 
 * Player clans on the server come from Coop's `GameInterface.Services.Players.PlayerManager.TryGetControlledObjectInfo`
-  (reflection). If a Coop update renames it, the server treats nobody as a player clan: no x4, no flat learning, no
-  pool, no awards (warning in the log); clients then still show only their own clan in the UI.
+  (reflection). If a Coop update renames it, the server treats nobody as a player clan: no x4, no x5 for companions
+  and family, no flat learning, no pool, no awards (warning in the log); clients then still show only their own clan
+  in the UI.
+* Companion and family XP (1.5.0) also needs Coop's `HeroExtensions.IsPlayerHero` (reflection, shared with the
+  recruiting rights) to leave out the players' own characters. If a Coop update renames it, the server counts no hero
+  as a player (a warning in the log), so the players' own characters get the extra x5 as well.
 * Co-op requests (levels and perks) depend on Coop's chat internals (written against v0.1.8, found by reflection,
   shared with the recruiting rights): `ServerChatHandler.RouteMessage` (+ `playerManager`, `SendSystemMessage`),
   `ChatService.Receive` / `Initialize` (+ `network`, `controllerIdProvider`), the chat message structs and
@@ -377,6 +388,10 @@ did not show.
     the pool)."; both cards "Taken" on the client within a second, the pool N lower; the host's log has one
     `[skills.pool.requests] ... took perk ... as a second perk ...` line; the host sees both perks in the hero's
     encyclopedia page or Classic view. The party-screen button shows on the client's own party screen too.
+20. Companions and family (1.5.0): a companion's pool in the skill tree grows 5 times as fast as with
+    `skills.companion_xp.enabled` off (20 times vanilla); your own character's gains stay x4. `sns.status` shows "XP
+    x4 (companions and family x5 more)". Co-op: both players' own characters stay x4, their companions and family get
+    x20, and the host's log has no "Coop's IsPlayerHero not found" warning.
 
 ## Decisions
 
@@ -384,6 +399,11 @@ did not show.
 * Pooled heroes never level by themselves (`GetSkillLevelChange` = 0); levels come only from spending, so XP is really shared.
 * Spending writes through `SetSkillXp` + `ChangeSkillLevelFromXpChange`, the exact calls vanilla uses for a level-up, for sync and notifications.
 * x4 applies to skill XP (GenericXpModel multiplier, like vanilla's own multiplier); character-level XP stays vanilla (the level still shows; its points no longer matter).
+* (SK41) Since 1.5.0 companions and family (the player clan's heroes other than the human players) get a second
+  multiplier, x5 on top of the clan's x4 (20 times vanilla), in the same model; it also works with the clan boost
+  off, and level grants and character level stay as they are. The user asked for five times the XP companions and
+  family generate; they already shared the player's x4, so "5x" is read as five times what they get now (1.25 would
+  give five times vanilla in all).
 * "+N levels" grants (character creation, education, cheats) are neither boosted nor paid from the pool; they add the level's cost on top.
 * Level cap 2332 by continuing the vanilla XP formula past 1024 (scaled to meet vanilla at 1024); 2334 is the most an Int32 XP value can hold.
 * Flat learning rate (default 5, about vanilla's rate at attribute 3 and two focus points) and the learning limit set

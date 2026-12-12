@@ -1,7 +1,8 @@
 # Armour buffs and culture battle tactics
 
 Work package D. Spec section 4 (expensive armour buffs) and the battle-tactics part of 5. Spec section 3, arrow
-logistics, was removed in 1.4.0 (DECISIONS AT31): ammunition works as in the base game.
+logistics, was removed in 1.4.0 (DECISIONS AT31): ammunition works as in the base game. 1.5.0 adds two armour parts:
+heavy throwables break shields, and auto-resolve counts the armour curve (DECISIONS AT32, AT33).
 
 Code: `src/ScarcityAndSteel.Core/{Armour,Tactics}` (pure maths, unit tested), `src/ScarcityAndSteel/Features/{Armour,Tactics}`
 (game side), `module/ScarcityAndSteel/ModuleData/sns_strings.xml`, settings in
@@ -29,6 +30,55 @@ Peasant vs. knight (vanilla body-armour formula, 100 HP, body hits): a peasant's
 | `armour.strength` | 1 | 0-3 | 0 = vanilla, 1 = spec curve, 2 = twice the gain |
 | `armour.anchor_14` / `_18` / `_25` / `_36` / `_57` | 17 / 22 / 35 / 56 / 87 | 0-300 | New value for that vanilla value |
 | `armour.horse` | false | | Also buff horse harness |
+
+### Heavy throwables break shields (`armour.shield_damage`, 1.5.0)
+
+A thrown javelin, throwing spear or throwing axe that hits a shield does more damage to the shield, so a few of them
+break it (DECISIONS AT32). Throwing knives and stones, arrows, bolts and every melee hit are unchanged, and so is the
+damage that reaches the man behind the shield.
+
+How: `ShieldDamageModel` (`Features/Armour/ShieldDamageFeature.cs`), a damage-model decorator over
+`CalculateShieldDamage`, registered after the other three (`Order` 30: horse charges 0, siege defence 10, cleave 20;
+none of them changes shield damage) in the campaign, Coop included, and in custom battles. It multiplies the shield
+damage the models before it computed, so a throwing axe gets the multiplier on top of the game's own bonus for axes,
+if any. A weapon's thrown usage is told apart by its weapon class (Javelin, ThrowingAxe), which its melee usage
+doesn't have: a javelin thrust in melee or a throwing axe swung by hand does normal shield damage. No Harmony patch.
+If no damage model is registered before ours, the log says so and heavy throwables do vanilla shield damage.
+`sns.status` shows the multipliers and counts the javelin and throwing-axe hits on shields since the game started.
+
+| Setting | Default | Range | Meaning |
+|---|---|---|---|
+| `armour.shield_damage.enabled` | true | | Heavy throwables break shields |
+| `armour.shield_damage.javelin_mult` | 2.5 | 1-10 | Shield damage from a thrown javelin or throwing spear |
+| `armour.shield_damage.throwing_axe_mult` | 2.5 | 1-10 | Shield damage from a thrown throwing axe |
+
+### Auto-resolve counts the armour curve (`armour.autoresolve`, 1.5.0)
+
+The game's battle simulation (auto-resolve, and the battles AI parties fight among themselves) decides each simulated
+hit from the troops' tiers only, so the curve that makes good armour much stronger in real battles changed nothing
+there (DECISIONS AT33). Now a simulated hit on a troop does
+
+  factor = (damage of a typical hit against its armour now / against its vanilla armour) ^ `armour.autoresolve.strength`
+
+of its damage, never above 1 and never below 0.25. A typical hit is a solid cut or thrust of magnitude 75 (an average
+soldier's sword cut or spear thrust), cut and pierce equally likely, on the head (15 %), body (55 %), arms (15 %) or
+legs (15 %), through the game's absorption formula (the one behind the peasant-and-knight figures above). The armour
+values are the sums over every armour piece the troop wears: a regular troop's are averaged over all its battle
+outfits, a hero's are read from his battle equipment. Troops in clothing keep their damage (the curve leaves clothing
+alone); the better the armour, the bigger the curve's boost and the smaller the factor. Strength 1 carries the whole
+real-battle reduction over, 0.5 half of it on a log scale (×0.25 in battle becomes ×0.5), 0 none. Nothing changes
+while `armour.enabled` is off.
+
+How: `ArmourSimulationModel` (`Features/Armour/ArmourAutoResolveFeature.cs`), a decorator over the combat simulation
+model's `SimulateHit` for the struck troop, on both sides; the maths in `Core/Armour/AutoResolveArmour.cs`. No
+randomness of its own. Regular troops' factors are cached until the armour values or the strength change; heroes'
+are worked out at each hit. `sns.status` shows the mean factor of the game's regular troops by tier ("strength 0.5,
+damage taken by tier T1 x1.00, ...").
+
+| Setting | Default | Range | Meaning |
+|---|---|---|---|
+| `armour.autoresolve.enabled` | true | | Armour counts in auto-resolve |
+| `armour.autoresolve.strength` | 0.5 | 0-1.5 | Share of the real-battle damage reduction carried into auto-resolve, on a log scale (1 = all, 0 = none) |
 
 ### Arrow logistics (removed in 1.4.0)
 
@@ -115,6 +165,8 @@ soldier was battle-ready each time.", or how many were woken).
 | Part | Runs on |
 |---|---|
 | Armour values | Every machine (static item data, from the settings in force) |
+| Shield damage from heavy throwables (`ShieldDamageModel`, 1.5.0) | Every machine (damage-model decorator, campaign and custom battle); each hit is computed on the machine that controls the attacker |
+| Auto-resolve armour factor (`ArmourSimulationModel`, 1.5.0) | Registered on every machine; used where battles are simulated: authority only (single player or Coop server) |
 | Template tactics | The machine that runs the team's AI; teams containing Coop puppets stay vanilla on that machine |
 | Battle-ready check (`TroopReadinessLogic`) | Every machine, for the AI soldiers it simulates (Coop puppets and the player's own character are skipped); field battles only |
 | Removing the old Ammunition Supplies from older saves (`RetiredAmmunitionBehavior`) | Authority only (single player or Coop server), when a session starts |
@@ -127,11 +179,17 @@ soldier was battle-ready each time.", or how many were woken).
 * Tactics decisions use only mission time and battle counts (no randomness); each team is steered by one machine.
 * The old supplies of an older save are removed on Coop's server when it loads the campaign, before any player joins,
   so players receive a world without them.
+* Shield damage (1.5.0) is a function of the hit alone (the weapon's class) and the settings, so it gives the same
+  result on whichever machine computes the hit; nothing of ours is sent.
+* Auto-resolve (1.5.0): battles are simulated on the authority only; Coop replicates the casualties and the battle's
+  outcome, as for the game's own simulation.
 
 ## 4. Save safety
 
 * Nothing of this area is saved. Armour values and tier overrides are rebuilt from the item XML and settings at every
-  load.
+  load. 1.5.0's shield damage and auto-resolve factor save nothing either (no save keys, no saveable types): both are
+  worked out from the hit or the troops' equipment and the settings. A campaign saved with 1.4.0 loads as before and
+  gets both at their defaults.
 * Saves from before 1.4.0 hold arrow logistics' keys (`sns_ammo_start_v1`, `sns_ammo_debt_v1`,
   `sns_ammo_per_soldier_v1`, `sns_ammo_start_players_v1`; a bool, an int and two strings): nothing reads them any
   more, and the game drops them on the next save. Their Ammunition Supplies load under the still-defined item id and
@@ -151,6 +209,12 @@ soldier was battle-ready each time.", or how many were woken).
 * Both players need the same version: a game still on 1.3.x would cut its own troops' quivers and ask a 1.4.0 host for
   *Restock ammunition*, which the host refuses ("nothing in this game handles 'ammo.restock'"). Coop refuses a
   different module version, which the version number takes care of.
+* Shield damage (1.5.0) is decided in the game that computes the hit (the thrower's), like every hit in Coop's
+  battles; the decorator passes everything else to the previous model and adds no patch. How the shield's damage then
+  shows in the other game is Coop's own handling of a shield hit. Not yet watched in a co-op battle.
+* Auto-resolve (1.5.0) runs only where battles are simulated (single player or Coop's server); players' games never
+  simulate, so nothing has to agree. A mod that replaces the combat simulation model after ours without calling the
+  previous one switches it off, as it would siege auto-resolve.
 
 ## 6. Playtest checklist
 
@@ -176,6 +240,15 @@ soldier was battle-ready each time.", or how many were woken).
     expect them to break formation and fight. The log has "Troop readiness: Charge ordered for Infantry (N AI
     soldier(s): N alerted, 0 paused)" and, when the battle ends, "Troop readiness: ... check(s) after deployment;
     ...". If it says "woke N soldier(s)", the check caught the reported fault; send that log.
+7. Heavy throwables (1.5.0): a battle with javelin throwers or throwing-axe men against shield infantry. Expect shields
+   to break after far fewer throws than with `armour.shield_damage.enabled` off (×2.5); throwing knives, arrows and
+   melee hits wear shields as before, and a throw the shield stops does no extra damage to its bearer. `sns.status`:
+   "shield damage x2.5 from javelins, x2.5 from throwing axes; damage model on; N javelin and M throwing-axe hit(s) on
+   shields".
+8. Auto-resolve (1.5.0): auto-resolve a battle of well-armoured tier 5-6 troops against a larger force of tier 1-2.
+   Expect fewer of the armoured troops to fall than with `armour.autoresolve.enabled` off. `sns.status`: "strength
+   0.5, damage taken by tier T1 x1.00, ..." with the factor falling as the tier rises; with `armour.enabled` off,
+   "armour buffs off, auto-resolve unchanged".
 
 
 ## 7. Decisions
@@ -198,3 +271,12 @@ soldier was battle-ready each time.", or how many were woken).
 * Arrow logistics removed (AT31): the user decided logistics and resupplying were too complicated. Ammunition is
   back to the base game; the old item stays defined only so older saves load, is no longer merchandise, and is taken
   out of the world when such a save loads, with no refund (a supply cost 1 denar).
+* Heavy throwables break shields (AT32, 1.5.0): a thrown javelin, throwing spear or throwing axe does 2.5 times the
+  damage to the shield it hits, one multiplier for each; the user asked that larger throwables such as throwing axes
+  and javelins deal more damage to shields. Knives and stones are the small throwables. The man behind the shield
+  takes the same damage as before. A decorator over `CalculateShieldDamage`, deterministic, so it gives the same
+  result on whichever machine computes the hit.
+* Auto-resolve counts the armour curve (AT33, 1.5.0): the factor comes from what the curve does to a typical real
+  hit, so auto-resolve follows the same curve without a second tuning table; the user asked that higher-tier troops
+  weigh more in auto-resolve now that armour is so much stronger. Strength 0.5 (half the effect on a log scale)
+  because the simulation already favours higher tiers, and the full effect would count it twice; never below 0.25.

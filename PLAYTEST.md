@@ -15,9 +15,9 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections, [New in 1.4.0](#new-in-140),
-[New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130), [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks
-first.
+The new features of versions 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+[New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
 See [What to send back](#what-to-send-back).
@@ -147,6 +147,79 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.5.0
+
+Version 1.5.0 adds what you asked for, and it is made to continue your running campaign, *CoopPrePatch*. Every
+feature below works in that campaign from the moment it is loaded; only the unlocked starts need a new campaign to be
+seen.
+
+That save, and the three autosaves the Coop server made before it, can't be loaded with 1.4.0 at all: the game stops
+with "Array dimensions exceeded supported range" and "Could not load the game!". One of the mod's saved texts, the
+volunteer refill timers, is bigger than the game's save format can hold; this broke every save made with 1.2.0 to
+1.4.0 after a campaign's first day. 1.5.0 reads those saves and saves long texts in pieces, so its own saves load
+normally (DECISIONS S12, S13).
+
+- Javelins do 6 times the damage to horses, like spears and lances; javelins, throwing spears and throwing axes do
+  2.5 times the damage to shields.
+- Companion limit 5 times the game's (15 at clan tier 0, 5 more per tier); companions and family learn skills 5 times
+  faster than before.
+- Tournament bets 15 times the game's; a tournament awards an armour piece, a weapon and a standard instead of one
+  prize.
+- Looters keep away from towns, and from villages unless they are 50 or more.
+- In co-op, two players who enter the same tournament fight each other one against one in round one; your health is
+  as before afterwards (tournaments never change it). A duel anywhere else is not possible with Coop 0.1.8; see
+  DECISIONS CO30.
+- *Trade tips* in town markets: the goods on sale that sell for more in another town, by the prices you have heard,
+  with more detail at higher Trade skill.
+- Auto-resolve now counts the armour buffs, so well-armoured high-tier troops lose fewer men in it.
+- Every start on the new-campaign screen (king, vassal, mercenary) can be picked.
+
+### Co-op: two players
+
+- [ ] **S1** A hosts *CoopPrePatch* with 1.5.0 and B joins. **Expect:** both join as before; your parties, clans,
+  fiefs and inventories are as you left them. The server log (`ScarcityAndSteel_server.log`) has no ERROR lines, and
+  once (on loading) the warning "[save] The save holds 1 text(s) longer than the game's save format allows (the
+  longest 196,460 bytes; ...)". After the server's next autosave, hosting that autosave shows no such warning.
+  Within an hour of game time looters standing at a town's gate walk away from it.
+- [ ] **S1** Both, in a town: open the market (*Trade*). **Expect:** a *Trade tips* panel at the top centre:
+  "Trade N. Best buys here, by the prices you heard in K other towns." and rows such as "Velvet: sell in Danustica"
+  with "+45 each: buy for 120, sell for 165." below (from Trade 25). Each player sees their own tips (the prices you
+  heard on your own travels), so A and B may differ. Hover an item: the panel goes while the item's tooltip is up and
+  comes back after. *Hide* folds it to its title bar; *Show* opens it again.
+- [ ] **S2** Both: enter the same town's tournament (both choose to join in Coop's tournament screen). **Expect:**
+  round one has eight matches of two, and match one is A against B. It is fought live, each of you controlling your
+  own fighter; the other matches go as usual. After the tournament, both heroes' health is what it was before. The
+  server log has "[towns.tournament_duels] 2 players entered the tournament in <town>: round one is one against one
+  and the players are drawn against each other."
+- [ ] **S2** A player wins a tournament. **Expect:** the town menu, the arena's panel and the tournament screen name
+  three prizes, an armour piece, a weapon and a standard; the winner's inventory has all three once someone has left
+  the finished tournament.
+- [ ] **S2** Both: bet on yourself in a tournament. **Expect:** the most you can bet in a round is 2,250 denars (4,500
+  with Deep Pockets) on both players' screens.
+- [ ] **S2** Clan screen (L). **Expect:** the companion limit is 15 plus 5 for each clan tier (30 at tier 3), and
+  hiring companions past the old limit works.
+- [ ] **S2** A battle with javelin throwers against cavalry. **Expect:** horses fall to one or two javelins; shields
+  hit by javelins or throwing axes break much sooner than before.
+- [ ] **S3** Over a few weeks: a companion's skill bars fill about 5 times faster than in 1.4.0; no looter party
+  camps at a town; looter parties under 50 stay away from villages.
+- [ ] **S3** Auto-resolve a battle of well-armoured tier 5-6 troops against a larger force of tier 1-2. **Expect:**
+  fewer of your armoured troops fall than in 1.4.0.
+
+### Either player (real game)
+
+- [ ] **S1** In a town market at different Trade skill (the panel's title tooltip lists the steps). **Expect:** any
+  skill: 3 goods with "Sells for more there than it costs here."; Trade 25 adds the profit per item and 2 more goods;
+  50 adds "You can afford 12 of 20: about +540 in all."; 75 adds "Also <town>: +30 each." (or "No second town pays
+  more."); 100 adds "Heard 3 days ago, about 1.5 days away." In a town you have heard nothing about: "You have heard
+  no prices from other towns yet." The panel never covers an item's tooltip, and it is not shown in villages, in
+  loot or stash screens or in your own inventory.
+- [ ] **S2** Single-player: start a new campaign. **Expect:** the start screen's king, vassal and mercenary starts can
+  be picked without having reached them before. `economy.starts.unlock_all` off: the game's locks are back.
+- [ ] **S3** Settings (Ctrl+F10): each 1.5.0 feature has its own switch and numbers (`cav.horse_damage.javelin_mult`,
+  `armour.shield_damage.*`, `armour.autoresolve.*`, `party.companions.*`, `skills.companion_xp.*`,
+  `towns.tournament_bets.*`, `towns.tournament_prizes.enabled`, `towns.tournament_duels.enabled`,
+  `towns.trade_panel.*`, `ai.looters.*`, `economy.starts.unlock_all`).
 
 ## New in 1.4.0
 

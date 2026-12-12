@@ -130,6 +130,10 @@ session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
 - **Small parties** (under 50 healthy troops, `ai.small_party.threshold`) stay out of enemy land unless a friendly
   army or a bigger party is near, and trail a nearby friendly army without joining it.
 - Gathering armies, peacetime and players' parties are left to the game.
+- **Looters keep away from settlements** (`ai.looters.*`, 1.5.0), in peace and war: looters never come within 20 map
+  units of a town's gate (about 5 hours of their travel) and, unless they number 50 healthy troops or more, within 10
+  of a village. They patrol open country instead, don't chase anyone into those areas and spawn outside them.
+  Castles, hideouts and other bandits are unchanged.
 - **Captivity:** lords' ransoms ×5 (`captivity.ransom.mult`). Captured lords escape 3 times more slowly when held in a
   party and 10 times more slowly in a dungeon (`captivity.escape.party_mult`, `captivity.escape.dungeon_mult`).
   Players' own characters keep the usual ransom and escape as usual.
@@ -147,6 +151,14 @@ out of every party and town when it is loaded.
 Armour values grow more the better the armour (`armour.*`): 14 becomes 17, 18 becomes 22, 25 becomes 35, 36 becomes
 56 and 57 becomes 87. Clothing is unchanged. A fully armoured knight survives many blows from peasants. Item tiers,
 prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
+
+- **Heavy throwables break shields** (`armour.shield_damage.*`, 1.5.0): a thrown javelin, throwing spear or throwing
+  axe does 2.5 times the damage to the shield it hits, so a few of them break it. Throwing knives and stones, arrows,
+  bolts and melee hits wear shields as before, and the man behind the shield takes no more damage.
+- **Auto-resolve counts the armour** (`armour.autoresolve.*`, 1.5.0): in auto-resolve, and in the battles AI parties
+  fight among themselves, well-armoured troops take less damage too. By default they get half of what the armour
+  curve does for them in a real battle, on a log scale: a hit that does a quarter of its damage in battle does half
+  in auto-resolve. Troops in clothing are unchanged, and no troop's damage is cut below a quarter.
 
 ### 5. Culture army templates and battle tactics
 
@@ -178,8 +190,9 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
 - **Charges hit harder:** charge blows up to about 17% stronger at a gallop (`cav.impact.*`), a wider push-back and
   easier knockdowns (`cav.knockdown.*`), and heavy horses with armoured riders bowl men over by weight and speed
   (`cav.weight.*`).
-- **Horses are vulnerable:** ×6 damage from spears, pikes and lances, ×3.5 from arrows and bolts
-  (`cav.horse_damage.*`).
+- **Horses are vulnerable:** ×6 damage from spears, pikes and lances and, since 1.5.0, from thrown javelins and
+  throwing spears (`cav.horse_damage.javelin_mult`); ×3.5 from arrows and bolts (`cav.horse_damage.*`). Throwing axes,
+  knives and stones do normal damage.
 - **Horse crashes** (`cav.crash.*`): a galloping horse that runs into a tree, rock, wall or fence, or onto a braced
   pike or a couched lance, and stops dead takes the damage its own charge would deal a man at that speed, and its
   rider may be thrown. A better horse, a better saddle and more Riding protect in equal parts: a tier 0 or 1 horse and
@@ -196,6 +209,9 @@ For every hero of a player's clan (player, companions, family):
 - **No attribute or focus points:** every hero learns at one flat rate, all the way to the cap
   (`skills.flat_learning.enabled`, `skills.learning_rate`). Skill XP ×4 (`skills.xp_mult`), and skills can rise past
   1023, up to 2332 (`skills.max_level`).
+- **Companions and family learn faster** (`skills.companion_xp.*`, 1.5.0): their skill XP is multiplied by 5 on top of
+  the ×4, so they learn 20 times as fast as in the game. Your own character keeps ×4 (in co-op, each player's own
+  character).
 - **Skill XP pool** (`skills.pool.enabled`): skills no longer level by themselves. XP earned in any skill goes into a
   pool that buys levels in any skill, at the vanilla cost.
 - **The skill tree** (`skills.tree.*`): Ctrl+F9, or C and the character button on the map, open it instead of the
@@ -227,8 +243,15 @@ For every hero of a player's clan (player, companions, family):
   1,391 and 3,250 at tiers 0 to 6; other clan members get 60% of the leader's bonus. AI lords still judge their
   strength, their share of garrison troops and their army-template fill by the vanilla size, so they still form
   armies (`party.size.ai_vanilla_judgement`).
+- **More companions** (`party.companions.*`, 1.5.0): a player's clan may have 5 times the game's companion limit: 15
+  at clan tier 0 and 5 more for each tier, 45 at tier 6, with the perks' bonus multiplied too. AI clans keep the
+  game's limit.
 - **Economy:** wages ×0.2 (`economy.wages.mult`), troop upgrades ×7 (`economy.upgrade.mult`), workshop income ×15
   (`economy.workshop.mult`).
+- **Every sandbox start unlocked** (`economy.starts.unlock_all`, 1.5.0): on the new-campaign screen the king, vassal
+  and mercenary starts (and the naval DLC's fleet admiral, if you have it) can be picked without having reached them
+  in an earlier campaign. The game's own unlock record is not changed, so switching it off brings the locks back.
+  Single-player only: Coop players create their characters without this screen.
 - **Control-group presets** (`control_groups.*`): give each troop type and tier its own control group, 1 to 8 (Ctrl+F11
   in the party screen or on the map). The presets apply when a battle you command starts, and again after
   deployment.
@@ -334,9 +357,29 @@ For every hero of a player's clan (player, companions, family):
   town you are in as "you are here". Each town's *Track* button marks it on the map (*Untrack* removes the mark);
   track as many as you like. The menu stays usable while the panel is shown. Its *Hide* button hides it, and the
   arena's *Tournaments elsewhere (N)* option shows or hides it.
+- **Three tournament prizes** (`towns.tournament_prizes.enabled`, 1.5.0): a tournament awards an armour piece, a weapon
+  and a standard instead of one prize, all from the game's own prize pool at about the value of the game's prize,
+  which is one of the three. A party led by a player that wins gets all three; an AI winner gets the game's prize.
+  The arena's menu, its tournament panel and the tournament screen name all three.
+- **Bigger bets** (`towns.tournament_bets.*`, 1.5.0): you can bet up to 15 times as much on yourself in each round,
+  2,250 denars instead of 150 (4,500 with Deep Pockets).
+- **Trade tips** (`towns.trade_panel.*`, 1.5.0): in a town's market, a *Trade tips* panel lists the goods on sale that
+  sell for more in another town, by the prices you have heard (the game's trade rumours, which its item tooltips
+  show; each lasts 10 days). At any Trade skill it shows the best 3 goods and where to sell them; every 25 points add
+  one figure (profit per item, how many you can afford and the total, a second town, how old the price is and how far
+  the town is) and 2 more goods, up to 11 at Trade 100. *Hide* folds it to its title bar until you leave the campaign or load
+  a save, and it steps aside while an item's tooltip is open.
 - **Development on the map** (`towns.development.nameplate`): town and castle names show the building levels completed
   beyond what they started with, for example "Pravend [12]". The Governance window's *Development* section lists the
   buildings.
+
+### Saves
+
+- **Saves load again** (1.5.0): a state too long for one saved string (the game's format caps a string at 32,767
+  bytes; the volunteer refill timers pass that from a campaign's first day) is saved in pieces. Saves made with
+  1.2.0 to 1.4.0 after a campaign's first day, which the game refuses with "Array dimensions exceeded supported
+  range", load again: the mod reads the over-long text whole. No setting: it acts only on a save the game would
+  refuse.
 
 ### Co-op
 
@@ -349,6 +392,11 @@ For every hero of a player's clan (player, companions, family):
 - **Merging families:** use Coop's *join clan* or marriage. A player who joins the other player's clan keeps a clan
   leader's party size, and both players then develop the merged clan's companions and family in the skill tree
   (each player's own character stays theirs alone).
+- **Duels in tournaments** (`towns.tournament_duels.enabled`, 1.5.0): when both players enter the same tournament,
+  round one is fought one against one and you are drawn against each other, so it opens with a live duel, each of you
+  controlling your own fighter. Tournament fights never change your health. A duel you can start anywhere isn't
+  possible: Coop 0.1.8 has no fight between players outside tournaments, and building one would need many private
+  hooks into Coop's tournaments that can't be tested without two players (DECISIONS CO30).
 <!-- FEATURES:END -->
 
 ## Settings
@@ -420,6 +468,9 @@ Every setting, with its console key, default and range (generated from the mod's
 
 | Setting | Console key | Default | Range | What it does |
 |---|---|---|---|---|
+| More companions | `party.companions.enabled` | on | on / off | Your clan's companion limit is multiplied by the value below at every clan tier (vanilla: clan tier + 3, plus perks). Players' clans only; AI clans keep vanilla. |
+| Companion limit multiplier | `party.companions.limit_mult` | 5 | 1 to 20 | Multiplier on your clan's companion limit: at 5, 15 companions at clan tier 0 and 5 more at every tier (45 at tier 6), perks included. |
+| All sandbox starts | `economy.starts.unlock_all` | on | on / off | Every start on the new-campaign screen can be picked (king, vassal, mercenary and the naval fleet admiral) without first reaching that stage in another campaign. The game's own record of finished playthroughs is not changed. Single-player: Coop players create their characters without this screen. |
 | Party size grows with clan tier | `party.size.enabled` | on | on / off | Party size limits grow at every clan tier, reaching the top-tier limit at the highest tier. |
 | Party size at top clan tier | `party.size.top_tier_limit` | 3250 | 100 to 10000 | Base party size of a clan leader at the highest clan tier (before steward skill and perks). Battles still use the game's battle size and reinforcements. |
 | Clan member share of the tier bonus | `party.size.member_share` | 0.6 | 0 to 1 | Parties led by clan members other than the leader get this share of the leader's clan-tier bonus (vanilla 15/25 = 0.6). |
@@ -561,6 +612,10 @@ Every setting, with its console key, default and range (generated from the mod's
 | Defend claimed towns priority | `ai.goals.defend_claimed_mult` | 1.4 | 0.1 to 5 | Score multiplier for defending or patrolling around own towns (and their villages) that an enemy at war claims. |
 | Overextension depth (days) | `ai.goals.overextension_days` | 1 | 0.1 to 10 | Enemy settlements further than this many days of travel from any of the realm's own settlements count as deep. |
 | Deep target penalty | `ai.goals.overextension_mult` | 0.6 | 0 to 1 | Score multiplier for besieging or raiding a deep enemy target the realm does not claim. Lower = less overextension; 1 = off. |
+| Looters keep away from settlements | `ai.looters.enabled` | on | on / off | Looters stay out of the area around every town, and around every village unless their party is large (below). They patrol open country instead, do not chase anyone into those areas and spawn outside them. Castles, hideouts and other bandits are not affected. |
+| Looter distance from towns | `ai.looters.town_radius` | 20 | 5 to 60 | Map distance looters keep from a town's gate, whatever their size. About 20 is 5 hours of looter travel (towns are about 50 apart). |
+| Looter distance from villages | `ai.looters.village_radius` | 10 | 0 to 40 | Map distance small looter parties keep from a village. About 10 is 2.5 hours of looter travel (villages are about 20 apart). 0 = villages are open to all looters. |
+| Large looter party | `ai.looters.large_party` | 50 | 0 to 1000 | Looter parties with at least this many healthy troops may go near villages (never near towns). 0 = no looter party counts as large. |
 
 ### War and diplomacy
 
@@ -603,6 +658,11 @@ Every setting, with its console key, default and range (generated from the mod's
 | Armour 36 becomes | `armour.anchor_36` | 56 | 0 to 300 | Vanilla 36 (Mirrored Brigandine Armor) maps to this value. |
 | Armour 57 becomes | `armour.anchor_57` | 87 | 0 to 300 | Vanilla 57 (Heavy Scale Armor over Mail Hauberk) maps to this value. |
 | Apply the curve to horse armour | `armour.horse` | off | on / off | Also raises horse barding values. |
+| Armour counts in auto-resolve | `armour.autoresolve.enabled` | on | on / off | Auto-resolved battles take the armour buffs into account: a troop whose armour the buffs made stronger takes less damage from simulated hits, by as much as its real damage from a typical sword cut or spear thrust went down (scaled by the strength below). The game's own simulation looks at troop tiers only. |
+| Armour weight in auto-resolve | `armour.autoresolve.strength` | 0.5 | 0 to 1.5 | How much of the real-battle damage reduction carries into auto-resolve: 1 = all of it, 0.5 = half (on a log scale, so damage x0.25 in battle becomes x0.5), 0 = none. The damage factor never goes below 0.25. |
+| Heavy throwables break shields | `armour.shield_damage.enabled` | on | on / off | Thrown javelins, throwing spears and throwing axes do more damage to the shield they hit (multipliers below), so a few of them break it. Throwing knives, stones, arrows, bolts and melee hits are unchanged, and so is the damage to the man behind the shield. |
+| Shield damage from javelins | `armour.shield_damage.javelin_mult` | 2.5 | 1 to 10 | Multiplier on the damage a shield takes from a thrown javelin or throwing spear. |
+| Shield damage from throwing axes | `armour.shield_damage.throwing_axe_mult` | 2.5 | 1 to 10 | Multiplier on the damage a shield takes from a thrown throwing axe (on top of the game's own bonus for axes, if any). |
 
 ### Culture armies
 
@@ -717,9 +777,10 @@ Every setting, with its console key, default and range (generated from the mod's
 | Charge fear: longest panic (s) | `cav.fear.max_duration` | 5 | 0.5 to 30 | Longest time a panicked man runs before returning to ranks. |
 | Charge fear: run distance (m) | `cav.fear.flee_distance` | 12 | 2 to 50 | How far away from the horse a panicked man runs. |
 | Charge fear: get-up time (s) | `cav.fear.knockdown_delay` | 2 | 0 to 6 | A man knocked down starts running only after this long. |
-| Horse vulnerability | `cav.horse_damage.enabled` | on | on / off | Horses take extra damage from polearms and missiles. |
+| Horse vulnerability | `cav.horse_damage.enabled` | on | on / off | Horses take extra damage from spear, pike and lance points, thrown javelins, arrows and bolts. |
 | Horse damage from spears, pikes and lances | `cav.horse_damage.polearm_mult` | 6 | 0 to 20 | Multiplier on damage horses take from spears, pikes and lances. |
 | Horse damage from arrows and bolts | `cav.horse_damage.missile_mult` | 3.5 | 0 to 20 | Multiplier on damage horses take from arrows and bolts. |
+| Horse damage from javelins | `cav.horse_damage.javelin_mult` | 6 | 0 to 20 | Multiplier on damage horses take from thrown javelins and throwing spears; the same as spears and lances by default. A javelin's thrust in melee counts as a spear. |
 | Horse crashes | `cav.crash.enabled` | on | on / off | A galloping horse that runs into a tree, rock, wall or fence, or onto a braced pike or a couched lance, and stops dead takes damage, and its rider may be thrown off. Protection is the average of three equal parts: the horse's tier, the saddle's tier and the rider's Riding. Tier 0 or 1 and Riding at or below the no-protection skill give none; tier 6 and Riding at or above the full-protection skill give all of it, so a tier 6 horse with a tier 6 saddle and a master rider takes no damage and keeps his seat. |
 | Crash: gallop speed (share of top speed) | `cav.crash.gallop_share` | 0.6 | 0.3 to 1 | A horse counts as galloping above this share of its top speed (and above 5 m/s); only a galloping horse can crash. |
 | Crash: full gallop (share of top speed) | `cav.crash.full_gallop_share` | 0.9 | 0.5 to 1 | From this share of its top speed a crash throws riders at the highest chance below; slower crashes throw less often (with the square of the speed). The damage already grows with the square of the speed. |
@@ -751,6 +812,8 @@ Every setting, with its console key, default and range (generated from the mod's
 | Quest XP | `skills.awards.quest_xp` | 4000 | 0 to 1000000 | Skill XP for your character when a quest ends successfully. |
 | Faster skill XP for your clan | `skills.xp_boost.enabled` | on | on / off | Multiplies skill XP for the player, companions and family by the value below. |
 | XP multiplier | `skills.xp_mult` | 4 | 1 to 50 | Multiplier on skill XP for the player, companions and family. |
+| Extra XP for companions and family | `skills.companion_xp.enabled` | on | on / off | Companions and family members of your clan (not you) gain skill XP this many times faster again, on top of the multiplier above: at 4 and 5 they learn 20 times as fast as in vanilla, you 4 times. |
+| Companion and family XP multiplier | `skills.companion_xp.mult` | 5 | 1 to 50 | Extra multiplier on skill XP for your companions and family members, on top of the clan's XP multiplier. |
 | Learning rate ignores attributes and focus | `skills.flat_learning.enabled` | on | on / off | Player, companions and family learn every skill at the rate below, whatever their attributes, focus points or skill level (no learning limit). Off: vanilla learning rates. |
 | Learning rate | `skills.learning_rate` | 5 | 0.5 to 20 | Learning rate of the player, companions and family when the setting above is on (vanilla gives 5.25 for a skill with attribute 3 and two focus points). |
 | No learning-rate decay | `skills.no_learning_decay` | on | on / off | With vanilla learning rates (setting above off): the rate no longer falls as skills level up past the learning limit (player, companions and family). |
@@ -807,9 +870,17 @@ Every setting, with its console key, default and range (generated from the mod's
 |---|---|---|---|---|
 | A tournament in every town | `towns.tournaments.enabled` | on | on / off | Every town's arena always holds a tournament: each one runs its full 15 days, and the next starts the day after (vanilla holds them now and then and ends them early at random). Not while the town is besieged. |
 | Daily chance a new tournament starts | `towns.tournaments.start_chance` | 1 | 0 to 1 | Each day, the chance that a town without a tournament starts one (once vanilla's 15 days since the last one have passed). 1 = the next day. |
+| Bigger tournament bets | `towns.tournament_bets.enabled` | on | on / off | Raises the most you can bet on yourself in each tournament round (the game's 150 denars, 300 with the Deep Pockets perk) by the multiplier below. The stake, your total bet over the rounds, can grow by the same factor. |
+| Tournament bet multiplier | `towns.tournament_bets.mult` | 15 | 1 to 50 | Multiplier on the maximum bet per round: at 15, 2250 denars (4500 with Deep Pockets). |
+| Three tournament prizes | `towns.tournament_prizes.enabled` | on | on / off | A tournament awards an armour piece, a weapon and a standard instead of one prize, all from the game's own prize pool and at the same relative value as the game's prize (which is one of the three; a horse is swapped for armour or a weapon). The winner's party gets all three when it is led by a player; AI winners keep one prize. |
+| Players duel in co-op tournaments | `towns.tournament_duels.enabled` | on | on / off | Co-op: when two or more players enter the same tournament, round one is fought one against one and the players are drawn against each other, so the tournament opens with a live duel between you (with three players, the third faces a fighter). The game's own draw sometimes picks this format; the rest of the tournament is unchanged. Tournament fights never change a hero's health, so you leave with the health you came in with. Off: the normal random draw. Single-player is unchanged. |
 | Development on the map | `towns.development.nameplate` | on | on / off | Shows each town's and castle's development on its name on the campaign map: the number of building levels completed beyond the ones every settlement starts with, for example "Pravend [12]". The Governance window lists them. |
 | Tournament list at the arena | `towns.arena_info.enabled` | on | on / off | A panel beside the arena's menu lists every town holding a tournament, nearest first: how far it is at your party's speed, its prize, and the town you are in. Each town's Track button marks it on the map (Untrack removes the mark); track as many as you like. The menu stays usable while the list is shown. The arena's "Tournaments elsewhere" option shows or hides the list. |
 | Show the list in the arena's menu | `towns.arena_info.popup_on_enter` | on | on / off | Shows the tournament list whenever you are in the arena's menu, until you hide it (its Hide button, or the arena's "Tournaments elsewhere" option, which shows it again). Off: the list starts hidden and that option shows it. |
+| Trade tips in town markets | `towns.trade_panel.enabled` | on | on / off | When you trade in a town's market, a panel in the middle of the trade screen lists the goods on sale that sell for the most in another town, and where. It uses only what you already know: the prices on the screen and the trade rumours in the item tooltips (prices you heard in other towns in the last 10 days). It does the sums for you; your Trade skill decides how much of the working it shows. It steps aside while an item's tooltip is open. |
+| Trade tips start open | `towns.trade_panel.open` | on | on / off | The trade tips panel starts open in the market. Its Hide button folds it to its title bar (Show opens it again) until the end of the session. |
+| Trade tips at any skill | `towns.trade_panel.rows` | 3 | 1 to 12 | How many goods the panel lists at Trade 0. Each level of detail (see below) adds two, up to 12. |
+| Trade skill per level of detail | `towns.trade_panel.skill_step` | 25 | 0 to 150 | Every this many points of Trade skill the panel shows one more figure: profit per item (25 by default), how many you can afford and the profit on them (50), a second town (75), and how old the price is and how far the town is (100). 0 shows everything at any skill. |
 
 ### Co-op
 

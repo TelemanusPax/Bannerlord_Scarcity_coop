@@ -47,7 +47,8 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.3.0: horse crashes, the player's cleave, the march fixes and the battle logics' setup (DECISIONS S11) | Unit tests (1,425). Automated battles on 2026-12-10, 3 without Coop and 3 with Coop v0.1.8 loaded and no session (341 men with 194 horses against 256 looters): all won, 0 errors, all 56 patch classes applied. In every battle the control-group presets put the crossbowmen in group 5 and the lancers in group 8, and a forced worst-case crash at 17.1 m/s took a horse from 235 to 208 hit points and put its rider on foot. The run with Coop used the final obstacle probe (objects only, 2.5 m): 2, 0 and 2 crashes of the battles' own, every thrown rider on foot. The test lets every agent cleave, since the player's agent is AI-controlled there: 67 to 123 second men per battle. check-patches 56 of 56 with Coop's folder; check-coop PASS (13 methods shared with Coop). Not used in game yet: the player's own cleave, a crash the player rides, the full-gallop speed, the lord's hall and every co-op path (march, take-back, join clan). |
 | 1.3.1: battle-ready troops (`tactics.troop_wake`, DECISIONS AT29-AT30) | Unit tests (1,442). Automated battles on 2026-12-10. The new squad test (four Sellswords and the player against ten looters, shield wall, then Charge, from both sides, 6 battles): before the fix, Sellswords left unalerted after deployment behaved as reported (no javelins, no hits after the Charge; 2 of 2 FAILED); with it, each such squad was woken 1.0 s after deployment and fought, and all 6 squad tests passed. 3 large battles with Coop v0.1.8 loaded and no session: every soldier battle-ready at every check (nothing to wake), control groups and the forced crash PASS in every battle, 0 errors. check-patches 56 of 56 with Coop's folder; check-coop PASS (13 methods shared with Coop). Not used in game yet: the reported case itself (a co-op battle with tavern Sellswords) and a co-op client's own troops. |
 | 1.4.0: arrow logistics removed (DECISIONS AT31) and the arena's tournament panel (TW11-TW13) | Unit tests (1,335). Automated runs on 2026-12-10, 1 in-game day each: with `-UiShots` and 2 battles, and with Coop v0.1.8 loaded, no session and 3 battles. Both passed with 0 errors and all 53 patch classes applied. Logistics: the test put 17 Ammunition Supplies into the main party, a town's market and stash and a lord's party, as an older save would hold them, and the sweep a load runs took all 17 out; none were anywhere at the end of the run. In all 5 battles every soldier with arrows, bolts or throwing weapons (419 each time) started with a full quiver; a crossbow's loaded bolt counts, since the base game loads crossbows at spawn. Arena: the panel showed beside the arena's menu with no popup and took only the mouse. It stepped aside for the tournament leaderboard and the encyclopedia and came back after each. Two towns were tracked at once, then untracked; *Hide*, the *Tournaments elsewhere* option and *Back to town center* with the list up all worked. The screenshots show the panel clear of the map's town names. check-patches 53 of 53 with Coop's folder; check-coop PASS (12 methods shared with Coop). Setup `--check`: Coop's 88 files and the mod's 26 match. Not used in game yet: the panel by hand, alone or in co-op, and loading a real 1.3.x save that holds supplies. |
-| Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Not tested in game (the automated test never saves) |
+| 1.5.0: javelins against horses and shields, auto-resolve armour, companions (limit and XP), every start unlocked, looters, tournaments (bets, prizes, co-op duels), trade tips, and saves (DECISIONS S12-S13) | Unit tests (1,443). Outside the game: check-patches 63 of 63 with Coop's folder; check-coop PASS (12 methods shared with Coop). The save repair, with the game's own save library on the user's saves (read only): the string table is the only unreadable archive of about 111,000, and afterwards the game's `LoadContext.LoadString` reads all 9,885 strings back exactly; on 6,000 readable archives the rebuilt folders and entries equal the game's. Automated runs on 2026-12-11 (final mod build 5e2802c5): a copy of the user's day-177 co-op save hosted on a Coop server (unlisted, `/coopvisibility None`) for 3 in-game days: PASS, 0 errors; the repair read the 196,460-byte text, and the in-memory saves at the start and end read in full with only the refill timers in pieces (the longest string 27,527 bytes). Fresh campaigns: `-UiShots` with 2 battles PASS and Coop v0.1.8 loaded, 1 day, PASS, both 0 errors; after one day the refill timers already needed pieces. In every run the tournament duel draw (eight matches of two with the two players in match one; with one player the game's own draw) and the retired-ammunition sweep passed, and the save folder was unchanged. Trade tips: shown on a market's trade screen, mouse only, out of the way of an item's tooltip and back, Hide and Show, every figure at Trade 150, gone with the screen; the screenshots show it above the market's centre. Not used in game yet: a real co-op tournament (the duel, the three prizes, the bets screen), hiring past the old companion limit, javelins and shields in a battle the player watches, the looters' paths over weeks, auto-resolve outcomes, the new-campaign screen's starts, companion XP, and every co-op path. |
+| Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result, but no run writes a save file and loads it back, and removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
 
@@ -113,6 +114,7 @@ Each feature has four items:
 | Feature | Settings | Where it runs | Both players get the same state through | Saved | Co-op risk |
 |---|---|---|---|---|---|
 | Settings and fingerprint | all | every machine | the save (host's copy) | `sns_settings_v1` | Low |
+| Long saved text in pieces; saves it broke load again (1.5.0) | – | every machine that loads or saves | the save | `<key>#parts`, `<key>#1`... | Low |
 | Requests and the host's numbers (SnsNet) | – | players' games; checked and answered on authority | Coop's chat (hidden lines) | – | Medium |
 | 1 30 recruit slots per notable | `recruit.slots.*` | every machine (slot arrays); refill and AI recruiting on authority; screen local | Coop's volunteer sync (whole slot arrays, the same size everywhere) | – (the game's own slot data) | Medium |
 | 1 Slow volunteer refill | `recruit.slow_refill.*` | authority (daily-update prefix and the volunteer model's answer); single-player hint local | Coop's volunteer sync (the refills are the game's own slot writes) | `sns_refill_due_v1` | Low |
@@ -124,8 +126,11 @@ Each feature has four items:
 | 2 Campaign AI | `ai.cohesion.*`, `ai.frontline.*`, `ai.small_party.*` | authority | Coop's sync of vanilla AI actions | – | Low |
 | 2 Ransom ×5 | `captivity.ransom.*` | every machine | same model; gold via Coop | – | Low |
 | 2 Slower lord escapes | `captivity.escape.*` | authority | Coop's captivity sync | – | Low |
+| 2 Looters keep away from settlements (1.5.0) | `ai.looters.*` | authority (option filter, new patrols, chase model, spawn postfix) | Coop's sync of party movement | – | Low |
 | 3 Arrow logistics (removed in 1.4.0) | – | authority: old supplies taken out of the world when a session starts | players get the cleared world | old `sns_ammo_*` keys left unread; item `sns_ammunition_supplies` still defined | Low |
 | 4 Armour curve | `armour.*` | every machine | same settings everywhere | – | Low |
+| 4 Heavy throwables break shields (1.5.0) | `armour.shield_damage.*` | every machine (attacker's machine per hit) | Coop's handling of the hit (deterministic multiplier) | – | Low |
+| 4 Auto-resolve counts the armour curve (1.5.0) | `armour.autoresolve.*` | authority (where battles are simulated) | Coop's sync of battle results | – | Low |
 | 5 Army templates (recruiting, upgrades) | `army.templates.*` | authority | Coop's roster and volunteer sync | – | Medium |
 | 5 Template recruit rarities | `army.rarity.*` | every machine (called on authority) | Coop's volunteer sync | – | Low |
 | 5 Battle tactics | `tactics.*` | mission | battle sync | – | Medium |
@@ -137,8 +142,11 @@ Each feature has four items:
 | 7 Skill tree and players' requests | `skills.tree.*`, `skills.pool.coop_requests` | local UI; spending and perk picks on authority (co-op: requests over Coop's chat) | Coop's hero XP, skill and perk sync | – (vanilla data) | Medium |
 | 7 XP for winning | `skills.awards.*` | authority | Coop's hero XP sync | – | Low |
 | 7 Cleave (the player's own character) | `skills.cleave.*` | every machine (the attacker's machine per hit) | Coop's blow transfer | – | Low |
+| 7 Companion and family XP ×5 (1.5.0) | `skills.companion_xp.*` | every machine; XP gains count on authority | Coop's hero XP sync | – (vanilla data) | Low |
 | 8 Party size and AI judgement | `party.size.*` | every machine and authority | same model; Coop's roster sync | – | Low |
 | 8 Wages, upgrades, workshops | `economy.*` | every machine | same model; gold via Coop | – | Low |
+| 8 Companion limit ×5 (1.5.0) | `party.companions.*` | every machine | same model | – | Low |
+| 8 Every sandbox start unlocked (1.5.0) | `economy.starts.unlock_all` | the new-campaign screen (single-player) | nothing to share (only before a campaign exists) | – (the game's config is never written) | Low |
 | 8 Control-group presets | `control_groups.*` | local UI and mission (own troops) | not shared (local files) | local files | Low |
 | 9 Settlement culture | `culture.*` | every machine (replay); recruits on authority | deterministic replay | `sns_culture_v1` | Medium |
 | 10 Approval, unrest and rebellion | `gov.approval.*`, `gov.rebellion.*` | every machine (loyalty model); rebellion days on authority | Coop's town sync; days by `gov.state` | `sns_gov_v1` | Low |
@@ -154,9 +162,13 @@ Each feature has four items:
 | 13 Siege auto-resolve at 1:2 | `siege.autoresolve.*` | authority | Coop's sync of battle results | – | Low |
 | 13 Patient besieging AI | `siege.ai.*` | authority | Coop's siege sync | – | Low |
 | 14 A tournament in every town | `towns.tournaments.*` | authority | Coop's tournament list | – | Low |
+| 14 Three tournament prizes (1.5.0) | `towns.tournament_prizes.enabled` | every machine (the set); extras added on authority | the same set computed everywhere; Coop's roster sync for the extras | – | Low |
+| 14 Tournament bets ×15 (1.5.0) | `towns.tournament_bets.*` | every machine (the maximum bet, checked on Coop's server) | same rule, host's settings | – | Low |
 | 14 Tournament list at the arena | `towns.arena_info.*` | local UI | Coop's tournament list (map marks per player) | – | Low |
 | 14 Development on the map | `towns.development.nameplate` | local UI | synced building levels | – | Low |
+| 14 Trade tips in town markets (1.5.0) | `towns.trade_panel.*` | local UI | not shared (each player's own rumours) | – | Low |
 | Co-op: march together | `coop.march.*` | the follower's game (co-op client) | Coop's sync of the follower's own orders; plain chat lines to the leader | – | Medium |
+| Co-op: player duels in tournaments (1.5.0) | `towns.tournament_duels.enabled` | authority (Coop's server draws the bracket) | Coop's shared tournament (bracket and live matches) | – | Medium |
 | Settings screen and hotkeys | `ui.*` | local UI | not shared (personal) | `settings.ini` | Low |
 
 ## Settings (all features)
@@ -186,6 +198,28 @@ Each feature has four items:
   take the local defaults (main menu → *Scarcity & Steel*, or `settings.ini`). Neither has been tried with a co-op
   save yet. A change made on the server during a session (`sns.set` in the server process) would reach clients only
   when they rejoin, and is untested; until then clients would compute tooltips and replays with the old values.
+
+## Saves (all features)
+
+- **The limit:** the game's save format records each saved string's size in 16 bits but writes the whole string, so
+  one string over 32,767 bytes makes the save unreadable: loading fails with "Array dimensions exceeded supported
+  range" and then "Could not load the game!". Up to 1.4.0 the mod saved each feature's state as one text, and the
+  volunteer refill timers (added in 1.2.0) pass the limit at a campaign's first daily update: 30 slots at about 1,000
+  notables. So every save made with 1.2.0 to 1.4.0 after a campaign's first in-game day was unreadable (196,456 bytes
+  in the campaign that found it, at day 177: its last save and all three of the Coop server's autosaves).
+- **Since 1.5.0:** a text too long for one saved string is saved in pieces of at most 8,000 characters, under its key,
+  `<key>#parts` and `<key>#1`, `#2`, ... (DECISIONS S12). Text that fits is saved exactly as before. Saves the long
+  text already broke load again: when the game can't read a save's string table, the mod reads each over-long text
+  whole, and uses the result only if the whole table then reads to its end; otherwise the game's own reader runs and
+  fails as before (DECISIONS S13). The log says so once per load: "[save] The save holds 1 text(s) longer than the
+  game's save format allows (the longest 196,460 bytes; ...)". The first save made with 1.5.0 is clean.
+- **Where it runs:** every machine that loads a save: single-player, the Coop server, and each client loading the
+  server's save when it joins (that save is written by the server's 1.5.0, so it is already clean).
+- **Save safety:** older saves load (no `#parts` key means one text). A 1.5.0 save loaded with 1.4.0 or earlier works
+  too, except that a text saved in pieces is cut to its first piece there (that feature's state is partly lost; with
+  1.4.0 such a save could not have been made at all).
+- **Co-op risk: Low.** Checked outside the game with the game's own save library on the campaign's saves (read only)
+  and by hosting a copy of that campaign on a Coop server for 3 in-game days (COMPATIBILITY testing status).
 
 ## Requests and the host's numbers (SnsNet)
 
@@ -251,7 +285,8 @@ New in 1.1.0: one channel for players' choices and for the numbers only the host
 - **How state reaches both players:** the refills are the game's own writes to the slots on the server, which Coop
   syncs. The due days are never sent (clients don't need them).
 - **Save safety:** key `sns_refill_due_v1`, format `v1;notable|day,day;…` (StringIds, whole campaign days; dead
-  notables left out). An unknown format or unreadable entries are skipped with a warning and get a full window. A save
+  notables left out). In a large campaign it outgrows one saved string; since 1.5.0 it is then saved in pieces
+  ([Saves](#saves-all-features)). An unknown format or unreadable entries are skipped with a warning and get a full window. A save
   loads without the mod; the game's own daily refill then resumes.
 - **Co-op risk: Low.** Another mod that replaces the daily update, or a VolunteerModel added after ours, can change
   the timing; the lists heal (unused due days are put back, extra fills trim the list). If the prefix can't be applied
@@ -380,6 +415,28 @@ Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three t
 - **Save safety:** nothing saved.
 - **Co-op risk: Low.**
 
+### Looters keep away from settlements (`ai.looters.*`)
+
+New in 1.5.0: looters stay out of the zones around towns (20 map units from the gate) and, unless they number 50
+healthy troops or more, villages (10), as the user asked (see [campaign-ai](docs/features/campaign-ai.md), DECISIONS
+CA17).
+
+- **Where it runs:** authority (single player or Coop's server). A campaign event receiver and a decorator of the
+  party AI model are registered on every machine but act only on the authority. The receiver drops a looter's options
+  that lead into a zone and gives a looter whose patrol or position is in one a new patrol centre outside, with the
+  game's own `SetMovePatrolAroundPoint`; the model stops looters chasing anyone in or next to a zone and makes them
+  wander a little around their patrol point. A postfix on the game's private
+  `BanditSpawnCampaignBehavior.GetSpawnPositionAroundSettlement` moves new looters' spawn points outside the zones.
+  Only looter parties: castles, hideouts, other bandits, boss parties and quest parties are not affected.
+- **How state reaches both players:** the looters' new orders are the game's own AI actions on the server; Coop sends
+  the parties' movements to the players.
+- **Save safety:** nothing saved; the zones are rebuilt from the settlements. A new patrol centre is ordinary vanilla
+  AI state. A campaign saved with 1.4.0 loads as before, and its looters leave the zones within an hour.
+- **Co-op risk: Low.** Players' parties are never judged. The spawn postfix finds a private game method by name: a
+  game version without it fails that patch class at load (check-patches reports it), and new looters then spawn at
+  the game's points and are moved out by the hourly check. If the game's spawn sight radius can't be read, moved
+  spawns ignore the main party's sight (a warning in the log). Not yet watched in play.
+
 ## 3. Arrow logistics (removed in 1.4.0)
 
 Removed in 1.4.0 at the user's request (DECISIONS AT31): ammunition works as in the base game, with full quivers in
@@ -402,6 +459,8 @@ every battle, no Ammunition Supplies to buy or carry, no *Restock ammunition* an
 
 ## 4. Armour (`armour.*`)
 
+### The armour curve (`armour.enabled`, `armour.strength`, `armour.anchor_*`, `armour.horse`)
+
 - **Where it runs:** every machine. Armour values are rebuilt from the item data and the campaign's settings at
   every load and whenever the settings change.
 - **How state reaches both players:** the same curve and the same settings give the same values everywhere. That
@@ -409,6 +468,40 @@ every battle, no Ammunition Supplies to buy or carry, no *Restock ammunition* an
 - **Save safety:** nothing saved. Item tiers stay vanilla, so prices and loot don't move.
 - **Co-op risk: Low.** If the host changes armour settings during a session, clients keep the old values until
   they rejoin. Not yet watched in play.
+
+### Heavy throwables break shields (`armour.shield_damage.*`)
+
+New in 1.5.0: a thrown javelin, throwing spear or throwing axe does 2.5 times the damage to the shield it hits (one
+multiplier for each); throwing knives and stones, arrows, bolts and melee hits are unchanged, and so is the damage
+that reaches the man behind the shield (see [armour-tactics](docs/features/armour-tactics.md), DECISIONS AT32).
+
+- **Where it runs:** every machine, as a damage-model decorator over `CalculateShieldDamage` (the fourth, after horse
+  charges, siege defence and cleave, which don't change shield damage; all four share one pass-through base), in the
+  campaign, Coop included, and in custom battles. A hit is computed in the game that controls the attacker.
+- **How state reaches both players:** the multiplier depends only on the weapon's class and the settings, so it
+  gives the same result in whichever game computes the hit; the shield's damage then reaches the other game the way
+  Coop handles any shield hit.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** No Harmony patch; the decorator passes everything else to the previous model. If no damage
+  model is registered before it, it logs a warning and heavy throwables do vanilla shield damage. Not yet watched in
+  a co-op battle.
+
+### Auto-resolve counts the armour curve (`armour.autoresolve.*`)
+
+New in 1.5.0: in the game's battle simulation (auto-resolve, and AI parties' battles among themselves) a hit on a
+troop does less damage the more the armour curve raised its armour: half the real-battle effect on a log scale by
+default, never below a quarter of the damage; troops in clothing are unchanged (see
+[armour-tactics](docs/features/armour-tactics.md), DECISIONS AT33).
+
+- **Where it runs:** the authority, where battles are simulated (single player or Coop's server). A decorator of the
+  combat simulation model's `SimulateHit`, registered on every machine; it acts only while `armour.enabled` is on. It
+  chains with the siege auto-resolve model, which decorates the same method.
+- **How state reaches both players:** the casualties and the outcome of a simulated battle reach the players through
+  Coop's sync of battle results, as for the game's own simulation.
+- **Save safety:** nothing saved; regular troops' factors are cached in memory and rebuilt when the armour values
+  change.
+- **Co-op risk: Low.** No randomness of its own and no Harmony patch; players' games don't simulate battles. Not yet
+  watched in play.
 
 ## 5. Culture army templates and battle tactics
 
@@ -476,11 +569,16 @@ woken the way the game wakes everyone when deployment ends (see
 
 ### Charge combat and horse damage (`cav.impact.*`, `cav.knockdown.*`, `cav.weight.*`, `cav.horse_damage.*`)
 
+New in 1.5.0: thrown javelins and throwing spears hurt horses ×6, like spears, pikes and lances
+(`cav.horse_damage.javelin_mult`; throwing axes, knives and stones unchanged; see
+[cavalry](docs/features/cavalry.md), DECISIONS CV20). Same decorator and toggle as the other horse hits.
+
 - **Where it runs:** every machine. Each hit is computed on the machine that controls the attacker, from the hit's
   data, spawn equipment and settings only (deterministic).
 - **How state reaches both players:** Coop transfers the whole blow, knockdown and push-back included, to the
   victim's machine.
-- **Save safety:** nothing saved.
+- **Save safety:** nothing saved. The javelin multiplier adds one setting only; a campaign saved with 1.4.0 uses its
+  default.
 - **Co-op risk: Low.** Both patches are postfixes on methods Coop v0.1.8 doesn't patch, and the damage model passes
   everything it doesn't change to the previous model. Not yet watched in play.
 
@@ -601,6 +699,20 @@ cuts through up to three men per swing (DECISIONS SK37 to SK40).
   and tournament awards need Coop to raise the tournament-finished event on the server; both are read from Coop's
   source, not seen in a live session.
 
+### Companion and family XP ×5 (`skills.companion_xp.*`)
+
+New in 1.5.0: the heroes of a player clan other than the human players get their skill XP ×5 on top of the clan's ×4,
+20 times vanilla; each player's own character keeps ×4 (see [skills-ui](docs/features/skills-ui.md), DECISIONS SK41).
+
+- **Where it runs:** every machine, in the same XP model as the ×4; only the server's XP gains count, because Coop
+  blocks clients' XP writes. The players' own characters are told apart with Coop's `HeroExtensions.IsPlayerHero`
+  (by reflection, the recruiting rights' lookup). Level grants and character level are not multiplied.
+- **How state reaches both players:** the XP lands in the game's own hero data, which Coop syncs.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** If a Coop update renames `IsPlayerHero`, the server counts no hero as a player (a warning in
+  the log), so the players' own characters get the extra ×5 too. If Coop's player registry can't be read at all, no
+  one gets ×4 or ×5 on the server (as for the ×4 above).
+
 ## 8. Party, clan and economy
 
 ### Party size and AI judgement (`party.size.*`)
@@ -627,6 +739,39 @@ cuts through up to three men per swing (DECISIONS SK37 to SK40).
   computed on each machine.
 - **Save safety:** nothing saved.
 - **Co-op risk: Low.**
+
+### More companions (`party.companions.*`)
+
+New in 1.5.0: a human player's clan gets 5 times the game's companion limit, 15 at clan tier 0 and 5 more per tier,
+the perks' bonus multiplied too; AI clans keep the game's limit (see
+[recruitment-economy](docs/features/recruitment-economy.md), DECISIONS RE41).
+
+- **Where it runs:** every machine, as a decorator of the clan tier model's companion limit (every other part of that
+  model goes straight to the previous one). A clan counts when its leader is a human player, so a player who joined
+  the other player's clan with Coop's *join clan* counts through that clan's leader.
+- **How state reaches both players:** nothing to send: each machine computes the limit from the synchronised clan
+  and the host's settings. Hiring itself is the game's own.
+- **Save safety:** nothing saved. If the limit is lowered again (setting off, a smaller multiplier, the mod removed),
+  the mod dismisses nobody.
+- **Co-op risk: Low.** Players are found with Coop's `HeroExtensions.IsPlayerHero` (by reflection). If a Coop update
+  renames it, the server gives every clan the vanilla limit while each client still shows the larger limit for its
+  own clan (a warning in the log).
+
+### Every sandbox start unlocked (`economy.starts.unlock_all`)
+
+New in 1.5.0: on the new-campaign screen the king, vassal and mercenary starts (and the naval DLC's, when present) can
+be picked without having reached them before (see [recruitment-economy](docs/features/recruitment-economy.md),
+DECISIONS RE42).
+
+- **Where it runs:** the game showing the new-campaign screen: a postfix on `ListAdvancedStartOption.GetItemCondition`
+  that answers "enabled" for the start list only; the world-scenario and kingdom lists keep their conditions.
+- **How state reaches both players:** nothing to send. Coop's joiners create their characters without this screen,
+  so it is single-player only in practice.
+- **Save safety:** nothing saved, and the game's unlock flags in the player's game config are never written, so
+  switching the setting off brings the locks back. It only matters when a campaign is created, so it changes nothing
+  in a running campaign.
+- **Co-op risk: Low.** Nothing runs in a co-op session. A game version whose start list has another id keeps its
+  locks.
 
 ### Control-group presets (`control_groups.*`, Ctrl+F11)
 
@@ -889,6 +1034,59 @@ cuts through up to three men per swing (DECISIONS SK37 to SK40).
 - **Co-op risk: Low.** It only reads; the one change is the player's own map marks. Both players get the host's values
   of the two settings.
 
+### Three tournament prizes (`towns.tournament_prizes.enabled`)
+
+New in 1.5.0: a tournament awards an armour piece, a weapon and a standard from the game's own prize pool, at the
+same relative value as the game's prize, which is one of the three (a drawn horse is swapped for armour or a weapon);
+see [towns](docs/features/towns.md), DECISIONS TW14.
+
+- **Where it runs:** the set is computed on every machine from the town and the game's prize (integer and string
+  arithmetic, seeded by the town's id). A postfix on the game's private `FightTournamentGame.GetTournamentPrize`
+  swaps a drawn horse wherever the game draws a prize. The two extras are added to the winner's party on the
+  authority, by a listener on the game's tournament-finished event, only when a human player leads that party. The
+  names are patched into the arena's menu text, the tournament screen and its rewards list on machines with a player,
+  and, with Coop, into Coop's `TournamentUIController.GetPreparationPrizeName` (found by reflection); the arena's
+  tournament panel reads the same set ("Prizes: A, B and C").
+- **How state reaches both players:** nothing of ours is sent: every machine computes the same set from the town and
+  the prize Coop sends with the tournament list. The extras are added on the server, and Coop sends roster changes
+  made there to the players: a co-op winner gets them when someone leaves the finished tournament.
+- **Save safety:** nothing saved (the behaviour's save data is empty). A campaign saved with 1.4.0 loads as before; a
+  horse already drawn as a prize there keeps its place among the three and the other two are added.
+- **Co-op risk: Low.** The extras for a co-op winner need Coop to raise the tournament-finished event on its server
+  (read from Coop's source, as for the tournament XP award; not seen in a live session); they would be lost only if
+  the server stopped before someone left the finished tournament. If Coop's `GetPreparationPrizeName` isn't found,
+  Coop's tournament menu names one prize and the log says so; the prizes don't change.
+
+### Tournament bets ×15 (`towns.tournament_bets.*`)
+
+New in 1.5.0: the most you can bet on yourself per round is 15 times the game's, 2,250 denars (4,500 with Deep
+Pockets); the stake grows with it (see [towns](docs/features/towns.md), DECISIONS TW15).
+
+- **Where it runs:** every machine: one postfix on `TournamentBehavior.GetMaximumBet`, which the bet screen, its
+  description and Coop's server-side bet check all read.
+- **How state reaches both players:** the same rule with the host's setting everywhere, so the screen and Coop's
+  check agree; the bet's gold moves through the game's and Coop's own code.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** One postfix on a method every machine reads; both games must agree on the setting, which the
+  host's settings in the save ensure.
+
+### Trade tips in town markets (`towns.trade_panel.*`)
+
+New in 1.5.0: while you trade in a town's market, a *Trade tips* panel lists the goods on sale that sell for more in
+another town, by the trade rumours you have heard, with more detail at higher Trade (see
+[towns](docs/features/towns.md), DECISIONS TW16).
+
+- **Where it runs:** local UI on machines with a player (not Coop's server window): its own Gauntlet layer on the
+  trade screen (mouse only, just above the trade screen's layer), shown only while trading in a town's market. It
+  reads two private fields of the game's inventory screen by reflection to step aside for item tooltips and the item
+  preview. No Harmony patch; it changes nothing.
+- **How state reaches both players:** not shared. Coop v0.1.8 keeps each player's trade rumours on that player's own
+  game, so each player's tips come from the towns that player visited, with their own gold and Trade skill.
+- **Save safety:** nothing saved. The *Hide* / *Show* choice lasts the session.
+- **Co-op risk: Low.** It only reads. If a game update renames the two private fields, the panel no longer steps
+  aside and may cover a tooltip. On an error the panel is dropped until the next campaign and the trade screen carries
+  on.
+
 ### Development on the map (`towns.development.nameplate`)
 
 - **Where it runs:** local UI on machines with a player: town and castle names show the building levels completed
@@ -934,6 +1132,25 @@ in 1.3.0, CO24 to CO29).
 Merging families is Coop's own *join clan* (or marriage between the two players); the mod adds no code for it
 (DECISIONS CO11). After *join clan*, `Clan.PlayerClan` in the joined player's game names their old clan until they
 rejoin the session (Coop sets it on joining).
+
+## Co-op: player duels in tournaments (`towns.tournament_duels.enabled`)
+
+New in 1.5.0: when two or more players enter the same tournament, round one is fought one against one and the players
+are drawn against each other, so the tournament opens with a live duel; a third player faces a fighter. Tournament
+fights never change a hero's health. A duel you can challenge anywhere is not built: Coop 0.1.8 has no fight between
+players outside tournaments, and one of our own would need about ten private hooks into Coop's tournament session
+(see [coop](docs/features/coop.md), DECISIONS CO30).
+
+- **Where it runs:** authority: a prefix on the game's `TournamentBehavior.FillParticipants`, which Coop's server
+  calls (with `CreateTournamentTree`) when it builds a shared tournament's bracket. It acts only with at least two
+  players and an even field of four or more, while round one is still the empty round the game just built. Players
+  are found with Coop's `HeroExtensions.IsPlayerHero` (by reflection). Single-player is unchanged.
+- **How state reaches both players:** Coop sends the server's bracket to the players and plays every match a player
+  is in live, each player controlling their own fighter, as for every shared tournament. Nothing of ours is sent.
+- **Save safety:** nothing saved.
+- **Co-op risk: Medium.** It changes the bracket Coop's tournament session is built on. The steps it relies on were
+  read from Coop's source and not seen in a two-player session. If `IsPlayerHero` isn't found, no one counts as a
+  player and the game's own draw runs.
 
 ## Settings screen and hotkeys (`ui.*`)
 
@@ -1100,7 +1317,7 @@ the game skips the launcher, so this prompt doesn't appear.
 
 **Other mods**
 
-- The mod decorates 32 of the game's models (`AddModel`) and has 53 Harmony patch classes. A mod that replaces one of
+- The mod decorates 36 of the game's models (`AddModel`) and has 63 Harmony patch classes. A mod that replaces one of
   those models after ours without calling the previous one switches that part off: for example a diplomacy or
   alliance model (the war AI), the combat simulation (siege auto-resolve) or the damage model (stronger defenders;
   the log says when it couldn't be registered).

@@ -95,8 +95,11 @@ pushed. He runs `cav.fear.flee_distance` = 12 m away from the horse (no attacks)
 down, then returns to his ranks. Morale is never touched.
 
 **Horse vulnerability** (`cav.horse_damage.enabled` = on). Damage to horses × `cav.horse_damage.polearm_mult` = 6 from
-polearm thrusts/pierce/passive hits (spears, pikes, lances, couched or braced) and × `cav.horse_damage.missile_mult` =
-3.5 from arrows and bolts.
+polearm thrusts/pierce/passive hits (spears, pikes, lances, couched or braced), × `cav.horse_damage.javelin_mult` = 6
+(0–20) from thrown javelins and throwing spears (1.5.0; DECISIONS CV20) and × `cav.horse_damage.missile_mult` = 3.5
+from arrows and bolts. A thrown javelin is told apart by the weapon class of its thrown usage (the game's javelin
+class); thrust in melee, a javelin is a polearm and takes the polearm multiplier, as before. Throwing axes, knives and
+stones, swung polearms and swords do normal damage.
 
 **Horse crashes** (`cav.crash.enabled` = on, 1.3.0; DECISIONS CV15–CV19). Every horse with a rider, on both sides.
 * *Dead stop:* the horse was galloping (above `cav.crash.gallop_share` = 0.6 of its own top speed, at least 5 m/s) and
@@ -127,7 +130,9 @@ polearm thrusts/pierce/passive hits (spears, pikes, lances, couched or braced) a
 ## Where it runs
 
 * Damage model and impact patch: every machine (they are inputs to hits, computed on whichever machine controls the
-  attacker). Deterministic: only the hit's own data, spawn equipment and settings; no randomness.
+  attacker). Deterministic: only the hit's own data, spawn equipment and settings; no randomness. The javelin
+  multiplier (1.5.0) is part of the same decorator and toggle, so a javelin hit on a horse is decided on the machine
+  of the man who threw it.
 * Cavalry AI: every machine, each steering only the agents it simulates (`MissionAgents.IsLocalAi`): single player
   steers all AI; in Coop the mission host steers NPC parties' riders and each player's client its own riders. Puppets
   are never touched. Active in field battles and sally-outs; in siege assaults only gallop, lance switch, spread
@@ -143,13 +148,15 @@ polearm thrusts/pierce/passive hits (spears, pikes, lances, couched or braced) a
 
 No state of ours is sent anywhere. The AI's results are ordinary agent movement, weapon wielding and speed, which the
 game/Coop already replicate from the controlling machine. Combat results are computed once on the attacker's machine
-and Coop transfers the whole blow (incl. knockdown/push-back flags) to the victim's machine. Settings in force are the
-campaign's copy (the server's in Coop), so every machine computes hits the same way.
+and Coop transfers the whole blow (incl. knockdown/push-back flags) to the victim's machine; a thrown javelin's hit on
+a horse (1.5.0) is one more such blow. Settings in force are the campaign's copy (the server's in Coop), so every
+machine computes hits the same way.
 
 ## Save safety
 
 Nothing is saved. All state (rider records, formation sessions, panic list, speed flags) lives in the mission
-behaviour and is dropped at mission end. Removing the mod leaves saves untouched.
+behaviour and is dropped at mission end. Removing the mod leaves saves untouched. The javelin multiplier (1.5.0) adds
+one setting and nothing else: a campaign saved with 1.4.0 loads as before and uses its default, 6.
 
 ## Co-op risks and limits
 
@@ -166,6 +173,8 @@ behaviour and is dropped at mission end. Removing the mod leaves saves untouched
   own agents (and a horse carrying its own rider) locally and never forwards a self-dealt blow, so a crash happens
   once; Coop's mount sync carries the dismount, and its death replication a horse killed by the crash, to the other
   game. Not yet watched in a co-op battle.
+* Javelins on horses (1.5.0) need nothing new from Coop: the same decorator decides the hit on the thrower's machine
+  and Coop transfers the blow, as for spears and arrows. Not yet watched in play.
 
 ## Known limits (engine)
 
@@ -205,6 +214,9 @@ behaviour and is dropped at mission end. Removing the mod leaves saves untouched
     Reining in hard never crashes; a gallop into a shield wall doesn't either (unless `cav.crash.men` is on).
 15. Cheap cavalry charging braced spears or pikes: some horses stop dead on the points, are hurt more and throw their
     riders.
+16. (1.5.0) Throw javelins or throwing spears at horses: ×6 damage, like a spear thrust; throwing axes and knives do
+    normal damage. A javelin thrust in melee still counts as a spear (×6). `sns.set cav.horse_damage.javelin_mult 1`:
+    thrown javelins back to normal damage.
 
 ## Decisions
 
@@ -224,7 +236,10 @@ behaviour and is dropped at mission end. Removing the mod leaves saves untouched
 * Charge impact multiplies by factor² (impact ∝ speed²) and ramps in with speed so slow bumps are unchanged.
 * Weight and speed replaces the damage-based knockdown test when on (damage stays unchanged, so a weight rule could
   not otherwise "bowl over men even when slowed").
-* Thrown weapons (javelins) do not get the missile multiplier: the spec names arrows and bolts.
+* Thrown weapons do not get the missile multiplier: the spec names arrows and bolts. Since 1.5.0 thrown javelins and
+  throwing spears get their own multiplier, 6 by default like spears, pikes and lances (DECISIONS CV20): the user asked
+  that javelins hurt horses like spears and lances. Throwing axes, knives and stones stay unchanged. Same decorator
+  and toggle as the other horse hits, so it is decided where the hit is computed and is the same on both machines.
 * Polearm hits count when thrust, pierce or passive (couched/braced); swung polearm cuts are normal damage.
 * Circle counts as square for charge fear: it is the same anti-cavalry arrangement.
 * Fear moves the man with a short scripted run (no attacks) instead of the game's retreat/rout: the rout state

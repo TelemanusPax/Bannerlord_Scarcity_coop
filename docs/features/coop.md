@@ -1,4 +1,4 @@
-# Co-op: family and marching together (package coop-march)
+# Co-op: family, marching together and tournament duels (package coop-march)
 
 Playtest request: two co-op players merge their families, combine their parties ("exactly like an army but without
 being a lord"), each keeps commanding their own troops in battle, and one of them steers on the campaign map.
@@ -6,6 +6,11 @@ Code: `src/ScarcityAndSteel/Features/Coop/` (game side), `src/ScarcityAndSteel.C
 tests in `tests/ScarcityAndSteel.Tests/Coop/MarchRulesTests.cs`), settings in
 `src/ScarcityAndSteel.Core/Settings/Areas/Coop.cs`. Bannerlord Coop v0.1.8's code was read as a reference only;
 nothing of it is copied, and the mod reads its state by reflection.
+
+1.5.0 adds player duels in co-op tournaments (DECISIONS CO30), at the request that player characters can fight each
+other one against one with their health back to normal afterwards. The code lives with the tournaments:
+`src/ScarcityAndSteel/Features/Towns/TournamentDuelsFeature.cs` and `src/ScarcityAndSteel.Core/Towns/TournamentDuels.cs`
+(tests in `tests/ScarcityAndSteel.Tests/Towns/TournamentDuelsTests.cs`); its setting is in the Towns area.
 
 ## What two players can do
 
@@ -16,6 +21,7 @@ nothing of it is copied, and the mod reads its state by reflection.
 | March together | The player who wants to follow starts the conversation with the other player's party (click on it) and picks **"Let's march together: I will follow your party. (Scarcity & Steel)"**. When the conversation ends their party follows the leader's party on the map; the leader steers. | This mod (below) |
 | A real army | Both clans in the same kingdom (or one clan after *join clan*, in a kingdom). The leader creates an army as usual (the game requires calling at least one other party, which costs influence); the other player then meets the army leader's party and picks Coop's *join army*. Army members move with the army leader in the game's own way. | Game and Coop |
 | Command own troops in a shared battle | When both players' parties are in the same battle, Coop gives each player their own troops. A marching follower reaches the leader's battles through the game's join menu (below). | Coop |
+| Duel each other (1.5.0) | Both players enter the same town's tournament (each chooses to join in Coop's tournament screen). Round one is then fought one against one and the two players are drawn against each other in its first match, so the tournament opens with a live duel, each player controlling their own fighter. Tournament fights never change a hero's health, so both are as before afterwards. This is a tournament duel, not a duel you can challenge anywhere: Coop 0.1.8 has no player-versus-player fight outside tournaments (its practice fights are switched off), and a duel of our own would need about ten private hooks into Coop's tournament session plus a challenge protocol, which can't be tested without two players and where a mistake could jam a town's tournament (CO30). | This mod (the draw) on Coop's shared tournament |
 
 ## Features and settings
 
@@ -25,6 +31,7 @@ nothing of it is copied, and the mod reads its state by reflection.
 | Following | After the conversation, whenever the follower's party has nothing to do (holding, or its last order done) and has been idle `resume_seconds` with the campaign running, the follower's game gives it the game's own follow order (the call of a follow click: escort the leader's party). Any order the player gives pauses the march (message); it resumes when that order is done (message). A click on the own party (stop) is an order that is done at once, so the march resumes after `resume_seconds`. When the leader goes into a town, castle or village the follower stops outside (message) and follows again when the leader comes out; to go in too, click the settlement. Never an order while the follower's party is in a battle, an encounter, a settlement, a conversation, a menu, a siege or a mission, or is in an army; the march never sets `Army` or `AttachedTo`. | `coop.march.check_seconds` (0.5, 0.1–5), `coop.march.resume_seconds` (1, 0–30) |
 | Joining the leader's battles | When the leader's party fights a field battle on land within `join_distance` of the follower's party and the follower is not in it, the march gives once per battle the order a click on that battle gives (go to the leader's party). The game's encounter then opens the join menu and the player chooses (help a side, or leave; leaving makes the march follow again, and the same battle is not tried again). If the battle ends before arrival, the order is switched back to following at the next check. | `coop.march.join_battles` (true), `coop.march.join_distance` (3, 0.5–15; 3 is the game's own radius for parties joining an encounter) |
 | Stops | The march ends with a message to the follower and a direct chat line to the leader ("<name> goes their own way (Scarcity & Steel)") when: the follower picks *I will go my own way now* or types `!march stop` (also `!march off` or `!unfollow`) in Coop's chat box from anywhere (the line is not sent), the leader is dead, captured, no longer a player or has no party, the two are at war, the leader's party is in an army or a siege, the follower's party is in an army, or the setting is off. It also ends, silently for the leader, when the session or game ends (loading a save, leaving the session). | — |
+| Player duels in tournaments (`towns.tournament_duels`, 1.5.0) | DECISIONS CO30. When two or more players enter the same tournament, round one becomes matches of two (eight for the game's field of 16, a format the game's own draw also produces by chance) and the players are drawn first, so the first two players meet in match one, the next two in match two, and an odd player out faces the first fighter drawn after them. The rest of the tournament is the game's own. Only with at least two players and an even field of four or more, and only while round one is still the empty round the game just built for that field; otherwise the game's draw stands. The log line: "[towns.tournament_duels] 2 players entered the tournament in <town>: round one is one against one and the players are drawn against each other." Single-player is unchanged (one player). `sns.status`: "co-op tournaments entered by two or more players open with one-against-one matches between the players". | `towns.tournament_duels.enabled` (true) |
 
 ## Where each part runs
 
@@ -35,13 +42,19 @@ nothing of it is copied, and the mod reads its state by reflection.
 | Orders: `SetMoveEscortParty(leader, nav, false)`, `SetMoveEngageParty(leader, nav)`, `SetMoveModeHold()` on the follower's `MobileParty.MainParty`, navigation type from the game's `NavigationHelper.CanPlayerNavigateToPosition` | Follower's client, exactly as the map clicks call them. Coop sends these orders to the server like every other order of that player; the server's copy moves the party. |
 | Notice to the leader | Follower's client sends a plain (untagged) direct chat line through Coop's chat (`CoopChat.TrySendDirect`, the recruitment area's helper); the server routes it like any typed message. If the chat is not ready, the log says so once and the leader is not told. |
 | War claims panel (Diplomacy, audit fix) | Players' games: the claim colours now use the local hero's current clan instead of `Clan.PlayerClan`. |
+| Player duels: prefix on the game's `TournamentBehavior.FillParticipants` (1.5.0) | Acts only on the authority: Coop's server for a shared tournament (Coop builds the bracket there with the game's own `CreateTournamentTree` and `FillParticipants`), or single-player, where there is one player and nothing changes. Players are told apart with Coop's `HeroExtensions.IsPlayerHero` (by reflection, the recruiting rights' lookup). The game then fills the new round one in the order the prefix leaves. |
 
 ## How state reaches both players
 
 Nothing new travels. The march exists only in the follower's game; its orders reach the server as ordinary party
 orders through Coop, and the leader sees the follower's party move in their game as with any player order. The leader
 learns about the march from the visible direct chat lines. The leader's game runs nothing of this feature. No
-`SnsNet` message, hidden chat tag or Harmony patch is involved; `PartnerRightsChatPatches.cs` is unchanged.
+`SnsNet` message, hidden chat tag or Harmony patch is involved in the march; `PartnerRightsChatPatches.cs` is
+unchanged.
+
+Player duels (1.5.0) send nothing of ours either. The server draws the bracket, with round one changed by the
+prefix, and Coop sends it to the players and plays every match a player is in live, each player controlling their
+own fighter, as for every shared tournament.
 
 ## When a march ends (1.3.0, DECISIONS CO24–CO29)
 
@@ -66,6 +79,9 @@ Nothing is saved: `CoopMarchBehavior` has no save keys, and the march is cleared
 Loading a save or rejoining the session ends the march (the follower picks the line again). Removing the mod leaves
 nothing behind. The game saves a party's follow order with the party; since 1.3.0 a follow order on another player's
 party left in a save is taken back once per session (above).
+
+Player duels (1.5.0) save nothing: the prefix only changes a bracket the game is drawing. A campaign saved with 1.4.0
+loads as before, and its next tournament that two players enter opens with their duel.
 
 ## Co-op risks and limits
 
@@ -98,6 +114,13 @@ party left in a save is taken back once per session (above).
 - The line is not offered while the other party is in an army or a siege (the march would end at once).
 - The stop command is named in messages only when Coop's chat box could be hooked; otherwise they say to talk to the
   leader. Only the follower can end a march: the leader's `!march stop` says so.
+- Player duels (1.5.0) come only with a tournament: there is no duel on the map or in a town, and no way to challenge
+  the other player (CO30). Only round one is changed; the rest of the tournament is the game's own. Health is never
+  changed by tournament fights, so a duel needs no healing afterwards.
+- The duel draw needs Coop's `HeroExtensions.IsPlayerHero` on the server. If a Coop update renames it, no one counts
+  as a player there (logged once) and the tournament uses the game's own draw.
+- The draw follows what Coop v0.1.8 does with a shared tournament (its server draws the bracket with the game's own
+  methods), read from Coop's source; not yet seen in a two-player session.
 
 ### After *join clan*: places that assume each player leads their own clan (CO19)
 
@@ -136,6 +159,8 @@ Two players on the map, not at war, neither in an army. "B" follows, "A" leads.
 | A starts the conversation with B while B already follows A. | A does not see *Let's march together* (B already follows A). |
 | Save on the host, reload, rejoin. | No march. If the save still had B's party following A, B sees "Your party no longer follows A's party: a march together ends with the session…" and stays where it is. |
 | Single-player with Coop disabled; talk to a lord. | No line of ours anywhere; nothing in the log about marching. |
+| (1.5.0) A and B both join the same town's tournament in Coop's tournament screen. | Round one has eight matches of two, and match one is A against B, fought live, each controlling their own fighter; the other matches go as usual. After the tournament both heroes' health is what it was before. The server log has "[towns.tournament_duels] 2 players entered the tournament in <town>: round one is one against one and the players are drawn against each other." |
+| (1.5.0) Host switches `towns.tournament_duels.enabled` off; both join another tournament. | The game's own draw: the players may or may not meet in round one, in whatever format the game picks. No duel log line. |
 
 ## Decisions
 
@@ -150,3 +175,4 @@ Two players on the map, not at war, neither in an army. "B" follows, "A" leads.
 | Stops are told on screen and to the leader in plain chat (CO17). | Both players see what happens without a new channel; the leader's game needs nothing. |
 | Nothing saved or synced (CO18). | A march is a session-long intent of one player; reloading ends it cleanly. |
 | After *join clan*, only small display fixes here; the rest is listed for the owning areas (CO19). | Other packages own skills, recruitment and party size; their rules are design questions. |
+| Player duels happen in co-op tournaments: with two or more players in the same tournament, round one is one against one and the players are drawn against each other; a third player faces a fighter. A challenge-anywhere duel is not built (CO30, 1.5.0). | The user asked that player characters can fight each other one against one, with health back to normal after the fight. Coop 0.1.8 has no player-versus-player fight outside tournaments (its practice fights are switched off), and a duel of our own would need about ten private hooks into Coop's tournament session plus a challenge protocol, untestable without two players, where a mistake can jam a town's tournament. The tournament draw gives a live, health-safe one-against-one fight through code Coop already runs for every shared tournament. |

@@ -1,7 +1,8 @@
 # Campaign AI (strategy on the campaign map)
 
 Feature id `campaign_ai`, settings area "Campaign AI" (`ai.*`). Code: `src/ScarcityAndSteel/Features/CampaignAi/`
-(game side) and `src/ScarcityAndSteel.Core/CampaignAi/` (pure rules, unit-tested).
+(game side) and `src/ScarcityAndSteel.Core/CampaignAi/` (pure rules, unit-tested). Since 1.5.0 the area also holds a
+second feature, id `ai.looters`: looters keep away from settlements (section 5; DECISIONS CA17).
 
 Soldiers are scarce, so AI lords should campaign like careful commanders: in wartime they keep together, hold the
 border villages, do not send small parties alone into enemy land, and fight for their realm's war goals instead of
@@ -18,7 +19,8 @@ before the party picks. It does two things:
 * **Reweights** existing options: multiplies their scores.
 * **Adds** up to two "escort" options: follow an army, or regroup with a friendly lord.
 
-Vanilla then picks and applies the option as usual. We never move a party ourselves.
+Vanilla then picks and applies the option as usual. We never move a lord's party ourselves. (The looter rule,
+section 5, does move looters.)
 
 Facts come from a map snapshot taken once per in-game hour. It records:
 
@@ -48,6 +50,9 @@ rule only, AI army leaders. The rules skip:
 Army-gathering options are touched only by the war-goal rule, and never lifted above the best army-gathering option
 the game gave. A boosted or added option is capped just below the best army-gathering option. So a lord about to
 gather an army still gathers it; the war goals only change which target he gathers for.
+
+Sections 1 to 4 are these lord rules. Section 5, the looter rule, is a separate feature with its own receiver, model
+and patch; nothing above applies to it.
 
 ### 1. Vassals stay together in war (`ai.cohesion.*`)
 
@@ -121,6 +126,44 @@ the factor too, but a boost never lifts one above the best gathering score the g
 Claims are read from the snapshot, so a new war's claims count from the next hourly snapshot. With war goals off in
 the diplomacy area (`war.claims.enabled` false) only Reunify claims remain; with both off, this rule changes nothing.
 
+### 5. Looters keep away from settlements (`ai.looters.*`)
+
+New in 1.5.0 (DECISIONS CA17). Looters never come within the *town distance* (20 map units, about 5 hours of looter
+travel; towns are about 50 apart) of a town's gate. A looter party with fewer healthy troops than the *large party*
+size (50) also keeps the *village distance* (10, about 2.5 hours; villages are about 20 apart) from a village's gate;
+a large one may go near villages, never near towns. Distances are straight lines on the map. These areas are the
+zones. They are built once from the gates of every town and village and rebuilt when a distance setting changes (log
+line "[ai.looters] zones around N towns and M villages.").
+
+Only looters are judged: active parties of the game's looter faction, except boss parties and parties held by a
+quest. Castles, hideouts, other bandits and all other parties are not affected.
+
+The game's only hourly order for looters is to patrol around the town or village they spawned at, so they crowd its
+gates. The rule acts in four places:
+
+* **Options.** A receiver's `AiHourlyTick`, after the game has scored, drops every looter option that leads into a
+  zone: a patrol around a town (or, for a small party, a village), a settlement whose gate is within 6 of a zone (the
+  *wander radius*), and any other target within 3 of a zone (the *margin*). Parties in a battle, in a settlement or
+  in a siege are skipped.
+* **New patrol.** A looter inside a zone, heading for a settlement it may not approach, or patrolling or heading to a
+  point within 6 of a zone gets a new patrol centre at least 9 clear of every zone it may not enter (wander radius +
+  margin), through the game's own `SetMovePatrolAroundPoint`. The centre is looked for on rings of 6, 12, 20, 30, 45
+  and 65 around the party (6 tries each), then straight away from the nearest zone. A new centre needs more clearance
+  than the test, so parties don't flip back and forth. If none is found ("no safe point" in `sns.status`), the party
+  is tried again at its next think. The looters of a loaded save leave the zones within an hour.
+* **Chases.** A decorator of the party AI model (`ShouldConsiderAttacking`): a looter does not start or keep chasing a
+  party that is within 3 of a zone's edge, nor anyone while it is inside a zone itself. Its patrol radius around a
+  point (not a settlement) is at least 6 (`GetPatrolRadius`), so it wanders a little instead of parking on the point.
+  Everything else goes to the previous model.
+* **Spawns.** A postfix on the game's bandit spawn behaviour (`GetSpawnPositionAroundSettlement`): when the spawn
+  point the game picked for new looters (near the gate of a random town or village) is less than 9 clear of every
+  zone, up to 20 points are tried around that settlement, between its zone's radius + 9 and 40 further out, out of
+  the main party's sight as the game requires. If none fits, the game's point stays and the hourly check moves the
+  party.
+
+`sns.status` shows "looters keep 20 from towns and 10 from villages (below 50 troops); moved N, options dropped N,
+chases refused N, spawns moved N".
+
 ## Settings
 
 All of them live in the "Campaign AI" area. Change them with `sns.set <key> <value>`, list them with
@@ -152,8 +195,14 @@ All of them live in the "Campaign AI" area. Change them with `sns.set <key> <val
 | `ai.goals.defend_claimed_mult` | 1.4 | 0.1–5 | Defend claimed towns priority. |
 | `ai.goals.overextension_days` | 1.0 | 0.1–10 | Overextension depth. |
 | `ai.goals.overextension_mult` | 0.6 | 0–1 | Deep target penalty (1 = off). |
+| `ai.looters.enabled` | true | | Toggle: looters keep away from settlements (1.5.0). |
+| `ai.looters.town_radius` | 20 | 5–60 | Town distance, in map units from the gate (about 5 hours of looter travel). |
+| `ai.looters.village_radius` | 10 | 0–40 | Village distance for small looter parties (0 = villages open to all looters). |
+| `ai.looters.large_party` | 50 | 0–1000 | Large party size, in healthy troops (0 = no looter party is large). |
 
-With every toggle off, the receiver returns at once and vanilla AI is untouched. `general.debug_log` = true adds:
+With the four lord-rule toggles off, the receiver returns at once and vanilla AI is untouched; with
+`ai.looters.enabled` off, the looter receiver, model and spawn postfix leave everything to the game as well.
+`general.debug_log` = true adds (lord rules):
 
 * one log line per follow or regroup option added;
 * one log line per army leader think whose options the war goals reweighted;
@@ -167,10 +216,13 @@ With every toggle off, the receiver returns at once and vanilla AI is untouched.
 | Map snapshot (`HourlyTick`) | authority only (single-player, Coop server) | Main thread, once per in-game hour. Reads the authority's own war ledger for claims. |
 | Score changes and added options (`AiHourlyTick`) | authority only | On clients Coop does not register vanilla's AI think at all, and our receiver also checks `NetworkRole.IsAuthority`. |
 | Pure rules (Core) | wherever called | No game state, no randomness. |
+| Looter receiver (`AiHourlyTick`) and party AI model decorator (1.5.0) | registered on every machine; act on the authority only | Both check `NetworkRole.IsAuthority` (with the toggle); elsewhere the model passes everything to the previous one. The receiver sets new patrols with the game's `SetMovePatrolAroundPoint`. |
+| Looter spawn postfix on `BanditSpawnCampaignBehavior.GetSpawnPositionAroundSettlement` (private, found by name; 1.5.0) | authority only | Checks the same switch. The game's spawn sight radius is read by reflection. |
 
 Coop's server party-AI batch runner only replaces the per-frame party AI tick (`Campaign.PartiesThink`, i.e.
 `MobilePartyAi.Tick`). It runs parties one after another on the calling thread and does not touch the hourly think.
-So all of our code runs sequentially on the main thread.
+So the lord rules and the looters' hourly check run sequentially on the main thread. The looter model is asked inside
+the game's party AI, wherever the game or Coop runs it; it changes no game state.
 
 ## How state reaches both players
 
@@ -178,6 +230,10 @@ We do not create or own any synchronised state. On the server we only change opt
 Vanilla then applies the chosen option through its own `SetPartyAiAction` (for example
 `MobilePartyAi.SetMoveEscortParty`). Coop already replicates those AI behaviour changes, escort targets included, to
 every client. Both players therefore see NPC lords move as the server decided.
+
+The looter rule (1.5.0) also works only on the server: it drops looters' options before the game picks, gives a
+looter a new patrol with the game's own `SetMovePatrolAroundPoint` and moves the spawn point of new looters. Coop
+sends the looters' movements to the players, as for every party the server's AI moves. Nothing of ours is sent.
 
 The settings in force are the campaign's copy: stored in the save, and in co-op the server's. The AI runs only on the
 server, so only the server's settings matter. Clients' local settings do not affect this feature.
@@ -190,6 +246,9 @@ server, so only the server's settings matter. Clients' local settings do not aff
   fine without the mod, and the lord simply re-plans.
 * Removing the mod mid-campaign is safe. Adding it to a running campaign is safe too: the rules start at the next
   re-plan.
+* The looter rule (1.5.0) saves nothing either: the zones are rebuilt from the settlements and the counters start at
+  0. A patrol centre it set is ordinary vanilla AI state, so such a save loads fine without the mod. A campaign saved
+  with 1.4.0 loads as before; its looters leave the zones within an hour of loading.
 
 ## Co-op risks and limits
 
@@ -209,6 +268,17 @@ server, so only the server's settings matter. Clients' local settings do not aff
   adds its own receiver, can change their order or effect. We do not read other mods.
 * **Error behaviour:** every hook is wrapped. The first 5 errors are logged, later ones are only counted (`sns.status`).
   On an error, vanilla's own scores stand for that think.
+* **Looters (1.5.0).** The rule runs on the server only and judges only looters, so players' parties are never
+  judged. Players see looters keep away through Coop's normal movement sync; looters don't chase a player inside a
+  zone or within 3 of its edge. On a Coop client the looter counters stay 0. The rule logs its first 5 errors and
+  then stays quiet; on an error that check leaves the game's choice in place.
+* **Looter spawns.** The spawn postfix is on a private method of the game's bandit spawn behaviour, found by name. A
+  game version without it fails that patch class at load (check-patches reports it); new looters then spawn at the
+  game's points, and the hourly check moves them out. If the game's spawn sight radius can't be read (a warning in
+  the log), moved spawns ignore the main party's sight. Looters spawned by other code start where that code puts
+  them, and the hourly check moves them out too.
+* **Other AI mods and looters:** a mod whose party AI model is added after ours and doesn't call the previous one
+  removes the chase and wander parts; the hourly check still sends looters back out of the zones.
 
 ## Playtest checklist
 
@@ -233,13 +303,20 @@ regroup options. On a Coop client the counters stay 0. That is expected: the ser
 | 12 | Watch the defender of that war. | Its lords defend and patrol the claimed towns and their villages first; it besieges its counter-claimed town when it can. |
 | 13 | Watch two empire kingdoms at war. | Their armies go for imperial towns held by the other. |
 | 14 | `sns.set ai.goals.enabled false`. | "by war goals" counter stops growing; target choice as in vanilla (other rules unchanged). |
+| 15 | (1.5.0) Watch the country around a town and a few villages for several days. | No looters within about 20 of a town's gate (5 hours of their travel), and no small looter party within about 10 of a village. Looters patrol open country between settlements and keep moving. The `ai.looters` line in `sns.status` shows "moved", "options dropped" and "spawns moved" growing. |
+| 16 | (1.5.0) Load a campaign saved with 1.4.0 that has looters near towns. | Within an in-game hour they head out of the zones ("moved" grows). The log has "[ai.looters] zones around N towns and M villages." and no errors. |
+| 17 | (1.5.0) With a weak party, wait just inside a town's zone while looters roam outside it. | They don't chase you into the zone ("chases refused" grows); leave the zone and they chase as usual. |
+| 18 | (1.5.0) Find a looter party of 50 or more healthy troops. | It may patrol near villages, never near towns. |
+| 19 | (1.5.0) `sns.set ai.looters.village_radius 0`, then `sns.set ai.looters.enabled false`. | First, looters of any size go near villages again, still not near towns. Then they behave as in vanilla (patrolling around the settlement they spawned at) and the counters stop growing. |
+| 20 | (1.5.0) Co-op: both players watch the same town. | Both see looters keep away from it and its villages, and the same looters in the same places. On a client the looter counters stay 0: the server does the work. |
 
 ## Decisions
 
 * **Use an appended `CampaignEventReceiver`, not a behaviour listener.** Behaviour listeners run newest-first, so ours
   would score before vanilla. A receiver runs after all of them, so we see every option.
 * **Only reweight scores or add options.** Vanilla's own selection, army logic and `SetPartyAiAction` stay in charge,
-  and Coop already replicates their effects. There are no Harmony patches.
+  and Coop already replicates their effects. The lord rules have no Harmony patches (the looter spawn postfix is the
+  area's only one).
 * **Define "safe" as no enemy forces near, not just distance from the border.** A front line needs lone lords at the
   border. Holding back every border trip stopped lines forming in design checks. Danger is enemy troops.
 * **Compare force ratios, own plus friendly against enemy.** A careful commander fights only where he is not
@@ -275,3 +352,18 @@ regroup options. On a Coop client the counters stay 0. That is expected: the ser
 * **Rate-limit errors.** One bad party must not flood the log.
 * **Leave town and castle visits unjudged.** Those are resupply trips behind walls; the spec lets lords split up to
   resupply.
+* **Looters keep out of zones around towns and villages (CA17, 1.5.0).** The user asked that looters stay a
+  reasonable distance from cities and villages, and that only parties of 50 or more troops may go near villages,
+  never near cities. The game's only hourly order for looters is to patrol around the settlement they spawned at, so
+  they crowd its gates. The distances are settings; the defaults keep looters out of a town's and a village's
+  immediate surroundings without emptying the map between them.
+* **Looters: drop options, then move them if needed.** With the patrol around its home settlement dropped a looter
+  would have no order left, so the rule gives it a new patrol centre outside the zones with the game's own
+  `SetMovePatrolAroundPoint`; Coop sends the movement that follows, as for any party. A new centre needs more
+  clearance (9) than the test that moves a party (6), so parties don't flip back and forth.
+* **Looters: a model for chases and wandering, a postfix for spawns.** The game asks the party AI model whether to
+  chase each party near a looter, so refusing there stops chases into a zone without a patch. Left on a plain patrol
+  point the game parks looters on it; a wander radius of 6 keeps them moving. New looters appear at a point the bandit
+  spawn behaviour picks near a settlement's gate, and only a postfix there keeps them out of the zones from the start.
+* **Looters only.** Castles, hideouts and other bandits are not affected, and boss and quest parties are left alone:
+  the request was about looters.
