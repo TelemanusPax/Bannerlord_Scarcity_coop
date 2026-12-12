@@ -32,6 +32,12 @@ namespace ScarcityAndSteel.Core.Settings
         public const string AiGoalsDefendClaimedMult = "ai.goals.defend_claimed_mult";
         public const string AiGoalsOverextensionDays = "ai.goals.overextension_days";
         public const string AiGoalsOverextensionMult = "ai.goals.overextension_mult";
+
+        // Looters keep away from towns and villages.
+        public const string AiLooters = "ai.looters.enabled";
+        public const string AiLootersTownRadius = "ai.looters.town_radius";
+        public const string AiLootersVillageRadius = "ai.looters.village_radius";
+        public const string AiLootersLargeParty = "ai.looters.large_party";
     }
 
     public static partial class SettingsCatalog
@@ -91,6 +97,14 @@ namespace ScarcityAndSteel.Core.Settings
                 "Enemy settlements further than this many days of travel from any of the realm's own settlements count as deep.");
             Float(a, K.AiGoalsOverextensionMult, 0.6, 0, 1, "Deep target penalty",
                 "Score multiplier for besieging or raiding a deep enemy target the realm does not claim. Lower = less overextension; 1 = off.");
+            Bool(a, K.AiLooters, true, "Looters keep away from settlements",
+                "Looters stay out of the area around every town, and around every village unless their party is large (below). They patrol open country instead, do not chase anyone into those areas and spawn outside them. Castles, hideouts and other bandits are not affected.");
+            Float(a, K.AiLootersTownRadius, 20, 5, 60, "Looter distance from towns",
+                "Map distance looters keep from a town's gate, whatever their size. About 20 is 5 hours of looter travel (towns are about 50 apart).");
+            Float(a, K.AiLootersVillageRadius, 10, 0, 40, "Looter distance from villages",
+                "Map distance small looter parties keep from a village. About 10 is 2.5 hours of looter travel (villages are about 20 apart). 0 = villages are open to all looters.");
+            Int(a, K.AiLootersLargeParty, 50, 0, 1000, "Large looter party",
+                "Looter parties with at least this many healthy troops may go near villages (never near towns). 0 = no looter party counts as large.");
         }
     }
 }
