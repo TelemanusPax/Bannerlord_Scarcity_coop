@@ -50,6 +50,32 @@ namespace ScarcityAndSteel.Features.Armour
 
         public static string Status { get; private set; } = "not applied yet";
 
+        /// <summary>Goes up every time the applier rewrites the items (or forgets them), so callers can drop caches.</summary>
+        public static int Generation { get; private set; }
+
+        /// <summary>
+        /// The vanilla head, body, leg and arm values of an armour item as this applier captured them, if it still
+        /// manages the item (its current values are the ones the applier wrote); false otherwise, and then the item's
+        /// current values are its vanilla ones as far as the mod knows.
+        /// </summary>
+        public static bool TryGetVanilla(ItemObject item, out int head, out int body, out int leg, out int arm)
+        {
+            head = body = leg = arm = 0;
+            var armour = item?.ArmorComponent;
+            if (armour == null || !Originals.TryGetValue(item, out var o)) return false;
+            if (armour.HeadArmor != o.ExpectedHead || armour.BodyArmor != o.ExpectedBody || armour.LegArmor != o.ExpectedLeg ||
+                armour.ArmArmor != o.ExpectedArm)
+            {
+                return false;
+            }
+
+            head = o.Head;
+            body = o.Body;
+            leg = o.Leg;
+            arm = o.Arm;
+            return true;
+        }
+
         public static void Attach(Game game)
         {
             _game = game;
@@ -86,6 +112,7 @@ namespace ScarcityAndSteel.Features.Armour
             finally
             {
                 Originals.Clear();
+                Generation++;
                 _game = null;
                 Status = "not applied (no game)";
             }
@@ -133,6 +160,7 @@ namespace ScarcityAndSteel.Features.Armour
                 }
             }
 
+            Generation++;
             Status = enabled
                 ? buffed + " of " + armourItems + " armour items buffed (strength " + strength.ToString("0.##") + ")"
                 : "off, " + armourItems + " armour items at vanilla values";

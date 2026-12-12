@@ -10,11 +10,15 @@ namespace ScarcityAndSteel.Core.Cavalry
 
         /// <summary>An arrow or a bolt.</summary>
         ArrowOrBolt = 2,
+
+        /// <summary>A thrown javelin or throwing spear (since 1.5.0; in melee a javelin is a polearm already).</summary>
+        Javelin = 3,
     }
 
     /// <summary>
-    /// Horse vulnerability: horses take extra damage from spear, pike and lance points and from arrows and bolts.
-    /// Swung polearms (glaive cuts), thrown weapons, swords and horse-on-horse collisions are unchanged.
+    /// Horse vulnerability: horses take extra damage from spear, pike and lance points, from thrown javelins and from
+    /// arrows and bolts. Swung polearms (glaive cuts), other thrown weapons (axes, knives, stones), swords and
+    /// horse-on-horse collisions are unchanged.
     /// </summary>
     public static class HorseDamage
     {
@@ -25,15 +29,30 @@ namespace ScarcityAndSteel.Core.Cavalry
         /// <param name="isThrust">The strike is a thrust.</param>
         /// <param name="isPierce">The damage type is pierce.</param>
         /// <param name="isPassive">The attacker made a passive attack (couched lance, braced spear).</param>
-        public static HorseHitKind Classify(bool isMissile, bool isArrowOrBolt, bool isPolearm, bool isThrust, bool isPierce, bool isPassive)
+        public static HorseHitKind Classify(bool isMissile, bool isArrowOrBolt, bool isPolearm, bool isThrust, bool isPierce, bool isPassive) =>
+            Classify(isMissile, isArrowOrBolt, false, isPolearm, isThrust, isPierce, isPassive);
+
+        /// <summary>Classify a hit, telling thrown javelins apart.</summary>
+        /// <param name="isJavelin">The missile is a javelin or throwing spear (the game's javelin weapon class).</param>
+        public static HorseHitKind Classify(bool isMissile, bool isArrowOrBolt, bool isJavelin, bool isPolearm, bool isThrust, bool isPierce,
+            bool isPassive)
         {
-            if (isMissile) return isArrowOrBolt ? HorseHitKind.ArrowOrBolt : HorseHitKind.Other;
+            if (isMissile)
+            {
+                if (isArrowOrBolt) return HorseHitKind.ArrowOrBolt;
+                return isJavelin ? HorseHitKind.Javelin : HorseHitKind.Other;
+            }
+
             if (isPolearm && (isThrust || isPierce || isPassive)) return HorseHitKind.PolearmPoint;
             return HorseHitKind.Other;
         }
 
         /// <summary>Damage multiplier for the hit; 1 for anything that is not a horse.</summary>
-        public static float Multiplier(bool victimIsMount, HorseHitKind kind, float polearmMult, float missileMult)
+        public static float Multiplier(bool victimIsMount, HorseHitKind kind, float polearmMult, float missileMult) =>
+            Multiplier(victimIsMount, kind, polearmMult, missileMult, 1f);
+
+        /// <summary>Damage multiplier for the hit, with the javelins' own multiplier; 1 for anything that is not a horse.</summary>
+        public static float Multiplier(bool victimIsMount, HorseHitKind kind, float polearmMult, float missileMult, float javelinMult)
         {
             if (!victimIsMount) return 1f;
             switch (kind)
@@ -42,6 +61,8 @@ namespace ScarcityAndSteel.Core.Cavalry
                     return polearmMult < 0f ? 0f : polearmMult;
                 case HorseHitKind.ArrowOrBolt:
                     return missileMult < 0f ? 0f : missileMult;
+                case HorseHitKind.Javelin:
+                    return javelinMult < 0f ? 0f : javelinMult;
                 default:
                     return 1f;
             }

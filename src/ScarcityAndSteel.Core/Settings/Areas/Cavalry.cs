@@ -20,6 +20,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CavHorseDamage = "cav.horse_damage.enabled";
         public const string CavHorseDamagePolearmMult = "cav.horse_damage.polearm_mult";
         public const string CavHorseDamageMissileMult = "cav.horse_damage.missile_mult";
+        public const string CavHorseDamageJavelinMult = "cav.horse_damage.javelin_mult";
 
         // AI update rate
         public const string CavTickInterval = "cav.ai.tick_interval";
@@ -215,9 +216,11 @@ namespace ScarcityAndSteel.Core.Settings
             Float(a, K.CavFearFleeDistance, 12, 2, 50, "Charge fear: run distance (m)", "How far away from the horse a panicked man runs.");
             Float(a, K.CavFearKnockdownDelay, 2, 0, 6, "Charge fear: get-up time (s)", "A man knocked down starts running only after this long.");
 
-            Bool(a, K.CavHorseDamage, true, "Horse vulnerability", "Horses take extra damage from polearms and missiles.");
+            Bool(a, K.CavHorseDamage, true, "Horse vulnerability", "Horses take extra damage from spear, pike and lance points, thrown javelins, arrows and bolts.");
             Float(a, K.CavHorseDamagePolearmMult, 6, 0, 20, "Horse damage from spears, pikes and lances", "Multiplier on damage horses take from spears, pikes and lances.");
             Float(a, K.CavHorseDamageMissileMult, 3.5, 0, 20, "Horse damage from arrows and bolts", "Multiplier on damage horses take from arrows and bolts.");
+            Float(a, K.CavHorseDamageJavelinMult, 6, 0, 20, "Horse damage from javelins",
+                "Multiplier on damage horses take from thrown javelins and throwing spears; the same as spears and lances by default. A javelin's thrust in melee counts as a spear.");
 
             // Horse crashes (every horse with a rider, both sides)
             Bool(a, K.CavCrash, true, "Horse crashes",

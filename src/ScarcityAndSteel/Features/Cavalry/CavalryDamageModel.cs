@@ -11,7 +11,7 @@ namespace ScarcityAndSteel.Features.Cavalry
 {
     /// <summary>
     /// Decorator over the game's damage model (campaign and custom battle). Adds:
-    ///  * horse vulnerability: extra damage to horses from spear/pike/lance points and from arrows and bolts;
+    ///  * horse vulnerability: extra damage to horses from spear/pike/lance points, thrown javelins, arrows and bolts;
     ///  * knockdown and push-back by charging horses (wider push cone, knockdown strength);
     ///  * weight and speed: the rider's momentum widens the push cone and decides knockdowns.
     /// Everything else delegates to the previous model. All of it is a deterministic function of the hit, so it gives
@@ -37,6 +37,7 @@ namespace ScarcityAndSteel.Features.Cavalry
                 var kind = HorseDamage.Classify(
                     collisionData.IsMissile,
                     cls == WeaponClass.Arrow || cls == WeaponClass.Bolt || cls == WeaponClass.Bow || cls == WeaponClass.Crossbow,
+                    cls == WeaponClass.Javelin,
                     cls == WeaponClass.OneHandedPolearm || cls == WeaponClass.TwoHandedPolearm || cls == WeaponClass.LowGripPolearm,
                     collisionData.StrikeType == (int)StrikeType.Thrust,
                     collisionData.DamageType == (int)DamageTypes.Pierce,
@@ -44,7 +45,7 @@ namespace ScarcityAndSteel.Features.Cavalry
                 if (kind == HorseHitKind.Other) return damage;
 
                 return damage * HorseDamage.Multiplier(true, kind, Settings.Float(K.CavHorseDamagePolearmMult),
-                    Settings.Float(K.CavHorseDamageMissileMult));
+                    Settings.Float(K.CavHorseDamageMissileMult), Settings.Float(K.CavHorseDamageJavelinMult));
             }
             catch (Exception ex)
             {

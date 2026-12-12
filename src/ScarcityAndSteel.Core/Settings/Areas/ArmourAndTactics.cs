@@ -12,6 +12,11 @@ namespace ScarcityAndSteel.Core.Settings
         public const string ArmourAnchor36 = "armour.anchor_36";
         public const string ArmourAnchor57 = "armour.anchor_57";
         public const string ArmourHorse = "armour.horse";
+        public const string ArmourShieldDamage = "armour.shield_damage.enabled";
+        public const string ArmourAutoResolve = "armour.autoresolve.enabled";
+        public const string ArmourAutoResolveStrength = "armour.autoresolve.strength";
+        public const string ArmourShieldDamageJavelinMult = "armour.shield_damage.javelin_mult";
+        public const string ArmourShieldDamageAxeMult = "armour.shield_damage.throwing_axe_mult";
 
         public const string Tactics = "tactics.enabled";
         public const string TacticsPlayerTeam = "tactics.player_team";
@@ -40,6 +45,16 @@ namespace ScarcityAndSteel.Core.Settings
             Float(a, K.ArmourAnchor36, 56, 0, 300, "Armour 36 becomes", "Vanilla 36 (Mirrored Brigandine Armor) maps to this value.");
             Float(a, K.ArmourAnchor57, 87, 0, 300, "Armour 57 becomes", "Vanilla 57 (Heavy Scale Armor over Mail Hauberk) maps to this value.");
             Bool(a, K.ArmourHorse, false, "Apply the curve to horse armour", "Also raises horse barding values.");
+            Bool(a, K.ArmourAutoResolve, true, "Armour counts in auto-resolve",
+                "Auto-resolved battles take the armour buffs into account: a troop whose armour the buffs made stronger takes less damage from simulated hits, by as much as its real damage from a typical sword cut or spear thrust went down (scaled by the strength below). The game's own simulation looks at troop tiers only.");
+            Float(a, K.ArmourAutoResolveStrength, 0.5, 0, 1.5, "Armour weight in auto-resolve",
+                "How much of the real-battle damage reduction carries into auto-resolve: 1 = all of it, 0.5 = half (on a log scale, so damage x0.25 in battle becomes x0.5), 0 = none. The damage factor never goes below 0.25.");
+            Bool(a, K.ArmourShieldDamage, true, "Heavy throwables break shields",
+                "Thrown javelins, throwing spears and throwing axes do more damage to the shield they hit (multipliers below), so a few of them break it. Throwing knives, stones, arrows, bolts and melee hits are unchanged, and so is the damage to the man behind the shield.");
+            Float(a, K.ArmourShieldDamageJavelinMult, 2.5, 1, 10, "Shield damage from javelins",
+                "Multiplier on the damage a shield takes from a thrown javelin or throwing spear.");
+            Float(a, K.ArmourShieldDamageAxeMult, 2.5, 1, 10, "Shield damage from throwing axes",
+                "Multiplier on the damage a shield takes from a thrown throwing axe (on top of the game's own bonus for axes, if any).");
         }
 
         static partial void RegisterTactics()
