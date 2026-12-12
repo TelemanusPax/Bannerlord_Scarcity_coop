@@ -2,6 +2,55 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.5.0: the 1.5.0 feature list, and saves that load again (2026-12-11)
+
+The user asked for eleven changes (javelins against horses, heavy throwables against shields, companion limit and
+companion/family XP x5, tournament bets x15 and three prizes, looters kept from settlements, player 1v1s with health
+restored, a trade tips menu, armour in auto-resolve, every sandbox start) and for 1.5.0 to continue their running
+co-op campaign, *CoopPrePatch*, with every change available in it.
+
+Done:
+
+- Combat (e3db950; CV20, AT32, AT33): thrown javelins and throwing spears hurt horses x6 like spears; javelins,
+  throwing spears and throwing axes do x2.5 damage to shields; auto-resolve scales a simulated hit by (typical hit
+  against the troop's armour now / against its vanilla armour) ^ 0.5, never below x0.25.
+- Party (5fbd3fe; RE41, SK41, RE42): a player clan's companion limit x5 (15 at tier 0, +5 a tier); companions and
+  family learn x5 on top of the clan's x4; the king, vassal and mercenary starts can always be picked.
+- Looters (478a996; CA17): never within 20 of a town's gate, nor within 10 of a village unless 50 strong.
+- Towns (d66b511; TW14-TW16, CO30): bets x15 (2,250, or 4,500 with Deep Pockets); a player's winning party gets an
+  armour piece, a weapon and a standard from the game's prize pool; in a co-op tournament with two or more players,
+  round one is one against one and the players are drawn against each other (a prefix on
+  TournamentBehavior.FillParticipants, which Coop's server calls); a *Trade tips* panel in town markets ranks the goods
+  on sale by profit at the prices the player has heard, with more detail every 25 Trade. A duel anywhere else isn't
+  possible with Coop 0.1.8 (no fight between players outside tournaments; CO30). Tournaments never change health.
+- Saves (02c4df1; S12, S13). The first attempt to load a copy of *CoopPrePatch* failed with "Array dimensions exceeded
+  supported range". Cause: the game's save format records each saved string's size in 16 bits but writes all of it,
+  and the mod's volunteer refill timers, saved as one string since 1.2.0 (RE34), pass 32,767 bytes at a campaign's
+  first daily update (196,456 bytes in the user's campaign at day 177). So every save made with 1.2.0-1.4.0 after a
+  campaign's first day was unreadable, the user's last save and the Coop server's three autosaves included; the
+  automated test never saved, so nothing caught it. Fix: text too long for one saved string is saved in pieces
+  (`SavedTextStore`; text that fits is saved exactly as before), and a prefix on the game's
+  `ArchiveDeserializer.LoadFrom` reads each over-long string whole when the game can't read an archive, accepted only
+  if the whole archive then reads to its end. Checked with the game's own save library on the user's saves (read only)
+  and in game on a copy of the save.
+- Autotest (106b194, b6a4c1f; P10): `-LoadSave NAME` loads a copy of a save (with `-CoopServer` on a Coop server, as
+  Coop's Host button does), `-NoStoryMode`, every test server unlisted, a save-folder guard (fingerprints before, puts
+  back after, deletes its copies), every run saves the campaign to memory at its start and end and checks the result
+  reads, a server run with no campaign after 10 minutes stops, UI shots of the trade tips and a check of the duel draw.
+- Docs (881eace): feature docs, README, COMPATIBILITY ("Saves" section, testing status), DECISIONS, PLAYTEST "New in
+  1.5.0", settings regenerated (388 settings). Version 1.5.0: bc1249b.
+- Checks on the final build (mod build 5e2802c5): 0 warnings; 1443 unit tests pass; check-patches 63 of 63 with
+  Coop's folder; check-coop RESULT PASS (12 methods shared with Coop). Autotests on 2026-12-11, all PASS with 0 errors
+  and the save folder unchanged: the copy of *CoopPrePatch* on a Coop server for 3 in-game days (the repair read the
+  196,460-byte text; in-memory saves at start and end read in full, the refill timers in pieces); fresh campaigns with
+  `-UiShots` and 2 battles (every trade tips check, every arena check, both battles won) and with Coop v0.1.8 loaded.
+  The first `-UiShots` run failed only because the UI shots didn't step while the trade screen was open (fixed in
+  b6a4c1f). Setup `--check`: Coop's 88 files and the mod's 27 match.
+- The setup exe (`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt from main: version 1.5.0, mod build
+  5e2802c5. It replaces the 1.4.0 exe (mod build ba2d1d45); both players need the new one.
+- Next: PLAYTEST "New in 1.5.0" (host *CoopPrePatch*: one "[save]" warning on loading, none after the server's next
+  autosave; the tournament duel needs both players), then any 1.5.0 feedback.
+
 ## Version 1.4.0: arrow logistics removed, the arena's tournament panel (2026-12-10)
 
 The user decided that arrow logistics and resupplying were too complicated and asked for them to be removed
