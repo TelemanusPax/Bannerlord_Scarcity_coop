@@ -17,5 +17,7 @@
   <ItemGroup>
     <!-- The setup exe targets .NET Framework; its game-independent logic is compiled in here to be tested. -->
     <Compile Include="..\..\src\ScarcityAndSteel.Setup\Core\*.cs" LinkBase="SetupCore" />
+    <!-- So are the crash report exe's rules: what it takes and what it replaces in the logs. -->
+    <Compile Include="..\..\src\ScarcityAndSteel.CrashReport\Core\*.cs" LinkBase="CrashReportCore" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    ScarcityAndSteel-CrashReport.exe: gathers the files that explain a Bannerlord crash on a player's PC into one zip on
+    the Desktop: Bannerlord's, Coop's and this mod's logs, Coop's and Bannerlord's crash folders without memory dumps,
+    Windows' error records for the game, the setup's log and the launcher's module list. Steam ids, network addresses,
+    the Windows user name and the PC's name are replaced by placeholders, and nothing is uploaded (DECISIONS ST14).
+    .NET Framework 4.7.2 like the setup, whose Steam and module readers it shares. The finished exe is copied to
+    artifacts\crash-report.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <RootNamespace>ScarcityAndSteel.CrashReport</RootNamespace>
+    <AssemblyName>ScarcityAndSteel-CrashReport</AssemblyName>
+    <Version>1.0.0</Version>
+    <Product>Scarcity &amp; Steel crash report</Product>
+    <AssemblyTitle>Scarcity &amp; Steel crash report</AssemblyTitle>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>embedded</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The setup's readers for Steam's files and SubModule.xml, compiled in here as well. -->
+    <Compile Include="..\ScarcityAndSteel.Setup\Core\KeyValues.cs" Link="SetupCore\KeyValues.cs" />
+    <Compile Include="..\ScarcityAndSteel.Setup\Core\SteamLibrary.cs" Link="SetupCore\SteamLibrary.cs" />
+    <Compile Include="..\ScarcityAndSteel.Setup\Core\ModuleFiles.cs" Link="SetupCore\ModuleFiles.cs" />
+    <Compile Include="..\ScarcityAndSteel.Setup\Core\Pins.cs" Link="SetupCore\Pins.cs" />
+  </ItemGroup>
+
+  <Target Name="CopyCrashReportToArtifacts" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ArtifactsRoot)\crash-report" />
+    <Message Importance="high" Text="Crash report: $(ArtifactsRoot)\crash-report\$(TargetFileName)" />
+  </Target>
+</Project>

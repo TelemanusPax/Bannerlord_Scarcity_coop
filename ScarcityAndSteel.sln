@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScarcityAndSteel", "src\Sca
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScarcityAndSteel.Setup", "src\ScarcityAndSteel.Setup\ScarcityAndSteel.Setup.csproj", "{F6B8606F-1A81-46B6-9DE1-98CE307FC11F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScarcityAndSteel.CrashReport", "src\ScarcityAndSteel.CrashReport\ScarcityAndSteel.CrashReport.csproj", "{B6595C34-06AD-4390-A22A-FB81596BA002}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -73,6 +75,18 @@ Global
 		{F6B8606F-1A81-46B6-9DE1-98CE307FC11F}.Release|x64.Build.0 = Release|Any CPU
 		{F6B8606F-1A81-46B6-9DE1-98CE307FC11F}.Release|x86.ActiveCfg = Release|Any CPU
 		{F6B8606F-1A81-46B6-9DE1-98CE307FC11F}.Release|x86.Build.0 = Release|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Debug|x64.Build.0 = Debug|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Debug|x86.Build.0 = Debug|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Release|x64.ActiveCfg = Release|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Release|x64.Build.0 = Release|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Release|x86.ActiveCfg = Release|Any CPU
+		{B6595C34-06AD-4390-A22A-FB81596BA002}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -82,5 +96,6 @@ Global
 		{D27A1D60-E707-41B0-AAE5-FB4B8C2C6920} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{D95A8AA3-A183-4C11-ACC8-7608DFF9C116} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{F6B8606F-1A81-46B6-9DE1-98CE307FC11F} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{B6595C34-06AD-4390-A22A-FB81596BA002} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal
