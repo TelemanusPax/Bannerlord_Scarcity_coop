@@ -14,7 +14,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string ArmourHorse = "armour.horse";
         public const string ArmourShieldDamage = "armour.shield_damage.enabled";
         public const string ArmourAutoResolve = "armour.autoresolve.enabled";
-        public const string ArmourAutoResolveStrength = "armour.autoresolve.strength";
+        public const string ArmourAutoResolveWeight = "armour.autoresolve.weight";
         public const string ArmourShieldDamageJavelinMult = "armour.shield_damage.javelin_mult";
         public const string ArmourShieldDamageAxeMult = "armour.shield_damage.throwing_axe_mult";
 
@@ -29,6 +29,16 @@ namespace ScarcityAndSteel.Core.Settings
         public const string TacticsAnnounce = "tactics.announce";
         public const string TacticsTroopWake = "tactics.troop_wake";
         public const string TacticsTroopWakeSeconds = "tactics.troop_wake_seconds";
+        public const string TacticsSpears = "tactics.spears.enabled";
+        public const string TacticsSpearsCloseRange = "tactics.spears.close_range";
+        public const string TacticsSpearsCavalryRange = "tactics.spears.cavalry_range";
+        public const string TacticsSpearsWeight = "tactics.spears.weight";
+        public const string TacticsSpearsHoldSeconds = "tactics.spears.hold_seconds";
+        public const string TacticsCohesion = "tactics.cohesion.enabled";
+        public const string TacticsCohesionMinTier = "tactics.cohesion.min_tier";
+        public const string TacticsCohesionRadius = "tactics.cohesion.radius";
+        public const string TacticsCohesionAllies = "tactics.cohesion.allies";
+        public const string TacticsCohesionSlowSpeed = "tactics.cohesion.slow_speed";
     }
 
     public static partial class SettingsCatalog
@@ -46,9 +56,9 @@ namespace ScarcityAndSteel.Core.Settings
             Float(a, K.ArmourAnchor57, 87, 0, 300, "Armour 57 becomes", "Vanilla 57 (Heavy Scale Armor over Mail Hauberk) maps to this value.");
             Bool(a, K.ArmourHorse, false, "Apply the curve to horse armour", "Also raises horse barding values.");
             Bool(a, K.ArmourAutoResolve, true, "Armour counts in auto-resolve",
-                "Auto-resolved battles take the armour buffs into account: a troop whose armour the buffs made stronger takes less damage from simulated hits, by as much as its real damage from a typical sword cut or spear thrust went down (scaled by the strength below). The game's own simulation looks at troop tiers only.");
-            Float(a, K.ArmourAutoResolveStrength, 0.5, 0, 1.5, "Armour weight in auto-resolve",
-                "How much of the real-battle damage reduction carries into auto-resolve: 1 = all of it, 0.5 = half (on a log scale, so damage x0.25 in battle becomes x0.5), 0 = none. The damage factor never goes below 0.25.");
+                "Auto-resolved battles take the armour buffs into account: a troop whose armour the buffs made stronger takes less damage from simulated hits, by as much as its real damage from a typical sword cut or spear thrust went down (scaled by the weight below). The game's own simulation looks at troop tiers only.");
+            Float(a, K.ArmourAutoResolveWeight, 1, 0, 1.5, "Armour weight in auto-resolve",
+                "How much of the real-battle damage reduction carries into auto-resolve: 1 = all of it (a troop whose real damage from a typical hit is halved takes half the damage from simulated hits), 0.5 = half (on a log scale, so damage x0.25 in battle becomes x0.5), 0 = none. The damage factor never goes below 0.25.");
             Bool(a, K.ArmourShieldDamage, true, "Heavy throwables break shields",
                 "Thrown javelins, throwing spears and throwing axes do more damage to the shield they hit (multipliers below), so a few of them break it. Throwing knives, stones, arrows, bolts and melee hits are unchanged, and so is the damage to the man behind the shield.");
             Float(a, K.ArmourShieldDamageJavelinMult, 2.5, 1, 10, "Shield damage from javelins",
@@ -82,6 +92,40 @@ namespace ScarcityAndSteel.Core.Settings
                 "Field battles: soldiers the game left unalerted or with the AI paused once deployment is over are woken the way the game wakes everyone when a battle starts, so they throw, charge and fight instead of standing idle under your orders. Checked every few moments, and at once for formations ordered to charge.");
             Float(a, K.TacticsTroopWakeSeconds, 1, 0.25, 10, "Battle-ready check every (seconds)",
                 "How often the soldiers are checked once deployment is over.");
+            Bool(a, K.TacticsSpears, true, "Spears first",
+                "Soldiers who carry a spear or another polearm and also a sword, axe, mace or dagger fight with the polearm. " +
+                "They may switch to the other weapon only while more enemies on foot are within the close range below than " +
+                "mounted enemies are within the cavalry range (by default: more footmen closer than 2 m than horsemen closer " +
+                "than 50 m). The game's own choice of weapon is weighted towards the polearm, and a soldier holding the " +
+                "sidearm when the rule doesn't allow it takes the polearm back up. Bows, crossbows and throwing weapons are " +
+                "left to the game. Battles and sieges, for the AI soldiers each machine runs.");
+            Float(a, K.TacticsSpearsCloseRange, 2, 0.5, 10, "Spears first: close range (m)",
+                "Enemies on foot count towards the sidearm when they are closer than this.");
+            Float(a, K.TacticsSpearsCavalryRange, 50, 0, 200, "Spears first: cavalry range (m)",
+                "Mounted enemies count against the sidearm when they are closer than this.");
+            Float(a, K.TacticsSpearsWeight, 4, 1, 10, "Spears first: weapon weight",
+                "While the sidearm is not allowed, the game's weight for the sidearm is divided by this and its weight for the " +
+                "polearm multiplied by it (the polearm's weight is left alone for soldiers who also carry a bow, crossbow or " +
+                "throwing weapons, so they still choose when to shoot). 1 leaves the game's weights.");
+            Float(a, K.TacticsSpearsHoldSeconds, 3, 0, 20, "Spears first: sidearm stays allowed for (seconds)",
+                "Once the rule allows the sidearm, it stays allowed this long after the rule last allowed it, so soldiers " +
+                "don't switch back and forth while an enemy steps in and out of range.");
+            Bool(a, K.TacticsCohesion, true, "Veteran infantry keep together",
+                "Veteran foot soldiers (the tier below or higher) in infantry formations avoid running ahead of their own " +
+                "formation: one who has fewer than the allies below of its formation within the radius and is ahead of the " +
+                "others of its formation around it (within four times the radius), in the direction it runs, slows down until " +
+                "they catch up. While with its allies, level with or behind them, or fighting an enemy within reach, it runs at " +
+                "full speed, so veterans still charge as fast as they can. A lone veteran among recruits stays with them " +
+                "instead of being picked off. Battles and sieges, for the AI soldiers each machine runs.");
+            Int(a, K.TacticsCohesionMinTier, 4, 1, 7, "Veterans: from tier",
+                "Troops of this tier or higher count as veterans (heroes count as tier 7).");
+            Float(a, K.TacticsCohesionRadius, 5, 2, 15, "Veterans: ally radius (m)",
+                "Allies of the same formation closer than this count as with the veteran.");
+            Int(a, K.TacticsCohesionAllies, 2, 1, 8, "Veterans: allies needed",
+                "A veteran with fewer allies than this within the radius is alone; formations with fewer than this many " +
+                "soldiers plus two are left alone.");
+            Float(a, K.TacticsCohesionSlowSpeed, 0.35, 0.1, 1, "Veterans: speed while alone",
+                "A veteran running ahead of its formation alone is held to this share of its full speed (1 = no change).");
         }
     }
 }

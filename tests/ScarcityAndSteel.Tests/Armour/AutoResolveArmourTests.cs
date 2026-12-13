@@ -73,5 +73,17 @@ namespace ScarcityAndSteel.Tests.Armour
         {
             Assert.Equal(1, AutoResolveArmour.DamageFactor(new PartArmour(30, 40, 10, 10), new PartArmour(10, 20, 5, 5), 1));
         }
+
+        [Fact]
+        public void Default_weight_carries_the_whole_curve()
+        {
+            // AT34 (1.6.0): the user's "auto resolve battles should take into account the improved armor value ... in
+            // terms of scaling and favoring the fights". The key was renamed (RE30) so the new default reaches saves.
+            // Troop strength stays the game's (AT34): no setting for it.
+            var defaults = ScarcityAndSteel.Core.Settings.SettingsValues.Defaults();
+            Assert.Equal(1.0, defaults.Get(ScarcityAndSteel.Core.Settings.K.ArmourAutoResolveWeight), 9);
+            Assert.Null(ScarcityAndSteel.Core.Settings.SettingsCatalog.Find("armour.autoresolve.strength"));
+            Assert.Null(ScarcityAndSteel.Core.Settings.SettingsCatalog.Find("armour.autoresolve.power"));
+        }
     }
 }

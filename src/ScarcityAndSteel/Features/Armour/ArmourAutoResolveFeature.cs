@@ -17,8 +17,10 @@ using TaleWorlds.ObjectSystem;
 namespace ScarcityAndSteel.Features.Armour
 {
     /// <summary>
-    /// Auto-resolve reflects the armour curve (DECISIONS AT33): a simulated hit on a troop does
-    /// <see cref="AutoResolveArmour.DamageFactor"/> of its damage, from the troop's armour with and without the curve.
+    /// Auto-resolve reflects the armour curve (DECISIONS AT33, AT34): a simulated hit on a troop does
+    /// <see cref="AutoResolveArmour.DamageFactor"/> of its damage, from the troop's armour with and without the curve
+    /// (the whole of it by default since 1.6.0). Troop strengths are left to the game: counting armour there would change
+    /// every AI decision built on strength (AT34).
     /// Registered for every campaign; only the machine that simulates battles uses it (single player, or the Coop
     /// server). Uses no randomness of its own.
     /// </summary>
@@ -38,7 +40,7 @@ namespace ScarcityAndSteel.Features.Armour
         public override string Describe()
         {
             if (!Settings.On(K.Armour)) return "armour buffs off, auto-resolve unchanged";
-            return "strength " + Settings.Double(K.ArmourAutoResolveStrength).ToString("0.##", CultureInfo.InvariantCulture) +
+            return "weight " + Settings.Double(K.ArmourAutoResolveWeight).ToString("0.##", CultureInfo.InvariantCulture) +
                    ", damage taken by tier " + ArmourSimulationModel.TierSummary();
         }
     }
@@ -72,7 +74,7 @@ namespace ScarcityAndSteel.Features.Armour
         /// <summary>The troop's damage factor; regular troops are cached (all their battle outfits averaged), heroes are not.</summary>
         internal static double Factor(CharacterObject troop)
         {
-            var strength = Settings.Double(K.ArmourAutoResolveStrength);
+            var strength = Settings.Double(K.ArmourAutoResolveWeight);
             if (troop.IsHero)
             {
                 var equipment = troop.HeroObject?.BattleEquipment;
