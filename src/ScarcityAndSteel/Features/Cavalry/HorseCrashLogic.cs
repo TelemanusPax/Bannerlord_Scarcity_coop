@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SandBox.Tournaments.MissionLogics;
 using ScarcityAndSteel.Core.Cavalry;
 using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Infrastructure;
@@ -11,8 +12,8 @@ using TaleWorlds.MountAndBlade;
 namespace ScarcityAndSteel.Features.Cavalry
 {
     /// <summary>
-    /// Horse crashes (<see cref="HorseCrash"/>): every frame of a battle, each horse with a rider this machine simulates
-    /// is watched. When a galloping horse is down to a stop within the stop time, the logic looks for what stopped it:
+    /// Horse crashes (<see cref="HorseCrash"/>): every frame of a battle or a tournament match (CV21), each horse with a
+    /// rider this machine simulates is watched. When a galloping horse is down to a stop within the stop time, the logic looks for what stopped it:
     /// a spear, pike or lance point that hit it just before (recorded from the hit), then something solid right in front
     /// of it (a short probe at chest and knee height that sees objects that block a horse: trees, rocks, walls, fences,
     /// never the ground), then, only when switched on, soldiers or horses in front of it. With a cause the horse takes damage and
@@ -42,6 +43,7 @@ namespace ScarcityAndSteel.Features.Cavalry
         private readonly List<ThrowCheck> _checks = new List<ThrowCheck>();
         private CrashTuning _t = CrashTuning.Defaults;
         private bool _on;
+        private bool _tournament;
         private bool _impactOn;
         private float _impactFactor, _impactMin, _impactGallop;
         private float _nextTuning = -1f;
@@ -89,6 +91,17 @@ namespace ScarcityAndSteel.Features.Cavalry
             base.EarlyStart();
             Current = this;
             _stats = new CrashStats();
+            try
+            {
+                // A tournament's arena (CV21): its matches are fought in battle mode but are none of the battle kinds.
+                _tournament = Mission?.GetMissionBehavior<TournamentBehavior>() != null;
+                _stats.Where = _tournament ? "tournament" : "battle";
+            }
+            catch (Exception ex)
+            {
+                _tournament = false;
+                Log.Error(CavalryIds.Crash, ex, "init");
+            }
         }
 
         public override void OnRemoveBehavior()
@@ -96,12 +109,12 @@ namespace ScarcityAndSteel.Features.Cavalry
             try
             {
                 if (ReferenceEquals(Current, this)) Current = null;
-                // Town, tavern and arena scenes get the logic too (it watches only battles): they leave the last battle's
-                // counts alone.
+                // Town, tavern and practice-arena scenes get the logic too (it watches only battles and tournament matches):
+                // they leave the last counts alone.
                 if (_stats.Watched)
                 {
                     LastBattle = _stats;
-                    Log.Info("cavalry: horse crashes this battle: " + _stats.Describe());
+                    Log.Info("cavalry: horse crashes this " + _stats.Where + ": " + _stats.Describe());
                 }
                 _checks.Clear();
                 _records = new MountRecord[0];
@@ -124,7 +137,7 @@ namespace ScarcityAndSteel.Features.Cavalry
                 if (now >= _nextTuning) ReadTuning(now);
                 if (_checks.Count > 0) RunThrowChecks(now);
                 if (!_on || mission.Mode != MissionMode.Battle) return;
-                if (!(mission.IsFieldBattle || mission.IsSiegeBattle || mission.IsSallyOutBattle)) return;
+                if (!(mission.IsFieldBattle || mission.IsSiegeBattle || mission.IsSallyOutBattle || _tournament)) return;
                 Watch(mission, now);
             }
             catch (Exception ex)
@@ -501,6 +514,9 @@ namespace ScarcityAndSteel.Features.Cavalry
             public int Mounts, Stops, Gradual, DeadStops, NoCause, ByPoint, ByObstacle, ByMen, Crashes, Thrown, ThrowsConfirmed, ThrowsFailed,
                 HorsesKilled, TestCrashes, SteepGround, MenNotCounted;
 
+            /// <summary>"battle" or "tournament" (for the log line).</summary>
+            public string Where = "battle";
+
             /// <summary>Obstacle crashes by the obstacle's distance from the horse's centre: up to 1, 1.5, 2, 2.5 m.</summary>
             public readonly int[] ObstacleDistances = new int[4];
 
@@ -508,7 +524,7 @@ namespace ScarcityAndSteel.Features.Cavalry
             public float TopMin = float.MaxValue, TopMax, TopSum;
             public int TopCount, UnknownTop;
 
-            /// <summary>Anything was watched or tested (a battle, not a town or arena scene).</summary>
+            /// <summary>Anything was watched or tested (a battle or tournament match, not a town or practice scene).</summary>
             public bool Watched => Mounts > 0 || Crashes > 0 || TestCrashes > 0;
 
             /// <summary>Stops from a gallop by how long they took: up to 0.25 s, 0.5 s, 1 s, 2 s, longer.</summary>

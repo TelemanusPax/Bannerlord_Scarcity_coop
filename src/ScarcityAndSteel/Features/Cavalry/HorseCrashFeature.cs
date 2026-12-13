@@ -8,7 +8,7 @@ namespace ScarcityAndSteel.Features.Cavalry
 {
     /// <summary>
     /// Horse crashes: adds <see cref="HorseCrashLogic"/> to every mission on every machine. The logic reads its toggle
-    /// and numbers every two seconds and only watches riders this machine simulates.
+    /// and numbers every two seconds and only watches riders this machine simulates, in battles and tournament matches.
     /// </summary>
     public sealed class HorseCrashFeature : Feature
     {
@@ -33,7 +33,7 @@ namespace ScarcityAndSteel.Features.Cavalry
             var live = current != null && current.Stats.Watched;
             var stats = live ? current.Stats : HorseCrashLogic.LastBattle;
             return "crashes " + (Enabled ? "on" : "off") + " (men and horses count " + (Settings.On(K.CavCrashMen) ? "on" : "off") + ")" +
-                   (stats == null ? "; no battle yet" : (live ? "; this battle: " : "; last battle: ") + stats.Describe());
+                   (stats == null ? "; no battle yet" : (live ? "; this " : "; last ") + stats.Where + ": " + stats.Describe());
         }
     }
 }
