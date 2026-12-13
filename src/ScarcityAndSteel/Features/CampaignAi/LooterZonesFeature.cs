@@ -28,7 +28,9 @@ namespace ScarcityAndSteel.Features.CampaignAi
     ///    one) and lets them wander a little around their patrol point instead of parking on it;
     ///  * <see cref="LooterSpawnPatch"/> spawns new looters outside the zones.
     /// Castles, hideouts and other bandits are not affected. Authority only (single player, or the Coop server, where
-    /// the game's party AI runs; Coop sends the parties' movements to the players). Nothing is saved.
+    /// the game's party AI runs; Coop sends the parties' movements to the players). Nothing is saved. Every search for a
+    /// point goes through <see cref="LooterRules.FindPointAround"/>, which refuses a centre off the walkable map: the
+    /// game would crash on it (DECISIONS CA18).
     /// </summary>
     public sealed class LooterZonesFeature : Feature
     {
@@ -72,12 +74,13 @@ namespace ScarcityAndSteel.Features.CampaignAi
         internal static long AttacksRefused;
         internal static long SpawnsMoved;
         internal static long NoSafePoint;
+        internal static long CentresRefused;
 
         public static void Reset()
         {
             _zones = null;
             _zonesKey = null;
-            Moved = OptionsDropped = AttacksRefused = SpawnsMoved = NoSafePoint = 0;
+            Moved = OptionsDropped = AttacksRefused = SpawnsMoved = NoSafePoint = CentresRefused = 0;
         }
 
         /// <summary>The rules act here: the feature is on and this machine runs the campaign's AI.</summary>
@@ -119,17 +122,24 @@ namespace ScarcityAndSteel.Features.CampaignAi
             var need = WanderRadius + Margin;
             var position = party.Position;
             float[] rings = { 6, 12, 20, 30, 45, 65 };
-            foreach (var ring in rings)
+            if (Usable(position))
             {
-                for (var attempt = 0; attempt < 6; attempt++)
+                foreach (var ring in rings)
                 {
-                    var candidate = NavigationHelper.FindPointAroundPosition(position, MobileParty.NavigationType.Default, ring + 5f, ring, true, false);
-                    if (Usable(candidate) && Clearance(candidate, large) >= need)
+                    for (var attempt = 0; attempt < 6; attempt++)
                     {
-                        centre = candidate;
-                        return true;
+                        var candidate = FindPointAround(position, ring + 5f, ring);
+                        if (Usable(candidate) && Clearance(candidate, large) >= need)
+                        {
+                            centre = candidate;
+                            return true;
+                        }
                     }
                 }
+            }
+            else
+            {
+                Refused(position, "a looter's own position");
             }
 
             var zones = Zones();
@@ -144,9 +154,15 @@ namespace ScarcityAndSteel.Features.CampaignAi
                     d = 1;
                 }
 
+                // Straight away from the zone, kept inside the map: this point may still be in the sea or on a mountain,
+                // which FindPointAround refuses (CA18).
                 var away = radius + need + 2;
-                var target = new CampaignVec2(new Vec2((float)(cx + dx / d * away), (float)(cy + dy / d * away)), true);
-                var snapped = NavigationHelper.FindPointAroundPosition(target, MobileParty.NavigationType.Default, 4f, 0f, true, false);
+                double tx = cx + dx / d * away, ty = cy + dy / d * away;
+                Campaign.Current.MapSceneWrapper.GetMapBorders(out var min, out var max, out _);
+                tx = Math.Max(min.x + 1, Math.Min(max.x - 1, tx));
+                ty = Math.Max(min.y + 1, Math.Min(max.y - 1, ty));
+                var target = new CampaignVec2(new Vec2((float)tx, (float)ty), true);
+                var snapped = FindPointAround(target, 4f, 0f);
                 if (Usable(snapped) && Clearance(snapped, large) >= Margin)
                 {
                     centre = snapped;
@@ -162,10 +178,40 @@ namespace ScarcityAndSteel.Features.CampaignAi
         public static bool Usable(CampaignVec2 point) =>
             point.IsValid() && NavigationHelper.IsPositionValidForNavigationType(point, MobileParty.NavigationType.Default);
 
+        /// <summary>
+        /// The game's FindPointAroundPosition (a path from the centre required), from a usable centre only (DECISIONS CA18).
+        /// The game hands the centre's navigation-mesh face to the engine's path query without checking it, and a point off
+        /// the walkable map (the sea, a mountain, past the map's edge) has none (face index -1): the engine then reads a
+        /// garbage face and the game crashes (TaleWorlds.Native.dll, 0xc0000005 at offset 0x4fd478). Returns
+        /// <see cref="CampaignVec2.Invalid"/> for such a centre; when the game finds nothing it returns the centre itself.
+        /// </summary>
+        internal static CampaignVec2 FindPointAround(CampaignVec2 centre, float maxDistance, float minDistance)
+        {
+            if (!Usable(centre))
+            {
+                Refused(centre, "a new patrol centre away from a zone");
+                return CampaignVec2.Invalid;
+            }
+
+            return NavigationHelper.FindPointAroundPosition(centre, MobileParty.NavigationType.Default, maxDistance, minDistance, true, false);
+        }
+
+        /// <summary>Counts a refused centre and names the first few in the log (CA18).</summary>
+        internal static void Refused(CampaignVec2 point, string what)
+        {
+            if (CentresRefused++ < 3)
+            {
+                Log.Warn("[" + LooterZonesFeature.FeatureId + "] a point search from " + what + " at (" +
+                         point.X.ToString("0.#", CultureInfo.InvariantCulture) + ", " + point.Y.ToString("0.#", CultureInfo.InvariantCulture) +
+                         ") was refused: it is off the walkable map, and the game crashes on such a search (CA18).");
+            }
+        }
+
         public static string Status()
         {
             return "moved " + Moved + ", options dropped " + OptionsDropped + ", chases refused " + AttacksRefused + ", spawns moved " +
-                   SpawnsMoved + (NoSafePoint > 0 ? ", no safe point " + NoSafePoint : string.Empty);
+                   SpawnsMoved + (NoSafePoint > 0 ? ", no safe point " + NoSafePoint : string.Empty) +
+                   (CentresRefused > 0 ? ", searches from off the map refused " + CentresRefused : string.Empty);
         }
 
         public static void Error(Exception ex, string where)
@@ -348,10 +394,15 @@ namespace ScarcityAndSteel.Features.CampaignAi
                 var inner = (float)((settlement.IsTown ? zones.TownRadius : zones.VillageRadius) + need);
                 var sight = SightRadiusSquared(__instance);
                 var main = MobileParty.MainParty;
+                if (!LooterRules.Usable(settlement.GatePosition))
+                {
+                    LooterRules.Refused(settlement.GatePosition, settlement.Name + "'s gate");
+                    return;
+                }
+
                 for (var attempt = 0; attempt < 20; attempt++)
                 {
-                    var candidate = NavigationHelper.FindPointAroundPosition(settlement.GatePosition, MobileParty.NavigationType.Default, inner + 40f,
-                        inner, true, false);
+                    var candidate = LooterRules.FindPointAround(settlement.GatePosition, inner + 40f, inner);
                     if (!LooterRules.Usable(candidate) || LooterRules.Clearance(candidate, false) < need) continue;
                     if (main != null && sight > 0 && candidate.DistanceSquared(main.Position) < sight) continue;
                     __result = candidate;
