@@ -21,14 +21,16 @@ Done:
 - Checks: 1583 unit tests pass (42 new, `CrashReport/CrashReportCoreTests`). A run on the user's PC: 3 s, a 720 KB zip
   of 37 files; a script found no number in the SteamID64 range, no address with a port, no user folder and no PC name
   in it, and the 16 `Version=a.b.c.d` strings kept.
-- That run also found, in Windows' records on the user's PC, three Bannerlord crashes: 2026-12-12 17:38 and 17:49 and
-  2026-12-13 14:02, each an access violation (c0000005) in TaleWorlds.Native.dll at offset 0x4fd478. Their engine logs
-  had rotated away (the game keeps 6), and Windows' reports list only native modules, so what was running is unknown.
+- That run also listed, from Windows' records on the user's PC, three Bannerlord crashes: 2026-12-12 17:38 and 17:49
+  and 2026-12-13 14:02, each an access violation (c0000005) in TaleWorlds.Native.dll at offset 0x4fd478. All three were
+  this project's own autotest runs (the session's transcript has runs starting minutes before each), the engine's map
+  path query crash that CA18 traced and guarded against in 1.6.0; none was the user's game.
 
 Next:
 
-- When the friend's zip arrives: compare its crash with that signature; read Coop's crash report, the client logs and
-  windows-events.txt around the crash time (mask Steam ids before quoting; don't repeat player names).
+- When the friend's zip arrives: read windows-events.txt for the crashing module and offset (0x4fd478 in
+  TaleWorlds.Native.dll would be CA18's engine path query again, from some other caller), then Coop's crash report and
+  the client logs around the crash time (mask Steam ids before quoting; don't repeat player names).
 
 ## Version 1.7.0: sieges left to the game's AI, defenders' ammunition by wall level, gentler hand stones, the co-op reserve repair (2026-12-13)
 
