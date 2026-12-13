@@ -39,6 +39,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string TacticsCohesionRadius = "tactics.cohesion.radius";
         public const string TacticsCohesionAllies = "tactics.cohesion.allies";
         public const string TacticsCohesionSlowSpeed = "tactics.cohesion.slow_speed";
+        public const string TacticsCohesionSieges = "tactics.cohesion.sieges";
     }
 
     public static partial class SettingsCatalog
@@ -98,7 +99,9 @@ namespace ScarcityAndSteel.Core.Settings
                 "mounted enemies are within the cavalry range (by default: more footmen closer than 2 m than horsemen closer " +
                 "than 50 m). The game's own choice of weapon is weighted towards the polearm, and a soldier holding the " +
                 "sidearm when the rule doesn't allow it takes the polearm back up. Bows, crossbows and throwing weapons are " +
-                "left to the game. Battles and sieges, for the AI soldiers each machine runs.");
+                "left to the game. Battles and sieges, for the AI soldiers each machine runs; in sieges soldiers are only " +
+                "weighted towards the polearm, never made to switch, and those working a siege engine, a stone pile or a " +
+                "ladder are left alone.");
             Float(a, K.TacticsSpearsCloseRange, 2, 0.5, 10, "Spears first: close range (m)",
                 "Enemies on foot count towards the sidearm when they are closer than this.");
             Float(a, K.TacticsSpearsCavalryRange, 50, 0, 200, "Spears first: cavalry range (m)",
@@ -116,7 +119,8 @@ namespace ScarcityAndSteel.Core.Settings
                 "others of its formation around it (within four times the radius), in the direction it runs, slows down until " +
                 "they catch up. While with its allies, level with or behind them, or fighting an enemy within reach, it runs at " +
                 "full speed, so veterans still charge as fast as they can. A lone veteran among recruits stays with them " +
-                "instead of being picked off. Battles and sieges, for the AI soldiers each machine runs.");
+                "instead of being picked off. Field battles (sieges only with the option below), for the AI soldiers each " +
+                "machine runs.");
             Int(a, K.TacticsCohesionMinTier, 4, 1, 7, "Veterans: from tier",
                 "Troops of this tier or higher count as veterans (heroes count as tier 7).");
             Float(a, K.TacticsCohesionRadius, 5, 2, 15, "Veterans: ally radius (m)",
@@ -126,6 +130,10 @@ namespace ScarcityAndSteel.Core.Settings
                 "soldiers plus two are left alone.");
             Float(a, K.TacticsCohesionSlowSpeed, 0.35, 0.1, 1, "Veterans: speed while alone",
                 "A veteran running ahead of its formation alone is held to this share of its full speed (1 = no change).");
+            Bool(a, K.TacticsCohesionSieges, false, "Veterans: also in sieges",
+                "Off: veterans keep together in field battles only, and the soldiers of siege assaults and sally-outs " +
+                "move as the game has them. On: in those too. A battle against the besiegers' camp is fought in the " +
+                "open, as a field battle.");
         }
     }
 }

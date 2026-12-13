@@ -37,7 +37,8 @@ namespace ScarcityAndSteel.Features.Tactics
     }
 
     /// <summary>
-    /// Every half second in a battle or siege, after deployment, each veteran AI foot soldier this machine runs in an
+    /// Every half second in a field battle (and in sieges only with tactics.cohesion.sieges, DECISIONS AT37), after
+    /// deployment, each veteran AI foot soldier this machine runs in an
     /// infantry formation is checked against its formation's soldiers around it: with too few of them near and ahead of
     /// the others in the direction it runs, not fighting, it is held to a share of its speed (<see cref="CohesionSpeedPatch"/>
     /// keeps the limit when the game's formation movement sets its own); otherwise it runs freely. The logic counts how
@@ -80,7 +81,10 @@ namespace ScarcityAndSteel.Features.Tactics
             try
             {
                 var mission = Mission;
-                _battle = mission != null && (mission.IsFieldBattle || mission.IsSiegeBattle || mission.IsSallyOutBattle);
+                // Siege assaults and sally-outs move as the game has them unless the user asks (a battle against the
+                // besiegers' camp is a field battle).
+                _battle = mission != null && (mission.IsFieldBattle ||
+                                              ((mission.IsSiegeBattle || mission.IsSallyOutBattle) && Settings.On(K.TacticsCohesionSieges)));
                 if (_battle) Current = this;
             }
             catch (Exception ex)

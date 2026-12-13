@@ -41,6 +41,8 @@ namespace ScarcityAndSteel.Features.Tactics
     /// them; <see cref="SpearsFirstStatsPatch"/> keeps them when the game recomputes a soldier's values), and a soldier
     /// holding the sidearm is made to take the polearm back up (at most every few seconds). A soldier holding a bow,
     /// crossbow or throwing weapon is never made to switch. When the sidearm is allowed the game's own weights come back.
+    /// In sieges (DECISIONS AT37) soldiers are only weighted, never made to switch, and soldiers working a siege engine, a
+    /// stone pile or a ladder (using it or queueing for it) are left to the game everywhere.
     /// The logic counts what soldiers hold and logs a line per battle; <see cref="MeasureOnly"/> (set by the autotest for
     /// every other battle) counts without steering, as the comparison.
     /// </summary>
@@ -69,6 +71,7 @@ namespace ScarcityAndSteel.Features.Tactics
         private float[] _polearmFavour = new float[256];
         private float[] _sidearmFavour = new float[256];
         private bool _battle;
+        private bool _siege;
         private bool _failed;
         private float _nextCheck;
         private bool _measureOnly;
@@ -97,6 +100,7 @@ namespace ScarcityAndSteel.Features.Tactics
             {
                 var mission = Mission;
                 _battle = mission != null && (mission.IsFieldBattle || mission.IsSiegeBattle || mission.IsSallyOutBattle);
+                _siege = _battle && !mission.IsFieldBattle;
                 if (_battle) Current = this;
             }
             catch (Exception ex)
@@ -191,6 +195,13 @@ namespace ScarcityAndSteel.Features.Tactics
                 if (agent == null || !agent.IsHuman || agent.IsMainAgent || !MissionAgents.IsLocalAi(agent)) continue;
                 var team = agent.Team;
                 if (team == null) continue;
+                // Working a siege engine, a stone pile or a ladder: left to the game.
+                if (agent.IsUsingGameObject || agent.IsInLadderQueue)
+                {
+                    Release(agent);
+                    continue;
+                }
+
                 if (!Classify(agent, out var polearmSlot, out var carriesRanged))
                 {
                     Release(agent);
@@ -226,7 +237,7 @@ namespace ScarcityAndSteel.Features.Tactics
                 if (polearmMode)
                 {
                     SetFavour(agent, SpearRule.PolearmFavour(weight, carriesRanged), SpearRule.SidearmFavour(weight));
-                    if (holdsSidearm && now - state.LastRewieldAt >= SpearRule.RewieldSeconds)
+                    if (holdsSidearm && !_siege && now - state.LastRewieldAt >= SpearRule.RewieldSeconds)
                     {
                         state.LastRewieldAt = now;
                         _rewields++;
