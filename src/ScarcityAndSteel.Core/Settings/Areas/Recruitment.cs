@@ -14,7 +14,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string RecruitMercenaries = "recruit.mercenaries.enabled";
         // Renamed from chance_mult / count_mult when their defaults went back to vanilla (1.0): saves and settings.ini
         // store every key, so a changed default under the old name would never reach an existing campaign or ini file.
-        public const string RecruitMercenaryAppearChance = "recruit.mercenaries.appear_chance";
+        public const string RecruitMercenaryRarity = "recruit.mercenaries.rarity";
         public const string RecruitMercenarySizeMult = "recruit.mercenaries.size_mult";
         public const string RecruitMercenaryPriceMult = "recruit.mercenaries.price_mult";
         public const string RecruitRights = "recruit.rights.enabled";
@@ -52,8 +52,8 @@ namespace ScarcityAndSteel.Core.Settings
                 "After the starting armies, lords, clans, kingdoms and their garrisons only gain troops by recruiting volunteers, hiring mercenaries, taking garrison troops or recruiting prisoners. Bandits, caravans, villagers and militia spawn as usual.");
             Bool(a, K.RecruitMercenaries, true, "Tavern mercenary changes",
                 "Tavern mercenaries follow the three settings below: how often a fresh group appears, its size and its hiring price.");
-            Float(a, K.RecruitMercenaryAppearChance, 1, 0, 1, "Mercenary appearance chance",
-                "Chance that a fresh tavern mercenary group appears when the game rolls a new one (1 = vanilla: always). Towns without one roll again the next day.");
+            Float(a, K.RecruitMercenaryRarity, 5, 1, 50, "Mercenary rarity",
+                "Tavern mercenaries are this many times rarer than in vanilla, where every town's tavern always has a group: at 5 a tavern has one on about one day in five (1 = vanilla). The game rolls a fresh group in every town on even days and in towns without one on odd days; a roll now finds a group only with the chance that gives this share.");
             Float(a, K.RecruitMercenarySizeMult, 1, 0, 3, "Mercenary group size multiplier",
                 "Multiplies the size of new tavern mercenary groups and their daily growth (1 = vanilla).");
             Float(a, K.RecruitMercenaryPriceMult, 3, 0.1, 10, "Mercenary hiring price multiplier",

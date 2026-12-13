@@ -19,9 +19,10 @@ namespace ScarcityAndSteel.Features.Recruitment
     /// <summary>
     /// Spec 1, tavern mercenaries (playtest Imp #3: "more common, but 3x more recruitment costs than vanilla").
     /// <list type="bullet">
-    /// <item>Supply (authority): a fresh tavern group appears with probability <c>recruit.mercenaries.appear_chance</c>
-    ///   (1 = vanilla, always) and group sizes and daily growth are multiplied by <c>recruit.mercenaries.size_mult</c>
-    ///   (1 = vanilla). See <see cref="MercenarySupply"/> for the vanilla mechanics. RecruitmentCampaignBehavior runs
+    /// <item>Supply (authority): a tavern has a group on 1/<c>recruit.mercenaries.rarity</c> of the days (5 since 1.6.0,
+    ///   DECISIONS RE43; 1 = vanilla, always): a fresh group appears with the chance
+    ///   <see cref="MercenarySupply.ChanceForRarity"/> gives, and group sizes and daily growth are multiplied by
+    ///   <c>recruit.mercenaries.size_mult</c> (1 = vanilla). See <see cref="MercenarySupply"/> for the vanilla mechanics. RecruitmentCampaignBehavior runs
     ///   only on the authority; Coop compares each town's mercenary stock before and after DailyTickTown /
     ///   CheckRecruiting on the server and sends changes (and a full snapshot when a client joins).</item>
     /// <item>Price (every machine): <see cref="SnsMercenaryPriceModel"/> multiplies the hiring price of tavern troops by
@@ -44,7 +45,8 @@ namespace ScarcityAndSteel.Features.Recruitment
             => starter.AddModel(new SnsMercenaryPriceModel());
 
         public override string Describe()
-            => "fresh group chance " + Settings.Double(K.RecruitMercenaryAppearChance).ToString("0.##")
+            => "rarity x" + Settings.Double(K.RecruitMercenaryRarity).ToString("0.##")
+               + " (fresh group chance " + MercenarySupply.ChanceForRarity(Settings.Double(K.RecruitMercenaryRarity)).ToString("0.###") + ")"
                + ", size x" + Settings.Double(K.RecruitMercenarySizeMult).ToString("0.##")
                + ", price x" + Settings.Double(K.RecruitMercenaryPriceMult).ToString("0.##");
     }
@@ -170,7 +172,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             if (!Settings.On(K.RecruitMercenaries) || !NetworkRole.IsAuthority || __result <= 0) return;
             try
             {
-                var chance = Settings.Double(K.RecruitMercenaryAppearChance);
+                var chance = MercenarySupply.ChanceForRarity(Settings.Double(K.RecruitMercenaryRarity));
                 var size = Settings.Double(K.RecruitMercenarySizeMult);
                 if (MercenarySupply.IsVanilla(chance, size)) return; // no extra random draws at the vanilla values
                 __result = MercenarySupply.AdjustCount(__result, dailyUpdate, chance, size,

@@ -9,10 +9,11 @@ namespace ScarcityAndSteel.Tests.Recruitment
         [Fact]
         public void Mercenary_defaults_match_the_playtest_request()
         {
-            // Imp #3: vanilla chance and group size, three times the vanilla hiring price.
+            // Imp #3: vanilla group size, three times the vanilla hiring price. 1.6.0 (RE43): "Make Mercenaries 5x as
+            // rare in taverns".
             var defaults = SettingsValues.Defaults();
             Assert.True(defaults.GetBool(K.RecruitMercenaries));
-            Assert.Equal(1.0, defaults.Get(K.RecruitMercenaryAppearChance), 6);
+            Assert.Equal(5.0, defaults.Get(K.RecruitMercenaryRarity), 6);
             Assert.Equal(1.0, defaults.Get(K.RecruitMercenarySizeMult), 6);
             Assert.Equal(3.0, defaults.Get(K.RecruitMercenaryPriceMult), 6);
         }
@@ -23,8 +24,10 @@ namespace ScarcityAndSteel.Tests.Recruitment
             // Saves and settings.ini store every key; the renamed keys make the new defaults reach existing campaigns.
             Assert.Null(SettingsCatalog.Find("recruit.mercenaries.chance_mult"));
             Assert.Null(SettingsCatalog.Find("recruit.mercenaries.count_mult"));
-            var parsed = SettingsValues.Parse("recruit.mercenaries.chance_mult = 0.25\nrecruit.mercenaries.count_mult = 0.5\n");
-            Assert.Equal(1.0, parsed.Get(K.RecruitMercenaryAppearChance), 6);
+            Assert.Null(SettingsCatalog.Find("recruit.mercenaries.appear_chance"));
+            var parsed = SettingsValues.Parse(
+                "recruit.mercenaries.chance_mult = 0.25\nrecruit.mercenaries.count_mult = 0.5\nrecruit.mercenaries.appear_chance = 1\n");
+            Assert.Equal(5.0, parsed.Get(K.RecruitMercenaryRarity), 6);
             Assert.Equal(1.0, parsed.Get(K.RecruitMercenarySizeMult), 6);
         }
 
