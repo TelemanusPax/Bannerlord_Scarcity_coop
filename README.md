@@ -105,8 +105,9 @@ session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
   party starts with only the lord, garrisons get no free daily troops, rebels and minor factions get no free
   soldiers, and new vassals get no troops. Starting armies and garrisons are vanilla. Bandits, caravans, villagers
   and militia are unchanged.
-- **Tavern mercenaries** (`recruit.mercenaries.*`): as common and as many as in the game, but hiring them costs three
-  times as much, for players and AI lords.
+- **Tavern mercenaries** (`recruit.mercenaries.*`): five times rarer than in the game (1.6.0): on a given day about
+  one tavern in five has a group, of the game's size. Hiring them costs three times as much, for players and AI
+  lords.
 - **Recruiting rights** (`recruit.rights.*`): recruiting in someone else's town or village needs its lord's goodwill,
   and costs more. Relation 10 or more: granted, with a 50% premium for the lord (`recruit.rights.premium_percent`).
   From −10 to 9: you also pay a fee of 100% of the price (250% in all). Below −10, or at war: refused. Players need
@@ -133,7 +134,8 @@ session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
 - **Looters keep away from settlements** (`ai.looters.*`, 1.5.0), in peace and war: looters never come within 20 map
   units of a town's gate (about 5 hours of their travel) and, unless they number 50 healthy troops or more, within 10
   of a village. They patrol open country instead, don't chase anyone into those areas and spawn outside them.
-  Castles, hideouts and other bandits are unchanged.
+  Castles, hideouts and other bandits are unchanged. 1.6.0 fixes a game crash this rule could cause (also in 1.5.0):
+  its search for a new patrol point could start from a point in the sea, which the game's map pathfinding crashes on.
 - **Captivity:** lords' ransoms ×5 (`captivity.ransom.mult`). Captured lords escape 3 times more slowly when held in a
   party and 10 times more slowly in a dungeon (`captivity.escape.party_mult`, `captivity.escape.dungeon_mult`).
   Players' own characters keep the usual ransom and escape as usual.
@@ -155,10 +157,11 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
 - **Heavy throwables break shields** (`armour.shield_damage.*`, 1.5.0): a thrown javelin, throwing spear or throwing
   axe does 2.5 times the damage to the shield it hits, so a few of them break it. Throwing knives and stones, arrows,
   bolts and melee hits wear shields as before, and the man behind the shield takes no more damage.
-- **Auto-resolve counts the armour** (`armour.autoresolve.*`, 1.5.0): in auto-resolve, and in the battles AI parties
-  fight among themselves, well-armoured troops take less damage too. By default they get half of what the armour
-  curve does for them in a real battle, on a log scale: a hit that does a quarter of its damage in battle does half
-  in auto-resolve. Troops in clothing are unchanged, and no troop's damage is cut below a quarter.
+- **Auto-resolve counts the armour** (`armour.autoresolve.*`, 1.5.0; whole effect 1.6.0): in auto-resolve, and in
+  the battles AI parties fight among themselves, well-armoured troops take less damage too: what the armour curve does
+  for them in a real battle (`armour.autoresolve.weight` 1; 1.5.0 used half), never below a quarter of the damage. So
+  the better-armoured side wins more auto-resolved fights and loses fewer men, the more so the higher the tiers.
+  Troops in clothing are unchanged, and the strengths shown before a battle stay the game's.
 
 ### 5. Culture army templates and battle tactics
 
@@ -179,6 +182,15 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
   charge on F1 F3. Soldiers the game left unalerted or AI-paused after deployment are woken the way the game wakes
   everyone when a battle starts: every second, and at once when you order a charge. Troops that already fight are
   left alone.
+- **Spears first** (`tactics.spears.*`, 1.6.0): AI soldiers carrying a spear, pike, glaive or lance and a sword, axe,
+  mace or dagger fight with the polearm. They may switch to the sidearm while more enemies on foot are within 2 m
+  than mounted enemies within 50 m (and for 3 s after), then take the polearm back up. Bows, crossbows and throwing
+  weapons stay the game's choice. In battles and sieges, for your troops and the AI's.
+- **Veteran infantry keep together** (`tactics.cohesion.*`, 1.6.0): a tier 4 or higher foot soldier who is alone
+  (fewer than 2 men of his formation within 5 m) and ahead of the others of his formation around him, with no enemy at
+  arm's length, slows to 35% of his speed until they catch up, so a lone veteran among recruits doesn't run ahead and
+  get picked off. With his unit, level with or behind the others, or fighting, he moves at full speed, charges
+  included.
 
 ### 6. Cavalry
 
@@ -198,7 +210,7 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
   rider may be thrown. A better horse, a better saddle and more Riding protect in equal parts: a tier 0 or 1 horse and
   saddle with Riding under 25 take all of it and throw the rider almost always at full gallop, a tier 6 horse and
   saddle with Riding over 200 none at all. Reining in never counts; stops against soldiers only with
-  `cav.crash.men` (off).
+  `cav.crash.men` (off). In battles, sieges and, since 1.6.0, tournament matches.
 - **Charge fear** (experimental, off by default, `cav.fear.enabled`): men knocked down by a charge may run for a few
   seconds, then return to their ranks.
 
@@ -397,6 +409,12 @@ For every hero of a player's clan (player, companions, family):
   controlling your own fighter. Tournament fights never change your health. A duel you can start anywhere isn't
   possible: Coop 0.1.8 has no fight between players outside tournaments, and building one would need many private
   hooks into Coop's tournaments that can't be tested without two players (DECISIONS CO30).
+- **Sieges together** (`coop.siege.*`, 1.6.0): when an enemy of both players besieges a town or castle, both of you
+  can break in, also while its assault is being fought (Coop refused that with "Not available while a player is
+  involved in this siege."), wait inside together and defend it together. A player who breaks in during the assault
+  joins the running battle through the game's menu. The besieging lords now decide to assault while a player waits
+  inside, as in single-player (Coop used to freeze them). "Assault the siege camp" stays unavailable while a player
+  defends, as before. Not yet tried with two players (DECISIONS CO31, CO32).
 <!-- FEATURES:END -->
 
 ## Settings
@@ -438,7 +456,7 @@ Every setting, with its console key, default and range (generated from the mod's
 | Recruit slots per vanilla slot | `recruit.slots.mult` | 5 | 1 to 10 | Each of a notable's 6 vanilla recruit slots becomes this many (5 = 30 slots). Every slot refills on its own; relation and perks open them in groups, as vanilla opens single slots; AI parties take up to this many recruits per notable when they recruit. |
 | AI can't spawn troops | `recruit.no_spawn.enabled` | on | on / off | After the starting armies, lords, clans, kingdoms and their garrisons only gain troops by recruiting volunteers, hiring mercenaries, taking garrison troops or recruiting prisoners. Bandits, caravans, villagers and militia spawn as usual. |
 | Tavern mercenary changes | `recruit.mercenaries.enabled` | on | on / off | Tavern mercenaries follow the three settings below: how often a fresh group appears, its size and its hiring price. |
-| Mercenary appearance chance | `recruit.mercenaries.appear_chance` | 1 | 0 to 1 | Chance that a fresh tavern mercenary group appears when the game rolls a new one (1 = vanilla: always). Towns without one roll again the next day. |
+| Mercenary rarity | `recruit.mercenaries.rarity` | 5 | 1 to 50 | Tavern mercenaries are this many times rarer than in vanilla, where every town's tavern always has a group: at 5 a tavern has one on about one day in five (1 = vanilla). The game rolls a fresh group in every town on even days and in towns without one on odd days; a roll now finds a group only with the chance that gives this share. |
 | Mercenary group size multiplier | `recruit.mercenaries.size_mult` | 1 | 0 to 3 | Multiplies the size of new tavern mercenary groups and their daily growth (1 = vanilla). |
 | Mercenary hiring price multiplier | `recruit.mercenaries.price_mult` | 3 | 0.1 to 10 | Multiplies the price of hiring tavern mercenaries (regular mercenaries and caravan guards), for players and AI parties alike (1 = vanilla). |
 | Recruiting rights | `recruit.rights.enabled` | on | on / off | Recruiting in a town or village needs the rights granted by the settlement's own lord. |
@@ -658,8 +676,8 @@ Every setting, with its console key, default and range (generated from the mod's
 | Armour 36 becomes | `armour.anchor_36` | 56 | 0 to 300 | Vanilla 36 (Mirrored Brigandine Armor) maps to this value. |
 | Armour 57 becomes | `armour.anchor_57` | 87 | 0 to 300 | Vanilla 57 (Heavy Scale Armor over Mail Hauberk) maps to this value. |
 | Apply the curve to horse armour | `armour.horse` | off | on / off | Also raises horse barding values. |
-| Armour counts in auto-resolve | `armour.autoresolve.enabled` | on | on / off | Auto-resolved battles take the armour buffs into account: a troop whose armour the buffs made stronger takes less damage from simulated hits, by as much as its real damage from a typical sword cut or spear thrust went down (scaled by the strength below). The game's own simulation looks at troop tiers only. |
-| Armour weight in auto-resolve | `armour.autoresolve.strength` | 0.5 | 0 to 1.5 | How much of the real-battle damage reduction carries into auto-resolve: 1 = all of it, 0.5 = half (on a log scale, so damage x0.25 in battle becomes x0.5), 0 = none. The damage factor never goes below 0.25. |
+| Armour counts in auto-resolve | `armour.autoresolve.enabled` | on | on / off | Auto-resolved battles take the armour buffs into account: a troop whose armour the buffs made stronger takes less damage from simulated hits, by as much as its real damage from a typical sword cut or spear thrust went down (scaled by the weight below). The game's own simulation looks at troop tiers only. |
+| Armour weight in auto-resolve | `armour.autoresolve.weight` | 1 | 0 to 1.5 | How much of the real-battle damage reduction carries into auto-resolve: 1 = all of it (a troop whose real damage from a typical hit is halved takes half the damage from simulated hits), 0.5 = half (on a log scale, so damage x0.25 in battle becomes x0.5), 0 = none. The damage factor never goes below 0.25. |
 | Heavy throwables break shields | `armour.shield_damage.enabled` | on | on / off | Thrown javelins, throwing spears and throwing axes do more damage to the shield they hit (multipliers below), so a few of them break it. Throwing knives, stones, arrows, bolts and melee hits are unchanged, and so is the damage to the man behind the shield. |
 | Shield damage from javelins | `armour.shield_damage.javelin_mult` | 2.5 | 1 to 10 | Multiplier on the damage a shield takes from a thrown javelin or throwing spear. |
 | Shield damage from throwing axes | `armour.shield_damage.throwing_axe_mult` | 2.5 | 1 to 10 | Multiplier on the damage a shield takes from a thrown throwing axe (on top of the game's own bonus for axes, if any). |
@@ -693,6 +711,16 @@ Every setting, with its console key, default and range (generated from the mod's
 | Announce battle plans | `tactics.announce` | on | on / off | Shows which army template each AI commander fights with when a battle starts. |
 | Keep troops battle-ready | `tactics.troop_wake` | on | on / off | Field battles: soldiers the game left unalerted or with the AI paused once deployment is over are woken the way the game wakes everyone when a battle starts, so they throw, charge and fight instead of standing idle under your orders. Checked every few moments, and at once for formations ordered to charge. |
 | Battle-ready check every (seconds) | `tactics.troop_wake_seconds` | 1 | 0.25 to 10 | How often the soldiers are checked once deployment is over. |
+| Spears first | `tactics.spears.enabled` | on | on / off | Soldiers who carry a spear or another polearm and also a sword, axe, mace or dagger fight with the polearm. They may switch to the other weapon only while more enemies on foot are within the close range below than mounted enemies are within the cavalry range (by default: more footmen closer than 2 m than horsemen closer than 50 m). The game's own choice of weapon is weighted towards the polearm, and a soldier holding the sidearm when the rule doesn't allow it takes the polearm back up. Bows, crossbows and throwing weapons are left to the game. Battles and sieges, for the AI soldiers each machine runs. |
+| Spears first: close range (m) | `tactics.spears.close_range` | 2 | 0.5 to 10 | Enemies on foot count towards the sidearm when they are closer than this. |
+| Spears first: cavalry range (m) | `tactics.spears.cavalry_range` | 50 | 0 to 200 | Mounted enemies count against the sidearm when they are closer than this. |
+| Spears first: weapon weight | `tactics.spears.weight` | 4 | 1 to 10 | While the sidearm is not allowed, the game's weight for the sidearm is divided by this and its weight for the polearm multiplied by it (the polearm's weight is left alone for soldiers who also carry a bow, crossbow or throwing weapons, so they still choose when to shoot). 1 leaves the game's weights. |
+| Spears first: sidearm stays allowed for (seconds) | `tactics.spears.hold_seconds` | 3 | 0 to 20 | Once the rule allows the sidearm, it stays allowed this long after the rule last allowed it, so soldiers don't switch back and forth while an enemy steps in and out of range. |
+| Veteran infantry keep together | `tactics.cohesion.enabled` | on | on / off | Veteran foot soldiers (the tier below or higher) in infantry formations avoid running ahead of their own formation: one who has fewer than the allies below of its formation within the radius and is ahead of the others of its formation around it (within four times the radius), in the direction it runs, slows down until they catch up. While with its allies, level with or behind them, or fighting an enemy within reach, it runs at full speed, so veterans still charge as fast as they can. A lone veteran among recruits stays with them instead of being picked off. Battles and sieges, for the AI soldiers each machine runs. |
+| Veterans: from tier | `tactics.cohesion.min_tier` | 4 | 1 to 7 | Troops of this tier or higher count as veterans (heroes count as tier 7). |
+| Veterans: ally radius (m) | `tactics.cohesion.radius` | 5 | 2 to 15 | Allies of the same formation closer than this count as with the veteran. |
+| Veterans: allies needed | `tactics.cohesion.allies` | 2 | 1 to 8 | A veteran with fewer allies than this within the radius is alone; formations with fewer than this many soldiers plus two are left alone. |
+| Veterans: speed while alone | `tactics.cohesion.slow_speed` | 0.35 | 0.1 to 1 | A veteran running ahead of its formation alone is held to this share of its full speed (1 = no change). |
 
 ### Sieges
 
@@ -891,6 +919,8 @@ Every setting, with its console key, default and range (generated from the mod's
 | Marching: battle distance | `coop.march.join_distance` | 3 | 0.5 to 15 | How close (map units) your party must be to the leader's field battle before it moves there. 3 is the game's own radius for parties joining a nearby encounter. |
 | Marching: seconds between checks | `coop.march.check_seconds` | 0.5 | 0.1 to 5 | How often (real seconds) the follower's game checks the march. Lower follows battles and stops more quickly. |
 | Marching: seconds before resuming | `coop.march.resume_seconds` | 1 | 0 to 30 | After your own order is done (or the conversation ends), your party must stand idle this long, with the campaign running, before it follows the leader again. |
+| Sieges: break in during an assault | `coop.siege.break_in` | on | on / off | Co-op only. Coop greys out "Break in to help the defenders" once the assault on a town or castle that a player defends has begun ("Not available while a player is involved in this siege."). With this on, a player who could break in before the assault (at war with the besiegers, not with the defenders) still can while it is being fought: they pay the usual break-in losses, enter, and join the running siege battle beside the defending player. Never while a player is among the besiegers, and "Assault the siege camp" stays blocked. |
+| Sieges: besiegers still assault | `coop.siege.free_besiegers` | on | on / off | Co-op only, decided by the host. A player who breaks into a besieged town before the assault restarts their encounter with the besieging lord, and Coop holds that lord as if in a conversation until the player leaves: the besiegers never decide to assault while the player waits inside, and a second player who breaks in is told another player is interacting with them. With this on that lord is not held for a player inside the walls, as in single-player: the besiegers assault when they are ready and every player inside defends together. |
 
 ### Interface
 

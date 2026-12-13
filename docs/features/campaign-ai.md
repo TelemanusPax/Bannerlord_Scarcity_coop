@@ -148,9 +148,18 @@ gates. The rule acts in four places:
 * **New patrol.** A looter inside a zone, heading for a settlement it may not approach, or patrolling or heading to a
   point within 6 of a zone gets a new patrol centre at least 9 clear of every zone it may not enter (wander radius +
   margin), through the game's own `SetMovePatrolAroundPoint`. The centre is looked for on rings of 6, 12, 20, 30, 45
-  and 65 around the party (6 tries each), then straight away from the nearest zone. A new centre needs more clearance
-  than the test, so parties don't flip back and forth. If none is found ("no safe point" in `sns.status`), the party
-  is tried again at its next think. The looters of a loaded save leave the zones within an hour.
+  and 65 around the party (6 tries each), then straight away from the nearest zone (a point kept inside the map's
+  borders). A new centre needs more clearance than the test, so parties don't flip back and forth. If none is found
+  ("no safe point" in `sns.status`), the party is tried again at its next think. The looters of a loaded save leave
+  the zones within an hour.
+* **Searches only from the walkable map (1.6.0, CA18).** Every point search goes through the game's
+  `NavigationHelper.FindPointAroundPosition`, which hands the centre's navigation-mesh face to the engine's path query
+  without checking it. A point in the sea, on a mountain or past the map's edge has no face, and the engine then reads
+  a garbage one and the game crashes (`TaleWorlds.Native.dll`, 0xc0000005 at offset 0x4fd478). 1.5.0's "straight away
+  from the nearest zone" point could be such a point near a coast. Now a search starts only from a point the game
+  counts as valid land; any other is refused ("searches from off the map refused N" in `sns.status`, and a warning for
+  the first three in the log), and that way of finding a centre is skipped. A 5-day test refused 152 such searches,
+  the first three within a second of the new campaign's start, and passed.
 * **Chases.** A decorator of the party AI model (`ShouldConsiderAttacking`): a looter does not start or keep chasing a
   party that is within 3 of a zone's edge, nor anyone while it is inside a zone itself. Its patrol radius around a
   point (not a settlement) is at least 6 (`GetPatrolRadius`), so it wanders a little instead of parking on the point.

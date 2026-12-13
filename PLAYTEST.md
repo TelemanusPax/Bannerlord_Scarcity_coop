@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,64 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.6.0
+
+Version 1.6.0 is made to continue your running campaign, *PreDef*: load it and every change below is in force. The
+settings whose default changed got new names, so *PreDef* gets the new values (mercenary rarity 5, auto-resolve
+armour weight 1); the old names in the save are ignored with a warning in the log.
+
+- Co-op sieges: both players can break into a town or castle besieged by an enemy of both, also while its assault is
+  being fought (Coop used to refuse with "Not available while a player is involved in this siege."), wait inside
+  together and defend it together. The besieging lords now assault while a player waits inside, as in single-player;
+  Coop used to freeze them until the player left.
+- Spears first: soldiers carrying a spear (or pike, glaive, lance) and a sword, axe or mace fight with the spear, and
+  take the sidearm only when more enemies on foot are within 2 m than mounted enemies within 50 m.
+- Veteran infantry keep together: tier 4 and higher foot soldiers who find themselves alone and ahead of the others
+  of their unit slow down until the others catch up; with their unit they charge at full speed.
+- Auto-resolve counts the whole armour effect (it counted half), so well-armoured troops win more auto-resolved fights
+  and lose fewer men, more so at higher tiers. The strengths shown before a battle stay the game's.
+- Horse crashes also happen in tournaments: galloping into an arena wall can hurt the horse and throw the rider,
+  unless horse, saddle and rider are top tier.
+- Tavern mercenaries are five times rarer: about one tavern in five has a group on a given day.
+- A crash fix (the bug is in 1.5.0 too): the looter rule's search for a new patrol point could start from a point in
+  the sea near a coast, and the game's map pathfinding crashed on it (the game closed with no message). It could
+  happen at any hour, most likely right after starting a new campaign or loading a save, when many looters look for
+  new patrol points.
+
+### Co-op: two players
+
+- [ ] **S1** A hosts *PreDef* with 1.6.0 and B joins. **Expect:** both join as before; parties, clans, fiefs and
+  inventories are as you left them. The server log has no ERROR lines; it has the warnings "unknown setting
+  'recruit.mercenaries.appear_chance' ignored" and "... 'armour.autoresolve.strength' ignored" once, on loading.
+- [ ] **S3** An enemy of both of you besieges a town or castle. A breaks in ("Break in to help the defenders"), then B
+  breaks in too. **Expect:** neither of you gets "You cannot interact with the party while another player is
+  interacting with it". Wait inside together (the campaign's time runs). When the besiegers are ready they assault;
+  both of you get the defence prompt and fight on the walls together, each with your own troops. The server log has
+  "[coop.siege] <town>: the besieging party ... is not held for a player inside the walls ...".
+- [ ] **S3** A defends a siege assault while B is outside. B goes to the town. **Expect:** B's "Break in to help the
+  defenders" can be picked (no "Not available while a player is involved in this siege."). B loses a few men
+  breaking in, picks to help the defenders in the next menu and enters the running battle on A's side. B's log has
+  "[coop.siege] <town>: breaking in stays available while its assault is fought (CO31)." If B's game shows the battle
+  but B is not put into it, or something else goes wrong, note what you saw and send both logs and the server log.
+- [ ] **S2** A battle with spearmen who also carry swords or axes (Vlandian, Sturgian or Imperial infantry). **Expect:**
+  they fight with their spears, also in the melee, and draw the sidearm only when pressed close by footmen. Each
+  game's log has one "Spears first (steering): ..." line per battle.
+- [ ] **S2** A few tier 5-6 infantry in one formation with many recruits; order a charge (F1 F3). **Expect:** the
+  veterans keep with the recruits instead of running far ahead, and charge at full speed once among them. The log
+  has "Veteran cohesion (steering): ... slowed K time(s)" per battle.
+
+### Either player (real game)
+
+- [ ] **S2** Single-player, a mounted tournament: gallop into the arena wall. **Expect:** the horse stops dead and
+  is hurt, and you are thrown most times with modest Riding. The log has "cavalry: horse crashes this tournament: ...".
+- [ ] **S2** Visit a few taverns over a few days. **Expect:** most have no mercenaries; about one in five has a group.
+- [ ] **S2** Auto-resolve a fight of your well-armoured tier 5-6 troops against a larger party of recruits.
+  **Expect:** you lose fewer men than in 1.5.0. `sns.status`: "weight 1, damage taken by tier T1 x1.00, ...", the
+  factor falling as the tier rises.
+- [ ] **S3** Settings (Ctrl+F10): each 1.6.0 part has its own switch and numbers (`coop.siege.break_in`,
+  `coop.siege.free_besiegers`, `tactics.spears.*`, `tactics.cohesion.*`, `armour.autoresolve.weight`,
+  `recruit.mercenaries.rarity`).
 
 ## New in 1.5.0
 

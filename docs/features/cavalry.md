@@ -101,7 +101,9 @@ from arrows and bolts. A thrown javelin is told apart by the weapon class of its
 class); thrust in melee, a javelin is a polearm and takes the polearm multiplier, as before. Throwing axes, knives and
 stones, swung polearms and swords do normal damage.
 
-**Horse crashes** (`cav.crash.enabled` = on, 1.3.0; DECISIONS CV15–CV19). Every horse with a rider, on both sides.
+**Horse crashes** (`cav.crash.enabled` = on, 1.3.0; DECISIONS CV15–CV19). Every horse with a rider, on both sides, in
+field battles, sieges, sally-outs and, since 1.6.0, tournament matches (CV21: before, a tournament never counted, so a
+horse stopped dead against a wall there without harm).
 * *Dead stop:* the horse was galloping (above `cav.crash.gallop_share` = 0.6 of its own top speed, at least 5 m/s) and
   is below `cav.crash.stop_speed` = 1.5 m/s within `cav.crash.stop_time` = 0.5 s of its last galloping moment. A
   rider reining in takes longer, so he never crashes.
@@ -124,8 +126,9 @@ stones, swung polearms and swords do normal damage.
 * Applied as two silent blows the horse and the rider deal themselves (like the game's fall damage): damage on the
   horse; on the rider, the dismount flag with 1 damage, so the game's own dismount throws him (the game applies a
   blow's flags only when it deals damage).
-* The log has one "cavalry: horse crashes this battle:" line per battle with counts (horses watched, top speeds,
-  stops from a gallop by the time they took, dead stops, causes, riders thrown, damage).
+* The log has one "cavalry: horse crashes this battle:" line per battle ("this tournament:" for a tournament match)
+  with counts (horses watched, top speeds, stops from a gallop by the time they took, dead stops, causes, riders
+  thrown, damage).
 
 ## Where it runs
 
@@ -217,6 +220,10 @@ one setting and nothing else: a campaign saved with 1.4.0 loads as before and us
 16. (1.5.0) Throw javelins or throwing spears at horses: ×6 damage, like a spear thrust; throwing axes and knives do
     normal damage. A javelin thrust in melee still counts as a spear (×6). `sns.set cav.horse_damage.javelin_mult 1`:
     thrown javelins back to normal damage.
+17. (1.6.0) A mounted tournament match (an arena with horses): gallop into the arena wall. A tournament horse and
+    saddle are low or middle tier, so with modest Riding the horse is hurt and you're often thrown; the log has
+    "cavalry: horse crashes this tournament: ...". With a tier 6 horse and saddle and Riding above 200, nothing
+    happens, as in battle.
 
 ## Decisions
 
@@ -240,6 +247,10 @@ one setting and nothing else: a campaign saved with 1.4.0 loads as before and us
   throwing spears get their own multiplier, 6 by default like spears, pikes and lances (DECISIONS CV20): the user asked
   that javelins hurt horses like spears and lances. Throwing axes, knives and stones stay unchanged. Same decorator
   and toggle as the other horse hits, so it is decided where the hit is computed and is the same on both machines.
+* Tournament matches count for horse crashes (CV21, 1.6.0): the user charged walls in tournaments, saw the horse stop
+  abruptly, and never saw charge damage or a thrown rider. The crash logic only watched field battles, sieges and
+  sally-outs, and the game gives a tournament match none of those types; the game's tournament behaviour in the
+  mission now marks it. Protection is unchanged, so top-tier horses, saddles and riders are still safe.
 * Polearm hits count when thrust, pierce or passive (couched/braced); swung polearm cuts are normal damage.
 * Circle counts as square for charge fear: it is the same anti-cavalry arrangement.
 * Fear moves the man with a short scripted run (no attacks) instead of the game's retreat/rout: the rout state

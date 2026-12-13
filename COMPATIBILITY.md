@@ -48,6 +48,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.3.1: battle-ready troops (`tactics.troop_wake`, DECISIONS AT29-AT30) | Unit tests (1,442). Automated battles on 2026-12-10. The new squad test (four Sellswords and the player against ten looters, shield wall, then Charge, from both sides, 6 battles): before the fix, Sellswords left unalerted after deployment behaved as reported (no javelins, no hits after the Charge; 2 of 2 FAILED); with it, each such squad was woken 1.0 s after deployment and fought, and all 6 squad tests passed. 3 large battles with Coop v0.1.8 loaded and no session: every soldier battle-ready at every check (nothing to wake), control groups and the forced crash PASS in every battle, 0 errors. check-patches 56 of 56 with Coop's folder; check-coop PASS (13 methods shared with Coop). Not used in game yet: the reported case itself (a co-op battle with tavern Sellswords) and a co-op client's own troops. |
 | 1.4.0: arrow logistics removed (DECISIONS AT31) and the arena's tournament panel (TW11-TW13) | Unit tests (1,335). Automated runs on 2026-12-10, 1 in-game day each: with `-UiShots` and 2 battles, and with Coop v0.1.8 loaded, no session and 3 battles. Both passed with 0 errors and all 53 patch classes applied. Logistics: the test put 17 Ammunition Supplies into the main party, a town's market and stash and a lord's party, as an older save would hold them, and the sweep a load runs took all 17 out; none were anywhere at the end of the run. In all 5 battles every soldier with arrows, bolts or throwing weapons (419 each time) started with a full quiver; a crossbow's loaded bolt counts, since the base game loads crossbows at spawn. Arena: the panel showed beside the arena's menu with no popup and took only the mouse. It stepped aside for the tournament leaderboard and the encyclopedia and came back after each. Two towns were tracked at once, then untracked; *Hide*, the *Tournaments elsewhere* option and *Back to town center* with the list up all worked. The screenshots show the panel clear of the map's town names. check-patches 53 of 53 with Coop's folder; check-coop PASS (12 methods shared with Coop). Setup `--check`: Coop's 88 files and the mod's 26 match. Not used in game yet: the panel by hand, alone or in co-op, and loading a real 1.3.x save that holds supplies. |
 | 1.5.0: javelins against horses and shields, auto-resolve armour, companions (limit and XP), every start unlocked, looters, tournaments (bets, prizes, co-op duels), trade tips, and saves (DECISIONS S12-S13) | Unit tests (1,443). Outside the game: check-patches 63 of 63 with Coop's folder; check-coop PASS (12 methods shared with Coop). The save repair, with the game's own save library on the user's saves (read only): the string table is the only unreadable archive of about 111,000, and afterwards the game's `LoadContext.LoadString` reads all 9,885 strings back exactly; on 6,000 readable archives the rebuilt folders and entries equal the game's. Automated runs on 2026-12-11 (final mod build 5e2802c5): a copy of the user's day-177 co-op save hosted on a Coop server (unlisted, `/coopvisibility None`) for 3 in-game days: PASS, 0 errors; the repair read the 196,460-byte text, and the in-memory saves at the start and end read in full with only the refill timers in pieces (the longest string 27,527 bytes). Fresh campaigns: `-UiShots` with 2 battles PASS and Coop v0.1.8 loaded, 1 day, PASS, both 0 errors; after one day the refill timers already needed pieces. In every run the tournament duel draw (eight matches of two with the two players in match one; with one player the game's own draw) and the retired-ammunition sweep passed, and the save folder was unchanged. Trade tips: shown on a market's trade screen, mouse only, out of the way of an item's tooltip and back, Hide and Show, every figure at Trade 150, gone with the screen; the screenshots show it above the market's centre. Not used in game yet: a real co-op tournament (the duel, the three prizes, the bets screen), hiring past the old companion limit, javelins and shields in a battle the player watches, the looters' paths over weeks, auto-resolve outcomes, the new-campaign screen's starts, companion XP, and every co-op path. |
+| 1.6.0: co-op sieges, spears first, veteran cohesion, the whole armour curve in auto-resolve, crashes in tournaments, rarer mercenaries, and a crash fix in the looter rules (DECISIONS AT34-AT36, CV21, RE43, CO31-CO32, CA18) | Unit tests (1,474). Outside the game: check-patches 68 of 68 with Coop's folder; check-coop PASS (13 methods shared with Coop). Automated runs on 2026-12-12 and 2026-12-13 on fresh campaigns with 4 battles each (odd battles steered, even ones only counted, AT35-AT36): spears first held the sidearm in 0% of the looks where the rule allowed only the polearm, against 17-27% when counted (18 battles); veterans steered by the final cohesion rule were isolated in 10.2% of their moving looks against 13.3% (10 battles; modest and varying); the forced horse crash passed in every battle. Three of the first five runs crashed in the engine's map path query (`TaleWorlds.Native.dll` offset 0x4fd478); the dumps and the game's code traced it to the looter rules' point search from off the walkable map, a bug since 1.5.0 (CA18). With the fix: 5 days and 4 battles PASS (152 such searches refused), and a copy of the user's co-op save *PreDef* hosted on a Coop server (unlisted, `/coopvisibility None`) for 3 in-game days PASS: 0 errors, 68 patch classes, the two expected warnings for the renamed keys, the co-op siege hooks installed in the right order around Coop's, 45 off-map searches refused (the first a second after time started), and the save folder unchanged; a last run of 1 day and 2 battles on the final build PASS (80 refused). Not used in game yet: a siege defended by two players (the break-in during an assault relies on Coop taking the player into the running battle), a player's own tournament crash, and how spears first and cohesion look by eye. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result, but no run writes a save file and loads it back, and removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -119,7 +120,7 @@ Each feature has four items:
 | 1 30 recruit slots per notable | `recruit.slots.*` | every machine (slot arrays); refill and AI recruiting on authority; screen local | Coop's volunteer sync (whole slot arrays, the same size everywhere) | – (the game's own slot data) | Medium |
 | 1 Slow volunteer refill | `recruit.slow_refill.*` | authority (daily-update prefix and the volunteer model's answer); single-player hint local | Coop's volunteer sync (the refills are the game's own slot writes) | `sns_refill_due_v1` | Low |
 | 1 No AI troop spawning | `recruit.no_spawn.enabled` | every machine and authority | Coop's roster sync | – | Low |
-| 1 Tavern mercenaries at 3× the price | `recruit.mercenaries.*` | every machine (price); supply on authority | same price model; Coop's mercenary sync | – | Low |
+| 1 Tavern mercenaries: 3× the price, 5× rarer (1.6.0) | `recruit.mercenaries.*` | every machine (price); supply on authority | same price model; Coop's mercenary sync | – | Low |
 | 1 Recruiting rights, premium, fee, clan tier | `recruit.rights.*` | every machine; UI local; AI and payments to lords on authority | same rule; gold via Coop | – | Medium |
 | 1 Rights between the two players | `recruit.rights.partner_*` | both clients and the Coop server | Coop's direct chat, server-stamped | `sns_partner_rights_v1` | High (fails safe) |
 | 1 Cheaper recruits in your own fiefs | `recruit.own_fief.*` | every machine (price) | same rule (ownership, clan, kingdom policies; Coop syncs policy changes) | – | Low |
@@ -130,14 +131,16 @@ Each feature has four items:
 | 3 Arrow logistics (removed in 1.4.0) | – | authority: old supplies taken out of the world when a session starts | players get the cleared world | old `sns_ammo_*` keys left unread; item `sns_ammunition_supplies` still defined | Low |
 | 4 Armour curve | `armour.*` | every machine | same settings everywhere | – | Low |
 | 4 Heavy throwables break shields (1.5.0) | `armour.shield_damage.*` | every machine (attacker's machine per hit) | Coop's handling of the hit (deterministic multiplier) | – | Low |
-| 4 Auto-resolve counts the armour curve (1.5.0) | `armour.autoresolve.*` | authority (where battles are simulated) | Coop's sync of battle results | – | Low |
+| 4 Auto-resolve counts the armour curve (1.5.0; whole curve 1.6.0) | `armour.autoresolve.*` | authority (where battles are simulated) | Coop's sync of battle results | – | Low |
 | 5 Army templates (recruiting, upgrades) | `army.templates.*` | authority | Coop's roster and volunteer sync | – | Medium |
 | 5 Template recruit rarities | `army.rarity.*` | every machine (called on authority) | Coop's volunteer sync | – | Low |
 | 5 Battle tactics | `tactics.*` | mission | battle sync | – | Medium |
 | 5 Battle-ready troops | `tactics.troop_wake*` | mission (each game's own AI soldiers) | nothing to send (local AI state); the woken soldiers' actions through battle sync | – | Low |
+| 5 Spears first (1.6.0) | `tactics.spears.*` | mission (each game's own AI soldiers) | nothing to send (local AI state); the weapon in hand through battle sync | – | Low |
+| 5 Veteran infantry keep together (1.6.0) | `tactics.cohesion.*` | mission (each game's own AI soldiers) | nothing to send (local speed limit); movement through battle sync | – | Low |
 | 6 Cavalry AI | `cav.gallop/lance/cycle/spread/push/follow/fear.*` | mission | battle sync | – | Medium |
 | 6 Charge combat and horse damage | `cav.impact/knockdown/weight/horse_damage.*` | every machine (attacker's machine per hit) | Coop's blow transfer | – | Low |
-| 6 Horse crashes | `cav.crash.*` | mission (the rider's machine) | Coop's mount sync (dismount) and death replication | – | Medium |
+| 6 Horse crashes (tournaments since 1.6.0) | `cav.crash.*` | mission (the rider's machine) | Coop's mount sync (dismount) and death replication | – | Medium |
 | 7 Skills: learning, XP pool, level cap | `skills.*` | every machine; automatic spending on authority | Coop's hero XP and skill sync | – (vanilla data) | Low |
 | 7 Skill tree and players' requests | `skills.tree.*`, `skills.pool.coop_requests` | local UI; spending and perk picks on authority (co-op: requests over Coop's chat) | Coop's hero XP, skill and perk sync | – (vanilla data) | Medium |
 | 7 XP for winning | `skills.awards.*` | authority | Coop's hero XP sync | – | Low |
@@ -169,6 +172,7 @@ Each feature has four items:
 | 14 Trade tips in town markets (1.5.0) | `towns.trade_panel.*` | local UI | not shared (each player's own rumours) | – | Low |
 | Co-op: march together | `coop.march.*` | the follower's game (co-op client) | Coop's sync of the follower's own orders; plain chat lines to the leader | – | Medium |
 | Co-op: player duels in tournaments (1.5.0) | `towns.tournament_duels.enabled` | authority (Coop's server draws the bracket) | Coop's shared tournament (bracket and live matches) | – | Medium |
+| Co-op: sieges together (1.6.0) | `coop.siege.*` | the break-in menu on players' games; the besieger hold on Coop's server | Coop's own break-in, battle join, siege mission and assault start | – | High (relies on Coop's private code; not tried with two players) |
 | Settings screen and hotkeys | `ui.*` | local UI | not shared (personal) | `settings.ini` | Low |
 
 ## Settings (all features)
@@ -190,7 +194,9 @@ Each feature has four items:
   `recruit.slow_refill.days_per_slot` in favour of `recruit.slow_refill.min_days` and `max_days`, and renamed the six
   ammunition keys whose unit or default changed (DECISIONS AT19): a saved or ini line with an old key is ignored with
   a warning, and the new keys start at their defaults. 1.4.0 removed the 20 `ammo.*` keys with arrow logistics
-  (DECISIONS AT31); their lines are ignored the same way.
+  (DECISIONS AT31); their lines are ignored the same way. 1.6.0 replaced `recruit.mercenaries.appear_chance` with
+  `recruit.mercenaries.rarity` (RE43) and `armour.autoresolve.strength` with `armour.autoresolve.weight` (AT34), so a
+  campaign saved with 1.5.0 (PreDef) gets the new defaults, with a warning for each old key.
 - **Co-op risk: Low.** Clients can't edit the campaign's settings (the settings screen is read-only there, except
   the personal Interface tab); its note tells the host how to change them. To change a co-op campaign's settings,
   the host loads the save in single-player (Coop can stay enabled), changes them (Esc → *Scarcity & Steel*, or
@@ -306,13 +312,15 @@ New in 1.1.0: one channel for players' choices and for the numbers only the host
 
 ### Tavern mercenaries at three times the price (`recruit.mercenaries.*`)
 
-Since 1.1.0 taverns are as well stocked as in the game, and hiring costs three times as much.
+Since 1.1.0 hiring costs three times as much. Taverns were as well stocked as in the game until 1.6.0, which makes
+mercenaries five times rarer (RE43).
 
 - **Where it runs:**
   - the price: every machine (a `PartyWageModel` decorator: `recruit.mercenaries.price_mult` 3 × the price, with a
     "Tavern mercenary price (Scarcity & Steel)" line), for players, AI lords and caravans alike;
-  - the supply: authority (a postfix inside the game's mercenary update, which Coop runs only on the server). At the
-    defaults (`appear_chance` 1, `size_mult` 1) it leaves the game's supply as it is and draws no random numbers.
+  - the supply: authority (a postfix inside the game's mercenary update, which Coop runs only on the server).
+    `rarity` 5 lets a roll find a fresh group with the chance 0.14, so a tavern has a group on one day in five; at
+    `rarity` 1 and `size_mult` 1 it leaves the game's supply as it is and draws no random numbers.
 - **How state reaches both players:** the price is the same function of synchronised state on every machine. Coop
   prices a player's hire on that player's game and again on the server with the same model call, so both agree.
   Coop compares each town's mercenary stock around the daily update on the server and sends the changes, plus a
@@ -436,6 +444,11 @@ CA17).
   game version without it fails that patch class at load (check-patches reports it), and new looters then spawn at
   the game's points and are moved out by the hourly check. If the game's spawn sight radius can't be read, moved
   spawns ignore the main party's sight (a warning in the log). Not yet watched in play.
+- **1.6.0 crash fix (CA18):** the game's `NavigationHelper.FindPointAroundPosition` hands the centre's navigation-mesh
+  face to the engine's path query unchecked, and 1.5.0's last way of finding a patrol centre could start from a point
+  off the walkable map (face -1); the engine then crashed (`TaleWorlds.Native.dll`, 0xc0000005 at offset 0x4fd478).
+  Every search now starts only from valid land, and the refusals are counted in `sns.status`. The looter rules run on
+  Coop's server, so there the crash would end the session for both players.
 
 ## 3. Arrow logistics (removed in 1.4.0)
 
@@ -489,9 +502,10 @@ that reaches the man behind the shield (see [armour-tactics](docs/features/armou
 ### Auto-resolve counts the armour curve (`armour.autoresolve.*`)
 
 New in 1.5.0: in the game's battle simulation (auto-resolve, and AI parties' battles among themselves) a hit on a
-troop does less damage the more the armour curve raised its armour: half the real-battle effect on a log scale by
-default, never below a quarter of the damage; troops in clothing are unchanged (see
-[armour-tactics](docs/features/armour-tactics.md), DECISIONS AT33).
+troop does less damage the more the armour curve raised its armour, never below a quarter of the damage; troops in
+clothing are unchanged (see [armour-tactics](docs/features/armour-tactics.md), DECISIONS AT33). 1.6.0 carries the
+whole real-battle effect over (`armour.autoresolve.weight` 1; 1.5.0 used half on a log scale; AT34). Troop and party
+strengths stay the game's (AT34).
 
 - **Where it runs:** the authority, where battles are simulated (single player or Coop's server). A decorator of the
   combat simulation model's `SimulateHit`, registered on every machine; it acts only while `armour.enabled` is on. It
@@ -552,6 +566,36 @@ woken the way the game wakes everyone when deployment ends (see
   left in the state that wake fixes, and after deployment no game or Coop code lowers an alert or pauses the AI in a
   field battle. Not yet run in a co-op battle.
 
+### Spears first (`tactics.spears.*`)
+
+New in 1.6.0: AI soldiers carrying a polearm and a sidearm fight with the polearm unless more enemies on foot are
+within 2 m than mounted enemies within 50 m (the user's rule; see [armour-tactics](docs/features/armour-tactics.md),
+DECISIONS AT35).
+
+- **Where it runs:** mission, in each game for the AI soldiers it simulates (Coop puppets and the player's own
+  character are skipped), in battles and sieges, every half second. It sets the soldiers' weapon-choice weights (a
+  postfix on the game's `AgentStatCalculateModel.SetAiRelatedProperties` keeps them through the game's stat
+  recomputes) and asks a soldier holding the sidearm to take the polearm up.
+- **How state reaches both players:** nothing to send: the weights and the weapon change happen on the soldier's own
+  game, and the wielded weapon reaches the other game through Coop's battle sync.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** It acts only on a game's own AI soldiers, through the game's own wield call. Not yet run in a
+  co-op battle.
+
+### Veteran infantry keep together (`tactics.cohesion.*`)
+
+New in 1.6.0: a tier 4+ AI foot soldier who is alone and ahead of the others of his formation around him slows to
+35% until they catch up (see [armour-tactics](docs/features/armour-tactics.md), DECISIONS AT36).
+
+- **Where it runs:** mission, in each game for the AI soldiers it simulates, in battles and sieges, every half second.
+  A transpiler on `HumanAIComponent.ParallelUpdateFormationMovement` (the game's parallel formation update) swaps its
+  speed-limit call for ours, which keeps a slowed veteran's share and passes everything else through.
+- **How state reaches both players:** nothing to send: the speed limit is local AI state; movement reaches the other
+  game through Coop's battle sync.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** Only a game's own AI soldiers are slowed; Coop patches nothing in the formation update. If the
+  transpiler can't find the call, the log warns once and veterans move as in the game.
+
 ## 6. Cavalry
 
 ### Cavalry AI (`cav.gallop.*`, `cav.lance.*`, `cav.cycle.*`, `cav.spread.*`, `cav.push.*`, `cav.follow.*`, `cav.fear.*`)
@@ -585,7 +629,7 @@ New in 1.5.0: thrown javelins and throwing spears hurt horses ×6, like spears, 
 ### Horse crashes (`cav.crash.*`)
 
 New in 1.3.0: a galloping horse that stops dead against a tree, rock, wall or fence, or on a braced pike or couched
-lance, is hurt and may throw its rider (DECISIONS CV15 to CV19).
+lance, is hurt and may throw its rider (DECISIONS CV15 to CV19). Since 1.6.0 also in tournament matches (CV21).
 
 - **Where it runs:** mission, in the game that simulates the rider: the player's own troops and character in that
   player's game, the NPC parties' riders on the mission host. Coop's puppets (agents run in the other game) are
@@ -1152,6 +1196,24 @@ players outside tournaments, and one of our own would need about ten private hoo
   read from Coop's source and not seen in a two-player session. If `IsPlayerHero` isn't found, no one counts as a
   player and the game's own draw runs.
 
+## Co-op: sieges together (`coop.siege.*`)
+
+New in 1.6.0: both players can break into a settlement besieged by an enemy of both, also while its assault is
+fought, wait inside together and defend it together (see [coop](docs/features/coop.md), DECISIONS CO31, CO32).
+
+- **Where it runs:** the break-in menu condition on players' games: two postfixes around Coop's on the game's
+  `break_in_to_help_defender_side_on_condition`, one ordered before Coop's (priority first, before Coop's Harmony id)
+  that records the game's answer and one after (priority last) that gives it back while the walls assault runs and
+  no player besieges. The besieger hold on Coop's server: a prefix on Coop's `ConversationPartyHold.TryEngage`
+  (found by name) that skips the hold for a player inside the besieged settlement.
+- **How state reaches both players:** nothing of ours is sent. The break-in, the join of the running battle, the
+  siege mission and the assault start are Coop's own.
+- **Save safety:** nothing saved.
+- **Co-op risk: High.** Both parts rely on Coop's private code (its menu postfix and its party hold), checked
+  outside the game by `tools/dev/check-coop.ps1`; the late join into a running siege mission is Coop's mission layer,
+  which its own tests don't cover for sieges. Not tried with two players. If Coop's hold method isn't found, the log
+  says so once and besiegers are held as before; if the postfix order isn't as expected, the log has an error.
+
 ## Settings screen and hotkeys (`ui.*`)
 
 - **Where it runs:** local UI only (main menu, campaign map, party screen). The default hotkeys on the map: Ctrl+F7
@@ -1317,7 +1379,7 @@ the game skips the launcher, so this prompt doesn't appear.
 
 **Other mods**
 
-- The mod decorates 36 of the game's models (`AddModel`) and has 63 Harmony patch classes. A mod that replaces one of
+- The mod decorates 36 of the game's models (`AddModel`) and has 68 Harmony patch classes. A mod that replaces one of
   those models after ours without calling the previous one switches that part off: for example a diplomacy or
   alliance model (the war AI), the combat simulation (siege auto-resolve) or the damage model (stronger defenders;
   the log says when it couldn't be registered).
