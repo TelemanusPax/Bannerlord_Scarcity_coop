@@ -432,6 +432,11 @@ For every hero of a player's clan (player, companions, family):
   outside it, and the game then dropped them on whatever ground it found, possibly out of the fight. They now come in
   at their side's reinforcement point. In sieges the log notes once a minute when nearly all attackers have stopped
   moving, for bug reports (DECISIONS CO33).
+- **AI soldiers leave items on the ground** (`coop.pickup_guard.*`, 1.7.1): in co-op battles the AI soldiers don't
+  pick up weapons, arrows or shields from the ground; players still do, and defenders still take stones and fire pots
+  from the piles. The game's own search for something to pick up crashed a player's game in a co-op siege: it read an
+  item already taken off the ground while Coop was keeping both battles' items the same. That game was running the
+  attackers, which is why they froze on the other player's screen (DECISIONS CO34).
 <!-- FEATURES:END -->
 
 ## Settings
@@ -945,6 +950,7 @@ Every setting, with its console key, default and range (generated from the mod's
 | Sieges: break in during an assault | `coop.siege.break_in` | on | on / off | Co-op only. Coop greys out "Break in to help the defenders" once the assault on a town or castle that a player defends has begun ("Not available while a player is involved in this siege."). With this on, a player who could break in before the assault (at war with the besiegers, not with the defenders) still can while it is being fought: they pay the usual break-in losses, enter, and join the running siege battle beside the defending player. Never while a player is among the besiegers, and "Assault the siege camp" stays blocked. |
 | Sieges: besiegers still assault | `coop.siege.free_besiegers` | on | on / off | Co-op only, decided by the host. A player who breaks into a besieged town before the assault restarts their encounter with the besieging lord, and Coop holds that lord as if in a conversation until the player leaves: the besiegers never decide to assault while the player waits inside, and a second player who breaks in is told another player is interacting with them. With this on that lord is not held for a player inside the walls, as in single-player: the besiegers assault when they are ready and every player inside defends together. |
 | Battles: troops that appear off the map | `coop.stray_spawns.enabled` | on | on / off | When a player's game leaves a co-op battle, Coop hands the battle to another player and sends in the reserves without a place to stand: the game puts them at the corner of the map, outside it, and the engine then drops them on whatever walkable ground it finds, which can be out of the fight. With this on, a soldier about to be built at the corner gets his side's reinforcement point instead (the base game never builds troops there). In sieges the log also says, once a minute, when nearly all the attackers have stopped moving, so a stalled assault shows in the log. |
+| Battles: AI soldiers leave items on the ground | `coop.pickup_guard.enabled` | on | on / off | Co-op only, decided by the host. In co-op battles the AI soldiers don't pick up weapons, arrows or shields lying on the ground. Players still pick things up, and soldiers still take stones and fire pots from the piles on the walls. The game's own search for something to pick up crashed a player's game in a co-op siege: it read an item that had already been taken off the ground, while Coop was removing, re-creating and taking back items to keep both players' battles the same. Off lets them pick up again, as in single-player. |
 
 ### Interface
 
@@ -973,8 +979,8 @@ Every setting, with its console key, default and range (generated from the mod's
   starting the game again**, and send the zip it saves on the Desktop (`ScarcityAndSteel-CrashReport-<date>_<time>.zip`,
   usually under 1 MB). It takes Bannerlord's, Scarcity & Steel's and Coop's logs, Coop's and Bannerlord's crash
   folders, what Windows recorded about the game stopping, the setup's log and the launcher's module list. It uploads
-  nothing and changes nothing. Steam ids, network addresses, the Windows user name and the PC's name are replaced by
-  placeholders; player names stay; memory dumps are left out. `about.txt` in the zip lists every file taken or left
+  nothing and changes nothing. Steam ids, network addresses, the Windows user and account names, the PC's name and the
+  game's machine id are replaced by placeholders; player names stay; memory dumps are left out. `about.txt` in the zip lists every file taken or left
   out. The other player can run it too, for the battle as their game saw it. Windows may warn about an unrecognised
   app, as with setup: More info → Run anyway.
 

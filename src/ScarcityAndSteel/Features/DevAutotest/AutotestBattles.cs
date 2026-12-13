@@ -42,7 +42,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// opens the battle, command is delegated to the AI (the siege AI runs the assault) and the test calls the assault
     /// off after a few minutes at fast-forward (not a failure); the siege is then lifted. Each assault checks the siege
     /// ammunition and the hand-thrown stones. Every battle but the squad test also checks the stray-spawn repair
-    /// (<see cref="AutotestStray"/>).
+    /// (<see cref="AutotestStray"/>) and the co-op pickup guard (<see cref="CoopPickupGuardLogic"/>: odd field battles
+    /// and siege assaults are guarded as co-op battles are, even field battles count pickups as the comparison).
     /// </summary>
     internal sealed class AutotestBattles
     {
@@ -519,6 +520,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
             VeteranCohesionLogic.MeasureOnly = measureOnly;
             SpearsFirstLogic.LastSummary = null;
             VeteranCohesionLogic.LastSummary = null;
+            // The co-op pickup guard (1.7.1) runs only in co-op: the same battles are guarded as if they were co-op ones,
+            // the even field battles only count pickups, as the comparison.
+            CoopPickupGuardLogic.ForceForTest = !measureOnly;
+            CoopPickupGuardLogic.CountForTest = true;
             string orders;
             if (IsSiege)
             {
@@ -558,7 +563,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                      (team != null && team.IsPlayerGeneral ? "is" : "is NOT") + " the general; formations " + DescribeFormations(team) + "; " +
                      CountLancers(team) + " riders with couchable lances; " + orders + "; " + mainNote +
                      "; fast-forward " + (mission.IsFastForward ? "on" : "OFF") + "; spears first and veteran cohesion " +
-                     (measureOnly ? "only counting (comparison)" : "steering") + ".");
+                     (measureOnly ? "only counting (comparison)" : "steering") + "; pickup guard " +
+                     (measureOnly ? "off (comparison)" : "on") + ".");
             Enter(Step.Fighting);
         }
 
@@ -909,6 +915,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     notes.Add(strayNote);
                     if (strayNote.Contains("FAILED")) _checksFailed++;
                 }
+
+                AddPickupGuardNote(notes);
             }
 
             if (_siege != null) AddSiegeNotes(notes);
@@ -938,6 +946,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 Log.Info("[autotest] battles finished: " + Summary + " (" + Totals + "), errors so far " + Log.ErrorCount + ".");
                 SpearsFirstLogic.MeasureOnly = false;
                 VeteranCohesionLogic.MeasureOnly = false;
+                CoopPickupGuardLogic.ForceForTest = false;
+                CoopPickupGuardLogic.CountForTest = false;
                 Enter(Step.Finished);
                 return;
             }
@@ -989,6 +999,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _signature = null;
             _finishedEncounter = false;
             CleaveDamageModel.TestEveryAgent = false;
+            CoopPickupGuardLogic.ForceForTest = false;
             _crashTestAt = default;
             _crashCheckAt = -1f;
             _crashRider = _crashHorse = null;
@@ -1140,6 +1151,22 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 _checksFailed++;
                 Log.Error("dev.autotest", ex, "hand-stone test");
             }
+        }
+
+        /// <summary>
+        /// Co-op pickup guard (DECISIONS CO34): in a guarded battle the guard must have switched soldiers off and none of
+        /// them may pick anything up; the comparison battles only report their pickups.
+        /// </summary>
+        private void AddPickupGuardNote(List<string> notes)
+        {
+            var summary = CoopPickupGuardLogic.LastSummary;
+            string note;
+            if (summary == null) note = "pickup guard FAILED (no summary: the guard did not run in the battle)";
+            else if (!CoopPickupGuardLogic.LastGuarded) note = "pickup guard off: " + summary;
+            else if (CoopPickupGuardLogic.LastSwitchedOff == 0 || CoopPickupGuardLogic.LastPickupsBySwitchedOff > 0) note = "pickup guard FAILED (" + summary + ")";
+            else note = "pickup guard PASS (" + summary + ")";
+            notes.Add(note);
+            if (note.Contains("FAILED")) _checksFailed++;
         }
 
         /// <summary>Siege assault: the siege features' summaries, and their checks.</summary>

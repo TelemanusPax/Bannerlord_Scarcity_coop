@@ -97,6 +97,39 @@ namespace ScarcityAndSteel.Tests.CrashReport
             Assert.Equal("DESKTOP-AB12CDX", new Redactor(null, "DESKTOP-AB12CD", null).Apply("DESKTOP-AB12CDX"));
         }
 
+        [Fact]
+        public void Both_names_on_the_game_log_header_are_replaced()
+        {
+            // The game writes the account's display name there (here with a space), not the user name, and a PC name
+            // too short for the general rule.
+            var redactor = new Redactor(new[] { "jdoe" }, "DESK", null);
+            string text = "Starting new log file...\r\n[20:37:16.024] Computer: DESK User: Jane Doe \r\n[20:37:16.024] Build Version: 125802\r\n";
+            Assert.Equal("Starting new log file...\r\n[20:37:16.024] Computer: <pc-name> User: <user> \r\n[20:37:16.024] Build Version: 125802\r\n",
+                redactor.Apply(text));
+            Assert.Equal(1, redactor.UserNameReplacements);
+            Assert.Equal(1, redactor.PcNameReplacements);
+
+            var longPc = new Redactor(null, "DESKTOP-AB12CD", null);
+            Assert.Equal("[14:39:07.104] Computer: <pc-name> User: <user>", longPc.Apply("[14:39:07.104] Computer: DESKTOP-AB12CD User: Jane Doe"));
+            Assert.Equal(1, longPc.PcNameReplacements);
+        }
+
+        [Theory]
+        [InlineData("[(9420) 14:44:42 INF Coop] User: settings saved")]
+        [InlineData("Computer: ready")]
+        public void A_user_field_outside_the_game_log_header_stays(string text)
+        {
+            Assert.Equal(text, Plain().Apply(text));
+        }
+
+        [Fact]
+        public void The_game_machine_id_is_replaced()
+        {
+            var redactor = Plain();
+            Assert.Equal("[System Information 0][Machine ID][<machine-id>]", redactor.Apply("[System Information 0][Machine ID][7f51c49736372af9e31acee70346c148]"));
+            Assert.Equal(1, redactor.MachineIdReplacements);
+        }
+
         [Theory]
         [InlineData("ScarcityAndSteel_client.log", LogKind.Mod)]
         [InlineData("ScarcityAndSteel_client.prev.log", LogKind.Mod)]

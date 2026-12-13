@@ -164,7 +164,7 @@ namespace ScarcityAndSteel.CrashReport
             foreach (var problem in result.Problems) Ui.Note(problem);
             if (result.FilesWritten == 0) Ui.Note("No Bannerlord files were found on this PC, so the zip only describes the PC. Send it anyway.");
             Ui.Line();
-            Ui.Text("Steam ids, network addresses, your Windows user name and your PC's name were replaced with placeholders. Player names " +
+            Ui.Text("Steam ids, network addresses, your Windows user and account names and your PC's name were replaced with placeholders. Player names " +
                     "in the logs were left as they are, and memory dumps were left out.");
             Ui.Line();
             Ui.Text("Send that zip file to the friend who sent you this program (Discord, Steam chat, e-mail...).");

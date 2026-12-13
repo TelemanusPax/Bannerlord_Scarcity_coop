@@ -16,6 +16,9 @@ namespace ScarcityAndSteel.CrashReport.Core
     /// and stay; so do loopback addresses.</item>
     /// <item>The Windows user name where it is a folder under Users, and the PC's name when it is long enough to be
     /// unmistakable.</item>
+    /// <item>Both names on the header line the game starts each of its logs with ("Computer: ... User: ..."). The game
+    /// writes the account's display name there, which need not match the user name or the profile folder.</item>
+    /// <item>The game's machine id in its crash folders' crash_tags.txt, a fingerprint of the PC's hardware.</item>
     /// </list>
     /// Player names are left alone: no list of them exists on the PC, and guessing would garble the logs.
     /// </summary>
@@ -40,6 +43,16 @@ namespace ScarcityAndSteel.CrashReport.Core
 
         private static readonly Regex Ipv6WithPort =
             new Regex(@"\[([0-9A-Fa-f:]{2,39})\](?=:[0-9]{1,5}(?![0-9]))", RegexOptions.CultureInvariant);
+
+        // "[20:37:16.024] Computer: NAME User: NAME", the first lines of every rgl_log and rgl_log_errors file.
+        private static readonly Regex EngineLogComputer =
+            new Regex(@"(?<=\bComputer: )[^\r\n]*?(?= User: )", RegexOptions.CultureInvariant);
+
+        private static readonly Regex EngineLogUser =
+            new Regex(@"(?<=\bComputer: [^\r\n]*? User: )[^\r\n]*\S", RegexOptions.CultureInvariant);
+
+        // crash_tags.txt: "[System Information 0][Machine ID][hex]".
+        private static readonly Regex MachineId = new Regex(@"(?<=\[Machine ID\]\[)[^\]\r\n]+(?=\])", RegexOptions.CultureInvariant);
 
         private readonly Dictionary<string, string> _placeholders = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _numbers = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -86,6 +99,8 @@ namespace ScarcityAndSteel.CrashReport.Core
 
         public int PcNameReplacements { get; private set; }
 
+        public int MachineIdReplacements { get; private set; }
+
         public string Apply(string text)
         {
             if (string.IsNullOrEmpty(text)) return text;
@@ -119,6 +134,26 @@ namespace ScarcityAndSteel.CrashReport.Core
                     return "<pc-name>";
                 });
             }
+
+            text = EngineLogComputer.Replace(text, m =>
+            {
+                if (m.Value == "<pc-name>") return m.Value;
+                PcNameReplacements++;
+                return "<pc-name>";
+            });
+
+            text = EngineLogUser.Replace(text, m =>
+            {
+                if (m.Value == "<user>") return m.Value;
+                UserNameReplacements++;
+                return "<user>";
+            });
+
+            text = MachineId.Replace(text, m =>
+            {
+                MachineIdReplacements++;
+                return "<machine-id>";
+            });
 
             return text;
         }

@@ -2,6 +2,63 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.7.1: the friend's crash report read, AI pickups off in co-op battles, crash report 1.0.1 (2026-12-13)
+
+The friend's crash report from the co-op siege defence (mod 1.6.0) arrived, unzipped in the user's Downloads
+(`ScarcityAndSteel-CrashReport-2026-12-13_17-43`).
+
+Found:
+
+- The crash: `TaleWorlds.Native.dll` (the same build as the user's), 0xc0000005 at offset 0x4c4730, reading address
+  -1, at 14:49:42 after 635 s of play. Not CA18's 0x4fd478. The DLL's unwind table puts the offset 0xa0 into a
+  function at RVA 0x4c4690-0x4c47d5 whose only reference is a vtable at .rdata 0xb19d78; the type information before
+  it names the filter class of `IMono_Scene::select_entities_in_box_with_script_component`. The function walks the
+  script components of each object in the box (list begin and end at +0x218 and +0x220); the begin pointer was -1, an
+  object already freed but still listed in the scene. The managed side is
+  `Scene.SelectEntitiesInBoxWithScriptComponent<SpawnedItemEntity>`, called in the game only by
+  `HumanAIComponent.SelectPickableItem`: an AI soldier's search for an item on the ground to pick up.
+- Coop (Missions.dll) removes items on the ground itself (`WeaponDropWorldItemSpawner.TryRemove`, the replay of
+  missile outcomes) and takes back pickups it cannot match (`WeaponPickupHandler.RejectWeaponPickup`); the friend's
+  Coop log has 43 "Rejected weapon pickup without canonical identity" lines from 14:47:29 until the crash. The mod
+  creates and removes no item on the ground. Which removal left the item listed is not known.
+- The frozen attackers: the friend's Coop log says their game was the battle's host (the user's game its successor)
+  and spawned the attackers (a 766-record spawn transfer, about 850 of the 1,000 soldiers run there). After the crash
+  their copies on the user's game stood still; the user's game took the battle over (CO33 found its reserves sent to
+  the corner) but not those soldiers.
+- Crash report 1.0.0 left the friend's Windows account name on the header line of each game log ("Computer: ...
+  User: ...": the game writes the account's display name there, not the user name) and the machine id in
+  crash_tags.txt. The only other user folder in the zip is the mod's own build path from the user's PC, in a stack
+  trace.
+- The friend's PC: nothing unusual (16 GB, a laptop RTX 3060, the same game build and modules). The 1.1 GB dump left
+  on it is not needed.
+
+Done:
+
+- The pickup guard (CO34, `coop.pickup_guard.enabled`, on): in co-op field battles, sieges and sally-outs every
+  machine gives each human soldier's AI the game's own `HumanAIComponent.ForceDisablePickUpForAgent()` when built and,
+  every 2 s, when his AI was made anew. No patch. `CoopPickupGuardFeature.cs`; the log has a start and an end line
+  with the counts. The autotest forces it on (odd field battles and sieges) and checks it; even field battles are the
+  unguarded comparison.
+- Crash report 1.0.1 (ST14): the header names and the machine id become `<pc-name>`, `<user>` and `<machine-id>`;
+  4 new tests. Run over the friend's 61 text files: 28 header names replaced, the machine id replaced, no copy of the
+  name left.
+- Version 1.7.1 (`Directory.Build.props`, `SubModule.xml`). Docs: DECISIONS CO34 and ST14, coop.md, README,
+  COMPATIBILITY, PLAYTEST "New in 1.7.1", DEV_GUIDE, SETTINGS.md (gen-docs).
+- Checks: 1587 unit tests pass. check-patches 70 of 70 with Coop; check-coop PASS (15 shared). Autotest on a fresh
+  campaign (4 field battles, 1 siege assault, 1 day): RESULT PASS, 0 errors; guarded battles 598, 598 and 937 soldiers
+  switched off with 0 pickups after; unguarded comparisons 240 and 310 AI pickups; the siege's defenders still used
+  the piles. Graphics put back; save folder unchanged.
+- The setup exe (`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt from main: version 1.7.1, mod build
+  a8a39bbd (`--check` clean: Coop's 88 files and the mod's 27 match). It replaces the 1.7.0 exe (mod build 2a700a3c);
+  both players need the new one. `artifacts\crash-report\ScarcityAndSteel-CrashReport.exe` is 1.0.1.
+
+Next:
+
+- Both players install the 1.7.1 setup and defend a siege again (PLAYTEST "New in 1.7.1"). If a co-op battle still
+  crashes in `TaleWorlds.Native.dll`, both run crash report 1.0.1; an offset other than 0x4c4730 is a different crash.
+- If one game leaves a co-op battle for another reason (a lost connection), the soldiers it ran may still stand still
+  on the other game: that is Coop's hand-over (CO33), not changed here.
+
 ## Crash report exe for players (2026-12-13)
 
 The user asked for an exe to send the friend that collects the crash report, for the friend to send back to them.
@@ -28,9 +85,7 @@ Done:
 
 Next:
 
-- When the friend's zip arrives: read windows-events.txt for the crashing module and offset (0x4fd478 in
-  TaleWorlds.Native.dll would be CA18's engine path query again, from some other caller), then Coop's crash report and
-  the client logs around the crash time (mask Steam ids before quoting; don't repeat player names).
+- Done: the friend's zip was read in the 1.7.1 entry above.
 
 ## Version 1.7.0: sieges left to the game's AI, defenders' ammunition by wall level, gentler hand stones, the co-op reserve repair (2026-12-13)
 

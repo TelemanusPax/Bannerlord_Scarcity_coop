@@ -175,7 +175,9 @@ What players see is in the README's "Logs and troubleshooting"; the choices are 
   the one file it writes.
 * What it takes and what it replaces are in `Core/FileRules.cs` and `Core/Redactor.cs`, with unit tests. After a
   change, run it on a PC with real logs and check the zip: no number in the SteamID64 range (2^56 to 2^57 - 1), no
-  address followed by a port, no `Users\<name>`, no PC name, and the `Version=a.b.c.d` strings still there.
+  address followed by a port, no `Users\<name>`, no PC name, `Computer: <pc-name> User: <user>` on the game logs'
+  header lines (the game writes the account's display name there, which can differ from the user name; 1.0.0 missed
+  it), `[Machine ID][<machine-id>]` in crash_tags.txt, and the `Version=a.b.c.d` strings still there.
 * When reading a report, Steam ids are already placeholders; still mask any you find (`7656...`) before quoting, and
   don't repeat player names.
 

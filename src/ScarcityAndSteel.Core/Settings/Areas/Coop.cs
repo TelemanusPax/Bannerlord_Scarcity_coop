@@ -1,6 +1,7 @@
 namespace ScarcityAndSteel.Core.Settings
 {
-    // Owner: co-op march package (docs/features/coop.md, decisions CO11-CO19) and co-op sieges (CO31-CO32).
+    // Owner: co-op march package (docs/features/coop.md, decisions CO11-CO19), co-op sieges (CO31-CO32), the reserve
+    // repair (CO33) and the pickup guard (CO34).
     // Co-op uses the host's settings.
     public static partial class K
     {
@@ -12,6 +13,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CoopSiegeBreakIn = "coop.siege.break_in";
         public const string CoopSiegeFreeBesiegers = "coop.siege.free_besiegers";
         public const string CoopStraySpawns = "coop.stray_spawns.enabled";
+        public const string CoopPickupGuard = "coop.pickup_guard.enabled";
     }
 
     public static partial class SettingsCatalog
@@ -56,6 +58,12 @@ namespace ScarcityAndSteel.Core.Settings
                 "about to be built at the corner gets his side's reinforcement point instead (the base game never builds " +
                 "troops there). In sieges the log also says, once a minute, when nearly all the attackers have stopped " +
                 "moving, so a stalled assault shows in the log.");
+            Bool(a, K.CoopPickupGuard, true, "Battles: AI soldiers leave items on the ground",
+                "Co-op only, decided by the host. In co-op battles the AI soldiers don't pick up weapons, arrows or shields " +
+                "lying on the ground. Players still pick things up, and soldiers still take stones and fire pots from the " +
+                "piles on the walls. The game's own search for something to pick up crashed a player's game in a co-op " +
+                "siege: it read an item that had already been taken off the ground, while Coop was removing, re-creating " +
+                "and taking back items to keep both players' battles the same. Off lets them pick up again, as in single-player.");
         }
     }
 }

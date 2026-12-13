@@ -175,6 +175,7 @@ namespace ScarcityAndSteel.CrashReport
             };
             if (redactor.UserNameReplacements > 0) replaced.Add("the Windows user name");
             if (redactor.PcNameReplacements > 0) replaced.Add("the PC's name");
+            if (redactor.MachineIdReplacements > 0) replaced.Add("the game's machine id");
 
             var s = new StringBuilder();
             s.AppendLine("Scarcity & Steel crash report");
@@ -194,9 +195,10 @@ namespace ScarcityAndSteel.CrashReport
             s.AppendLine("- setup: the log of ScarcityAndSteel-Setup.exe.");
             s.AppendLine("- configs: the launcher's module list.");
             s.AppendLine();
-            s.AppendLine("Privacy: Steam ids, network addresses, the Windows user name and the PC's name were replaced by placeholders such as");
-            s.AppendLine("<steam-id-1>, <steam-lobby-1>, <steam-server-1>, <ip-1>, <user> and <pc-name>. The same value always has the same");
-            s.AppendLine("placeholder, and " + Redactor.ThisPcSteamId + " is the Steam account signed in on this PC. Replaced in this report: " +
+            s.AppendLine("Privacy: Steam ids, network addresses, the Windows user and account names, the PC's name and the game's machine id");
+            s.AppendLine("were replaced by placeholders such as <steam-id-1>, <steam-lobby-1>, <steam-server-1>, <ip-1>, <user>, <pc-name> and");
+            s.AppendLine("<machine-id>. The same value always has the same placeholder, and " + Redactor.ThisPcSteamId + " is the Steam");
+            s.AppendLine("account signed in on this PC. Replaced in this report: " +
                          string.Join(", ", replaced) + ".");
             s.AppendLine("Player names in the logs were left as they are. Memory dumps and pictures were left out; about.txt lists them.");
             return s.ToString();

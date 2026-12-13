@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,39 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.7.1
+
+Version 1.7.1 continues *PreDef* as well. Both of you need it: the host's setting decides, and each game applies it to
+the soldiers it fights with.
+
+- Co-op battles: the AI soldiers no longer pick up weapons, arrows or shields from the ground. The game's own search for
+  something to pick up crashed B's game in the siege defence of 13 December: it read an item already taken off the
+  ground while Coop was keeping both battles' items the same. B's game was running the attackers, which is why they
+  froze on A's screen. Players still pick things up, and soldiers still take stones and fire pots from the piles.
+  Single-player battles are unchanged.
+- `ScarcityAndSteel-CrashReport.exe` 1.0.1 also hides the Windows account name on the first lines of the game's logs,
+  and the game's machine id.
+
+### Co-op: two players
+
+- [ ] **S1** A hosts *PreDef* with 1.7.1 and B joins. **Expect:** both join as before; no ERROR lines in either log or
+  the server log.
+- [ ] **S3** Defend a siege assault together. **Expect:** neither game crashes. When the battle starts each game's log
+  has "[coop.pickup_guard] co-op siege: AI soldiers leave items on the ground (N so far).", and at its end "...: ground
+  pickups switched off for N AI soldier(s) (...); pickups after: 0 by them, ...". Arrows, javelins and dropped weapons
+  stay on the ground unless one of you takes them; the defenders still throw stones and fire pots from the piles. If a
+  game crashes anyway, both of you run `ScarcityAndSteel-CrashReport.exe` 1.0.1 (the player whose game crashed before
+  starting the game again) and send the zips.
+- [ ] **S2** A field battle together. **Expect:** the same lines with "co-op battle"; a soldier who loses his weapon
+  fights on with what he carries.
+
+### Either player (real game)
+
+- [ ] **S2** A battle outside a co-op session. **Expect:** no "[coop.pickup_guard]" line; AI soldiers pick weapons up
+  from the ground as before.
+- [ ] **S3** Settings (Ctrl+F10), Coop area: "Battles: AI soldiers leave items on the ground"
+  (`coop.pickup_guard.enabled`, on); off lets them pick up again in co-op.
 
 ## New in 1.7.0
 
