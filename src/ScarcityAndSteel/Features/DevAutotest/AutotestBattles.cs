@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using ScarcityAndSteel.Features.Cavalry;
+using ScarcityAndSteel.Features.Coop;
+using ScarcityAndSteel.Features.Siege;
 using ScarcityAndSteel.Features.Skills;
 using ScarcityAndSteel.Features.Tactics;
 using ScarcityAndSteel.Infrastructure;
@@ -11,6 +13,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.GameMenus;
+using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.Core;
@@ -34,6 +37,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// against ten looters, held in shield wall and charged when the looters come close; the variants take turns (charge
     /// straight from the shield wall, switch to line first, men left unalerted); battles 1-3 the player attacks, 4-6 the
     /// looters attack him, and so on.
+    /// With /sns_autotest_sieges:N, N siege assaults follow the field battles: the player's party with the same army
+    /// besieges the nearest town of another faction (<see cref="AutotestSiege"/>), the siege menu's "Lead an assault"
+    /// opens the battle, command is delegated to the AI (the siege AI runs the assault) and the test calls the assault
+    /// off after a few minutes at fast-forward (not a failure); the siege is then lifted. Each assault checks the siege
+    /// ammunition and the hand-thrown stones. Every battle but the squad test also checks the stray-spawn repair
+    /// (<see cref="AutotestStray"/>).
     /// </summary>
     internal sealed class AutotestBattles
     {
@@ -47,6 +56,15 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         /// <summary>Real seconds a battle mission may run (from the end of loading) before it is ended as a timeout.</summary>
         private const double FightCapSeconds = 300;
+
+        /// <summary>Real seconds a siege assault runs after deployment before the test calls it off (and retreats).</summary>
+        private const double SiegeFightSeconds = 240;
+
+        /// <summary>Real seconds after deployment before the stray-spawn test soldier is built.</summary>
+        private const double StrayTestDelaySeconds = 3;
+
+        /// <summary>Real seconds after deployment before the hand-stone test drops its stone (siege assaults only).</summary>
+        private const double HandStoneTestDelaySeconds = 6;
 
         private const double ExitDelaySeconds = 3;
         private const double ForceEndSeconds = 20;
@@ -66,6 +84,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private const float CrashCheckGraceSeconds = 5f;
 
         private readonly int _total;
+        private readonly int _fieldTotal;
         private readonly bool _squadMode;
         private AutotestSquad _squad;
         private int _number = 1;
@@ -132,15 +151,25 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private float _crashHealthBefore;
         private string _crashNote;
         private string _groupNote;
+        private AutotestSiege _siege;
+        private AutotestStray _stray;
+        private DateTime _strayAt;
+        private AutotestHandStone _handStone;
+        private DateTime _handStoneAt;
+        private DateTime _siegeUntil;
+        private bool _siegeCharges;
 
-        public AutotestBattles(int total, bool squad)
+        public AutotestBattles(int fieldBattles, int sieges, bool squad)
         {
-            _total = total;
+            _fieldTotal = Math.Max(0, fieldBattles);
+            _total = _fieldTotal + Math.Max(0, sieges);
             _squadMode = squad;
-            Log.Info("[autotest] battle 1/" + _total + ": preparing" + (squad
-                ? " (squad test: " + AutotestSquad.OwnCount + " " + AutotestSquad.OwnTroopId + " against " + AutotestSquad.EnemyCount + " " +
-                  AutotestSquad.EnemyTroopId + ")."
-                : "."));
+            Log.Info("[autotest] battle 1/" + _total + ": preparing" + (IsSiege
+                ? " (siege assault)."
+                : squad
+                    ? " (squad test: " + AutotestSquad.OwnCount + " " + AutotestSquad.OwnTroopId + " against " + AutotestSquad.EnemyCount + " " +
+                      AutotestSquad.EnemyTroopId + ")."
+                    : "."));
         }
 
         private enum Step
@@ -187,6 +216,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
         }
 
         private double StepSeconds => (DateTime.UtcNow - _stepSince).TotalSeconds;
+
+        /// <summary>The battle in progress is a siege assault (they come after the field battles).</summary>
+        private bool IsSiege => _number > _fieldTotal;
 
         private string Tag => "[autotest] battle " + _number + "/" + _total + ": ";
 
@@ -294,6 +326,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
             campaign.TimeControlMode = CampaignTimeControlMode.Stop;
             if (_original == null) _original = RosterSnapshot.Take(main);
+            if (IsSiege)
+            {
+                PrepareSiege(main, hero);
+                return;
+            }
+
             var opponents = TroopRoster.CreateDummyTroopRoster();
             if (_squadMode)
             {
@@ -308,20 +346,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
             else
             {
-                if (_army == null)
-                {
-                    _army = AutotestArmy.Pick();
-                    Log.Info("[autotest] battle army (opponents get " + (int)(AutotestArmy.EnemyShare * 100) + "%): " + _army.Describe() + ".");
-                    var missing = _army.MissingKinds;
-                    if (missing != null) Log.Warn("[autotest] no troops found for: " + missing + "; the battles run without them.");
-                }
-
-                if (_army.IsEmpty)
-                {
-                    Fail("no culture troops found for the test army");
-                    return;
-                }
-
+                if (!EnsureArmy()) return;
                 if (!_presetsTried)
                 {
                     _presetsTried = true;
@@ -372,6 +397,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private void TickAttack(GameState state)
         {
+            if (IsSiege)
+            {
+                TickSiegeMenu(state);
+                return;
+            }
+
             var context = Campaign.Current?.CurrentMenuContext;
             var menu = context?.GameMenu;
             if (!(state is MapState) || menu == null || menu.StringId != "encounter")
@@ -410,11 +441,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 _missions++;
                 _errorsAtMission = Log.ErrorCount;
                 _playerSide = mission.PlayerTeam?.Side ?? _playerSide;
+                if (IsSiege) NoteSiegeSides();
                 var modLogics = ModMissionLogics(mission);
                 foreach (var name in modLogics) _modLogics.Add(name);
                 if (_logic == null) Log.Warn(Tag + "the statistics logic was not added to the mission; casualties will be missing.");
                 Log.Info(Tag + "mission \"" + missionState.MissionName + "\" running after " + Seconds(StepSeconds) + " s (field battle " +
-                         mission.IsFieldBattle + ", player side " + _playerSide + "; mod mission logics " +
+                         mission.IsFieldBattle + ", siege " + mission.IsSiegeBattle + ", player side " + _playerSide + "; mod mission logics " +
                          (modLogics.Count == 0 ? "none" : string.Join(", ", modLogics)) + ").");
                 Enter(Step.Deploying);
                 return;
@@ -481,12 +513,23 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var team = mission.PlayerTeam;
             _playerSide = team?.Side ?? _playerSide;
             // Spears first and veteran cohesion (1.6.0): odd battles steer, even battles only count, as the comparison.
-            var measureOnly = _number % 2 == 0;
+            // A siege assault always steers: what they do in a siege is what it checks.
+            var measureOnly = !IsSiege && _number % 2 == 0;
             SpearsFirstLogic.MeasureOnly = measureOnly;
             VeteranCohesionLogic.MeasureOnly = measureOnly;
             SpearsFirstLogic.LastSummary = null;
             VeteranCohesionLogic.LastSummary = null;
-            var charged = Charge(team, false);
+            string orders;
+            if (IsSiege)
+            {
+                orders = DelegateToAi(team);
+                _siegeUntil = DateTime.UtcNow.AddSeconds(SiegeFightSeconds);
+            }
+            else
+            {
+                orders = "Charge ordered to " + Charge(team, false) + " formation(s)";
+            }
+
             var main = mission.MainAgent;
             var mainNote = "no player agent";
             if (main != null && main.IsActive())
@@ -504,11 +547,16 @@ namespace ScarcityAndSteel.Features.DevAutotest
             // without the skill check, and count what the engine does with it. One rider's horse is crashed later.
             CleaveDamageModel.TestEveryAgent = true;
             CleaveDamageModel.ResetStats();
-            _crashTestAt = DateTime.UtcNow.AddSeconds(CrashTestDelaySeconds);
-            _groupNote = CheckControlGroups(team);
+            // Riders and control groups are field-battle checks (a siege assault is fought on foot, in its own formations).
+            _crashTestAt = IsSiege ? default : DateTime.UtcNow.AddSeconds(CrashTestDelaySeconds);
+            _groupNote = IsSiege ? null : CheckControlGroups(team);
+            _stray = new AutotestStray(Tag);
+            _strayAt = DateTime.UtcNow.AddSeconds(StrayTestDelaySeconds);
+            _handStone = IsSiege ? new AutotestHandStone(Tag) : null;
+            _handStoneAt = IsSiege ? DateTime.UtcNow.AddSeconds(HandStoneTestDelaySeconds) : default;
             Log.Info(Tag + "deployment over " + Seconds((DateTime.UtcNow - _missionSince).TotalSeconds) + " s into the mission; player " +
                      (team != null && team.IsPlayerGeneral ? "is" : "is NOT") + " the general; formations " + DescribeFormations(team) + "; " +
-                     CountLancers(team) + " riders with couchable lances; Charge ordered to " + charged + " formation(s); " + mainNote +
+                     CountLancers(team) + " riders with couchable lances; " + orders + "; " + mainNote +
                      "; fast-forward " + (mission.IsFastForward ? "on" : "OFF") + "; spears first and veteran cohesion " +
                      (measureOnly ? "only counting (comparison)" : "steering") + ".");
             Enter(Step.Fighting);
@@ -586,7 +634,20 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return;
             }
 
-            if ((now - _missionSince).TotalSeconds > FightCapSeconds)
+            if (IsSiege && _siegeUntil != default && now >= _siegeUntil)
+            {
+                // Enough of the assault for the checks; a captured town would change the rest of the run.
+                RecordMission(mission);
+                _outcome = "HELD (the test called the assault off after " + Seconds(SiegeFightSeconds) + " s)";
+                Log.Info(Tag + "assault called off after " + Seconds(_missionRealSeconds) + " s real, mission time " + Seconds(_missionTime) +
+                         " s; retreating.");
+                _endRequested = true;
+                mission.RetreatMission();
+                Enter(Step.Leaving);
+                return;
+            }
+
+            if (!IsSiege && (now - _missionSince).TotalSeconds > FightCapSeconds)
             {
                 RecordMission(mission);
                 _outcome = "TIMEOUT";
@@ -611,12 +672,15 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 KeepPlayerAgentSafe(mission, true);
                 if (_squad == null) TickCrashTest(mission, now);
-                if ((now - _lastCharge).TotalSeconds >= RechargeSeconds)
+                if ((!IsSiege || _siegeCharges) && (now - _lastCharge).TotalSeconds >= RechargeSeconds)
                 {
                     _lastCharge = now;
                     Charge(mission.PlayerTeam, true);
                 }
             }
+
+            if (_squad == null) TickStray(mission, now);
+            if (_handStone != null) TickHandStone(mission, now);
 
             // The invulnerable player agent alone would keep a lost battle open forever.
             if (!PlayerSideBroken(mission))
@@ -730,6 +794,26 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
 
             var still = (now - _signatureSince).TotalSeconds;
+            var main = MobileParty.MainParty;
+            if (_siege != null && !_siege.Lifted && main?.BesiegerCamp != null)
+            {
+                if (still < (encounter != null ? SettleSeconds : MenuSettleSeconds)) return;
+                Log.Info(Tag + "lifting the siege (encounter " + (encounter != null ? encounter.EncounterState.ToString() : "none") + ", menu " +
+                         (menu ?? "none") + ") as the siege menu's \"Leave\" does.");
+                _siege.Lift();
+                _signature = null;
+                return;
+            }
+
+            if (_siege != null && encounter == null && main?.CurrentSettlement != null)
+            {
+                if (still < MenuSettleSeconds) return;
+                Log.Info(Tag + "leaving " + main.CurrentSettlement.Name + " (the party is inside after the assault).");
+                LeaveSettlementAction.ApplyForParty(main);
+                _signature = null;
+                return;
+            }
+
             if (encounter != null)
             {
                 // The post-battle flow stopped where the player would have to choose (or the battle was not decided).
@@ -763,6 +847,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var notes = new List<string>();
             if (_screensClosed > 0) notes.Add(_screensClosed + " post-battle screen(s) closed");
             if (_finishedEncounter) notes.Add("encounter ended by the test");
+            if (_siege != null) notes.Add(_siege.Finish());
             try
             {
                 if (_enemy != null && _enemy.IsActive)
@@ -807,14 +892,26 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
             else
             {
-                notes.Add(_groupNote ?? "no control-group check");
-                notes.Add(_crashNote ?? "no crash test");
-                if (_groupNote != null && _groupNote.Contains("FAILED")) _checksFailed++;
-                if (_crashNote != null && _crashNote.Contains("FAILED")) _checksFailed++;
+                if (!IsSiege)
+                {
+                    notes.Add(_groupNote ?? "no control-group check");
+                    notes.Add(_crashNote ?? "no crash test");
+                    if (_groupNote != null && _groupNote.Contains("FAILED")) _checksFailed++;
+                    if (_crashNote != null && _crashNote.Contains("FAILED")) _checksFailed++;
+                }
+
                 notes.Add("cleave by every agent: " + CleaveDamageModel.Stats());
                 notes.Add(SpearsFirstLogic.LastSummary ?? "spears first: no summary (off, or no battle logic)");
                 notes.Add(VeteranCohesionLogic.LastSummary ?? "veteran cohesion: no summary (off, or no battle logic)");
+                if (_stray != null)
+                {
+                    var strayNote = _stray.Note ?? "stray spawn not run";
+                    notes.Add(strayNote);
+                    if (strayNote.Contains("FAILED")) _checksFailed++;
+                }
             }
+
+            if (_siege != null) AddSiegeNotes(notes);
 
             if (_logic != null)
             {
@@ -846,7 +943,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
 
             _number++;
-            Log.Info(Tag + "preparing.");
+            Log.Info(Tag + "preparing" + (IsSiege ? " (siege assault)." : "."));
             Enter(Step.Prepare);
         }
 
@@ -898,6 +995,180 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _crashNote = null;
             _groupNote = null;
             _squad = null;
+            _siege = null;
+            _stray = null;
+            _handStone = null;
+            _strayAt = _handStoneAt = _siegeUntil = default;
+            _siegeCharges = false;
+        }
+
+        /// <summary>The test army, picked once for the run; false (and the battle failed) when no troops were found.</summary>
+        private bool EnsureArmy()
+        {
+            if (_army == null)
+            {
+                _army = AutotestArmy.Pick();
+                Log.Info("[autotest] battle army (opponents get " + (int)(AutotestArmy.EnemyShare * 100) + "%): " + _army.Describe() + ".");
+                var missing = _army.MissingKinds;
+                if (missing != null) Log.Warn("[autotest] no troops found for: " + missing + "; the battles run without them.");
+            }
+
+            if (!_army.IsEmpty) return true;
+            Fail("no culture troops found for the test army");
+            return false;
+        }
+
+        /// <summary>Siege assault: the whole test army joins the player's party, which besieges a town (see AutotestSiege).</summary>
+        private void PrepareSiege(MobileParty main, Hero hero)
+        {
+            if (!EnsureArmy()) return;
+            hero.HitPoints = hero.MaxHitPoints;
+            _army.AddTo(main.MemberRoster, 1f);
+            SiegeAmmoLogic.LastSummary = null;
+            SiegeAmmoLogic.LastPiles = SiegeAmmoLogic.LastEngines = 0;
+            HandStoneLogic.LastSummary = null;
+            _siege = new AutotestSiege();
+            var problem = _siege.Start(main);
+            _playerSide = BattleSideEnum.Attacker;
+            Log.Info(Tag + _siege.Describe() + (problem == null ? "; opening the siege menu." : "; " + problem + "."));
+            if (problem != null)
+            {
+                Fail(problem);
+                return;
+            }
+
+            Enter(Step.Attack);
+        }
+
+        /// <summary>Siege assault: the siege menu's "Lead an assault", the way the player's click runs it.</summary>
+        private void TickSiegeMenu(GameState state)
+        {
+            var context = Campaign.Current?.CurrentMenuContext;
+            var menu = context?.GameMenu;
+            if (!(state is MapState) || menu == null || menu.StringId != "menu_siege_strategies")
+            {
+                if (StepSeconds > MenuCapSeconds)
+                    Fail("the siege menu did not open (" + AutotestFeature.DescribeState(state) + ", menu " + (menu?.StringId ?? "none") + ")");
+                return;
+            }
+
+            var assault = menu.MenuOptions.FirstOrDefault(o => o.IdString == "menu_siege_strategies_lead_assault");
+            if (assault == null)
+            {
+                Fail("the siege menu has no \"Lead an assault\" option (options: " + string.Join(", ", menu.MenuOptions.Select(o => o.IdString)) + ")");
+                return;
+            }
+
+            if (!assault.GetConditionsHold(Game.Current, context) || !assault.IsEnabled)
+            {
+                Fail("\"Lead an assault\" is not available (" + (assault.Tooltip?.ToString() ?? "no reason given") + ")");
+                return;
+            }
+
+            _awaitingMission = true;
+            assault.RunConsequence(context);
+            Log.Info(Tag + "chose \"Lead an assault\" in the siege menu.");
+            Enter(Step.Loading);
+        }
+
+        /// <summary>Siege assault: the men and parties on each side of the assault's map event.</summary>
+        private void NoteSiegeSides()
+        {
+            var battle = MapEvent.PlayerMapEvent;
+            if (battle == null) return;
+            var enemySide = _playerSide == BattleSideEnum.Attacker ? BattleSideEnum.Defender : BattleSideEnum.Attacker;
+            _playerMen = battle.GetNumberOfInvolvedMen(_playerSide);
+            _enemyMen = battle.GetNumberOfInvolvedMen(enemySide);
+            _playerParties = battle.PartiesOnSide(_playerSide).Count;
+            _enemyParties = battle.PartiesOnSide(enemySide).Count;
+        }
+
+        /// <summary>
+        /// Siege assault: the player's formations go to the AI, as "Delegate command" on the order screen does; if none
+        /// takes it, they are charged instead (and charged again through the battle, as in a field battle).
+        /// </summary>
+        private string DelegateToAi(Team team)
+        {
+            if (team == null) return "no player team to delegate";
+            team.DelegateCommandToAI();
+            var controlled = team.FormationsIncludingEmpty.Count(f => f.CountOfUnits > 0 && f.IsAIControlled);
+            if (controlled > 0) return "command delegated to the AI (" + controlled + " formation(s) AI-controlled)";
+            _siegeCharges = true;
+            return "command NOT delegated (no formation took it); Charge ordered to " + Charge(team, false) + " formation(s) instead";
+        }
+
+        /// <summary>The stray-spawn test: its soldier built a few seconds into the fight, checked two mission seconds later.</summary>
+        private void TickStray(Mission mission, DateTime now)
+        {
+            if (_stray == null) return;
+            try
+            {
+                if (_strayAt != default && now >= _strayAt)
+                {
+                    _strayAt = default;
+                    _stray.Spawn(mission);
+                }
+
+                _stray.Tick(mission);
+            }
+            catch (Exception ex)
+            {
+                _strayAt = default;
+                _stray = null;
+                _checksFailed++;
+                Log.Error("dev.autotest", ex, "stray-spawn test");
+            }
+        }
+
+        /// <summary>The hand-stone test (sieges): its stone dropped a few seconds into the fight, checked two mission seconds later.</summary>
+        private void TickHandStone(Mission mission, DateTime now)
+        {
+            try
+            {
+                if (_handStoneAt != default && now >= _handStoneAt)
+                {
+                    _handStoneAt = default;
+                    _handStone.Throw(mission);
+                }
+
+                _handStone.Tick(mission);
+            }
+            catch (Exception ex)
+            {
+                _handStoneAt = default;
+                _handStone = null;
+                _checksFailed++;
+                Log.Error("dev.autotest", ex, "hand-stone test");
+            }
+        }
+
+        /// <summary>Siege assault: the siege features' summaries, and their checks.</summary>
+        private void AddSiegeNotes(List<string> notes)
+        {
+            if (_missionSince == default) return;
+            var ammo = SiegeAmmoLogic.LastSummary;
+            string ammoNote;
+            if (ammo == null) ammoNote = "siege ammunition FAILED (it did not run in the assault)";
+            else if (SiegeAmmoLogic.LastPiles + SiegeAmmoLogic.LastEngines == 0) ammoNote = "siege ammunition FAILED (nothing raised: " + ammo + ")";
+            else if (_siege.EnginesBuilt > 0 && SiegeAmmoLogic.LastEngines == 0)
+                ammoNote = "siege ammunition FAILED (" + _siege.EnginesBuilt + " defender engine(s) built, none raised: " + ammo + ")";
+            else ammoNote = "siege ammunition PASS (" + ammo + ")";
+            notes.Add(ammoNote);
+            if (ammoNote.Contains("FAILED")) _checksFailed++;
+            if (HandStoneSplashPatch.Installed)
+            {
+                var stoneNote = _handStone?.Note ?? "hand-stone test not run";
+                notes.Add(stoneNote);
+                if (stoneNote.Contains("FAILED")) _checksFailed++;
+                notes.Add("hand-thrown stones in the battle: " + (HandStoneLogic.LastSummary ?? "none landed among men"));
+            }
+            else
+            {
+                notes.Add("hand-thrown stones FAILED (the splash hook is not installed)");
+                _checksFailed++;
+            }
+
+            notes.Add("siege watch: " + StraySpawnLogic.LastStallLines + " stall line(s) logged");
         }
 
         /// <summary>

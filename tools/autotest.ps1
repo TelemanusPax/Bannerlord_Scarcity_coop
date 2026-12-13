@@ -16,6 +16,13 @@
   unalerted after deployment (the state of soldiers the game's start-of-battle wake-up missed), which tactics.troop_wake
   must wake (the check fails if nothing does); the player attacks in battles 1-3, the looters attack in 4-6, and so
   on.
+  With -Sieges N, N siege assaults follow the field battles (/sns_autotest_sieges:N): the player's party, with the same
+  army, besieges the nearest town of another faction (war is declared for it and peace made again afterwards), the
+  siege camp's preparations are finished at once and the defenders get an engine on every free wall slot, then the
+  siege menu's "Lead an assault" opens the battle, command is delegated to the AI, and after 4 real minutes at
+  fast-forward the test calls the assault off (retreat, not a failure) and lifts the siege. Each assault checks the
+  siege ammunition (piles and engines raised) and the hand-thrown stones' splash hook; every battle but the squad
+  test also checks the stray-spawn repair (a soldier built at the map's corner must be moved onto the map).
   With -UiShots it first opens the mod's windows on the campaign map and saves a screenshot of each next to the
   log (sns_ui_*.png; /sns_autotest_ui).
   With -WithCoop, Coop is loaded but no Coop session runs, as in each player's game before hosting or joining; the
@@ -38,20 +45,30 @@
   When the list of loaded modules differs from the game's last start (with and without -WithCoop, say), the game
   shows an OK-only "Mod change detected" notice (it clears its runtime shader cache) and waits; the script presses
   OK on that exact notice and on nothing else.
+  For the run the game uses its lowest graphics settings in a 1280x720 window at half resolution, so tests take as
+  little of the machine as possible: the script copies the user's Configs\engine_config.txt and BannerlordConfig.txt
+  to %TEMP%\sns_autotest_graphics, lowers the graphics options in engine_config.txt, and once the game has exited
+  (it writes its settings back when it closes) puts both files back byte for byte and deletes the copy. A run that
+  was stopped before it could put them back leaves the copy; the next run (or -RestoreGraphics on its own) puts it
+  back first, but only while engine_config.txt still holds the test's settings, so settings changed since are kept.
+  -KeepGraphics runs with the user's own settings.
   Requires Steam to be running. Refuses to start if Bannerlord is already running.
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 30
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 2   # battle smoke test
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 6 -Squad   # squad test, every variant from both sides
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 1 -Sieges 1   # a field battle, then a siege assault
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 30 -CoopServer   # Coop server process
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -Battles 1 -WithCoop   # Coop loaded, no session
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 2 -WithCoop -LoadSave CoopPrePatchSave   # a copy of a real campaign
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -CoopServer -NoStoryMode -LoadSave CoopPrePatchSave   # as Coop hosts it
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -RestoreGraphics   # put back settings a stopped run left lowered
 #>
 param(
     [int]$Days = 30,
     [int]$Battles = 0,
+    [int]$Sieges = 0,
     [switch]$UiShots,
     [switch]$Squad,
     [switch]$CoopServer,
@@ -59,6 +76,8 @@ param(
     [string]$LoadSave,
     [switch]$NoStoryMode,
     [int]$TimeoutMinutes = 75,
+    [switch]$KeepGraphics,
+    [switch]$RestoreGraphics,
     [string]$GameFolder = 'C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord'
 )
 $ErrorActionPreference = 'Stop'
@@ -68,6 +87,55 @@ $logDir = Join-Path $env:ProgramData 'Mount and Blade II Bannerlord\logs'
 
 if ($CoopServer -and $WithCoop) { throw 'Use -CoopServer or -WithCoop, not both.' }
 if (Get-Process -Name 'Bannerlord*' -ErrorAction SilentlyContinue) { throw 'Bannerlord is already running; close it first.' }
+
+# Graphics for the run (see the description): the lowest value of every graphics option, a small window, half resolution.
+$configDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Configs'
+$engineConfig = Join-Path $configDir 'engine_config.txt'
+$graphicsBackup = Join-Path $env:TEMP 'sns_autotest_graphics'
+$testGraphics = [ordered]@{
+    'display_mode' = '0'; 'display_width' = '1280'; 'display_height' = '720'; 'resolution_scale' = '50.0000'
+    'enable_dynamic_resolution_scale' = '0'; 'texture_budget' = '0'; 'texture_quality' = '0'; 'texture_filtering' = '0'
+    'shader_quality' = '0'; 'foliage_quality' = '0'; 'decal_quality' = '0'; 'water_quality' = '0'; 'terrain_quality' = '0'
+    'lighting_quality' = '0'; 'particle_quality' = '0'; 'particle_detail' = '0'; 'character_detail' = '0'
+    'environment_detail' = '0'; 'shadowmap_type' = '0'; 'shadowmap_filtering' = '0'; 'shadowmap_resolution' = '0'
+    'animation_sampling_quality' = '0'; 'antialiasing_technique' = '0'; 'occlusion_technique' = '0'; 'tesselation' = '0'
+    'enable_cloth_simulation' = '0'; 'enable_flora_sway' = '0'; 'number_of_ragdolls' = '0'; 'postfx_dof' = '0'
+    'postfx_sssss' = '0'; 'postfx_ssr' = '0'; 'postfx_bloom' = '0'; 'postfx_sunshafts' = '0'; 'postfx_streaks' = '0'
+    'postfx_grain' = '0'; 'postfx_lens_flares' = '0'; 'postfx_motion_blur' = '0'; 'postfx_vignette' = '0'
+    'postfx_hexagon_vignette' = '0'; 'postfx_chromatic_aberration' = '0'
+}
+# True while engine_config.txt still holds the test's values (the game rewrites the file when it exits, so values are
+# compared, not bytes).
+function Test-TestGraphics {
+    if (-not (Test-Path -LiteralPath $engineConfig)) { return $false }
+    $values = @{}
+    foreach ($line in [IO.File]::ReadAllLines($engineConfig)) {
+        $i = $line.IndexOf('=')
+        if ($i -gt 0) { $values[$line.Substring(0, $i).Trim()] = $line.Substring($i + 1).Trim() }
+    }
+    foreach ($key in $testGraphics.Keys) { if ($values.ContainsKey($key) -and $values[$key] -ne $testGraphics[$key]) { return $false } }
+    return $true
+}
+# Puts the user's own files back byte for byte and deletes the copy.
+function Restore-UserGraphics([string]$why) {
+    foreach ($saved in Get-ChildItem -LiteralPath $graphicsBackup -File) {
+        [IO.File]::WriteAllBytes((Join-Path $configDir $saved.Name), [IO.File]::ReadAllBytes($saved.FullName))
+    }
+    Remove-Item -LiteralPath $graphicsBackup -Recurse -Force
+    "Graphics: your own settings are back ($why)."
+}
+if (Test-Path -LiteralPath $graphicsBackup) {
+    if (Test-TestGraphics) { Restore-UserGraphics 'left lowered by a run that was stopped' }
+    else {
+        $stale = $graphicsBackup + '_' + (Get-Date -Format 'yyyyMMdd_HHmmss')
+        Rename-Item -LiteralPath $graphicsBackup -NewName (Split-Path $stale -Leaf)
+        "Graphics: a copy from a stopped run was left, but engine_config.txt was changed since; kept your current settings (the old copy is in $stale)."
+    }
+}
+if ($RestoreGraphics) {
+    if (-not (Test-Path -LiteralPath $graphicsBackup)) { 'Graphics: nothing left to put back.' }
+    return
+}
 if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { throw 'Steam is not running; start Steam and sign in first.' }
 
 & (Join-Path $PSScriptRoot 'deploy.ps1') -GameFolder $GameFolder
@@ -82,6 +150,7 @@ $gameArgs = @('/singleplayer')
 if ($CoopServer) { $gameArgs += @('/server', '/coopvisibility', 'None') }
 $gameArgs += @('/sns_autotest', "/sns_autotest_days:$Days")
 if ($Battles -gt 0) { $gameArgs += "/sns_autotest_battles:$Battles" }
+if ($Sieges -gt 0) { $gameArgs += "/sns_autotest_sieges:$Sieges" }
 if ($UiShots) { $gameArgs += '/sns_autotest_ui' }
 if ($Squad) { $gameArgs += '/sns_autotest_squad' }
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
@@ -127,8 +196,8 @@ if ($LoadSave) {
 }
 $gameArgs += ('_MODULES_*' + ($modules -join '*') + '*_MODULES_')
 
-# The harness allows itself 12 more real minutes per battle; wait a little longer than that.
-$waitMinutes = $TimeoutMinutes + 13 * [Math]::Max(0, $Battles)
+# The harness allows itself 12 more real minutes per battle or siege; wait a little longer than that.
+$waitMinutes = $TimeoutMinutes + 13 * [Math]::Max(0, $Battles + $Sieges)
 
 # The game's "Mod change detected" notice: a message box with one OK button that blocks start-up until pressed.
 Add-Type @'
@@ -167,24 +236,51 @@ public static class SnsGameNotice {
 }
 '@
 
-$started = Get-Date
-"Launching: Bannerlord.exe $($gameArgs -join ' ')"
-$p = Start-Process -FilePath $exe -ArgumentList $gameArgs -WorkingDirectory $bin -PassThru
-$deadline = $started.AddMinutes($waitMinutes)
-$noticeSeen = $false
-while (-not $p.WaitForExit(2000)) {
-    if (-not $noticeSeen -and ((Get-Date) - $started).TotalMinutes -lt 15) {
-        $notice = [SnsGameNotice]::PressOk([uint32]$p.Id)
-        if ($notice) { "Game start-up: $notice."; $noticeSeen = $true }
+$graphicsLowered = $false
+$p = $null
+try {
+    if (-not $KeepGraphics -and (Test-Path -LiteralPath $engineConfig)) {
+        New-Item -ItemType Directory -Path $graphicsBackup -Force | Out-Null
+        foreach ($name in 'engine_config.txt', 'BannerlordConfig.txt') {
+            $path = Join-Path $configDir $name
+            if (Test-Path -LiteralPath $path) { Copy-Item -LiteralPath $path -Destination (Join-Path $graphicsBackup $name) -Force }
+        }
+        $graphicsLowered = $true
+        $bytes = [IO.File]::ReadAllBytes($engineConfig)
+        $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+        $text = (New-Object System.Text.UTF8Encoding $bom).GetString($bytes)
+        if ($bom) { $text = $text.Substring(1) }
+        foreach ($key in $testGraphics.Keys) {
+            $text = [regex]::Replace($text, '(?m)^' + [regex]::Escape($key) + '[ \t]*=[^\r\n]*', ($key + ' = ' + $testGraphics[$key]))
+        }
+        [IO.File]::WriteAllText($engineConfig, $text, (New-Object System.Text.UTF8Encoding $bom))
+        "Graphics: lowest settings in a 1280x720 window for the run; your own settings are copied to $graphicsBackup and go back when the game has exited."
     }
-    if ((Get-Date) -ge $deadline) {
-        "TIMEOUT after $waitMinutes minutes; stopping the game."
-        Stop-Process -Id $p.Id -Force
-        $p.WaitForExit(30000) | Out-Null
-        break
+
+    $started = Get-Date
+    "Launching: Bannerlord.exe $($gameArgs -join ' ')"
+    $p = Start-Process -FilePath $exe -ArgumentList $gameArgs -WorkingDirectory $bin -PassThru
+    $deadline = $started.AddMinutes($waitMinutes)
+    $noticeSeen = $false
+    while (-not $p.WaitForExit(2000)) {
+        if (-not $noticeSeen -and ((Get-Date) - $started).TotalMinutes -lt 15) {
+            $notice = [SnsGameNotice]::PressOk([uint32]$p.Id)
+            if ($notice) { "Game start-up: $notice."; $noticeSeen = $true }
+        }
+        if ((Get-Date) -ge $deadline) {
+            "TIMEOUT after $waitMinutes minutes; stopping the game."
+            Stop-Process -Id $p.Id -Force
+            $p.WaitForExit(30000) | Out-Null
+            break
+        }
+    }
+    "Game exited after $([int]((Get-Date) - $started).TotalMinutes) minutes with code $($p.ExitCode)."
+} finally {
+    if ($graphicsLowered) {
+        if ($p -and -not $p.HasExited) { "Graphics: the game is still running, so your settings stay copied in $graphicsBackup; the next run or -RestoreGraphics puts them back." }
+        else { Restore-UserGraphics 'the run is over' }
     }
 }
-"Game exited after $([int]((Get-Date) - $started).TotalMinutes) minutes with code $($p.ExitCode)."
 foreach ($copy in $saveCopies) {
     if (Test-Path -LiteralPath $copy) {
         Remove-Item -LiteralPath $copy -Force
@@ -241,7 +337,7 @@ if ($rgl) {
     Select-String -Path $rgl.FullName -Pattern 'ScarcityAndSteel|Exception' | Select-Object -First 60 | ForEach-Object { $_.Line }
 }
 
-if ($Battles -gt 0 -and $ourLogFresh) {
-    "--- battle smoke test ($Battles requested): battle lines and the verdict"
+if (($Battles + $Sieges) -gt 0 -and $ourLogFresh) {
+    "--- battle smoke test ($Battles field battle(s), $Sieges siege assault(s) requested): battle lines and the verdict"
     Select-String -Path $ourLog -Pattern '\[autotest\] (battle|battles |RESULT)' | ForEach-Object { $_.Line }
 }

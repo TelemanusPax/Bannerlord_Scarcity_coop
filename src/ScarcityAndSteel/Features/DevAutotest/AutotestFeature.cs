@@ -23,7 +23,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// creation with default choices, keeps the player's party out of fights, runs the campaign at fast-forward for N
     /// in-game days, logs a daily summary and a final verdict to the Scarcity & Steel log, and quits the game.
     /// With /sns_autotest_battles:N (default 0) it first runs N real field battles (<see cref="AutotestBattles"/>);
-    /// with /sns_autotest_squad as well, each of them is the squad test (<see cref="AutotestSquad"/>).
+    /// with /sns_autotest_squad as well, each of them is the squad test (<see cref="AutotestSquad"/>). With
+    /// /sns_autotest_sieges:N (default 0) N siege assaults follow them (<see cref="AutotestSiege"/>).
     /// With /sns_autotest_load:NAME it loads the save NAME (a copy the script makes of a real campaign) instead of starting
     /// a new campaign, to check that an ongoing campaign carries on under this build.
     /// It never saves. In a Coop server process it only observes (Coop creates the campaign, no battles) and quits after
@@ -40,6 +41,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static readonly bool IsActive = HasFlag("/sns_autotest");
         private static readonly int TargetDays = ReadIntArg("/sns_autotest_days:", 30);
         private static readonly int TargetBattles = ReadIntArg("/sns_autotest_battles:", 0);
+        private static readonly int TargetSieges = ReadIntArg("/sns_autotest_sieges:", 0);
         private static readonly bool UiShotsRequested = HasFlag("/sns_autotest_ui");
         private static readonly bool SquadRequested = HasFlag("/sns_autotest_squad");
         private static readonly string LoadSaveName = ReadStringArg("/sns_autotest_load:");
@@ -47,7 +49,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>The run loaded an existing save (/sns_autotest_load) instead of starting a new campaign.</summary>
         internal static bool LoadedSave => IsActive && LoadSaveName != null;
 
-        private static double MaxRunMinutes => MaxRealMinutes + TargetBattles * MinutesPerBattle;
+        private static double MaxRunMinutes => MaxRealMinutes + (TargetBattles + TargetSieges) * MinutesPerBattle;
 
         private AutotestBattles _battles;
         private string _battlesSkipped;
@@ -220,7 +222,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>Hands over to the battle smoke test when battles were requested; false when there are none to run.</summary>
         private bool StartBattles()
         {
-            if (TargetBattles <= 0) return false;
+            if (TargetBattles + TargetSieges <= 0) return false;
             if (NetworkRole.CoopActive)
             {
                 _battlesSkipped = "Coop " + NetworkRole.Name + " process";
@@ -228,8 +230,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return false;
             }
 
-            Enter(Phase.Battles, "running " + TargetBattles + " field battle(s) before the day soak");
-            _battles = new AutotestBattles(TargetBattles, SquadRequested);
+            Enter(Phase.Battles, "running " + TargetBattles + " field battle(s)" + (TargetSieges > 0 ? " and " + TargetSieges + " siege assault(s)" : string.Empty) +
+                                 " before the day soak");
+            _battles = new AutotestBattles(TargetBattles, TargetSieges, SquadRequested);
             return true;
         }
 
@@ -749,9 +752,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>The battles part of the RESULT line ("" when no battles were requested).</summary>
         private string DescribeBattles()
         {
-            if (TargetBattles <= 0) return string.Empty;
+            if (TargetBattles + TargetSieges <= 0) return string.Empty;
             if (_battles != null) return "battles " + _battles.Summary + " (" + _battles.Totals + "), ";
-            return "battles " + (_battlesSkipped != null ? "skipped (" + _battlesSkipped + ")" : "not started (0 run / 0 failed of " + TargetBattles + ")") + ", ";
+            return "battles " + (_battlesSkipped != null
+                ? "skipped (" + _battlesSkipped + ")"
+                : "not started (0 run / 0 failed of " + (TargetBattles + TargetSieges) + ")") + ", ";
         }
 
         private static bool HasFlag(string flag)
@@ -814,6 +819,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             if (!IsActive) return;
             Log.Info("[autotest] enabled: " + TargetDays + " days" + (TargetBattles > 0 ? " after " + TargetBattles + " field battle(s)" : string.Empty) +
+                     (TargetSieges > 0 ? (TargetBattles > 0 ? " and " : " after ") + TargetSieges + " siege assault(s)" : string.Empty) +
                      ". All saving is blocked in this session.");
             var block = new HarmonyMethod(AccessTools.Method(typeof(AutotestFeature), nameof(BlockSave))) { priority = Priority.First };
             var targets = new List<(string Name, System.Reflection.MethodInfo Method)>();
