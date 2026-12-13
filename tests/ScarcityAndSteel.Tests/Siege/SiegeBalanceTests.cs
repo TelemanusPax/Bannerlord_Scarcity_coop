@@ -76,7 +76,7 @@ namespace ScarcityAndSteel.Tests.Siege
         public void Siege_settings_live_in_the_sieges_area_under_siege_keys()
         {
             var siege = SettingsCatalog.All.Where(d => d.Area == SettingsCatalog.AreaNames.Siege).ToList();
-            Assert.Equal(9, siege.Count);
+            Assert.Equal(14, siege.Count);
             Assert.All(siege, d => Assert.StartsWith("siege.", d.Key));
             Assert.Contains(siege, d => d.Key == K.SiegeDefence && d.Kind == SettingKind.Bool);
         }

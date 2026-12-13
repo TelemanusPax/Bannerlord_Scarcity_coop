@@ -12,6 +12,11 @@ namespace ScarcityAndSteel.Core.Settings
         public const string SiegeAi = "siege.ai.enabled";
         public const string SiegeAiAssaultRatio = "siege.ai.assault_ratio";
         public const string SiegeAiRequireEngine = "siege.ai.require_engine";
+        public const string SiegeAmmo = "siege.ammo.enabled";
+        public const string SiegeAmmoLevel1 = "siege.ammo.level1_mult";
+        public const string SiegeAmmoLevel3 = "siege.ammo.level3_mult";
+        public const string SiegeHandStones = "siege.hand_stones.enabled";
+        public const string SiegeHandStonesMaxHurt = "siege.hand_stones.max_hurt";
     }
 
     public static partial class SettingsCatalog
@@ -37,6 +42,24 @@ namespace ScarcityAndSteel.Core.Settings
                 "The besiegers' strength must be at least this many times the defenders' before the AI assaults.");
             Bool(a, K.SiegeAiRequireEngine, true, "AI waits for a ram or siege tower",
                 "The AI assaults only once it has built a battering ram or a siege tower, or a wall section is down.");
+            Bool(a, K.SiegeAmmo, true, "More ammunition for defenders",
+                "In a siege assault the defenders have several times the ammunition, more the stronger the walls: the " +
+                "stone piles on the walls (stones and fire pots) and the defenders' catapults and ballistas start with " +
+                "that many times their load, and every defender, players included, has that many quivers, bags of bolts " +
+                "and stacks of throwing weapons in all (each is filled up again from the extra supply once it is down to " +
+                "a third). The attackers' ammunition is unchanged.");
+            Float(a, K.SiegeAmmoLevel1, 4, 1, 20, "Defender ammunition, walls level 1 (x)",
+                "Ammunition of the defenders of a settlement whose walls are at level 1, as a multiple of normal. Level 2 " +
+                "gets the value halfway to the level 3 setting.");
+            Float(a, K.SiegeAmmoLevel3, 8, 1, 20, "Defender ammunition, walls level 3 (x)",
+                "Ammunition of the defenders of a settlement whose walls are at level 3 (fully upgraded), as a multiple " +
+                "of normal.");
+            Bool(a, K.SiegeHandStones, true, "Hand-thrown stones hurt one or two men",
+                "A stone a soldier throws by hand from the walls hurts at most the number of men below: the one it hits " +
+                "and the others closest to where it lands, instead of everyone within about a metre. Stones from " +
+                "catapults and fire pots, thrown or launched, are unchanged.");
+            Int(a, K.SiegeHandStonesMaxHurt, 2, 1, 10, "Hand-thrown stones: most men hurt",
+                "How many men one stone thrown by hand may hurt, the one it hits directly included.");
         }
     }
 }
