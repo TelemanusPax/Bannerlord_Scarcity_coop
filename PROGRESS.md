@@ -2,6 +2,50 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.6.0: co-op sieges, spears first, veteran cohesion, auto-resolve armour, tournament crashes, rarer mercenaries, a crash fix (2026-12-13)
+
+The user asked for five things and for 1.6.0 to continue their co-op campaign *PreDef*: two players defending a siege
+together (both break in, wait inside, defend together; Coop refused the second player), soldiers preferring spears,
+with a pasted rule taken as the condition for the sidearm ("Troops can switch to their sidearms if the number of
+dismounted enemies who are closer than 2m is greater than the number of mounted enemies who are closer than 50m"),
+auto-resolve counting the improved armour "in terms of scaling and favoring the fights", horses that hit tournament
+walls hurting horse and rider, higher-tier infantry keeping close to their unit even when charging, and tavern
+mercenaries five times rarer.
+
+Done:
+
+- Co-op sieges (CO31, CO32; `CoopSiegeFeature`): breaking in stays available while the assault is fought (Coop's
+  "Not available while a player is involved in this siege." is lifted while no player besieges), and Coop's
+  conversation hold no longer freezes the besieging party for a player inside its walls, so the second player can
+  break in before the assault too and the besiegers assault while both wait inside.
+- Spears first (AT35) and veteran infantry keep together (AT36): `SpearsFirstLogic` with a postfix on
+  `SetAiRelatedProperties`; `VeteranCohesionLogic` with a transpiler on `ParallelUpdateFormationMovement`. The
+  autotest measures both (odd battles steered, even ones only counted). The first cohesion rule measured veterans from
+  the formation's middle and isolated them more (flank soldiers are always far from it); the final one compares each
+  veteran with his formation's soldiers within 20 m: isolated 10.2% of moving looks against 13.3% (10 battles; modest
+  and varying from battle to battle).
+- Auto-resolve (AT34): `armour.autoresolve.weight` 1 replaces `armour.autoresolve.strength` 0.5. A test build also
+  counted armour in troop strength; it was taken out while chasing the crash below and left out (it changes every AI
+  decision built on strength).
+- Crash fix (CA18; `LooterZonesFeature`): three of the first five 1.6.0 autotests crashed in TaleWorlds.Native
+  (0xc0000005 at 0x4fd478). The dumps showed the engine's map path query (`IScene.GetPathDistanceBetweenAIFaces`,
+  scripting interface id 947, the native function at 0x4fd3b0) reading a face through a garbage pointer, the first time during `AiPartyThinkBehavior.OnNewGameCreated`. The game's
+  `FindPointAroundPosition` passes the centre's face to it unchecked; the looter rules' fallback (1.5.0) could start
+  from a point in the sea (face -1). Every looter search now starts only from valid land. 5-day run: 152 refused, PASS;
+  a copy of *PreDef* refused 45 in 3 days, the first a second after time started, so the user's 1.5.0 campaign was
+  exposed.
+- Tournament crashes (CV21), mercenary rarity (RE43, `recruit.mercenaries.rarity` 5).
+- Docs: feature docs, README, COMPATIBILITY (testing status, 36 models, 68 patch classes), DECISIONS, PLAYTEST "New in
+  1.6.0", settings regenerated (400). Version 1.6.0.
+- Checks on the final build (mod build 85e39778): 0 warnings; 1474 unit tests pass; check-patches 68 of 68 with
+  Coop's folder; check-coop RESULT PASS (13 methods shared). Autotests on the fix: 5 days and 4 battles PASS; a copy of *PreDef* on a Coop server
+  for 3 days PASS (0 errors, the two expected renamed-key warnings, the siege hooks in order around Coop's, save folder
+  unchanged); 1 day and 2 battles on the final build PASS. No game crash since the fix.
+- The setup exe (`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt from main: version 1.6.0, mod build
+  85e39778. It replaces the 1.5.0 exe (mod build 5e2802c5); both players need the new one.
+- Next: PLAYTEST "New in 1.6.0" with both players on *PreDef* (the siege rows need two players); any feedback on how
+  spears first and cohesion look in battle.
+
 ## Version 1.5.0: the 1.5.0 feature list, and saves that load again (2026-12-11)
 
 The user asked for eleven changes (javelins against horses, heavy throwables against shields, companion limit and
