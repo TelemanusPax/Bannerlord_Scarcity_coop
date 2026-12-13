@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using ScarcityAndSteel.Features.Cavalry;
 using ScarcityAndSteel.Features.Skills;
+using ScarcityAndSteel.Features.Tactics;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -479,6 +480,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
             var team = mission.PlayerTeam;
             _playerSide = team?.Side ?? _playerSide;
+            // Spears first and veteran cohesion (1.6.0): odd battles steer, even battles only count, as the comparison.
+            var measureOnly = _number % 2 == 0;
+            SpearsFirstLogic.MeasureOnly = measureOnly;
+            VeteranCohesionLogic.MeasureOnly = measureOnly;
+            SpearsFirstLogic.LastSummary = null;
+            VeteranCohesionLogic.LastSummary = null;
             var charged = Charge(team, false);
             var main = mission.MainAgent;
             var mainNote = "no player agent";
@@ -502,7 +509,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Log.Info(Tag + "deployment over " + Seconds((DateTime.UtcNow - _missionSince).TotalSeconds) + " s into the mission; player " +
                      (team != null && team.IsPlayerGeneral ? "is" : "is NOT") + " the general; formations " + DescribeFormations(team) + "; " +
                      CountLancers(team) + " riders with couchable lances; Charge ordered to " + charged + " formation(s); " + mainNote +
-                     "; fast-forward " + (mission.IsFastForward ? "on" : "OFF") + ".");
+                     "; fast-forward " + (mission.IsFastForward ? "on" : "OFF") + "; spears first and veteran cohesion " +
+                     (measureOnly ? "only counting (comparison)" : "steering") + ".");
             Enter(Step.Fighting);
         }
 
@@ -804,6 +812,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (_groupNote != null && _groupNote.Contains("FAILED")) _checksFailed++;
                 if (_crashNote != null && _crashNote.Contains("FAILED")) _checksFailed++;
                 notes.Add("cleave by every agent: " + CleaveDamageModel.Stats());
+                notes.Add(SpearsFirstLogic.LastSummary ?? "spears first: no summary (off, or no battle logic)");
+                notes.Add(VeteranCohesionLogic.LastSummary ?? "veteran cohesion: no summary (off, or no battle logic)");
             }
 
             if (_logic != null)
@@ -829,6 +839,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (_number >= _total)
             {
                 Log.Info("[autotest] battles finished: " + Summary + " (" + Totals + "), errors so far " + Log.ErrorCount + ".");
+                SpearsFirstLogic.MeasureOnly = false;
+                VeteranCohesionLogic.MeasureOnly = false;
                 Enter(Step.Finished);
                 return;
             }
