@@ -101,6 +101,17 @@ $cds = $modAsm.GetType('ScarcityAndSteel.Features.Coop.CoopDialogState', $true)
 Report 'PlayerPartyInteractionDialogState.HasActiveState / Phase (march together)' ([bool]$cds.GetProperty('Found', $st).GetValue($null)) ''
 $tpn = $modAsm.GetType('ScarcityAndSteel.Features.Towns.CoopTournamentPrizeNamePatch', $true)
 Report 'TournamentUIController.GetPreparationPrizeName (three tournament prizes)' ($null -ne $tpn.GetMethod('Resolve', $st).Invoke($null, @())) ''
+$csh = $modAsm.GetType('ScarcityAndSteel.Features.Coop.CoopSiegeHoldPatch', $true)
+$csh.GetMethod('Resolve', $st).Invoke($null, @()) | Out-Null
+$nulls = @(Get-NullMembers $csh @('_target'))
+Report 'ConversationPartyHold.TryEngage (co-op sieges: besiegers not held for players inside)' ($nulls.Count -eq 0) ($nulls -join ', ')
+$hid = $null
+try {
+    $gim = ($coopAsms | Where-Object { $_.GetName().Name -eq 'GameInterface' } | Select-Object -First 1).GetType('GameInterface.GameInterfaceModule', $false)
+    if ($gim) { $hid = $gim.GetField('HarmonyId', $st).GetRawConstantValue() }
+} catch { $hid = "unreadable: $($_.Exception.GetBaseException().Message)" }
+$ourId = $modAsm.GetType('ScarcityAndSteel.Features.Coop.CoopSiege', $true).GetField('CoopHarmonyId', $st).GetRawConstantValue()
+Report "Coop's Harmony id is $ourId (co-op sieges: break-in during an assault)" ($hid -eq $ourId) "(Coop's is '$hid')"
 $isServer = $role.GetMethod('FindCoopIsServer', $st).Invoke($null, @())
 Report 'Common.ModInformation.IsServer (server flag)' ($null -ne $isServer) ''
 $session = $role.GetMethod('FindCoopSession', $st).Invoke($null, @())

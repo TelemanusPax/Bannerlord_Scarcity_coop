@@ -1,6 +1,7 @@
 namespace ScarcityAndSteel.Core.Settings
 {
-    // Owner: co-op march package (docs/features/coop.md, decisions CO11-CO19). Co-op uses the host's settings.
+    // Owner: co-op march package (docs/features/coop.md, decisions CO11-CO19) and co-op sieges (CO31-CO32).
+    // Co-op uses the host's settings.
     public static partial class K
     {
         public const string CoopMarch = "coop.march.enabled";
@@ -8,6 +9,8 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CoopMarchJoinDistance = "coop.march.join_distance";
         public const string CoopMarchCheckSeconds = "coop.march.check_seconds";
         public const string CoopMarchResumeSeconds = "coop.march.resume_seconds";
+        public const string CoopSiegeBreakIn = "coop.siege.break_in";
+        public const string CoopSiegeFreeBesiegers = "coop.siege.free_besiegers";
     }
 
     public static partial class SettingsCatalog
@@ -31,6 +34,20 @@ namespace ScarcityAndSteel.Core.Settings
             Float(a, K.CoopMarchResumeSeconds, 1f, 0f, 30f, "Marching: seconds before resuming",
                 "After your own order is done (or the conversation ends), your party must stand idle this long, with the " +
                 "campaign running, before it follows the leader again.");
+            Bool(a, K.CoopSiegeBreakIn, true, "Sieges: break in during an assault",
+                "Co-op only. Coop greys out \"Break in to help the defenders\" once the assault on a town or castle that a " +
+                "player defends has begun (\"Not available while a player is involved in this siege.\"). With this on, a " +
+                "player who could break in before the assault (at war with the besiegers, not with the defenders) still " +
+                "can while it is being fought: they pay the usual break-in losses, enter, and join the running siege " +
+                "battle beside the defending player. Never while a player is among the besiegers, and \"Assault the " +
+                "siege camp\" stays blocked.");
+            Bool(a, K.CoopSiegeFreeBesiegers, true, "Sieges: besiegers still assault",
+                "Co-op only, decided by the host. A player who breaks into a besieged town before the assault restarts " +
+                "their encounter with the besieging lord, and Coop holds that lord as if in a conversation until the " +
+                "player leaves: the besiegers never decide to assault while the player waits inside, and a second " +
+                "player who breaks in is told another player is interacting with them. With this on that lord is not " +
+                "held for a player inside the walls, as in single-player: the besiegers assault when they are ready " +
+                "and every player inside defends together.");
         }
     }
 }
