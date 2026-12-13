@@ -11,6 +11,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CoopMarchResumeSeconds = "coop.march.resume_seconds";
         public const string CoopSiegeBreakIn = "coop.siege.break_in";
         public const string CoopSiegeFreeBesiegers = "coop.siege.free_besiegers";
+        public const string CoopStraySpawns = "coop.stray_spawns.enabled";
     }
 
     public static partial class SettingsCatalog
@@ -48,6 +49,13 @@ namespace ScarcityAndSteel.Core.Settings
                 "player who breaks in is told another player is interacting with them. With this on that lord is not " +
                 "held for a player inside the walls, as in single-player: the besiegers assault when they are ready " +
                 "and every player inside defends together.");
+            Bool(a, K.CoopStraySpawns, true, "Battles: troops that appear off the map",
+                "When a player's game leaves a co-op battle, Coop hands the battle to another player and sends in the " +
+                "reserves without a place to stand: the game puts them at the corner of the map, outside it, and the engine " +
+                "then drops them on whatever walkable ground it finds, which can be out of the fight. With this on, a soldier " +
+                "about to be built at the corner gets his side's reinforcement point instead (the base game never builds " +
+                "troops there). In sieges the log also says, once a minute, when nearly all the attackers have stopped " +
+                "moving, so a stalled assault shows in the log.");
         }
     }
 }
