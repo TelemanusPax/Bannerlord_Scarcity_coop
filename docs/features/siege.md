@@ -1,12 +1,16 @@
-# Siege defence: stronger defenders, a 1:2 auto-resolve, a patient AI
+# Siege defence: stronger defenders, a 1:2 auto-resolve, a patient AI, more ammunition, gentler hand stones
 
 Sieges work package. The user's request: in a siege the defenders are worth two attackers each ("a lower ratio of
 1:2"), in auto-resolve outcomes and in battle, where every defender gets +100 % health and +100 % damage.
-(Stockpiles and refugees belong to the food package.)
+(Stockpiles and refugees belong to the food package.) 1.7.0 adds the user's requests "For sieges, defensive
+ammunition should be increased by 5x. This includes arrows, fireballs, stones. This would additionally be cool if the
+ammunition also scaled based on a city upgrade. So maybe a range of like 4x-8x ammo." and "Regular stones thrown by
+hand should barley have any AOE and kill/deal damage to 1-2 Units Max. Stones launched by catapult should remain the
+same as vanilla. Fireball should also remain same as vanilla for both thrown and launched".
 
-Code: `src/ScarcityAndSteel.Core/Siege/SiegeBalance.cs` (pure maths, unit tested in `tests/ScarcityAndSteel.Tests/Siege`),
-`src/ScarcityAndSteel/Features/Siege` (game side), settings in `src/ScarcityAndSteel.Core/Settings/Areas/Siege.cs`
-(area "Sieges").
+Code: `src/ScarcityAndSteel.Core/Siege/SiegeBalance.cs` and `SiegeAmmo.cs` (pure maths, unit tested in
+`tests/ScarcityAndSteel.Tests/Siege`), `src/ScarcityAndSteel/Features/Siege` (game side), settings in
+`src/ScarcityAndSteel.Core/Settings/Areas/Siege.cs` (area "Sieges").
 
 "Siege assault" below means the besieged settlement's side fighting off an assault on its walls (map event type
 Siege; in battle a mission with siege team AI, or the lord's hall fight that follows it). Sally-outs and battles
@@ -31,6 +35,48 @@ besieged side: troops, heroes and players.
 * Applies in campaign and custom-battle sieges.
 * Message (`siege.defender.notify`): at the start of the assault, "Siege assault: the defenders fight with 2x health and
   deal 2x damage to the attackers."
+
+### Defenders' ammunition by wall level (`siege.ammo`, 1.7.0)
+
+* Siege assaults only (campaign and custom battle; not sally-outs or battles outside the walls), defenders only.
+* Multiplier from the walls the battle is fought at: the scene's level tag ("level_1" to "level_3"; the campaign picks
+  it from the settlement's wall upgrade, a custom battle from the chosen level). Level 1 gets
+  `siege.ammo.level1_mult` (4), level 3 `siege.ammo.level3_mult` (8), level 2 halfway (6). An unknown level counts as 1.
+* Stone piles (stones and fire pots) and the defenders' engines (mangonels, ballistas and their fire versions): each
+  one's stock is multiplied once (rounded, at most 999), while it is untouched: a pile still at its starting count, an
+  engine still at its starting count less the shot the game loads at the start. Looked at every 5 seconds, because
+  engines are set up after the battle starts. A pile or engine already used, or already set by Coop, is left alone.
+* Soldiers: after deployment, every second, each defender (the AI soldiers this machine runs and its own player) whose
+  quiver, bag of bolts or stack of throwing weapons (javelins, axes, knives, throwing stones) is down to a third is
+  filled up again from an extra supply of (multiplier - 1) full loads per stack, given when the soldier is first seen.
+  A stack cannot hold more than its item's maximum, hence the refills. Stones and fire pots carried from the piles are
+  not refilled (the piles hold the extra). The attackers' ammunition is unchanged.
+* A pile's and an engine's look (the pile of stones, the shots beside an engine) follow the count through a shader
+  value; a count above the normal full one only shows a full pile.
+* Nothing is saved; this is not the retired arrow logistics (AT31), only the siege battle's own ammunition.
+* Log: one line when the assault starts ("defenders' ammunition x6; 9 stone pile(s) 108 -> 648, ...") and a summary
+  when it ends ("Siege ammunition (walls level 2, x6): ...; topped up N time(s) with M item(s)").
+
+### Hand-thrown stones hurt one or two men (`siege.hand_stones`, 1.7.0)
+
+* The game's splash damage (`Mission.MissileAreaDamageCallback`) first lists every man within 1.2 m of where a missile
+  with a small area effect landed (2.8 m for a big one such as a fire pot), leaving out the man it hit directly, the
+  thrower and the dead, then hurts each of them. A transpiler inserts one call between the two: for a hand-thrown
+  stone the list keeps only the men closest to where it landed, so the stone hurts at most
+  `siege.hand_stones.max_hurt` (2) men, the one hit directly included (1 hit directly + 1 nearby; with no direct hit,
+  the 2 closest).
+* A hand-thrown stone is an item a stone pile on the walls hands out (`boulder`) that the game does not mark as burning;
+  the catapults' stones are a separate item (`boulder_projectile`, same class and flags, so only the item tells them
+  apart) and pass unchanged, as do fire pots, thrown or launched.
+* The damage itself (to the men who are still hurt) is the game's own.
+* Log: a summary per battle ("Hand-thrown stones: N landed among men, M of them would have hurt more than 2; K men
+  spared").
+* The autotest's siege builds six soldiers in a ring a metre across, puts a pile stone into the game's table of
+  missiles in flight, and calls the game's own splash damage for it landing on the head of one of them (the engine's
+  call when such a stone lands): the game lists the men in reach, the hook cuts the list, the game hurts those left.
+  2026-12-13: 5 others in reach, 4 spared, 1 hurt. Stones launched with the siege engines' call to land among the
+  soldiers made no splash (with a rigid body the stone left the table at once, without one it never hit them), hence
+  the direct call. The campaign's item file (SandBoxCore) gives both stones `AffectsArea`, the small splash.
 
 ### Siege auto-resolve at 1:2 (`siege.autoresolve`)
 
@@ -88,6 +134,11 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 | `siege.ai.enabled` | true | |
 | `siege.ai.assault_ratio` | 2 | 0.5-10 |
 | `siege.ai.require_engine` | true | |
+| `siege.ammo.enabled` | true | |
+| `siege.ammo.level1_mult` | 4 | 1-20 |
+| `siege.ammo.level3_mult` | 8 | 1-20 |
+| `siege.hand_stones.enabled` | true | |
+| `siege.hand_stones.max_hurt` | 2 | 1-10 |
 
 `sns.status` shows the three features with their numbers and how often the AI held an assault back this session.
 
@@ -100,6 +151,9 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 | Battle-start message | Machines with a local player |
 | Auto-resolve decorator | Where battles are simulated: single player or the Coop server (Coop's clients do not simulate) |
 | AI assault Postfix | Where the campaign AI runs (the authority); guarded with `NetworkRole.IsAuthority` |
+| Ammunition: piles and engines | Every machine, on its own copy of each pile and engine, when untouched |
+| Ammunition: refills | The machine that runs the soldier (its own player and its AI soldiers) |
+| Hand-thrown stones | Where the splash is computed: the thrower's machine (Coop's prefix lets it run only there) |
 
 ## 3. How state reaches both players
 
@@ -112,6 +166,12 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
   as is; the decorator is deterministic, so whichever machine computes the hit gets the same number.
 * Auto-resolve and the AI change campaign results only on the authority; Coop replicates the casualties and the
   siege's progress as it does for vanilla.
+* Ammunition: every machine raises the same untouched piles and engines by the same multiplier (the host's settings),
+  so the counts Coop sends between machines (pile counts, the mangonels' shared supply, which Coop only ever lowers)
+  agree. Refills change a soldier's weapon amounts on the machine that runs him; the other machines' copies of him get
+  their amounts from Coop's own equipment sync, which sets them with each of his actions.
+* Hand-thrown stones: Coop computes a splash only on the thrower's machine and sends the resulting hits; the trimmed
+  list is what it sends.
 
 ## 4. Save safety
 
@@ -129,6 +189,12 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
   (absent on a dedicated server).
 * If another mod replaces the combat simulation or damage model without calling the previous one, our decorator may
   not be reached; the log says when the damage model could not be registered.
+* Hand-thrown stones share `Mission.MissileAreaDamageCallback` with Coop's prefix (`check-coop.ps1`: 15 shared methods
+  with 1.7.0). Our transpiler changes the body that Coop's prefix lets run; neither can skip the other. If the game's
+  method changes so that the insertion point is not found, the patch is not installed, the log warns, and stones are
+  vanilla (`sns.status` says "splash hook NOT installed").
+* Ammunition in co-op: a pile Coop has already synchronised to a used count before our first look stays as Coop set
+  it (not raised). Not seen in play yet.
 
 ## 6. Playtest checklist
 
@@ -150,6 +216,13 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
    defender's health bar is the same length on both machines; a client's hero defending takes half damage and keeps
    the right hit points after the battle; no errors in the Scarcity & Steel log on either machine or the server.
 8. Turn each toggle off in the campaign settings: the next battle, simulation tick or AI check is vanilla again.
+9. 1.7.0, defend a town with level 1 walls, then one with level 3 walls: the log's first siege line says x4, then x8.
+   Stone piles last about four (eight) times as long; a mangonel fires about four (eight) times as many shots; your
+   own quiver fills up again when it is down to a third, about three (seven) times; the attackers' quivers are normal.
+10. 1.7.0, throw stones by hand from the walls into a crowd on a ladder: each stone hurts the man it hits and at most one
+   more; a stone launched by a mangonel and a fire pot (thrown or launched) still hurt everyone in reach. The battle's
+   summary line counts the stones that would have hurt more. With `siege.hand_stones.max_hurt` 1 a stone hurts only
+   the man it hits (or, with no direct hit, the one closest).
 
 ## 7. Decisions
 
@@ -172,3 +245,9 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 * AI ratio 2 by default, as specified: at exactly 2:1 an auto-resolved assault is a coin toss, so AI assaults happen at
   2:1 or (because the vanilla decision is random and grows more willing with time) usually somewhat above it.
 * Engine or breach required: the siege camp's work keeps mattering after the auto-resolve stopped rewarding it.
+* 1.7.0 ammunition by wall level (SG7): the wall level is "the city upgrade" a siege scene shows; 4x at level 1 to 8x at
+  level 3 is the range the user named, with level 2 at 6x near the 5x first asked for. Raising the untouched current
+  count (not the starting count) because the game sets an engine's count to its start less one when the battle begins
+  and Coop may have set a pile before we look; refills from a supply because a stack cannot exceed its item's maximum.
+* 1.7.0 hand-thrown stones (SG8): trimming the list of victims leaves the game's damage, the direct hit and every other
+  missile untouched; the pile's item id is the only thing that tells a hand-thrown stone from a catapult's.

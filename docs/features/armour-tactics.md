@@ -188,6 +188,11 @@ and out of reach. Otherwise the soldier is in polearm mode:
 When the sidearm is allowed, the game's weights come back. The log has one line per battle ("Spears first
 (steering): N soldier(s) with a polearm and a sidearm; in polearm mode X% of M look(s) with the polearm in hand, ...").
 
+In sieges and sally-outs (1.7.0, DECISIONS AT37) soldiers are only weighted: nobody is made to take the polearm back
+up, and a soldier working a siege engine, a stone pile or a ladder, or waiting in a ladder's queue, is left to the game
+entirely (his weights come back). The user's request: the battle tactics "should not alter the AI during sieges"; in
+the user's co-op siege on 1.6.0 soldiers were made to take the polearm up 475 times.
+
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
 | `tactics.spears.enabled` | true | | Spears first |
@@ -200,7 +205,11 @@ When the sidearm is allowed, the game's weights come back. The log has one line 
 
 The user's request: higher-tier infantry should stay close to the allies of their own unit even when charging, still
 charge as fast as they can, and a lone veteran among recruits should not run ahead and get picked off (DECISIONS AT36).
-Every half second of a battle or siege, once deployment is over, `VeteranCohesionLogic` looks at each AI foot soldier the
+Field battles only since 1.7.0 (AT37): siege assaults and sally-outs run as the game has them unless
+`tactics.cohesion.sieges` is on, as the user asked ("on previous mod changes for tighter unit formations based on troop
+tiers, this should not alter the AI during sieges"). In the user's co-op siege on 1.6.0 it slowed veterans 119 times and
+each half-second check took 37.7 ms (crowded walls and ladders), against 0.6-0.9 ms in the autotest's field battles.
+Every half second of a field battle, once deployment is over, `VeteranCohesionLogic` looks at each AI foot soldier the
 machine runs of battle tier `tactics.cohesion.min_tier` (4) or more (heroes count as 7) in an infantry formation of at
 least `tactics.cohesion.allies` + 2 soldiers. It holds the veteran to `tactics.cohesion.slow_speed` (35%) of its speed
 while all of these are true:
@@ -233,6 +242,7 @@ leading alone half a second later at W% of full speed (L look(s)); slowed K time
 | `tactics.cohesion.radius` | 5 | 2-15 | Allies of the same formation closer than this (m) count as with the veteran |
 | `tactics.cohesion.allies` | 2 | 1-8 | Fewer allies than this within the radius means alone |
 | `tactics.cohesion.slow_speed` | 0.35 | 0.1-1 | Share of its speed a veteran leading alone is held to |
+| `tactics.cohesion.sieges` | false | | Also in siege assaults and sally-outs (1.7.0; a battle against the besiegers' camp is a field battle) |
 
 ## 2. Where each part runs
 
@@ -338,6 +348,9 @@ leading alone half a second later at W% of full speed (L look(s)); slowed K time
 11. Veteran cohesion (1.6.0): a few tier 5-6 infantry in one formation with many recruits; order a charge. Expect the
    veterans to run with the recruits instead of far ahead of them, and to charge at full speed once they're among
    them. Log: "Veteran cohesion (steering): ... slowed K time(s)".
+12. Sieges (1.7.0): defend or attack a siege assault. Expect no "Veteran cohesion" line for it (turn
+   `tactics.cohesion.sieges` on and it comes back); the "Spears first" line reports no soldier made to take the polearm
+   up; men at engines, stone piles and ladders keep at them.
 
 
 ## 7. Decisions
@@ -381,3 +394,10 @@ leading alone half a second later at W% of full speed (L look(s)); slowed K time
   is slowed, so veterans with their unit still charge at full speed. He is measured against the soldiers around him,
   not the formation's middle, which flank soldiers are always far from. The game's speed-limit call is swapped in its
   caller, since the small method itself can be inlined there.
+* Out of sieges (AT37, 1.7.0): the user asked that the tier-based formation change not alter the AI during sieges.
+  Veteran cohesion runs in field battles only unless `tactics.cohesion.sieges` is on (a new key, off: nothing changes
+  for anyone who never set it). Spears first keeps only its weights in sieges and never forces a weapon change there,
+  and leaves anyone at an engine, a stone pile or a ladder entirely to the game: forcing a weapon change can take a man
+  off the object he is working, and the siege AI expects those men to stay put. The attackers who froze on the ladders
+  in the user's co-op siege froze after a player's game left the battle (CO33); this keeps the mod's steering out of
+  the siege AI as asked whatever the cause.

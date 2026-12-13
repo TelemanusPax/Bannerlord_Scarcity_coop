@@ -49,6 +49,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.4.0: arrow logistics removed (DECISIONS AT31) and the arena's tournament panel (TW11-TW13) | Unit tests (1,335). Automated runs on 2026-12-10, 1 in-game day each: with `-UiShots` and 2 battles, and with Coop v0.1.8 loaded, no session and 3 battles. Both passed with 0 errors and all 53 patch classes applied. Logistics: the test put 17 Ammunition Supplies into the main party, a town's market and stash and a lord's party, as an older save would hold them, and the sweep a load runs took all 17 out; none were anywhere at the end of the run. In all 5 battles every soldier with arrows, bolts or throwing weapons (419 each time) started with a full quiver; a crossbow's loaded bolt counts, since the base game loads crossbows at spawn. Arena: the panel showed beside the arena's menu with no popup and took only the mouse. It stepped aside for the tournament leaderboard and the encyclopedia and came back after each. Two towns were tracked at once, then untracked; *Hide*, the *Tournaments elsewhere* option and *Back to town center* with the list up all worked. The screenshots show the panel clear of the map's town names. check-patches 53 of 53 with Coop's folder; check-coop PASS (12 methods shared with Coop). Setup `--check`: Coop's 88 files and the mod's 26 match. Not used in game yet: the panel by hand, alone or in co-op, and loading a real 1.3.x save that holds supplies. |
 | 1.5.0: javelins against horses and shields, auto-resolve armour, companions (limit and XP), every start unlocked, looters, tournaments (bets, prizes, co-op duels), trade tips, and saves (DECISIONS S12-S13) | Unit tests (1,443). Outside the game: check-patches 63 of 63 with Coop's folder; check-coop PASS (12 methods shared with Coop). The save repair, with the game's own save library on the user's saves (read only): the string table is the only unreadable archive of about 111,000, and afterwards the game's `LoadContext.LoadString` reads all 9,885 strings back exactly; on 6,000 readable archives the rebuilt folders and entries equal the game's. Automated runs on 2026-12-11 (final mod build 5e2802c5): a copy of the user's day-177 co-op save hosted on a Coop server (unlisted, `/coopvisibility None`) for 3 in-game days: PASS, 0 errors; the repair read the 196,460-byte text, and the in-memory saves at the start and end read in full with only the refill timers in pieces (the longest string 27,527 bytes). Fresh campaigns: `-UiShots` with 2 battles PASS and Coop v0.1.8 loaded, 1 day, PASS, both 0 errors; after one day the refill timers already needed pieces. In every run the tournament duel draw (eight matches of two with the two players in match one; with one player the game's own draw) and the retired-ammunition sweep passed, and the save folder was unchanged. Trade tips: shown on a market's trade screen, mouse only, out of the way of an item's tooltip and back, Hide and Show, every figure at Trade 150, gone with the screen; the screenshots show it above the market's centre. Not used in game yet: a real co-op tournament (the duel, the three prizes, the bets screen), hiring past the old companion limit, javelins and shields in a battle the player watches, the looters' paths over weeks, auto-resolve outcomes, the new-campaign screen's starts, companion XP, and every co-op path. |
 | 1.6.0: co-op sieges, spears first, veteran cohesion, the whole armour curve in auto-resolve, crashes in tournaments, rarer mercenaries, and a crash fix in the looter rules (DECISIONS AT34-AT36, CV21, RE43, CO31-CO32, CA18) | Unit tests (1,474). Outside the game: check-patches 68 of 68 with Coop's folder; check-coop PASS (13 methods shared with Coop). Automated runs on 2026-12-12 and 2026-12-13 on fresh campaigns with 4 battles each (odd battles steered, even ones only counted, AT35-AT36): spears first held the sidearm in 0% of the looks where the rule allowed only the polearm, against 17-27% when counted (18 battles); veterans steered by the final cohesion rule were isolated in 10.2% of their moving looks against 13.3% (10 battles; modest and varying); the forced horse crash passed in every battle. Three of the first five runs crashed in the engine's map path query (`TaleWorlds.Native.dll` offset 0x4fd478); the dumps and the game's code traced it to the looter rules' point search from off the walkable map, a bug since 1.5.0 (CA18). With the fix: 5 days and 4 battles PASS (152 such searches refused), and a copy of the user's co-op save *PreDef* hosted on a Coop server (unlisted, `/coopvisibility None`) for 3 in-game days PASS: 0 errors, 68 patch classes, the two expected warnings for the renamed keys, the co-op siege hooks installed in the right order around Coop's, 45 off-map searches refused (the first a second after time started), and the save folder unchanged; a last run of 1 day and 2 battles on the final build PASS (80 refused). Not used in game yet: a siege defended by two players (the break-in during an assault relies on Coop taking the player into the running battle), a player's own tournament crash, and how spears first and cohesion look by eye. |
+| 1.7.0: sieges left to the game's AI, defenders' ammunition by wall level, gentler hand stones, the co-op reserve repair (DECISIONS AT37, SG7, SG8, CO33) | Unit tests (1,541). Outside the game: check-patches 70 of 70 with Coop's folder; check-coop PASS (15 methods shared with Coop, none skippable by a prefix of ours). Automated runs on 2026-12-13 on fresh campaigns with the new siege battle (an assault on Danustica, walls level 2, led by the player with command handed to the AI; war declared for it and peace made again): defenders' ammunition x6 (a stone pile 12 -> 72, 8 engines 160 -> 960, defenders' quivers topped up), veteran cohesion off and spears first with no forced weapon change in the siege, the stray-spawn check PASS in field battle and siege, the game's splash for a pile stone landing on one of six men cut to 1 other hurt (5 in reach, 4 spared), the siege watch silent at its final threshold, 0 errors. The first stray-spawn repair (moving soldiers found standing at the corner) never acted: the engine moves a soldier built there at once, some 700 and 1,300 m away, so the place is now set before the build. Stones launched with the siege engines' call made no splash among men, so the hand-stone check calls the game's splash directly. A copy of the user's co-op save *PreDef* hosted on a Coop server (unlisted, `/coopvisibility None`) for 2 in-game days: PASS, 0 errors, 70 patch classes applied with Coop, the two expected warnings for the keys renamed in 1.6.0, the co-op siege hooks in order around Coop's, the save folder unchanged. Graphics lowered for each run and put back afterwards. Not tried with two players. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result, but no run writes a save file and loads it back, and removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -136,8 +137,8 @@ Each feature has four items:
 | 5 Template recruit rarities | `army.rarity.*` | every machine (called on authority) | Coop's volunteer sync | – | Low |
 | 5 Battle tactics | `tactics.*` | mission | battle sync | – | Medium |
 | 5 Battle-ready troops | `tactics.troop_wake*` | mission (each game's own AI soldiers) | nothing to send (local AI state); the woken soldiers' actions through battle sync | – | Low |
-| 5 Spears first (1.6.0) | `tactics.spears.*` | mission (each game's own AI soldiers) | nothing to send (local AI state); the weapon in hand through battle sync | – | Low |
-| 5 Veteran infantry keep together (1.6.0) | `tactics.cohesion.*` | mission (each game's own AI soldiers) | nothing to send (local speed limit); movement through battle sync | – | Low |
+| 5 Spears first (1.6.0; weights only in sieges since 1.7.0) | `tactics.spears.*` | mission (each game's own AI soldiers) | nothing to send (local AI state); the weapon in hand through battle sync | – | Low |
+| 5 Veteran infantry keep together (1.6.0; field battles only since 1.7.0) | `tactics.cohesion.*` | mission (each game's own AI soldiers) | nothing to send (local speed limit); movement through battle sync | – | Low |
 | 6 Cavalry AI | `cav.gallop/lance/cycle/spread/push/follow/fear.*` | mission | battle sync | – | Medium |
 | 6 Charge combat and horse damage | `cav.impact/knockdown/weight/horse_damage.*` | every machine (attacker's machine per hit) | Coop's blow transfer | – | Low |
 | 6 Horse crashes (tournaments since 1.6.0) | `cav.crash.*` | mission (the rider's machine) | Coop's mount sync (dismount) and death replication | – | Medium |
@@ -164,6 +165,8 @@ Each feature has four items:
 | 13 Stronger siege defenders | `siege.defender.*` | every machine (agent build; hits on the attacker's machine) | same rule; Coop's health copy and blow transfer | – | Medium |
 | 13 Siege auto-resolve at 1:2 | `siege.autoresolve.*` | authority | Coop's sync of battle results | – | Low |
 | 13 Patient besieging AI | `siege.ai.*` | authority | Coop's siege sync | – | Low |
+| 13 Defenders' ammunition by wall level (1.7.0) | `siege.ammo.*` | mission: piles and engines on every machine; refills on the soldier's machine | the same raise of untouched counts everywhere; Coop's pile, mangonel and equipment sync | – | Medium |
+| 13 Hand-thrown stones hurt one or two men (1.7.0) | `siege.hand_stones.*` | mission: the thrower's machine (inside Coop's prefix on the same method) | Coop sends the hits the splash computed | – | Medium |
 | 14 A tournament in every town | `towns.tournaments.*` | authority | Coop's tournament list | – | Low |
 | 14 Three tournament prizes (1.5.0) | `towns.tournament_prizes.enabled` | every machine (the set); extras added on authority | the same set computed everywhere; Coop's roster sync for the extras | – | Low |
 | 14 Tournament bets ×15 (1.5.0) | `towns.tournament_bets.*` | every machine (the maximum bet, checked on Coop's server) | same rule, host's settings | – | Low |
@@ -172,6 +175,7 @@ Each feature has four items:
 | 14 Trade tips in town markets (1.5.0) | `towns.trade_panel.*` | local UI | not shared (each player's own rumours) | – | Low |
 | Co-op: march together | `coop.march.*` | the follower's game (co-op client) | Coop's sync of the follower's own orders; plain chat lines to the leader | – | Medium |
 | Co-op: player duels in tournaments (1.5.0) | `towns.tournament_duels.enabled` | authority (Coop's server draws the bracket) | Coop's shared tournament (bracket and live matches) | – | Medium |
+| Co-op: troops that appear off the map (1.7.0) | `coop.stray_spawns.*` | mission: a prefix on `Mission.SpawnAgent` on every machine | nothing to send: Coop's postfix announces the soldier at the place the prefix gave | – | Low |
 | Co-op: sieges together (1.6.0) | `coop.siege.*` | the break-in menu on players' games; the besieger hold on Coop's server | Coop's own break-in, battle join, siege mission and assault start | – | High (relies on Coop's private code; not tried with two players) |
 | Settings screen and hotkeys | `ui.*` | local UI | not shared (personal) | `settings.ini` | Low |
 
@@ -1053,6 +1057,32 @@ DECISIONS RE42).
 - **Save safety:** nothing saved.
 - **Co-op risk: Low.**
 
+### Defenders' ammunition by wall level (`siege.ammo.*`, 1.7.0)
+
+- **Where it runs:** the mission, siege assaults only, defenders only. Every machine raises each untouched stone pile
+  and defenders' engine of its own copy of the battle once (x4 at wall level 1 to x8 at level 3, from the scene's level
+  tag); the machine that runs a soldier (its AI soldiers and its own player) refills his arrows, bolts and throwing
+  weapons from an extra supply when a stack is down to a third. No Harmony patch.
+- **How state reaches both players:** the raise is the same on every machine (the host's multiplier on the same
+  untouched counts), so the counts Coop synchronises agree: its siege-machine replicator sends pile counts, and its
+  mangonel supply sync only ever lowers a count. Refilled weapon amounts reach the other machines through Coop's
+  equipment sync of each agent's actions.
+- **Save safety:** nothing saved.
+- **Co-op risk: Medium.** Relies on Coop's pile and mangonel sync treating the raised counts like any other count; a
+  pile Coop has already set to a used count before our first look stays as Coop set it. Not yet watched in co-op.
+
+### Hand-thrown stones hurt one or two men (`siege.hand_stones.*`, 1.7.0)
+
+- **Where it runs:** wherever the game computes a missile's splash: a transpiler on `Mission.MissileAreaDamageCallback`
+  that trims the list of men a hand-thrown stone hurts to `siege.hand_stones.max_hurt` (2), the man hit directly
+  included. Coop v0.1.8 has a prefix on the same method that lets it run only on the thrower's machine, so in co-op it
+  runs there. Catapult stones and fire pots are unchanged.
+- **How state reaches both players:** Coop sends the hits the thrower's machine computed.
+- **Save safety:** nothing saved.
+- **Co-op risk: Medium.** A shared method with Coop (`tools/dev/check-coop.ps1` lists 15 with 1.7.0; Coop's prefix
+  can skip the body, our transpiler can't skip anything). If a game update moves the insertion point, the patch stays
+  out, the log warns and stones are vanilla.
+
 ## 14. Towns (`towns.*`)
 
 ### A tournament in every town (`towns.tournaments.*`)
@@ -1213,6 +1243,26 @@ fought, wait inside together and defend it together (see [coop](docs/features/co
   outside the game by `tools/dev/check-coop.ps1`; the late join into a running siege mission is Coop's mission layer,
   which its own tests don't cover for sieges. Not tried with two players. If Coop's hold method isn't found, the log
   says so once and besiegers are held as before; if the postfix order isn't as expected, the log has an error.
+
+## Co-op: troops that appear off the map (`coop.stray_spawns.*`)
+
+New in 1.7.0 (see [coop](docs/features/coop.md), DECISIONS CO33): when a player's game leaves a co-op battle, Coop
+hands the battle to another player, and the reserves it fields there were sent to the map's corner, outside the
+battle; the engine then drops such a soldier on whatever walkable ground it finds. They now get their side's
+reinforcement point before they are built. In sieges a once-a-minute log line reports stalled attackers.
+
+- **Where it runs:** every machine, in field battles, sieges and sally-outs: a prefix on the game's `Mission.SpawnAgent`
+  that, when the place the game is about to give a soldier is within a metre of (0, 0) and outside the battle area,
+  writes his side's reinforcement point into the build data (the game's own spawn frame for his troop's formation, or
+  where a soldier of his side was last built). A soldier still found at the corner after he is built is moved on the
+  next tick.
+- **How state reaches both players:** nothing of ours is sent. Coop's two postfixes on `SpawnAgent` (a shared method:
+  `tools/dev/check-coop.ps1` lists 15 with 1.7.0) announce the soldier after he is built, at the place the prefix gave;
+  our prefix never skips the method.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** It touches only soldiers the base game never builds there. The attackers who froze on the
+  ladders after the hand-over in the user's siege are not explained by it: that state is inside Coop's hand-over and
+  was not reproduced on one PC.
 
 ## Settings screen and hotkeys (`ui.*`)
 

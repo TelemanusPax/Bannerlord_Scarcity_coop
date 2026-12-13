@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,49 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.7.0
+
+Version 1.7.0 continues *PreDef* as well: load it and every change below is in force. No default changed; the new
+switches are new settings, so nothing in the save is ignored.
+
+- Sieges are left to the game's AI: veteran infantry keep together (the tighter formations by troop tier) runs in
+  field battles only and no longer slows soldiers on walls and ladders (the setting "Veterans: also in sieges" brings
+  it back). Spears first no longer makes anyone change weapons in a siege, and leaves soldiers at engines, stone piles
+  and ladders alone.
+- Defenders' ammunition in a siege assault, by the walls: x4 at level 1, x6 at level 2, x8 at level 3. Stone piles,
+  fire pots, the defenders' mangonels and ballistas, and every defender's arrows, bolts and throwing weapons (a quiver
+  fills up again when it is down to a third, until the extra is used up). The attackers' ammunition is unchanged.
+- Stones thrown by hand from the walls hurt at most 2 men: the one hit and the closest other. Catapult stones and fire
+  pots, thrown or launched, are unchanged.
+- Co-op: when one player's game leaves a battle, Coop hands it to the other player, and the reserves it sent in after
+  that were sent to the corner of the map, outside it; the game then dropped them on whatever ground it found, which
+  could be out of the fight. They now come in at their side's reinforcement point. In sieges the log says once a minute
+  when nearly all attackers have stopped moving.
+
+### Co-op: two players
+
+- [ ] **S1** A hosts *PreDef* with 1.7.0 and B joins. **Expect:** both join as before; no ERROR lines in either log or
+  the server log.
+- [ ] **S3** Defend a siege assault together (as in 1.6.0). **Expect:** each game's log has "[siege.ammo] siege
+  assault, walls level N: defenders' ammunition xM; ..." when it starts and "Siege ammunition (...)" when it ends; the
+  stone piles and the mangonel last several times as long; your quiver fills up when it is down to a third. A stone
+  thrown by hand into a crowd on a ladder brings down at most 2 men; at the end the log has "Hand-thrown stones: ...".
+  No "Veteran cohesion" line for the siege, and the "Spears first" line says no one was made to take the polearm up.
+- [ ] **S3** If one of you leaves (or crashes) while the siege battle runs: on the other game the attackers' new
+  reserves come in at their side's reinforcement point and join the assault; none stand idle away from the fight. The
+  log has "[coop.stray_spawns] N soldier(s) the game would have put at the map's corner given their side's
+  reinforcement point instead". If the attackers on the ladders stop moving anyway, the log
+  has "[coop.stray_spawns] siege watch: ..." lines a minute apart. Send that game's `ScarcityAndSteel_client.log`,
+  `Coop_client.log`, and from the player whose game crashed the newest folder in `Documents\Mount and Blade II
+  Bannerlord\Coop Crash Reports` (look through it for anything personal first).
+
+### Either player (real game)
+
+- [ ] **S2** Custom battle, siege, as the defender, with walls level 1 and then level 3. **Expect:** the log's
+  "[siege.ammo]" line says x4, then x8; stone piles and engines last that many times as long.
+- [ ] **S3** Settings (Ctrl+F10): each 1.7.0 part has its own switch and numbers (`siege.ammo.*`,
+  `siege.hand_stones.*`, `tactics.cohesion.sieges`, `coop.stray_spawns.enabled`).
 
 ## New in 1.6.0
 
