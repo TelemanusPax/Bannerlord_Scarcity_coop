@@ -2,6 +2,54 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.7.0: sieges left to the game's AI, defenders' ammunition by wall level, gentler hand stones, the co-op reserve repair (2026-12-13)
+
+The user reported from a co-op siege defence on 1.6.0: a few minutes in, the friend's game crashed ("we ran into an
+error, would you like to fix this now?") seconds after leaving a mangonel they had fired about 8 times (after throwing
+fire pots and dropping one); afterwards, on the host, the attackers froze, "standing halfway up ladders". They asked
+that the tier-based formation change not alter the AI in sieges, for the defenders' ammunition at 4x-8x by the town's
+upgrade (arrows, fire pots, stones), for hand-thrown stones that hurt 1-2 men (catapult stones and fire pots as in the
+game), and for test runs on minimum graphics with their own settings put back afterwards.
+
+Done:
+
+- Test runs on minimum graphics: `tools/autotest.ps1` copies the user's graphics files aside, runs the game on the
+  lowest settings in a 1280x720 window, and puts them back when the game has exited (`-KeepGraphics` skips it,
+  `-RestoreGraphics` puts back a copy a stopped run left). Memory `test-runs-minimum-graphics`.
+- Sieges left to the game's AI (AT37): veteran cohesion runs in field battles only (`tactics.cohesion.sieges`, off,
+  brings it back); spears first only weights in sieges and leaves men at engines, piles, ladders and ladder queues to
+  the game. The user's 1.6.0 siege log: cohesion 37.7 ms per check there (0.6-0.9 ms in field battles), spears first
+  made men take the polearm up 475 times.
+- Defenders' ammunition (SG7, `siege.ammo.*`): x4 at wall level 1, x6 at 2, x8 at 3, for stone and fire-pot piles, the
+  defenders' engines and every defender's arrows, bolts and throwing weapons (refilled from a supply).
+- Hand-thrown stones (SG8, `siege.hand_stones.*`): a transpiler in `Mission.MissileAreaDamageCallback` keeps at most 2
+  men in the splash list of a pile stone (the campaign's `boulder`, `AffectsArea`, 1.2 m); catapult stones and fire
+  pots unchanged.
+- The co-op reserve repair (CO33, `coop.stray_spawns.enabled`): a prefix on `Mission.SpawnAgent` gives a soldier his
+  side's reinforcement point when the game is about to build him at the map's corner, as it did with Coop's reserves
+  after the hand-over. The first version moved soldiers found standing at the corner; the autotest showed the engine
+  moves them away at once, to ground of its own choosing, so it never acted. Plus the siege watch (stalled attackers
+  logged once a minute, the other machine's soldiers counted apart). The ladder freeze itself is not reproduced.
+- Autotest: `-Sieges N` adds siege assaults led by the player against the nearest enemy town (war declared and peace
+  made again, siege camp finished, 4 defender engines built, command handed to the AI, called off after 240 s), with
+  checks for the ammunition, a dropped pile stone among six soldiers, a soldier sent to the corner, and the watch.
+- Docs: feature docs (siege, armour-tactics, coop), README, COMPATIBILITY, DECISIONS AT37, SG7, SG8, CO33, PLAYTEST "New
+  in 1.7.0", settings regenerated. Version 1.7.0.
+- Checks on the final build: 0 warnings; 1541 unit tests pass; check-patches 70 of 70 with Coop's folder; check-coop
+  RESULT PASS (15 methods shared, `Mission.SpawnAgent` the new one: Coop has two postfixes there; none skippable).
+  Autotests: 1 day, 1 field battle and 1 siege PASS (0 errors; siege ammunition x6; stray spawn PASS in both, through
+  the repair; the siege watch silent); the final build's siege PASS with the hand-stone check (5 in reach, 4 spared, 1
+  hurt); a copy of *PreDef* on a Coop server for 2 days PASS (0 errors, the two old renamed-key warnings, the siege hooks
+  in order, the save folder unchanged). Graphics lowered for every run and put back after each.
+- The setup exe (`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt from main: version 1.7.0, mod build 2a700a3c
+  (`--check` clean). It replaces the 1.6.0 exe (mod build 85e39778); both players need the new one.
+- The friend's crash is not explained: there is no crash report from today on this PC, and the host's logs end
+  without errors. Needed from the friend's PC: the newest folder in `Documents\Mount and Blade II Bannerlord\Coop Crash
+  Reports`, `ScarcityAndSteel_client.log` and `Coop_client.log` in `C:\ProgramData\Mount and Blade II Bannerlord\logs`.
+  A possible link (not shown): on 1.6.0 spears first could force a weapon change on the friend's own soldiers working
+  the engines and piles, which AT37 stops.
+- Next: the user's co-op siege with 1.7.0 (PLAYTEST "New in 1.7.0"); the friend's crash files.
+
 ## Version 1.6.0: co-op sieges, spears first, veteran cohesion, auto-resolve armour, tournament crashes, rarer mercenaries, a crash fix (2026-12-13)
 
 The user asked for five things and for 1.6.0 to continue their co-op campaign *PreDef*: two players defending a siege
