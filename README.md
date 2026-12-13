@@ -53,6 +53,9 @@ Windows may warn that it protected your PC from an unrecognised app, because the
 Run anyway. Its log is `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`. `ScarcityAndSteel-Setup.exe --check` only
 checks (exit code 0 means ready), and `--help` lists the other options.
 
+If a game crashes, `ScarcityAndSteel-CrashReport.exe` collects the files that explain it into one zip: see
+[Logs and troubleshooting](#logs-and-troubleshooting).
+
 ## Load order
 
 Scarcity & Steel declares Coop as an **optional dependency**, so the launcher always puts it **after Coop** when both
@@ -965,6 +968,15 @@ Every setting, with its console key, default and range (generated from the mod's
   feature off with its setting; the mod never switches a feature off by itself, because that could make co-op
   machines disagree.
 - Coop's own logs are `Coop_client.log` and `Coop_server.log` in the game's `bin\Win64_Shipping_Client` folder.
+  They start over each time the game starts.
+- After a crash, run `ScarcityAndSteel-CrashReport.exe` (the host sends it to the friend like the setup) **before
+  starting the game again**, and send the zip it saves on the Desktop (`ScarcityAndSteel-CrashReport-<date>_<time>.zip`,
+  usually under 1 MB). It takes Bannerlord's, Scarcity & Steel's and Coop's logs, Coop's and Bannerlord's crash
+  folders, what Windows recorded about the game stopping, the setup's log and the launcher's module list. It uploads
+  nothing and changes nothing. Steam ids, network addresses, the Windows user name and the PC's name are replaced by
+  placeholders; player names stay; memory dumps are left out. `about.txt` in the zip lists every file taken or left
+  out. The other player can run it too, for the battle as their game saw it. Windows may warn about an unrecognised
+  app, as with setup: More info → Run anyway.
 
 ## Saves and uninstalling
 

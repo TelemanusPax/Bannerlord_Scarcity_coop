@@ -180,9 +180,9 @@ switches are new settings, so nothing in the save is ignored.
   reserves come in at their side's reinforcement point and join the assault; none stand idle away from the fight. The
   log has "[coop.stray_spawns] N soldier(s) the game would have put at the map's corner given their side's
   reinforcement point instead". If the attackers on the ladders stop moving anyway, the log
-  has "[coop.stray_spawns] siege watch: ..." lines a minute apart. Send that game's `ScarcityAndSteel_client.log`,
-  `Coop_client.log`, and from the player whose game crashed the newest folder in `Documents\Mount and Blade II
-  Bannerlord\Coop Crash Reports` (look through it for anything personal first).
+  has "[coop.stray_spawns] siege watch: ..." lines a minute apart. Then both of you run
+  `ScarcityAndSteel-CrashReport.exe` (the player whose game crashed before starting the game again, since Coop's
+  logs start over) and send the zips it saves on the Desktop.
 
 ### Either player (real game)
 

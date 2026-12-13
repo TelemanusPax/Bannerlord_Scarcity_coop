@@ -27,6 +27,8 @@ src/ScarcityAndSteel/             net472 game assembly
   Features/<Area>/                game-facing code per area
 src/ScarcityAndSteel.Setup/       net472 console exe: ScarcityAndSteel-Setup, the players' co-op setup (lead only)
   Core/                           its game-independent parts, also compiled into the tests (Setup/SetupCoreTests)
+src/ScarcityAndSteel.CrashReport/ net472 console exe: ScarcityAndSteel-CrashReport, a player's crash files in one zip
+  Core/                           what it takes and replaces, also compiled into the tests (CrashReport/CrashReportCoreTests)
 tests/ScarcityAndSteel.Tests/<Area>/   xunit tests (net8.0) for Core
 module/ScarcityAndSteel/          static module content (SubModule.xml, ModuleData, GUI)
 docs/features/<area>.md           per-area notes that feed README, COMPATIBILITY, PLAYTEST, DECISIONS
@@ -118,7 +120,7 @@ day soak; the days are counted after them.
 
 ### Co-op setup (ScarcityAndSteel-Setup.exe)
 
-What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST12.
+What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST13.
 
 * `dotnet build ScarcityAndSteel.sln -c Release` builds the mod, then the setup: it zips the staged module
   (`artifacts\module\ScarcityAndSteel`) into the exe and copies the exe to `artifacts\setup`. The banner's
@@ -160,6 +162,22 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   install identical mod files.
 * `tools/deploy.ps1` replaces a module folder that setup installed (`.sns-setup`), and setup replaces a dev deploy
   whose files differ from its own copy.
+
+### Crash report (ScarcityAndSteel-CrashReport.exe)
+
+What players see is in the README's "Logs and troubleshooting"; the choices are DECISIONS ST14.
+
+* The solution build copies it to `artifacts\crash-report`. It has its own version (`<Version>` in its csproj) and
+  shares the setup's Steam and SubModule.xml readers (linked from `src/ScarcityAndSteel.Setup/Core`). A change to it
+  needs no mod version: the mod build stays the same.
+* Try it without touching the Desktop: `ScarcityAndSteel-CrashReport.exe --out <folder> --no-open --no-wait`
+  (`--days <n>` sets how far back crash folders and numbered logs are taken, default 14). It only reads; the zip is
+  the one file it writes.
+* What it takes and what it replaces are in `Core/FileRules.cs` and `Core/Redactor.cs`, with unit tests. After a
+  change, run it on a PC with real logs and check the zip: no number in the SteamID64 range (2^56 to 2^57 - 1), no
+  address followed by a port, no `Users\<name>`, no PC name, and the `Version=a.b.c.d` strings still there.
+* When reading a report, Steam ids are already placeholders; still mask any you find (`7656...`) before quoting, and
+  don't repeat player names.
 
 ## 4. Infrastructure API (src/ScarcityAndSteel/Infrastructure)
 
