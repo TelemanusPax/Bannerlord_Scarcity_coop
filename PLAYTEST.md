@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,35 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.7.2
+
+Version 1.7.2 continues your campaign. Both of you need it (Coop refuses different versions), but only the host's
+settings matter for a co-op campaign.
+
+- Your settings (main menu → *Scarcity & Steel*, or Ctrl+F10 there) now apply to every campaign you play or host,
+  saved ones included. The first time a saved campaign loads with 1.7.2, its own copy of the settings is replaced by
+  yours, and the log lists every value that changed. In co-op the host's settings apply to everyone, as before.
+- Ctrl+F10 also opens the settings in the main menu and on the party, inventory, clan and kingdom screens; not in
+  battles. In a co-op campaign you joined they are read-only: the host's.
+- When Esc or Ctrl+F10 does nothing, the log says why (a line starting "[settings-ui]").
+
+### Co-op: two players
+
+- [ ] **S1** Before hosting, A opens the settings in the main menu (Ctrl+F10 or *Scarcity & Steel*), changes a value
+  you can see in play (for example the skill XP multiplier), presses Save, then hosts the campaign and B joins.
+  **Expect:** A's server log (`ScarcityAndSteel_server.log`) has "Settings: N value(s) in this save's copy differed
+  from the main-menu settings, which apply to every campaign (S14): ..." the first time; both join messages show the
+  same fingerprint, and the change is in force for both of you.
+- [ ] **S1** On the campaign map both of you press Ctrl+F10, then Esc → *Scarcity & Steel*. **Expect:** the settings
+  window opens read-only: "This co-op campaign's settings: the host's." If it doesn't open, the log has a
+  "[settings-ui]" line saying why; send the zip from `ScarcityAndSteel-CrashReport.exe`.
+
+### Either player (real game)
+
+- [ ] **S2** Single-player: change a setting in the main menu and load a saved campaign. **Expect:** the change is in
+  force (Ctrl+F10 shows it) and the log has the "Settings: ... differed" line. Change it again in the campaign's
+  window and Save: in force at once, and the main menu's settings show it too.
 
 ## New in 1.7.1
 

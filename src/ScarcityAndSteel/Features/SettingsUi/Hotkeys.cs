@@ -14,15 +14,27 @@ namespace ScarcityAndSteel.Features.SettingsUi
     {
         public static bool Enabled => SettingsService.LocalDefaults.GetBool(K.UiSettingsScreen);
 
-        /// <summary>True on the frame the configured key (with its modifier) goes down.</summary>
-        public static bool Pressed(string settingKey)
+        /// <summary>True on the frame the configured key (with its modifier) goes down, unless a text field has the keyboard.</summary>
+        public static bool Pressed(string settingKey) => Check(settingKey, out var typingIn) && typingIn == null;
+
+        /// <summary>
+        /// True on the frame the configured key (with its modifier) goes down. <paramref name="typingIn"/> names the
+        /// focused layer when a text field has the keyboard: the key is then meant for that field, not for the mod.
+        /// </summary>
+        public static bool Check(string settingKey, out string typingIn)
         {
+            typingIn = null;
             try
             {
                 if (!Enabled || !TryGetKey(settingKey, out var key)) return false;
-                if (!Input.IsKeyPressed(key)) return false;
-                if (ScreenManager.FocusedLayer != null && ScreenManager.FocusedLayer.IsFocusedOnInput()) return false; // typing
-                return ModifierDown(SettingsService.LocalDefaults.GetInt(K.UiHotkeyModifier));
+                if (!Input.IsKeyPressed(key) || !ModifierDown(SettingsService.LocalDefaults.GetInt(K.UiHotkeyModifier))) return false;
+                var focused = ScreenManager.FocusedLayer;
+                if (focused != null && focused.IsFocusedOnInput())
+                {
+                    typingIn = (string.IsNullOrEmpty(focused.Name) ? "a layer" : focused.Name) + " (" + focused.GetType().Name + ")";
+                }
+
+                return true;
             }
             catch (Exception ex)
             {

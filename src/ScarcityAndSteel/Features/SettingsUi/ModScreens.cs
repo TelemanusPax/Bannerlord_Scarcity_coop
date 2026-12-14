@@ -48,7 +48,19 @@ namespace ScarcityAndSteel.Features.SettingsUi
 
         public static void OpenSettings()
         {
-            OverlayHost.Open(SettingsMovie, new SettingsVM(() => Defer(OpenSkillTree), () => Defer(OpenControlGroups)));
+            var screen = TaleWorlds.ScreenSystem.ScreenManager.TopScreen?.GetType().Name;
+            var opened = false;
+            try
+            {
+                opened = OverlayHost.Open(SettingsMovie, new SettingsVM(() => Defer(OpenSkillTree), () => Defer(OpenControlGroups)));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("settings-ui", ex, "building the settings window");
+            }
+
+            Log.Info("[settings-ui] settings window " + (opened ? "opened" : "could not open") + " on " + (screen ?? "no screen") +
+                     " (" + (SettingsService.InCampaign ? "campaign, role " + NetworkRole.Name : "main menu") + ").");
         }
 
         /// <summary>The skill tree (SkillTreeScreen opens it: perk icons, character alert, Classic view).</summary>

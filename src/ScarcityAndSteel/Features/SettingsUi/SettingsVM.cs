@@ -7,10 +7,10 @@ using TaleWorlds.Library;
 namespace ScarcityAndSteel.Features.SettingsUi
 {
     /// <summary>
-    /// The settings screen over <see cref="SettingsCatalog"/>. Edits working copies; Save applies them:
-    ///  * main menu: this machine's local defaults (SettingsService.SaveLocalDefaults),
-    ///  * in a campaign: the campaign's settings (SettingsService.TrySetCampaign), stored with the next save;
-    ///    read-only where SettingsService.CanEditCampaign says no (Coop clients), with its reason shown.
+    /// The settings screen over <see cref="SettingsCatalog"/>. Edits working copies; Save writes this machine's settings
+    /// (SettingsService.SaveLocalDefaults), which are global (DECISIONS S14): in the main menu and in a campaign this
+    /// machine runs (single-player, the co-op server) alike, and a running campaign takes them at once. Read-only where
+    /// SettingsService.CanEditCampaign says no (Coop clients, who run with the host's settings), with its reason shown.
     /// The Interface area (hotkeys, menu entry) is personal: it is always read from and saved to this machine's local
     /// defaults, so it stays editable for Coop clients and never changes the campaign.
     /// </summary>
@@ -51,14 +51,15 @@ namespace ScarcityAndSteel.Features.SettingsUi
             {
                 _readOnly = !SettingsService.CanEditCampaign(out var reason);
                 _original = Settings.Current;
-                ModeText = "This campaign's settings (from " + SettingsService.Source + "). They are stored in the save.";
                 if (_readOnly)
                 {
+                    ModeText = "This co-op campaign's settings: the host's.";
                     note = reason + " Interface settings are personal and can still be changed here.";
                 }
                 else
                 {
-                    note = "Save applies the changes at once. \"Save as defaults\" also keeps them for new campaigns.";
+                    ModeText = "Your settings, for this campaign and every campaign you play or host (" + SettingsService.LocalFilePath + ").";
+                    note = "Save applies the changes at once.";
                     if (NetworkRole.IsCoopServer) note += " Co-op players keep the settings they joined with until they reconnect.";
                 }
             }
@@ -66,8 +67,9 @@ namespace ScarcityAndSteel.Features.SettingsUi
             {
                 _readOnly = false;
                 _original = SettingsService.LocalDefaults;
-                ModeText = "This machine's defaults for new campaigns (" + SettingsService.LocalFilePath + ").";
-                note = "Campaigns keep their own copy: change a running campaign from its Esc menu.";
+                ModeText = "Your settings, for every campaign you play or host (" + SettingsService.LocalFilePath + ").";
+                note = "They apply to new campaigns, to saved ones from their next load and to the co-op campaigns you host. " +
+                       "When you join someone else's co-op campaign, the host's settings apply.";
             }
 
             _working = _original;
@@ -162,81 +164,44 @@ namespace ScarcityAndSteel.Features.SettingsUi
         {
             try
             {
-                if (!_campaignMode)
+                if (!_readOnly)
                 {
-                    if (!SettingsService.SaveLocalDefaults(_working, out var error))
+                    // This machine's settings (S14): the main menu and a campaign this machine runs edit the same ones,
+                    // and a running campaign takes them at once.
+                    var values = _campaignMode ? WithPersonal(_working, _personal) : _working;
+                    if (!SettingsService.SaveLocalDefaults(values, out var error))
                     {
                         StatusText = "Not saved: " + error;
                         return;
                     }
 
                     _original = _working;
-                    StatusText = "Saved to " + SettingsService.LocalFilePath + ".";
-                    Log.Info("Settings screen: local defaults saved, fingerprint " + _working.Fingerprint() + ".");
+                    _personalOriginal = _personal;
+                    StatusText = _campaignMode
+                        ? "Saved: in force now and for every campaign you play or host."
+                        : "Saved to " + SettingsService.LocalFilePath + ". They apply to every campaign you play or host.";
+                    Log.Info("Settings screen: settings saved " + (_campaignMode ? "in the campaign" : "in the main menu") +
+                             ", fingerprint " + values.Fingerprint() + ".");
                     return;
                 }
 
-                var messages = string.Empty;
-                if (SharedChanged)
-                {
-                    if (SettingsService.TrySetCampaign(_working, out var reason))
-                    {
-                        _original = _working;
-                        messages = "Saved for this campaign.";
-                        Log.Info("Settings screen: campaign settings changed, fingerprint " + _working.Fingerprint() + ".");
-                    }
-                    else
-                    {
-                        messages = "Campaign settings not saved: " + reason;
-                    }
-                }
-
+                // A co-op client: the campaign's settings are the host's; only the personal Interface settings are saved.
                 if (PersonalChanged)
                 {
                     if (SettingsService.SaveLocalDefaults(WithPersonal(SettingsService.LocalDefaults, _personal), out var error))
                     {
                         _personalOriginal = _personal;
-                        messages += (messages.Length > 0 ? " " : string.Empty) + "Interface settings saved on this machine.";
+                        StatusText = "Interface settings saved on this machine.";
                     }
                     else
                     {
-                        messages += (messages.Length > 0 ? " " : string.Empty) + "Interface settings not saved: " + error;
+                        StatusText = "Interface settings not saved: " + error;
                     }
                 }
-
-                StatusText = messages;
             }
             catch (Exception ex)
             {
                 Log.Error("settings-ui", ex, "save");
-                StatusText = "Not saved: " + ex.Message;
-            }
-            finally
-            {
-                UpdateState();
-            }
-        }
-
-        /// <summary>Campaign mode: keep the values on screen as this machine's defaults for new campaigns.</summary>
-        public void ExecuteSaveAsDefaults()
-        {
-            try
-            {
-                var values = WithPersonal(_working, _personal);
-                if (SettingsService.SaveLocalDefaults(values, out var error))
-                {
-                    _personalOriginal = _personal;
-                    StatusText = "Saved as this machine's defaults for new campaigns" +
-                                 (SharedChanged ? " (press Save to apply them to this campaign too)." : ".");
-                }
-                else
-                {
-                    StatusText = "Not saved: " + error;
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Error("settings-ui", ex, "save defaults");
                 StatusText = "Not saved: " + ex.Message;
             }
             finally
@@ -390,7 +355,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
             }
         }
 
-        /// <summary>Campaign mode: shows "Save as defaults" and the buttons to the skill tree and control groups.</summary>
+        /// <summary>Campaign mode: shows the buttons to the skill tree and control groups.</summary>
         [DataSourceProperty]
         public bool ShowCampaignTools
         {

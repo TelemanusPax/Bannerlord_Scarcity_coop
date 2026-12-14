@@ -2,6 +2,64 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.7.2: the main-menu settings apply to every campaign; Ctrl+F10 in more places (2026-12-13)
+
+The user: "pressing escape or ctrl f10 doesnt open the settings when launched in singlepolayer. Make it where you can
+change the settings globally in the main menu".
+
+Found:
+
+- Both of the user's sessions that day (18:24-18:51 and 18:57-19:01) were co-op: they hosted (Coop's server loaded
+  `saveauto2`, the latest co-op autosave) and their own game joined as a client, started with `/singleplayer` from
+  the launcher. No single-player campaign ran. A client's settings window is read-only, and the campaign used its own
+  copy of the settings (fingerprint 3e1a713867), while the user had changed the main-menu settings between the two
+  sessions (48a2618bc8, then 0096749e20): 9 values differed, so their changes never reached the campaign.
+- Why Esc and Ctrl+F10 opened nothing in their client is not in the logs: no error, and the mod logged neither
+  windows nor its Esc entry. Coop's `EscapeMenuCoopOptionsPatch` inserts "Coop Options", "Report Coop Bug" and an
+  unstuck item without removing any, `EscapeMenuPanelHeightPatch` grows the panel to fit, and Coop's chat overlay (a
+  global layer) takes the keyboard only while typing. Their `settings.ini` had the screen and Ctrl+F10 on.
+- Coop sends a joining player the server's live campaign (`CoopInMemSaveDriver`, `LoadTransferredSave`), so the
+  settings the server runs with reach every player.
+
+Done:
+
+- Global settings (DECISIONS S14; S3 and CO4 annotated): `SettingsService.ApplyFromSave` on the machine that runs the
+  campaign (single-player or the Coop server) replaces the save's copy with this machine's settings and logs every
+  value that changed; a client keeps the host's copy. `Core/Settings/GlobalSettings.cs` (5 unit tests). The settings
+  window, `sns.set` and `sns.reset` write `settings.ini` in a campaign too, and a running campaign takes the change
+  at once; "Save as defaults" removed (`SnsSettings.xml`). New texts in the window, the client's read-only note, the
+  console, the session message and the `settings.ini` header.
+- Ctrl+F10 opens the settings in the main menu and on any campaign screen but battles (also closing the map's Esc
+  menu first). Logged now: a press that does nothing and why ("[settings-ui] the settings hotkey did nothing: ..."),
+  each settings window opened, and the campaign's first Esc menu (with or without the entry).
+- Version 1.7.2. Docs: README (co-op, features intro, settings), COMPATIBILITY (settings section, hosting step 2,
+  testing row), PLAYTEST "New in 1.7.2", skills-ui.md, SETTINGS.md and the README settings block (gen-docs).
+- Checks: 1592 unit tests pass (5 new). check-patches 70 of 70 with Coop; check-coop PASS (15 shared). Autotests,
+  1 in-game day each: a copy of `saveauto2` (day 297, made with 1.7.1) loaded in single-player (`-WithCoop
+  -UiShots`) and hosted on a Coop server (`-CoopServer`): both replaced the save's copy with the main-menu settings
+  (fingerprint 0096749e20) and logged the 9 values that differed (recruit.slow_refill.min_days 94 -> 84, max_days
+  131 -> 126, recruit.rights.free_relation 30 -> 10, captivity.ransom.mult 6.5 -> 5, captivity.escape.dungeon_mult
+  15 -> 10, economy.wages.mult 0.25 -> 0.2, armour.horse true -> false, siege.defender.health_mult 2 -> 1.26,
+  siege.defender.damage_mult 2 -> 1.06); the settings window shows the new texts and no "Save as defaults". A fresh
+  campaign on the final build. RESULT PASS, 0 errors, all three; graphics put back; save folder unchanged.
+- The setup exe (`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt: version 1.7.2, mod build d9b66715
+  (`--check` clean: Coop's 88 files and the mod's 27 match). It replaces the 1.7.1 exe (mod build a8a39bbd); both
+  players need the new one.
+
+Next:
+
+- The user changes settings in the main menu and hosts `saveauto2` again. Their own game joins as a client: its join
+  message should show fingerprint 0096749e20 (or whatever they set) and no "differ" note; the server log lists what
+  the load changed. In the co-op game itself the settings stay read-only (the host's): changing them means the main
+  menu and hosting again.
+- If Esc or Ctrl+F10 still opens nothing in the co-op client, read the "[settings-ui]" lines in
+  `ScarcityAndSteel_client.log`: the first Esc menu says whether the entry was added, a key press that did nothing
+  says why, and "settings window opened on ..." means it opened (so something closed or hid it). In the 2026-12-13
+  report the player's second session joined into a town menu ("[GAME MENU] town" in the game's own log) and went
+  back to the main menu 35 s later; nothing more is known.
+- Ctrl+F10 has never been tested with a real key press (the automated runs open the windows in code).
+
+
 ## Version 1.7.1: the friend's crash report read, AI pickups off in co-op battles, crash report 1.0.1 (2026-12-13)
 
 The friend's crash report from the co-op siege defence (mod 1.6.0) arrived, unzipped in the user's Downloads

@@ -189,8 +189,13 @@ What players see is in the README's "Logs and troubleshooting"; the choices are 
   Add every number you use as a setting whose default is the spec value. Labels/help are shown to players.
 * Read with `Settings.On(K.X)`, `Settings.Float(K.X)`, `Settings.Int(K.X)`, `Settings.Double(K.X)`. Cheap and
   thread-safe; read at use time (never cache values across calls) so changes apply immediately.
-* Settings in force = the campaign's copy (stored in the save; in co-op the server's), else local defaults from
-  `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini`. `Settings.Changed` fires on change.
+* Settings in force = this machine's settings (`LocalDefaults`, from
+  `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini`) on the machine that runs the
+  campaign (single-player or the Coop server, `NetworkRole.IsAuthority`), for every campaign: `SettingsService.ApplyFromSave`
+  replaces a loaded save's copy (`sns_settings_v1`) and logs what changed (DECISIONS S14, `GlobalSettings`). On a co-op
+  client = the save's copy, which is the host's: Coop sends the server's live campaign to a joining player. The
+  settings window and `sns.set` write `settings.ini` (`SaveLocalDefaults`), and the authority takes it at once.
+  Personal (`ui.*`) settings always come from the local file. `Settings.Changed` fires on change.
 * Console: `sns.status`, `sns.settings [filter]`, `sns.set key value`, `sns.reset key|all`, `sns.save_defaults`,
   `sns.reload_defaults`.
 

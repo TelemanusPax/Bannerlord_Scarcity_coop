@@ -7,9 +7,10 @@ using TaleWorlds.Library;
 namespace ScarcityAndSteel.Infrastructure
 {
     /// <summary>
-    /// Stores the campaign's settings in the save (one string, so the save stays loadable without the mod) and tells
-    /// the player which settings are in force. In co-op, clients load the server's save when they join, which is how
-    /// the host's settings reach every player.
+    /// Stores the settings in force in the save (one string, so the save stays loadable without the mod) and tells the
+    /// player which settings are in force. On loading, the machine that runs the campaign replaces that copy with its own
+    /// settings, which are global (DECISIONS S14); a co-op client keeps it: the server sends its campaign when a player
+    /// joins, which is how the host's settings reach every player.
     /// </summary>
     internal sealed class SnsCampaignBehavior : CampaignBehaviorBase
     {
@@ -40,7 +41,7 @@ namespace ScarcityAndSteel.Infrastructure
             // Personal settings (hotkeys, settings screen) always come from this machine; they never differ from the host's.
             var differences = current.Differences(SettingsService.LocalDefaults).Count(key => !SettingsCatalog.IsPersonal(key));
             var text = "Scarcity & Steel " + typeof(SnsCampaignBehavior).Assembly.GetName().Version.ToString(3) +
-                       ": settings from " + SettingsService.Source + " (fingerprint " + current.Fingerprint() + ")";
+                       ": settings: " + SettingsService.Source + " (fingerprint " + current.Fingerprint() + ")";
             if (NetworkRole.IsCoopClient && differences > 0)
             {
                 text += "; " + differences + " value(s) differ from your local defaults and the host's apply";

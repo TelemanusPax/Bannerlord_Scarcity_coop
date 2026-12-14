@@ -71,12 +71,12 @@ requires the **same module list in the same order** on every machine.
 
 - Both players install the same version of Scarcity & Steel and enable the same modules in the same order. The
   [co-op setup](#co-op-setup) does both.
-- **The host's settings apply to everyone.** Each campaign carries its own copy of the settings in the save. The
-  host's server creates or loads the campaign, and every player who joins gets the server's save. When you join,
-  the mod shows the settings' fingerprint; if your own local defaults differ, a yellow note says how many values
-  differ (your personal Interface settings don't count). Clients can't change campaign settings. To change them, the
-  host loads the campaign in single-player (Coop can stay enabled), changes them and saves, then hosts that save
-  again (untested so far). New campaigns take the main menu's *Scarcity & Steel* settings (or `settings.ini`).
+- **The host's settings apply to everyone.** The host's main-menu settings (*Scarcity & Steel* in the main menu, or
+  `settings.ini`) apply to every campaign the host plays or hosts, saved ones included (since 1.7.2): the host's
+  server runs the campaign with them, and every player who joins gets the server's campaign. When you join, the mod
+  shows the settings' fingerprint; if your own settings differ, a yellow note says how many values differ (your
+  personal Interface settings don't count). Clients can't change the campaign's settings. To change them, the host
+  changes the main-menu settings and hosts again.
 - **Hosting:** the normal way is **Host Co-op Sandbox** from the game's main menu (Steam). Coop then starts its
   server process with the host's own module list, so there is nothing extra to install.
   [COMPATIBILITY.md](COMPATIBILITY.md#hosting) has the steps.
@@ -91,9 +91,10 @@ requires the **same module list in the same order** on every machine.
 ## Features
 
 <!-- FEATURES:BEGIN -->
-Every feature can be switched off and every number changed. On the campaign map, Ctrl+F10 opens the settings screen
-(also in the Esc menu as *Scarcity & Steel*). The hotkeys work on the campaign map only (Ctrl+F11 also in the party
-screen); on the main menu, use the *Scarcity & Steel* entry, which edits your defaults for new campaigns. Setting
+Every feature can be switched off and every number changed. Ctrl+F10 opens the settings screen in the main menu and
+on the campaign map (also there in the Esc menu as *Scarcity & Steel*, and in the main menu as an entry). Your
+settings apply to every campaign you play or host, saved ones included. The other hotkeys work on the campaign map
+only (Ctrl+F11 also in the party screen). Setting
 keys are shown in `code`; the full list is under [Settings](#settings). Nothing has been tested in a real co-op
 session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
 
@@ -441,9 +442,12 @@ For every hero of a player's clan (player, companions, family):
 
 ## Settings
 
-Local defaults live in `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini`. The file is
-rewritten at start-up so it always lists every setting with its description. A new campaign copies these defaults
-into its save; after that the campaign keeps its own settings.
+Your settings live in `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini`. The file is
+rewritten at start-up so it always lists every setting with its description. They apply to every campaign this PC
+plays or hosts (since 1.7.2): new campaigns, saved ones from their next load (the save's own copy is replaced, and
+the mod's log lists what changed) and the co-op campaigns you host. In someone else's co-op campaign the host's
+settings apply. Change them in the main menu (*Scarcity & Steel*, or Ctrl+F10), in a campaign you run (Ctrl+F10 or
+Esc → *Scarcity & Steel*; a running campaign takes them at once) or in the file with the game closed.
 
 Developer console commands (Alt + ~):
 
@@ -451,9 +455,9 @@ Developer console commands (Alt + ~):
 |---|---|
 | `sns.status` | Version, role (local / co-op server / co-op client), where the settings came from, their fingerprint, and each feature's state. |
 | `sns.settings [filter]` | Lists settings (optionally only keys containing the filter) with current values. |
-| `sns.set <key> <value>` | Changes a setting for this campaign (single-player or co-op server only). |
+| `sns.set <key> <value>` | Changes a setting in your settings, for every campaign; a campaign you run takes it at once (not on a co-op client). |
 | `sns.reset <key>` / `sns.reset all` | Back to the default. |
-| `sns.save_defaults` | Saves the current campaign's settings as your local defaults for new campaigns. |
+| `sns.save_defaults` | Saves the settings in force to `settings.ini`. |
 | `sns.reload_defaults` | Re-reads `settings.ini`. |
 
 Every setting, with its console key, default and range (generated from the mod's settings catalogue; also in
@@ -958,7 +962,7 @@ Every setting, with its console key, default and range (generated from the mod's
 |---|---|---|---|---|
 | Settings screen and hotkeys | `ui.settings_screen.enabled` | on | on / off | Shows the Scarcity & Steel entry in the campaign's Esc menu and enables the hotkeys below. The main-menu entry always stays, so this can be switched back on. Personal: saved on this machine only. |
 | Hotkey modifier | `ui.hotkey_modifier` | Ctrl | None \| Ctrl \| Alt \| Shift | Key to hold together with the hotkeys below. Personal: saved on this machine only. |
-| Hotkey: settings screen | `ui.hotkey_settings` | F10 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens this settings screen on the campaign map. Personal: saved on this machine only. |
+| Hotkey: settings screen | `ui.hotkey_settings` | F10 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens this settings screen: in the main menu, on the campaign map (also with its Esc menu open) and on the party, inventory, clan and kingdom screens; not in battles. Personal: saved on this machine only. |
 | Hotkey: skill tree | `ui.hotkey_skill_pool` | F9 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the skill tree on the campaign map (skills, perks and the skill XP pool of your clan's heroes). Personal: saved on this machine only. |
 | Hotkey: control-group presets | `ui.hotkey_control_groups` | F11 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the control-group preset editor in the party screen or on the campaign map. Personal: saved on this machine only. |
 | Hotkey: governance | `ui.hotkey_governance` | F7 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the Governance window on the campaign map: the settlement you are in (or your realm when you are in none), with approval, taxes, food and your realm's wars. Personal: saved on this machine only. |

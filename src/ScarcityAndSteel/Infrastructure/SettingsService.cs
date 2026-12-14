@@ -7,13 +7,15 @@ using ScarcityAndSteel.Core.Settings;
 namespace ScarcityAndSteel.Infrastructure
 {
     /// <summary>
-    /// Where settings come from.
+    /// Where settings come from (DECISIONS S2, S3, S14).
     ///
-    ///  * Local defaults: Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini on this
-    ///    machine. Used outside campaigns and copied into every NEW campaign.
-    ///  * Campaign settings: stored in the save (SnsCampaignBehavior). A loaded campaign always uses its own copy.
-    ///    In co-op the server creates or loads the campaign and clients receive the server's save when they join,
-    ///    so every player runs with the host's settings; clients cannot change them.
+    ///  * This machine's settings: Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini,
+    ///    edited in the main menu (Scarcity &amp; Steel), in a campaign's settings screen or with the console. They are
+    ///    global (S14, 1.7.2): the machine that runs a campaign (single-player, or the co-op server on the host's PC)
+    ///    runs every campaign with them, new or loaded. A loaded save's own copy is replaced (the differences are
+    ///    logged) and the next save stores them.
+    ///  * The copy in the save (SnsCampaignBehavior) is how the host's settings reach co-op clients: the server sends
+    ///    its campaign when a player joins, so every player runs with the host's settings; clients cannot change them.
     /// Missing keys always resolve to catalogue defaults, never to a local file, so all machines agree.
     /// </summary>
     public static class SettingsService
@@ -32,9 +34,9 @@ namespace ScarcityAndSteel.Infrastructure
         {
             get
             {
-                if (!InCampaign) return "local defaults";
-                if (CampaignHasSavedSettings) return NetworkRole.IsCoopClient ? "the host's campaign" : "this campaign's save";
-                return "local defaults (new campaign)";
+                if (InCampaign && NetworkRole.IsCoopClient)
+                    return CampaignHasSavedSettings ? "the host's campaign" : "your main-menu settings (the host's save had none)";
+                return "your main-menu settings";
             }
         }
 
@@ -66,6 +68,7 @@ namespace ScarcityAndSteel.Infrastructure
 
             LocalDefaults = values;
             if (!InCampaign) Settings.Replace(values, "local defaults (" + path + ")");
+            else if (NetworkRole.IsAuthority) Settings.Replace(values, "the main-menu settings, read again (" + path + ")");
         }
 
         public static bool SaveLocalDefaults(SettingsValues values, out string error)
@@ -78,6 +81,7 @@ namespace ScarcityAndSteel.Infrastructure
                 File.WriteAllText(path, values.Serialize(true), new UTF8Encoding(false));
                 LocalDefaults = values;
                 if (!InCampaign) Settings.Replace(values, "local defaults (edited)");
+                else if (NetworkRole.IsAuthority) Settings.Replace(values, "the main-menu settings (edited in the campaign)");
                 return true;
             }
             catch (Exception ex)
@@ -99,17 +103,33 @@ namespace ScarcityAndSteel.Infrastructure
         /// <summary>Called while a save loads, with the text stored by <see cref="SerializeForSave"/> (null if none).</summary>
         internal static void ApplyFromSave(string text)
         {
+            var runsCampaign = NetworkRole.IsAuthority;
             if (string.IsNullOrWhiteSpace(text))
             {
-                Log.Info("This save has no Scarcity & Steel settings yet; using local defaults (they are stored on the next save).");
+                Log.Info("This save has no Scarcity & Steel settings yet; using " +
+                         (runsCampaign ? "the main-menu settings" : "this machine's settings") + " (they are stored on the next save).");
                 return;
             }
 
-            var warnings = new List<string>();
-            var values = SettingsValues.Parse(text, warnings);
-            foreach (var w in warnings) Log.Warn("Saved settings: " + w);
             CampaignHasSavedSettings = true;
-            Settings.Replace(values, "the campaign save");
+            if (!runsCampaign)
+            {
+                // A co-op client runs with the host's settings, from the campaign the server sent (S3).
+                var warnings = new List<string>();
+                var saved = SettingsValues.Parse(text, warnings);
+                foreach (var w in warnings) Log.Warn("Saved settings: " + w);
+                Settings.Replace(saved, "the campaign save");
+                return;
+            }
+
+            // Global settings (S14): this machine's settings replace the save's copy; the next save stores them.
+            var savedCopy = SettingsValues.Parse(text);
+            var changes = GlobalSettings.DescribeChanges(savedCopy, LocalDefaults, 40, out var total);
+            Settings.Replace(GlobalSettings.ForLoadedCampaign(savedCopy, LocalDefaults, true), "the main-menu settings (they apply to every campaign)");
+            Log.Info(total == 0
+                ? "Settings: this save's copy matched the main-menu settings."
+                : "Settings: " + total + " value(s) in this save's copy differed from the main-menu settings, which apply to every campaign " +
+                  "(S14): " + string.Join("; ", changes) + (total > changes.Count ? "; and " + (total - changes.Count) + " more" : string.Empty) + ".");
         }
 
         internal static string SerializeForSave() => Settings.Current.Serialize(false);
@@ -132,8 +152,8 @@ namespace ScarcityAndSteel.Infrastructure
 
             if (NetworkRole.IsCoopClient)
             {
-                reason = "In co-op the host's settings apply to everyone. The host changes them by loading this campaign in single-player "
-                         + "(without hosting) and saving it there; new campaigns start from the main-menu settings (Scarcity & Steel) or settings.ini.";
+                reason = "In co-op the host's settings apply to everyone. The host changes them in the main menu (Scarcity & Steel): " +
+                         "they apply to every campaign the host plays or hosts, from the next time it is hosted.";
                 return false;
             }
 
@@ -141,12 +161,26 @@ namespace ScarcityAndSteel.Infrastructure
             return true;
         }
 
-        /// <summary>Changes the running campaign's settings (authority only). Stored in the save on the next save.</summary>
+        /// <summary>
+        /// Changes the running campaign's settings (authority only). They are this machine's settings (S14), so they are
+        /// written to settings.ini and apply to every campaign; the save stores them on the next save.
+        /// </summary>
         public static bool TrySetCampaign(SettingsValues values, out string reason)
         {
             if (!CanEditCampaign(out reason)) return false;
+            // The personal (Interface) settings stay this machine's own.
+            foreach (var def in SettingsCatalog.All)
+            {
+                if (SettingsCatalog.IsPersonal(def)) values = values.With(def.Key, LocalDefaults.Get(def.Key));
+            }
+
+            if (!SaveLocalDefaults(values, out var error))
+            {
+                reason = "settings.ini could not be written: " + error;
+                return false;
+            }
+
             CampaignHasSavedSettings = true;
-            Settings.Replace(values, "an in-campaign change");
             return true;
         }
     }

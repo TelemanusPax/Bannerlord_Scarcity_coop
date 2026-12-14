@@ -51,8 +51,9 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.6.0: co-op sieges, spears first, veteran cohesion, the whole armour curve in auto-resolve, crashes in tournaments, rarer mercenaries, and a crash fix in the looter rules (DECISIONS AT34-AT36, CV21, RE43, CO31-CO32, CA18) | Unit tests (1,474). Outside the game: check-patches 68 of 68 with Coop's folder; check-coop PASS (13 methods shared with Coop). Automated runs on 2026-12-12 and 2026-12-13 on fresh campaigns with 4 battles each (odd battles steered, even ones only counted, AT35-AT36): spears first held the sidearm in 0% of the looks where the rule allowed only the polearm, against 17-27% when counted (18 battles); veterans steered by the final cohesion rule were isolated in 10.2% of their moving looks against 13.3% (10 battles; modest and varying); the forced horse crash passed in every battle. Three of the first five runs crashed in the engine's map path query (`TaleWorlds.Native.dll` offset 0x4fd478); the dumps and the game's code traced it to the looter rules' point search from off the walkable map, a bug since 1.5.0 (CA18). With the fix: 5 days and 4 battles PASS (152 such searches refused), and a copy of the user's co-op save *PreDef* hosted on a Coop server (unlisted, `/coopvisibility None`) for 3 in-game days PASS: 0 errors, 68 patch classes, the two expected warnings for the renamed keys, the co-op siege hooks installed in the right order around Coop's, 45 off-map searches refused (the first a second after time started), and the save folder unchanged; a last run of 1 day and 2 battles on the final build PASS (80 refused). Not used in game yet: a siege defended by two players (the break-in during an assault relies on Coop taking the player into the running battle), a player's own tournament crash, and how spears first and cohesion look by eye. |
 | 1.7.0: sieges left to the game's AI, defenders' ammunition by wall level, gentler hand stones, the co-op reserve repair (DECISIONS AT37, SG7, SG8, CO33) | Unit tests (1,541). Outside the game: check-patches 70 of 70 with Coop's folder; check-coop PASS (15 methods shared with Coop, none skippable by a prefix of ours). Automated runs on 2026-12-13 on fresh campaigns with the new siege battle (an assault on Danustica, walls level 2, led by the player with command handed to the AI; war declared for it and peace made again): defenders' ammunition x6 (a stone pile 12 -> 72, 8 engines 160 -> 960, defenders' quivers topped up), veteran cohesion off and spears first with no forced weapon change in the siege, the stray-spawn check PASS in field battle and siege, the game's splash for a pile stone landing on one of six men cut to 1 other hurt (5 in reach, 4 spared), the siege watch silent at its final threshold, 0 errors. The first stray-spawn repair (moving soldiers found standing at the corner) never acted: the engine moves a soldier built there at once, some 700 and 1,300 m away, so the place is now set before the build. Stones launched with the siege engines' call made no splash among men, so the hand-stone check calls the game's splash directly. A copy of the user's co-op save *PreDef* hosted on a Coop server (unlisted, `/coopvisibility None`) for 2 in-game days: PASS, 0 errors, 70 patch classes applied with Coop, the two expected warnings for the keys renamed in 1.6.0, the co-op siege hooks in order around Coop's, the save folder unchanged. Graphics lowered for each run and put back afterwards. Not tried with two players. |
 | 1.7.1: AI soldiers leave items on the ground in co-op battles (DECISIONS CO34); crash report 1.0.1 | Unit tests (1,587). Outside the game: check-patches 70 of 70 with Coop's folder; check-coop PASS (15 methods shared with Coop, none skippable by a prefix of ours; the guard adds no patch). Automated run on 2026-12-13 on a fresh campaign, the guard forced on as in co-op for field battles 1 and 3 and the siege assault: 598, 598 and 937 AI soldiers switched off when built and 0 pickups afterwards, while the unguarded field battles 2 and 4 had 240 and 310 AI pickups; in the siege the defenders still took stones and fire pots from the piles, and it ended as 1.7.0's five test sieges did (the attackers beaten by 646 defenders, mission time 369 s against 231-427 s); siege ammunition, hand stones and stray spawns PASS; 1 in-game day; RESULT PASS, 0 errors. Setup `--check`: Coop's 88 files and the mod's 27 match (mod build a8a39bbd). The crash itself cannot be reproduced on one PC: not yet played in co-op. |
+| 1.7.2: the main-menu settings apply to every campaign this PC plays or hosts; the settings hotkey in the main menu and on campaign screens (DECISIONS S14) | Unit tests (1,592). Outside the game: check-patches 70 of 70 with Coop's folder; check-coop PASS (15 methods shared with Coop; no new patch). Automated runs on 2026-12-13 on copies of the user's day-297 co-op save (`saveauto2`, made with 1.7.1), 1 in-game day each: loaded in single-player, and hosted on a Coop server (unlisted, `/coopvisibility none`). Both replaced the save's copy of the settings with the main-menu settings (fingerprint 0096749e20) and logged the 9 values that differed; the settings window showed the new texts and no "Save as defaults" (`-UiShots`); RESULT PASS, 0 errors, both; the save folder unchanged. Not tested: a player joining (the host's settings reaching a client), and Ctrl+F10 or the Esc entry used by hand. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result, but no run writes a save file and loads it back, and removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
-| Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens only the Governance window, the skill tree and the recruitment screen, for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested |
+| Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens the Governance window, the skill tree, the settings window, the control-group editor and the recruitment screen for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested, and so are the hotkeys pressed by hand. In the user's co-op game (as a client) on 2026-12-13 neither the Esc entry nor Ctrl+F10 opened the settings, and the logs did not say why; 1.7.2 logs it ("[settings-ui] ...") |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
 
 What 1.0.0's 30-day soak showed about the campaign (start → day 30): lord parties 200 → 173, troops in lord parties
@@ -116,7 +117,7 @@ Each feature has four items:
 
 | Feature | Settings | Where it runs | Both players get the same state through | Saved | Co-op risk |
 |---|---|---|---|---|---|
-| Settings and fingerprint | all | every machine | the save (host's copy) | `sns_settings_v1` | Low |
+| Settings and fingerprint | all | every machine | the host's `settings.ini`, which the server runs the campaign with and sends in the campaign each player joins (S14) | `settings.ini`; a copy in `sns_settings_v1` | Low |
 | Long saved text in pieces; saves it broke load again (1.5.0) | – | every machine that loads or saves | the save | `<key>#parts`, `<key>#1`... | Low |
 | Requests and the host's numbers (SnsNet) | – | players' games; checked and answered on authority | Coop's chat (hidden lines) | – | Medium |
 | 1 30 recruit slots per notable | `recruit.slots.*` | every machine (slot arrays); refill and AI recruiting on authority; screen local | Coop's volunteer sync (whole slot arrays, the same size everywhere) | – (the game's own slot data) | Medium |
@@ -183,9 +184,11 @@ Each feature has four items:
 
 ## Settings (all features)
 
-- **Where it runs:** every machine reads the settings in force: the campaign's copy while a campaign runs, otherwise
-  the local defaults in `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini`. The
-  Interface settings (`ui.*`) are personal and always come from the local file.
+- **Where it runs:** every machine reads the settings in force. Since 1.7.2 (DECISIONS S14) the machine that runs
+  the campaign (single-player, or the co-op server, which runs on the host's PC) uses its own settings,
+  `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini`, for every campaign, new or
+  loaded: a loaded save's copy is replaced and the log lists what changed. A co-op client uses the campaign's copy,
+  the host's. The Interface settings (`ui.*`) are personal and always come from the local file.
 - **How state reaches both players:** the campaign's copy is one string in the save. In co-op the server creates or
   loads the campaign, and every client receives the server's save when it joins, so **the host's settings apply to
   everyone**. Keys missing from a save take the catalogue default, never a local value, so every machine reads the
@@ -205,11 +208,11 @@ Each feature has four items:
   campaign saved with 1.5.0 (PreDef) gets the new defaults, with a warning for each old key.
 - **Co-op risk: Low.** Clients can't edit the campaign's settings (the settings screen is read-only there, except
   the personal Interface tab); its note tells the host how to change them. To change a co-op campaign's settings,
-  the host loads the save in single-player (Coop can stay enabled), changes them (Esc → *Scarcity & Steel*, or
-  Ctrl+F10 on the map), saves and hosts that save again; players get the new settings when they join. New campaigns
-  take the local defaults (main menu → *Scarcity & Steel*, or `settings.ini`). Neither has been tried with a co-op
-  save yet. A change made on the server during a session (`sns.set` in the server process) would reach clients only
-  when they rejoin, and is untested; until then clients would compute tooltips and replays with the old values.
+  the host changes the main-menu settings (main menu → *Scarcity & Steel*, Ctrl+F10, or `settings.ini`) and hosts
+  the campaign again: the server reads them when it starts, runs the campaign with them, and Coop sends its live
+  campaign (`CoopInMemSaveDriver`) to each player who joins, so players get them on joining. A change made on the
+  server during a session (`sns.set` in the server process) would reach clients only when they rejoin, and is
+  untested; until then clients would compute tooltips and replays with the old values.
 
 ## Saves (all features)
 
@@ -1300,10 +1303,9 @@ the AI's pickup search (`HumanAIComponent.SelectPickableItem`) calls; it read an
 1. Both players: game v1.5.7, Coop v0.1.8, the same Scarcity & Steel version, the same module list in the same
    order, and War Sails, Birth and Aging Options and Fast Mode turned off. The [co-op setup](README.md#co-op-setup)
    checks all of this and starts the game with exactly that list.
-2. The host sets Scarcity & Steel's settings **before creating the campaign** (main menu → *Scarcity & Steel*, or
-   `settings.ini`), or during the next step's single-player session (Esc → *Scarcity & Steel*, or Ctrl+F10 on the
-   campaign map) before saving. A new campaign copies the local defaults; after that the campaign keeps its own copy
-   in the save. The hotkeys work on the campaign map only; on the main menu, use the *Scarcity & Steel* entry.
+2. The host sets Scarcity & Steel's settings in the main menu (*Scarcity & Steel*, or Ctrl+F10) or in
+   `settings.ini`. Since 1.7.2 they apply to every campaign the host plays or hosts, saved ones included, so they can
+   be changed again before any later hosting.
 3. Main menu → Sandbox → create a character → load the campaign map → save → exit to the main menu. Coop can stay
    enabled: no Coop session runs yet, so the mod runs as single-player here.
 4. *Host Co-op Sandbox* → pick the save → choose who can find it in Steam Lobbies (Public, Friends Only or None) →

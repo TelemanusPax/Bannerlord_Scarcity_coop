@@ -69,8 +69,8 @@ namespace ScarcityAndSteel.Core.Settings
             if (withComments)
             {
                 sb.AppendLine("# Scarcity & Steel settings.");
-                sb.AppendLine("# These are the defaults for NEW campaigns. Each campaign stores its own copy in the save;");
-                sb.AppendLine("# in co-op the host's (server's) copy is the one every player uses.");
+                sb.AppendLine("# These settings apply to every campaign this PC plays or hosts: new campaigns, saved ones (from their");
+                sb.AppendLine("# next load) and the co-op campaigns it hosts. In someone else's co-op campaign the host's settings apply.");
                 sb.AppendLine("# Lines are 'key = value'. Delete a line to return it to its default.");
             }
 

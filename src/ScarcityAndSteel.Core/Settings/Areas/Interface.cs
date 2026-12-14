@@ -26,7 +26,7 @@ namespace ScarcityAndSteel.Core.Settings
             Choice(a, K.UiHotkeyModifier, 1, new[] { "None", "Ctrl", "Alt", "Shift" }, "Hotkey modifier",
                 "Key to hold together with the hotkeys below. Personal: saved on this machine only.");
             Choice(a, K.UiHotkeySettings, 6, keys, "Hotkey: settings screen",
-                "Opens this settings screen on the campaign map. Personal: saved on this machine only.");
+                "Opens this settings screen: in the main menu, on the campaign map (also with its Esc menu open) and on the party, inventory, clan and kingdom screens; not in battles. Personal: saved on this machine only.");
             Choice(a, K.UiHotkeySkillPool, 5, keys, "Hotkey: skill tree",
                 "Opens the skill tree on the campaign map (skills, perks and the skill XP pool of your clan's heroes). Personal: saved on this machine only.");
             Choice(a, K.UiHotkeyControlGroups, 7, keys, "Hotkey: control-group presets",

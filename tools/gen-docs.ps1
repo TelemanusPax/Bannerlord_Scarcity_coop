@@ -72,8 +72,9 @@ Where settings live:
 
 - **Local defaults:** ``Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini``. The file is
   rewritten at start-up so it always lists every setting with its description; edit it with the game closed.
-- **Each campaign keeps its own copy in the save.** A new campaign copies your local defaults. In co-op the host's
-  (server's) campaign settings apply to everyone; see COMPATIBILITY.md.
+- **They apply to every campaign this PC plays or hosts** (since 1.7.2): new campaigns, saved ones from their next
+  load (the save's copy is replaced; the log lists what changed) and the co-op campaigns you host. In someone else's
+  co-op campaign the host's settings apply to everyone; see COMPATIBILITY.md.
 - **Console** (Alt + ~ with the developer console enabled): ``sns.settings [filter]``, ``sns.set <key> <value>``,
   ``sns.reset <key>|all``, ``sns.save_defaults``, ``sns.reload_defaults``, ``sns.status``. On a co-op client the
   campaign settings are read-only.

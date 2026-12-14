@@ -9,8 +9,9 @@ namespace ScarcityAndSteel.Infrastructure
 {
     /// <summary>
     /// Developer console (Alt+~) commands: sns.status, sns.settings, sns.set, sns.reset, sns.save_defaults,
-    /// sns.reload_defaults. In a campaign, sns.set changes the campaign's settings (single-player or Coop server only);
-    /// outside a campaign it changes this machine's local defaults.
+    /// sns.reload_defaults. sns.set and sns.reset change this machine's settings (settings.ini), which are global
+    /// (DECISIONS S14): a campaign this machine runs (single-player or Coop server) takes them at once; a Coop client
+    /// keeps the host's settings for the campaign.
     /// </summary>
     public static class ConsoleCommands
     {
@@ -51,7 +52,7 @@ namespace ScarcityAndSteel.Infrastructure
         {
             var filter = args != null && args.Count > 0 ? args[0] : null;
             var sb = new StringBuilder();
-            sb.AppendLine("Settings from " + SettingsService.Source + " (* = not default). Filter: " + (filter ?? "none"));
+            sb.AppendLine("Settings in force, from " + SettingsService.Source + " (* = not default). Filter: " + (filter ?? "none"));
             foreach (var def in SettingsCatalog.All)
             {
                 if (filter != null && def.Key.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0 &&
@@ -90,7 +91,7 @@ namespace ScarcityAndSteel.Infrastructure
         public static string SaveDefaults(List<string> args)
         {
             return SettingsService.SaveLocalDefaults(Settings.Current, out var error)
-                ? "Current settings saved as local defaults for new campaigns: " + SettingsService.LocalFilePath
+                ? "Settings in force saved to " + SettingsService.LocalFilePath + ": they apply to every campaign this PC plays or hosts."
                 : "Could not save: " + error;
         }
 
@@ -98,10 +99,13 @@ namespace ScarcityAndSteel.Infrastructure
         public static string ReloadDefaults(List<string> args)
         {
             SettingsService.LoadLocalDefaults();
-            return SettingsService.InCampaign
-                ? "Local defaults reloaded (fingerprint " + SettingsService.LocalDefaults.Fingerprint() +
-                  "). The running campaign keeps its own settings."
-                : "Local defaults reloaded and applied (fingerprint " + SettingsService.LocalDefaults.Fingerprint() + ").";
+            if (SettingsService.InCampaign && NetworkRole.IsCoopClient)
+            {
+                return "settings.ini read again (fingerprint " + SettingsService.LocalDefaults.Fingerprint() +
+                       "). This co-op campaign keeps the host's settings.";
+            }
+
+            return "settings.ini read again and applied (fingerprint " + SettingsService.LocalDefaults.Fingerprint() + ").";
         }
 
         private static string Apply(SettingsValues values, string what)
@@ -109,12 +113,12 @@ namespace ScarcityAndSteel.Infrastructure
             if (SettingsService.InCampaign)
             {
                 return SettingsService.TrySetCampaign(values, out var reason)
-                    ? what + " for this campaign (saved with the game; use sns.save_defaults to keep it for new campaigns)."
+                    ? what + ": in force now and saved in settings.ini for every campaign this PC plays or hosts."
                     : "Not changed: " + reason;
             }
 
             return SettingsService.SaveLocalDefaults(values, out var error)
-                ? what + " in local defaults."
+                ? what + " in settings.ini, for every campaign this PC plays or hosts."
                 : "Not changed: " + error;
         }
     }

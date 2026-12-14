@@ -132,18 +132,19 @@ the game's prefab. The click opens the editor on the next frame, as the hotkey d
 |---|---|---|
 | `ui.settings_screen.enabled` | true | Esc-menu entry in the campaign and all hotkeys. The main-menu entry always stays. |
 | `ui.hotkey_modifier` | Ctrl | Modifier for the hotkeys (None/Ctrl/Alt/Shift). |
-| `ui.hotkey_settings` | F10 | Settings screen on the campaign map. |
+| `ui.hotkey_settings` | F10 | Settings screen in the main menu, on the campaign map (also with its Esc menu open) and on other campaign screens; not in battles (1.7.2). |
 | `ui.hotkey_skill_pool` | F9 | Skill tree on the campaign map (label "Hotkey: skill tree"; the key keeps its old id so saved choices carry over). |
 | `ui.hotkey_control_groups` | F11 | Control-group presets in the party screen or on the map. |
 
-Ways in (all native Gauntlet, no MCM/UIExtenderEx/ButterLib): main menu entry "Scarcity & Steel" (edits this
-machine's defaults, `SettingsService.SaveLocalDefaults`); campaign Esc menu entry "Scarcity & Steel" and Ctrl+F10 on
-the campaign map (edit the campaign's settings, `SettingsService.TrySetCampaign`). The hotkeys work on the campaign
-map only (Ctrl+F11 also in the party screen); on the main menu, use the "Scarcity & Steel" entry. One area per tab on
+Ways in (all native Gauntlet, no MCM/UIExtenderEx/ButterLib): main menu entry "Scarcity & Steel" and campaign Esc
+menu entry "Scarcity & Steel"; Ctrl+F10 in the main menu, on the campaign map and on other campaign screens but
+battles (1.7.2). Both edit this machine's settings (`SettingsService.SaveLocalDefaults`), which are global since 1.7.2
+(DECISIONS S14): every campaign this machine runs uses them, and a running one takes them at once. The other hotkeys
+work on the campaign map only (Ctrl+F11 also in the party screen). A press that does nothing logs why
+("[settings-ui] the settings hotkey did nothing: ..."), and each window opened and the Esc entry are logged. One area per tab on
 the left, every setting of the catalogue on the right: switch for toggles, -/+ for numbers and choices (Shift x10,
-Ctrl /10), "Default" per row, tooltip with help, range and default (hover the setting's name). Save / Save as
-defaults (campaign) / Undo changes / Area to defaults / Close (warns once about unsaved changes; Esc closes without
-saving). Read-only with SettingsService's reason on co-op clients, except the personal Interface area. The name and
+Ctrl /10), "Default" per row, tooltip with help, range and default (hover the setting's name). Save / Undo changes /
+Area to defaults / Close (warns once about unsaved changes; Esc closes without saving). Read-only with SettingsService's reason on co-op clients, except the personal Interface area. The name and
 its tooltip are one hover area (as on the perk cards, SK27); before, the name took the hover itself and the tooltip
 did not show.
 
@@ -310,8 +311,9 @@ did not show.
 1. Main menu: click "Scarcity & Steel". Expect the settings window (areas left, rows right; hovering a setting's name
    shows its help, range and default). Change "XP multiplier" with +/- (Shift, Ctrl), press Save: status shows the
    settings.ini path; reopen: value kept. Esc closes.
-2. New sandbox campaign, open Esc menu: entry "Scarcity & Steel" second in the list. Settings show "This campaign's
-   settings". Change a value, Close: first press warns, second closes without saving. Save as defaults: main menu shows it.
+2. New sandbox campaign, open Esc menu: entry "Scarcity & Steel" second in the list. Settings show "Your settings, for
+   this campaign and every campaign you play or host". Change a value, Close: first press warns, second closes without
+   saving. Change it again and Save: the main menu's settings show it too.
 3. On the map press Ctrl+F10 / Ctrl+F9 / Ctrl+F11: settings / skill tree / presets open; the same key closes them;
    the campaign clock stops while a window is open (single-player).
 4. Skill tree look: on the map press C (or the character button on the map bar). Expect the skill tree, not the
