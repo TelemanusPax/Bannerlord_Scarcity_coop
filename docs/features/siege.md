@@ -21,13 +21,13 @@ besieged side: troops, heroes and players.
 
 ### Stronger defenders in battle (`siege.defence`)
 
-* Regular defenders are built with `siege.defender.health_mult` (2) x their health limit and health, on every machine
+* Regular defenders are built with `siege.defender.health_mult` (1.25; 2 until 1.7.3) x their health limit and health, on every machine
   when the agent is built (`SiegeDefenceMissionLogic.OnAgentBuild`).
 * Defending heroes (the player, companions, lords) keep their normal health bar and take damage divided by
   `siege.defender.health_mult` from any source instead (same number of hits to bring them down). Reason: a hero's
   health is written back to the campaign (vanilla when he leaves the battle, Coop after every blow and at the end), and
   a doubled health bar would come back as healed wounds.
-* Every hit a defender lands on an attacker (or on an attacker's horse) does `siege.defender.damage_mult` (2) x damage,
+* Every hit a defender lands on an attacker (or on an attacker's horse) does `siege.defender.damage_mult` (1.1; 2 until 1.7.3) x damage,
   after all other damage rules (armour, cavalry), in a damage-model decorator (`SiegeDefenceDamageModel`).
 * Unchanged: walls, gates and siege engines (hits without a victim agent), shields (shield damage is a separate
   calculation), friendly fire, horses' health. Missiles from a siege engine that a defender operates (ballista,
@@ -126,8 +126,8 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 | Setting | Default | Range |
 |---|---|---|
 | `siege.defender.enabled` | true | |
-| `siege.defender.health_mult` | 2 | 1-5 |
-| `siege.defender.damage_mult` | 2 | 1-5 |
+| `siege.defender.health_mult` | 1.25 | 1-5 |
+| `siege.defender.damage_mult` | 1.1 | 1-5 |
 | `siege.defender.notify` | true | |
 | `siege.autoresolve.enabled` | true | |
 | `siege.autoresolve.defender_ratio` | 2 | 1-5 (attackers per defender) |
@@ -159,9 +159,9 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 
 * No new campaign state. Everything is a function of the settings in force (the campaign's copy, the server's in
   co-op) and of synchronised game state (mission type, agent teams, map event counts, party strengths).
-* Health: each machine doubles the regular defenders it builds. Coop copies a puppet's health from its owner after
+* Health: each machine multiplies the health of the regular defenders it builds by `siege.defender.health_mult`. Coop copies a puppet's health from its owner after
   the agent is built and clamps a returning troop to its health from the previous round of the same battle, both
-  after our change and both in the same doubled units, so all machines agree.
+  after our change and both in the same multiplied units, so all machines agree.
 * Damage: Coop computes a hit on the attacker's machine and sends the result to the victim's owner, which applies it
   as is; the decorator is deterministic, so whichever machine computes the hit gets the same number.
 * Auto-resolve and the AI change campaign results only on the authority; Coop replicates the casualties and the
@@ -202,8 +202,8 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
    with 2x health and deal 2x damage to the attackers." Your troops' health bars (party/formation health) are twice
    their usual length; attackers fall to about half as many hits from your side; your own hero takes about half the
    damage per hit, and after the battle his wounds (hit points on the character screen) match the damage you saw.
-2. Attack a settlement and fight the assault: the same message; the defenders take about twice as many hits; your
-   troops die about twice as fast. Hitting the gate with a ram, or the walls, takes the usual number of blows.
+2. Attack a settlement and fight the assault: the same message; the defenders take about 1.25 times as many hits;
+   your troops die about 1.1 times as fast. Hitting the gate with a ram, or the walls, takes the usual number of blows.
 3. Sally out from a besieged settlement, or relieve one from outside: no message, normal battle.
 4. Custom battle, siege: the same multipliers. Set `siege.defender.health_mult` 1 and `damage_mult` 1: no message, vanilla.
 5. Auto-resolve ("send troops") a siege assault with about twice the defenders' numbers of similar troops: wins and

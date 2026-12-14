@@ -264,7 +264,7 @@ For every hero of a player's clan (player, companions, family):
 - **More companions** (`party.companions.*`, 1.5.0): a player's clan may have 5 times the game's companion limit: 15
   at clan tier 0 and 5 more for each tier, 45 at tier 6, with the perks' bonus multiplied too. AI clans keep the
   game's limit.
-- **Economy:** wages ×0.2 (`economy.wages.mult`), troop upgrades ×7 (`economy.upgrade.mult`), workshop income ×15
+- **Economy:** wages ×0.2 (`economy.wages.mult`), troop upgrades ×7 (`economy.upgrade.mult`), workshop income ×10
   (`economy.workshop.mult`).
 - **Every sandbox start unlocked** (`economy.starts.unlock_all`, 1.5.0): on the new-campaign screen the king, vassal
   and mercenary starts (and the naval DLC's fleet admiral, if you have it) can be picked without having reached them
@@ -359,8 +359,8 @@ For every hero of a player's clan (player, companions, family):
 ### 13. Sieges
 
 - **Defenders are stronger** (`siege.defender.*`): in an assault on the walls (and the lord's hall after it), regular
-  defenders have ×2 health and deal ×2 damage to attackers. Defending heroes take half damage instead, since their
-  health carries back to the campaign. Sally-outs and battles outside the walls are unchanged.
+  defenders have ×1.25 health and deal ×1.1 damage to attackers. Defending heroes take damage divided by 1.25
+  instead, since their health carries back to the campaign. Sally-outs and battles outside the walls are unchanged.
 - **Auto-resolve at 1:2** (`siege.autoresolve.*`): a simulated assault is an even fight when the attackers are twice
   the defenders.
 - **Patient AI** (`siege.ai.*`): AI besiegers assault only with twice the defenders' strength and a ram or siege tower

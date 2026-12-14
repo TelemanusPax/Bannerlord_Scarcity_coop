@@ -61,7 +61,7 @@ namespace ScarcityAndSteel.Core.Settings
             Bool(a, K.EconomyUpgrade, true, "Expensive troop upgrades", "Troop upgrade costs are multiplied.");
             Float(a, K.EconomyUpgradeMult, 7, 0, 50, "Upgrade cost multiplier", "Multiplier on troop upgrade gold cost.");
             Bool(a, K.EconomyWorkshop, true, "Richer workshops", "Workshop revenue is multiplied.");
-            Float(a, K.EconomyWorkshopMult, 15, 0, 100, "Workshop revenue multiplier", "Multiplier on the daily income a workshop pays its owner. The workshop's own capital is unaffected.");
+            Float(a, K.EconomyWorkshopMult, 10, 0, 100, "Workshop revenue multiplier", "Multiplier on the daily income a workshop pays its owner. The workshop's own capital is unaffected.");
         }
     }
 }

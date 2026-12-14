@@ -24,7 +24,7 @@ namespace ScarcityAndSteel.Tests.Settings
         [InlineData(K.CaptivityRansomMult, 5)]
         [InlineData(K.CaptivityEscapePartyMult, 3)]
         [InlineData(K.CaptivityEscapeDungeonMult, 10)]
-        [InlineData(K.EconomyWorkshopMult, 15)]
+        [InlineData(K.EconomyWorkshopMult, 10)]
         [InlineData(K.EconomyWageMult, 0.2)]
         [InlineData(K.EconomyUpgradeMult, 7)]
         [InlineData(K.CavHorseDamagePolearmMult, 6)]

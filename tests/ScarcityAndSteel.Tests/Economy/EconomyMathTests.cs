@@ -89,9 +89,9 @@ namespace ScarcityAndSteel.Tests.Economy
         }
 
         [Fact]
-        public void Workshop_revenue_is_fifteen_times_vanilla_by_default()
+        public void Workshop_revenue_is_ten_times_vanilla_by_default()
         {
-            Assert.Equal(15 * 80, 80 + EconomyMath.WorkshopBonus(80, Default(K.EconomyWorkshopMult)));
+            Assert.Equal(10 * 80, 80 + EconomyMath.WorkshopBonus(80, Default(K.EconomyWorkshopMult)));
         }
 
         [Fact]

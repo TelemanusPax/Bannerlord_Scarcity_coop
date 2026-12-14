@@ -2,6 +2,29 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.7.3: new defaults for siege defenders and workshops (2026-12-13)
+
+The user: "Change the Global Default of Siege Defender HP to 1.25 from 2 and Siege Deffender Damage from 1.10 from 2,
+and workshop revenue from 15x to 10x, and the new setup executable. please do this quickly tests are not necessary. I
+will be testing in game".
+
+- Defaults: `siege.defender.health_mult` 2 -> 1.25 and `siege.defender.damage_mult` 2 -> 1.1 (DECISIONS SG9),
+  `economy.workshop.mult` 15 -> 10 (RE44). The unit tests that pin defaults are updated (1592 pass). Docs: README,
+  siege.md, recruitment-economy.md, the workshop text, PLAYTEST "New in 1.7.3", a COMPATIBILITY row, SETTINGS.md and
+  the README settings block (gen-docs).
+- The user's own `settings.ini` lists every value, so new defaults alone would not change their game: its three
+  lines are set to 1.25, 1.1 and 10 (were 1.26, 1.06 and 15; nothing else changed). The friend's file is untouched;
+  it matters only when the friend hosts.
+- Not run in the game, as the user asked; they test it in play.
+- The setup exe is rebuilt: version 1.7.3, mod build 680b019e. It replaces the 1.7.2 exe (d9b66715); both players
+  need the new one. On this PC the game folder still holds the 1.7.2 test deploy until the setup runs.
+
+Next:
+
+- The user hosts and checks a siege assault (the start message should say 1.25x health and 1.1x damage) and the
+  workshop bonus line (about 9x a workshop's vanilla payout). The first load of a save made with older settings logs
+  the changed values in the server log ("Settings: N value(s) in this save's copy differed ...").
+
 ## Version 1.7.2: the main-menu settings apply to every campaign; Ctrl+F10 in more places (2026-12-13)
 
 The user: "pressing escape or ctrl f10 doesnt open the settings when launched in singlepolayer. Make it where you can

@@ -58,8 +58,8 @@ namespace ScarcityAndSteel.Tests.Siege
         }
 
         [Theory]
-        [InlineData(K.SiegeDefenderHealthMult, 2.0)]
-        [InlineData(K.SiegeDefenderDamageMult, 2.0)]
+        [InlineData(K.SiegeDefenderHealthMult, 1.25)]
+        [InlineData(K.SiegeDefenderDamageMult, 1.1)]
         [InlineData(K.SiegeAutoResolveRatio, 2.0)]
         [InlineData(K.SiegeAiAssaultRatio, 2.0)]
         [InlineData(K.SiegeDefence, 1.0)]

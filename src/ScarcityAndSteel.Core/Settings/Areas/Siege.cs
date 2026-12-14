@@ -26,9 +26,9 @@ namespace ScarcityAndSteel.Core.Settings
             const string a = AreaNames.Siege;
             Bool(a, K.SiegeDefence, true, "Stronger defenders in siege battles",
                 "In a siege assault the besieged side (troops, heroes and players) has more health and deals more damage to the attackers. Sally-outs and battles outside the walls are ordinary battles.");
-            Float(a, K.SiegeDefenderHealthMult, 2, 1, 5, "Defender health (x)",
+            Float(a, K.SiegeDefenderHealthMult, 1.25, 1, 5, "Defender health (x)",
                 "Health of the defenders in a siege assault, as a multiple of normal. Heroes keep their normal health bar and take damage divided by this instead, so their wounds carry over to the campaign correctly.");
-            Float(a, K.SiegeDefenderDamageMult, 2, 1, 5, "Defender damage (x)",
+            Float(a, K.SiegeDefenderDamageMult, 1.1, 1, 5, "Defender damage (x)",
                 "Damage the defenders deal to attackers in a siege assault, as a multiple of normal. Walls, gates, siege engines and shields take normal damage.");
             Bool(a, K.SiegeDefenceNotify, true, "Siege battle message",
                 "At the start of a siege assault, a message says how much stronger the defenders are.");
