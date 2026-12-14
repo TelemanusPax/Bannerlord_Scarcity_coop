@@ -74,7 +74,7 @@ Where settings live:
 | Expensive troop upgrades | `economy.upgrade.enabled` | on | on / off | Troop upgrade costs are multiplied. |
 | Upgrade cost multiplier | `economy.upgrade.mult` | 7 | 0 to 50 | Multiplier on troop upgrade gold cost. |
 | Richer workshops | `economy.workshop.enabled` | on | on / off | Workshop revenue is multiplied. |
-| Workshop revenue multiplier | `economy.workshop.mult` | 15 | 0 to 100 | Multiplier on the daily income a workshop pays its owner. The workshop's own capital is unaffected. |
+| Workshop revenue multiplier | `economy.workshop.mult` | 10 | 0 to 100 | Multiplier on the daily income a workshop pays its owner. The workshop's own capital is unaffected. |
 
 ### Government and approval
 
@@ -304,8 +304,8 @@ Where settings live:
 | Setting | Console key | Default | Range | What it does |
 |---|---|---|---|---|
 | Stronger defenders in siege battles | `siege.defender.enabled` | on | on / off | In a siege assault the besieged side (troops, heroes and players) has more health and deals more damage to the attackers. Sally-outs and battles outside the walls are ordinary battles. |
-| Defender health (x) | `siege.defender.health_mult` | 2 | 1 to 5 | Health of the defenders in a siege assault, as a multiple of normal. Heroes keep their normal health bar and take damage divided by this instead, so their wounds carry over to the campaign correctly. |
-| Defender damage (x) | `siege.defender.damage_mult` | 2 | 1 to 5 | Damage the defenders deal to attackers in a siege assault, as a multiple of normal. Walls, gates, siege engines and shields take normal damage. |
+| Defender health (x) | `siege.defender.health_mult` | 1.25 | 1 to 5 | Health of the defenders in a siege assault, as a multiple of normal. Heroes keep their normal health bar and take damage divided by this instead, so their wounds carry over to the campaign correctly. |
+| Defender damage (x) | `siege.defender.damage_mult` | 1.1 | 1 to 5 | Damage the defenders deal to attackers in a siege assault, as a multiple of normal. Walls, gates, siege engines and shields take normal damage. |
 | Siege battle message | `siege.defender.notify` | on | on / off | At the start of a siege assault, a message says how much stronger the defenders are. |
 | Siege auto-resolve ratio | `siege.autoresolve.enabled` | on | on / off | Auto-resolved siege assaults count every defender as worth several attackers of the same kind (the ratio below), in place of the game's own wall, siege-engine and troop-type advantages. |
 | Attackers per defender | `siege.autoresolve.defender_ratio` | 2 | 1 to 5 | In an auto-resolved siege assault, this many attackers are an even match for one defender of the same kind. |
