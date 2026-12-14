@@ -49,17 +49,54 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 | `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,592 tests) |
 | `src/ScarcityAndSteel` | The game module: `Features/<Area>/` (Harmony patches, campaign behaviours, mission logic, Gauntlet windows), `Infrastructure/` (FeatureHost, SettingsService, NetworkRole, Log, console commands) |
 | `module/ScarcityAndSteel` | SubModule.xml, GUI prefabs, ModuleData |
-| `src/ScarcityAndSteel.Setup`, `src/ScarcityAndSteel.CrashReport` | The setup exe (checks the game, installs the pinned Coop release and the mod, starts the game) and the crash-report exe |
-| `tools/` | `autotest.ps1` (runs the real game: fresh campaign or a copy of a save, single-player or Coop server, battles, sieges, UI screenshots), `gen-docs.ps1`, `dev/check-patches.ps1`, `dev/check-coop.ps1` |
+| `src/ScarcityAndSteel.Setup`, `src/ScarcityAndSteel.CrashReport` | The two exes players get (below) |
+| `tools/` | The automated game test, the offline checks and the doc generator (below) |
 | README.md | Player-facing description of every feature and setting |
 | DECISIONS.md | Every design decision, with ids (S14, SG9, ...) and the reason |
 | COMPATIBILITY.md | How each feature behaves in co-op, plus the testing status per version |
 | PLAYTEST.md, PROGRESS.md | Checklists per version; the work log, newest first, ending in "Next" |
 | docs/DEV_GUIDE.md | Architecture, conventions and Coop facts |
 
-**Co-op model:** Coop runs the campaign in a separate server process, which is the authority; each player's game is
-a client. Mod state reaches clients through the campaign Coop sends on joining, game state Coop already syncs, and
-the mod's messages over Coop's chat. The user plays by hosting, so their own game is a client too.
+## Behind the scenes
+
+- **Setup exe** (`artifacts\setup\ScarcityAndSteel-Setup.exe`), the only way players get the mod (DECISIONS ST13).
+  It carries the mod inside, and its first line shows the *mod build* (an 8-character fingerprint), which must match
+  on both PCs. Each run checks Steam, the game (Steam v1.5.7), Coop v0.1.8 and the mod file by file. After asking, it
+  fixes what it can: it starts Steam, downloads Coop's pinned GitHub release and checks its SHA-256, installs Coop and
+  the mod, clears Windows' "downloaded" block and backs up any module folder it replaces. Then it lists what only
+  you can do (close the game, drop Workshop copies, update the game) and starts Bannerlord with exactly the co-op
+  module list. `--check` only checks. Log: `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`.
+- **Crash-report exe** (`artifacts\crash-report\ScarcityAndSteel-CrashReport.exe`, 1.0.1, ST14). Run it after a
+  crash: it puts the game's, the mod's and Coop's logs, the crash folders, what Windows recorded, the setup log and
+  the module list in one zip on the Desktop. Steam ids, addresses, account and PC names and the machine id become
+  placeholders. It uploads nothing.
+- **Build:** `dotnet build ScarcityAndSteel.sln -c Release` compiles against the installed game's assemblies, stages
+  the module in `artifacts\module`, packs it into the setup exe and builds both exes. The version is set in
+  Directory.Build.props and SubModule.xml; a test keeps the two equal.
+- **Automated game tests** (`tools/autotest.ps1` with `Features/DevAutotest`). It starts the real game and plays a
+  fresh campaign, or a copy of a save, at fast-forward for N days: single-player, with Coop loaded, or as an
+  unlisted Coop server. It can fight scripted field battles and siege assaults and screenshot the mod's windows. It
+  ends with a RESULT PASS or FAIL line: errors, Harmony patches applied, and an in-memory save read back. It never
+  saves: it checks the save folder and puts back anything changed. It also lowers the graphics for the run and puts
+  them back afterwards.
+- **Offline checks:** `tools/dev/check-patches.ps1` applies all 70 Harmony patch classes to the game's DLLs outside
+  the game. `tools/dev/check-coop.ps1` lists the 15 methods both Coop and the mod patch, and confirms that no prefix
+  of ours can skip Coop's patch.
+- **Settings system:** one catalogue (key, default, range, label, help) drives the settings window, `settings.ini`
+  (rewritten at start-up with every description), the `sns.*` console commands, the docs (`tools/gen-docs.ps1`
+  writes docs/SETTINGS.md and README's tables) and the fingerprint shown when a player joins.
+- **Feature host:** each feature is a class with its own switch. Hooks and Harmony patches are dispatched safely, so
+  a failing feature doesn't stop the others; failures are logged, and optionally shown in the game.
+- **Co-op plumbing:** Coop runs the campaign in a separate server process, which is the authority (`NetworkRole`).
+  Each player's game is a client, and the user's own game is one too when they host. Mod state reaches clients
+  three ways: in the campaign Coop sends on joining, through game state Coop already syncs, and through the mod's
+  requests and answers (`SnsNet`). Coop has no channel for mod data, so SnsNet travels as hidden, tagged lines in
+  Coop's chat (CO10). Co-op repairs: AI item pickups, troops spawned off the map, battle reserves.
+- **Saves:** the mod's state is stored in the save under `sns_*` keys. Long text is split into parts, and saves
+  that 1.2.0-1.4.0 broke are repaired on load (S12-S13).
+- **Logs:** `C:\ProgramData\Mount and Blade II Bannerlord\logs\ScarcityAndSteel_<local|client|server>.log`, plus
+  `.prev` for the run before.
+- Unused: Steam Workshop staging (`tools/stage-workshop.ps1`, UPLOAD.md); distribution is the exe only.
 
 ## Working rules (for Claude sessions)
 
