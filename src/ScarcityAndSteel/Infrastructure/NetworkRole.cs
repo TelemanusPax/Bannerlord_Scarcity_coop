@@ -188,7 +188,7 @@ namespace ScarcityAndSteel.Infrastructure
 
         /// <summary>
         /// Coop's GameInterface.ContainerProvider.TryGetContainer(out ILifetimeScope): true while a Coop session's
-        /// container is active (Coop's own GameInterface.dll, v0.1.7 and v0.1.8). Compiled once into a delegate, as
+        /// container is active (Coop's own GameInterface.dll, v0.1.7 to v0.1.9). Compiled once into a delegate, as
         /// the role is read very often. Null if it can't be found.
         /// </summary>
         private static Func<bool> FindCoopSession()

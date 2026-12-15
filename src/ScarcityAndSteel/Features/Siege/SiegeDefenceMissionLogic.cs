@@ -31,8 +31,8 @@ namespace ScarcityAndSteel.Features.Siege
             _current = this;
             try
             {
-                // The lord's hall fight (single-player; Coop has none) runs without team AI, so Mission.IsSiegeBattle
-                // is false there: recognise it by its controller.
+                // The lord's hall fight (single-player, and in co-op since Coop v0.1.9, whose controller is made from the
+                // game's) runs without team AI, so Mission.IsSiegeBattle is false there: recognise it by its controller.
                 _lordsHall = Mission.GetMissionBehavior<LordsHallFightMissionController>() != null;
             }
             catch (Exception ex)

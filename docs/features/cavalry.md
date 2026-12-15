@@ -169,7 +169,7 @@ one setting and nothing else: a campaign saved with 1.4.0 loads as before and us
   they stop being local AI there; the new host picks them up from their current state and starts a fresh charge
   cycle, so a re-form under way at that moment is lost.
 * Follow Me only follows the local player's own agent (a remote player's agent is a puppet here).
-* Both Harmony patches are postfixes on methods Coop v0.1.8 does not patch (checked in its source). The damage model
+* Both Harmony patches are postfixes on methods Coop does not patch (checked for v0.1.8 and v0.1.9). The damage model
   is a decorator that passes everything it does not change to the previous model, so Coop's own blow handling
   (computing on the attacker's machine, applying on the victim's) is unaffected.
 * Horse crashes: the two blows are self-dealt on the machine that owns the horse and rider. Coop applies blows on its

@@ -2,6 +2,60 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.8.0: Coop v0.1.9, and two co-op rules that never worked (2026-12-15, mod build ea2fe0aa)
+
+The user: "Check the mod on Coop 0.1.9, then switch the setup" (the card proposed with 1.7.6). Coop v0.1.9 came out on
+2026-12-09 with changes to battle traffic, the main cause of the battle lag (LAG.md). Setup now installs it; both PCs
+have to switch with the same exe, because Coop refuses a join between versions.
+
+- **Is the release safe** (DECISIONS CO37): the zip has the size and SHA-256 that GitHub publishes, all 56 signed files
+  are valid and have v0.1.8's signer, Defender finds nothing, and the 48 libraries that aren't Coop's own have the same
+  content as before. Its source was read, never run.
+- **What v0.1.9 broke in the mod:** Coop's list of connected players has another type. 1.7.6 reads it as empty and would
+  close the server while the friend still plays. Fixed for both versions (`ServerCloseFeature`), and `check-coop.ps1`
+  now runs the mod's code on Coop's real lists instead of only finding their names.
+- **What had never worked, found on the way:** besiegers were still held while a player waited inside a besieged town
+  (CO32, since 1.6.0), and Coop's tournament menu named one prize instead of three (TW14, since 1.5.0). Both compared
+  Coop's ids with the game's. Both are repaired and seen working in a session.
+- **The pickup guard** (CO34) now also covers hideouts and the lord's hall, which co-op sieges reach since v0.1.9. Not
+  seen there yet.
+- **A co-op player that plays by itself** (CO38): `autotest.ps1 -Join` hosts a copy of a save and joins it with a second
+  copy of the game. It compares both games, uses the mod's messages, walks, fights a co-op battle, breaks into a
+  besieged town, signs up for a tournament, quits, and the server must save and close.
+- **Runs on v0.1.9, on copies of the user's campaign** (made with 1.7.5 and v0.1.8), all RESULT PASS with 0 errors:
+  - 4 days on a server with the recruiting, capture and victory checks: the same results as on v0.1.8.
+  - `-Join`, 2 days and a battle of 788 against 256 (1,006 soldiers built), at last with the released build: every check
+    passed; the same settings, clock, men, place and number of parties in both games at five points; the war ledger
+    after 0.8 s; the server saved and closed 33 s after the player left.
+  - `-Chase`: 36 of 56 lords caught as Coop does it, none with the mod (v0.1.8: 35 and none).
+  - `-CloseServer` on a save that a v0.1.9 server had written: the same parties, men and garrisons after loading; it
+    closed 32 s after the last one left.
+  - `-UiShots -Leaks` with Coop loaded: every window of the mod opens and draws, the settings window lies above Coop's
+    news card in the main menu, and nothing of the mod holds on to a campaign that was left.
+- **Going back:** a campaign saved by 1.8.0 on v0.1.9 loads in 1.7.6 on v0.1.8 with the same parties, men and garrisons
+  and ran two days there without an error; the `-Join` run passes on v0.1.8 too, with a save that a v0.1.9 server had
+  written. Not tried: going back while one of the four quests that only v0.1.9 runs is open. Both PCs then need the
+  1.7.6 setup: `artifacts\older\ScarcityAndSteel-Setup-1.7.6.exe`, built again from bf1586d (mod build 3c5ee306: the
+  source of 74f50ea4, but setup tells the two apart, so both players take this file). In test folders it replaced 1.8.0
+  and v0.1.9 cleanly, and the 1.8.0 setup replaced it again.
+- **Learned about Coop:** after joining, a player's first click on the map can do nothing. The server's copy of the
+  party has its steering switched off (from a siege or an escape long ago), and the first order only switches it on
+  again. The second click works. Not the mod's doing, and the same on v0.1.8.
+- **Setup:** the pinned release and its 91 files; a hint for hosts about the safe-mode window. `test-setup.ps1` (48
+  checks) also replaces a real v0.1.8 folder now (`-OldCoop`).
+- **Checks on the final build:** 1,750 unit tests pass; check-patches and check-coop PASS (81 patch classes, 17 methods
+  shared with Coop); Defender finds nothing in the exe; setup `--check` passes on this PC.
+- Saves: nothing new from the mod in them. Saves of 1.7.5 and later load.
+
+Next:
+
+- Both players run the new setup, then PLAYTEST.md, "New in 1.8.0". Above all one battle of 800-1000 soldiers with both
+  PCs' `[perf]` lines: whether v0.1.9 lags less is **not known**, one player can't test it.
+- Not seen with two people: waiting inside a besieged town together, the fight in the lord's hall, a player who drops
+  out of a tournament, hideouts, and what 1.7.6 left open (the recruiting buttons of both players, a campaign moved to
+  another PC).
+- From 1.7.4, still open: the second PC's processor model, and how the lag looked to each player.
+
 ## Version 1.7.6: lords run, fiefs closed to other recruiters, a host PC from scratch (2026-12-15, mod build 74f50ea4)
 
 The user, after 1.7.5: "Yes fix it" (the missing victory XP), "can you fix the NPC Ai in the main map. I am running to them
@@ -58,10 +112,11 @@ Next:
 - The user plays on with 1.7.6 (both players need it) and moves the host to the new PC: PLAYTEST.md, "New in 1.7.6". Not
   seen yet with two real players: the recruiting buttons from a co-op client, the server closing after a real session, and
   the campaign moved to another PC and Steam account.
-- Coop v0.1.9 is out (2026-12-09). Setup stays on v0.1.8, which the mod is checked against; moving is a task of its own
-  (check-coop, every hook found by name, a test session). Its change list has battle traffic in it, the main cause of the
-  battle lag (LAG.md): movement snapshots packed (#4827), no more scans of remote action states every frame (#4825),
-  relayed battle traffic on a channel of its own (#5117). Whether it helps at 800-1000 soldiers is not known.
+- (Done with 1.8.0.) Coop v0.1.9 is out (2026-12-09). Setup stays on v0.1.8, which the mod is checked against; moving is
+  a task of its own (check-coop, every hook found by name, a test session). Its change list has battle traffic in it,
+  the main cause of the battle lag (LAG.md): movement snapshots packed (#4827), no more scans of remote action states
+  every frame (#4825), relayed battle traffic on a channel of its own (#5117). Whether it helps at 800-1000 soldiers is
+  not known.
 - From 1.7.4, still open: the second PC's `[perf]` lines and processor model, and how the lag looked to each player.
 
 ## Version 1.7.5: mercenary players keep the castles they take (2026-12-14, mod build b4e0f890)

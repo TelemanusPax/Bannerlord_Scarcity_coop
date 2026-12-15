@@ -46,7 +46,7 @@ namespace ScarcityAndSteel.Core.Coop
     {
         public const string TagStart = "[snsnet:";
 
-        /// <summary>Coop v0.1.8's chat limit (ChatMessageLimits.MaxMessageLength).</summary>
+        /// <summary>Coop's chat limit (ChatMessageLimits.MaxMessageLength).</summary>
         public const int MaxLength = 256;
 
         /// <summary>Most parts one message may have (about 50 KB of escaped body).</summary>

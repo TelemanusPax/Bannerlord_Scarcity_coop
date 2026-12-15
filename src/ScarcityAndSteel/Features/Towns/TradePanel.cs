@@ -28,7 +28,7 @@ namespace ScarcityAndSteel.Features.Towns
     /// the screen's own prices and the trade rumours its item tooltips show; the panel does the sums, and the player's
     /// Trade skill decides how much of the working it shows (DECISIONS TW16).
     ///
-    /// UI only, on machines with a player; nothing is changed. Coop v0.1.8 keeps each player's trade rumours on that
+    /// UI only, on machines with a player; nothing is changed. Coop keeps each player's trade rumours on that
     /// player's own game (TradeRumorsCampaignBehaviorPatches: the behaviour runs on clients, the server stores and
     /// restores them), so the panel reads the same rumours as the tooltips in single-player and co-op.
     /// </summary>

@@ -1,0 +1,579 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using HarmonyLib;
+using ScarcityAndSteel.Core.Recruitment;
+using ScarcityAndSteel.Features.CampaignAi;
+using ScarcityAndSteel.Features.Diplomacy;
+using ScarcityAndSteel.Features.Recruitment;
+using ScarcityAndSteel.Infrastructure;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
+using TaleWorlds.CampaignSystem.Encounters;
+using TaleWorlds.CampaignSystem.GameState;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
+using TaleWorlds.Core;
+using TaleWorlds.Engine;
+
+namespace ScarcityAndSteel.Features.DevAutotest
+{
+    /// <summary>
+    /// /sns_autotest_join: this game is a co-op player's. It joins the test server on this PC the way Coop's Host button does
+    /// (unlisted, without invitations), as the hero the campaign's session has for this account, and checks what a player
+    /// depends on: the host's settings apply, the mod's own messages reach the server and come back, a choice about the
+    /// clan's fiefs arrives there, the party walks where it is sent and time runs for both. With /sns_autotest_battles:N it
+    /// also fights N real co-op battles (<see cref="AutotestBattles"/>). After the days it breaks into a besieged town
+    /// (<see cref="AutotestBreakIn"/>). Then it quits as a player does.
+    /// The server (/sns_autotest_serve, <see cref="AutotestServe"/>) must see it come and go in Coop's own list of players,
+    /// save and close.
+    /// </summary>
+    internal static class AutotestJoin
+    {
+        internal static readonly bool Requested = DevFlags.Autotest && DevFlags.Has("/sns_autotest_join");
+
+        /// <summary>The server loads the campaign first, and a joining game loads it again.</summary>
+        internal const double JoinLimitSeconds = 1200;
+
+        private const string Feature = "dev.autotest";
+        private const double AnswerLimitSeconds = 30;
+        private const double SettleSeconds = 15;
+        private const double WalkLimitSeconds = 60;
+        private const float WalkDistance = 8f;
+
+        /// <summary>Half an hour of campaign time: what the two clocks may differ by.</summary>
+        private const double DayTolerance = 0.02;
+
+        private enum Step
+        {
+            Joining,
+            Settling,
+            AskingWars,
+            Comparing,
+            Closing,
+            Opening,
+            Leaving,
+            Walking,
+            Arrived,
+            Battles,
+            Fought,
+            Days,
+            Comparing2,
+            BreakingIn,
+            Visiting,
+            Comparing3,
+            Done
+        }
+
+        private static Step _step = Step.Joining;
+        private static DateTime _since;
+        private static bool _asked;
+        private static string _answer;
+        private static CampaignVec2 _from;
+        private static CampaignVec2 _to;
+        private static double _startDay;
+        private static int _loggedDay;
+        private static int _loggedWalk;
+        private static int _clicks;
+        private static int _failed;
+        private static MethodInfo _allow;
+        private static MethodInfo _revoke;
+
+        private static readonly int BattleCount = DevFlags.Int("/sns_autotest_battles:", 0);
+
+        /// <summary>The battles this player fights, once they have begun.</summary>
+        internal static AutotestBattles Battles { get; private set; }
+
+        internal static double Seconds => (DateTime.UtcNow - _since).TotalSeconds;
+
+        /// <summary>At the main menu: what Coop's Host button does once the server process is started. Null, or what went wrong.</summary>
+        internal static string Start()
+        {
+            try
+            {
+                var coop = AccessTools.TypeByName("Coop.CoopMod")?.GetField("Coop", BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+                var start = coop?.GetType().GetMethod("StartAsClient", BindingFlags.Public | BindingFlags.Instance);
+                var parameters = start?.GetParameters();
+                if (parameters == null || parameters.Length != 3) return "Coop's StartAsClient was not found";
+                var address = Activator.CreateInstance(AccessTools.TypeByName("Coop.Core.Common.Configuration.NetworkConfig"));
+                address.GetType().GetProperty("Address").SetValue(address, "127.0.0.1");
+                // Never listed, and nobody is invited: the test's session is nobody else's business.
+                var advertisement = Activator.CreateInstance(parameters[1].ParameterType);
+                advertisement.GetType().GetProperty("EnableSteamInvites").SetValue(advertisement, false);
+                var visibility = advertisement.GetType().GetProperty("Visibility");
+                visibility.SetValue(advertisement, Enum.Parse(visibility.PropertyType, "None"));
+                var intent = Enum.Parse(parameters[2].ParameterType, "HostLoopback");
+                if (!(bool)start.Invoke(coop, new[] { address, advertisement, intent })) return "Coop refused to start as a player's game";
+                var signal = DevFlags.Value("/sns_autotest_join_signal:");
+                if (!string.IsNullOrEmpty(signal)) File.WriteAllText(signal, "joining");
+                SnsNet.StateReceived += (topic, key) =>
+                {
+                    if (topic == AutotestServe.StateTopic || topic == AutotestBesieger.Topic || topic == WarState.QueryTopic) _answer = topic;
+                };
+                return null;
+            }
+            catch (Exception ex)
+            {
+                Log.Error(Feature, ex, "joining the test server");
+                return "could not start as a player's game: " + (ex.InnerException ?? ex).Message;
+            }
+        }
+
+        /// <summary>Every half second from when the campaign is on the map. True when the game may quit.</summary>
+        internal static bool Tick(GameState state, int days)
+        {
+            if (_since == default) _since = DateTime.UtcNow;
+            var campaign = Campaign.Current;
+            var party = MobileParty.MainParty;
+            if (campaign == null || party == null || Hero.MainHero == null)
+            {
+                if (_step > Step.Joining && Seconds > 60 && _step != Step.Battles) return Give("the campaign is gone (" + AutotestFeature.DescribeState(state) + ")");
+                return false;
+            }
+
+            switch (_step)
+            {
+                case Step.Joining:
+                    if (!(state is MapState) || LoadingWindow.IsLoadingWindowActive || !NetworkRole.IsCoopClient || !SnsNet.Available)
+                    {
+                        if (Seconds > 300)
+                            return Give("the campaign was loaded but the player never got in (role " + NetworkRole.Name + ", the mod's messages " +
+                                        (SnsNet.Available ? "ready" : "not ready") + ", " + AutotestFeature.DescribeState(state) + ")");
+                        return false;
+                    }
+
+                    Next(Step.Settling, "in the campaign as a player, day " + Number(CampaignTime.Now.ToDays) + ", party of " + party.MemberRoster.TotalManCount +
+                                        ", settings from " + SettingsService.Source);
+                    return false;
+
+                case Step.Settling:
+                    if (Seconds < SettleSeconds) return false;
+                    Next(Step.AskingWars, null);
+                    return false;
+
+                case Step.AskingWars:
+                    if (!Asked(WarState.QueryTopic, WarState.QueryKey)) return false;
+                    Check("the war ledger came back over the mod's own messages after " + Number(Seconds) + " s",
+                        SnsNet.Cached(WarState.QueryTopic, WarState.QueryKey) != null, "it is empty");
+                    Next(Step.Comparing, null);
+                    return false;
+
+                case Step.Comparing:
+                    if (!Asked(AutotestServe.StateTopic, "before")) return false;
+                    Compare("before", party);
+                    if (Hero.MainHero.Clan?.Leader != Hero.MainHero)
+                    {
+                        Log.Warn("[autotest] join check: this hero doesn't lead a clan, so who recruits in its fiefs can't be checked.");
+                        Next(Step.Leaving, null);
+                        return false;
+                    }
+
+                    FiefRecruiting.Choose(Hero.MainHero.Clan, FiefRecruitingTable.AllFiefs, true);
+                    Next(Step.Closing, "sent: nobody else recruits in this clan's fiefs");
+                    return false;
+
+                case Step.Closing:
+                    if (Seconds < 3 || !Asked(AutotestServe.StateTopic, "closed")) return false;
+                    Check("the server keeps the clan's fiefs to its own recruiters", AutotestServe.Read(AutotestServe.StateTopic, "closed").TryGetValue("closed", out var closed) && closed == "yes", "it doesn't");
+                    FiefRecruiting.Choose(Hero.MainHero.Clan, FiefRecruitingTable.AllFiefs, false);
+                    Next(Step.Opening, "sent: everybody may recruit there");
+                    return false;
+
+                case Step.Opening:
+                    if (Seconds < 3 || !Asked(AutotestServe.StateTopic, "open")) return false;
+                    Check("the server has opened them again", AutotestServe.Read(AutotestServe.StateTopic, "open").TryGetValue("closed", out var open) && open == "no", "it hasn't");
+                    Next(Step.Leaving, null);
+                    return false;
+
+                case Step.Leaving:
+                    if (campaign.CurrentMenuContext != null || party.CurrentSettlement != null || PlayerEncounter.Current != null)
+                    {
+                        if (Seconds > 40) return Give("the party can't leave where it is (" + AutotestFeature.DescribeState(state) + ")");
+                        LeaveMenu(campaign);
+                        return false;
+                    }
+
+                    _from = party.Position;
+                    if (!FindWay(party, out _to))
+                    {
+                        Log.Warn("[autotest] join check: no open ground around the party, so it doesn't walk.");
+                        Next(Step.Days, null);
+                        return false;
+                    }
+
+                    Walk(state);
+                    SetSpeed(campaign, 1);
+                    Next(Step.Walking, "the party walks " + Number(_from.Distance(_to)) + " units to (" + Number(_to.X) + " " + Number(_to.Y) + "); " + AutotestMove.Describe(party));
+                    return false;
+
+                case Step.Walking:
+                    var left = party.Position.Distance(_to);
+                    if (left > 1f && Seconds < WalkLimitSeconds)
+                    {
+                        if (Seconds > 5 * _clicks && _clicks < 5 && party.Position.Distance(_from) < 0.05f)
+                        {
+                            Log.Info("[autotest] join check: the party stands still; clicking again.");
+                            Walk(state);
+                        }
+
+                        if ((int)(Seconds / 10) <= _loggedWalk) return false;
+                        _loggedWalk++;
+                        Log.Info("[autotest] join check: after " + Number(Seconds) + " s " + Number(left) + " units are left, day " + Number(CampaignTime.Now.ToDays) + "; here: " +
+                                 AutotestMove.Describe(party) + "; on the server a while ago: " + AutotestServe.Read(AutotestServe.StateTopic, "walk" + (_loggedWalk - 1)).GetValueOrEmpty("move") + ".");
+                        SnsNet.Query(AutotestServe.StateTopic, "walk" + _loggedWalk);
+                        return false;
+                    }
+
+                    Check("the party walked there in " + Number(Seconds) + " s with " + _clicks + " click(s) (time " + campaign.TimeControlMode + ")", left <= 1f,
+                        Number(left) + " of " + Number(_from.Distance(_to)) + " units are left; " + AutotestMove.Describe(party));
+                    SetSpeed(campaign, 0);
+                    Next(Step.Arrived, null);
+                    return false;
+
+                case Step.Arrived:
+                    if (Seconds < 3 || !Asked(AutotestServe.StateTopic, "arrived")) return false;
+                    Compare("arrived", party);
+                    if (BattleCount <= 0)
+                    {
+                        StartDays(campaign, days);
+                        return false;
+                    }
+
+                    Next(Step.Battles, BattleCount + " battle(s) as a co-op player");
+                    Battles = new AutotestBattles(BattleCount, 0, false, true);
+                    return false;
+
+                case Step.Battles:
+                    Battles.Tick(state);
+                    if (Battles.Fatal != null) return Give("battles: " + Battles.Fatal);
+                    if (!Battles.IsDone) return false;
+                    Check("battles: " + Battles.Summary, Battles.Failed == 0 && Battles.ChecksFailed == 0, "see the battle lines");
+                    Next(Step.Fought, null);
+                    return false;
+
+                case Step.Fought:
+                    if (Seconds < 5 || !Asked(AutotestServe.StateTopic, "fought")) return false;
+                    Compare("fought", party);
+                    StartDays(campaign, days);
+                    return false;
+
+                case Step.Days:
+                    var passed = CampaignTime.Now.ToDays - _startDay;
+                    if ((int)passed > _loggedDay)
+                    {
+                        _loggedDay = (int)passed;
+                        Log.Info("[autotest] join check: day " + _loggedDay + " after " + Number(Seconds) + " s; " + campaign.MobileParties.Count + " parties, errors so far " +
+                                 Log.ErrorCount + ".");
+                    }
+
+                    if (passed >= days)
+                    {
+                        Check(days + " days passed in " + Number(Seconds) + " s", true, null);
+                        SetSpeed(campaign, 0);
+                        Next(Step.Comparing2, null);
+                        return false;
+                    }
+
+                    if (Seconds > 60 + 120 * days) return Give("campaign time hardly moves: " + Number(passed) + " days in " + Number(Seconds) + " s (" + AutotestFeature.DescribeState(state) + ")");
+                    // A meeting on the road stops the party, not the days; a menu is left as a player would.
+                    if (campaign.CurrentMenuContext != null) LeaveMenu(campaign);
+                    else if (campaign.TimeControlMode == CampaignTimeControlMode.Stop && (int)Seconds % 5 == 0) SetSpeed(campaign, 2);
+                    return false;
+
+                case Step.Comparing2:
+                    if (Seconds < 5 || !Asked(AutotestServe.StateTopic, "after")) return false;
+                    Compare("after", party);
+                    Next(Step.BreakingIn, null);
+                    return false;
+
+                case Step.BreakingIn:
+                    if (!AutotestBreakIn.Tick(campaign, party)) return false;
+                    SetSpeed(campaign, 0);
+                    Next(Step.Visiting, null);
+                    return false;
+
+                case Step.Visiting:
+                    if (!AutotestPrizes.Tick(campaign, party)) return false;
+                    SetSpeed(campaign, 0);
+                    Next(Step.Comparing3, null);
+                    return false;
+
+                case Step.Comparing3:
+                    if (Seconds < 3 || !Asked(AutotestServe.StateTopic, "siege")) return false;
+                    Compare("siege", party);
+                    _step = Step.Done;
+                    return true;
+
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>
+        /// What a click on the map does. The game may drop the first one: after a siege it switches the steering of every party
+        /// but the main one off for ten hours, on Coop's server also a player's, and the order that comes after that time only
+        /// switches it back on (MobilePartyAi.TickInternal). A player clicks again.
+        /// </summary>
+        private static void Walk(GameState state)
+        {
+            _clicks++;
+            ((MapState)state).ProcessTravel(_to);
+        }
+
+        private static void StartDays(Campaign campaign, int days)
+        {
+            SetSpeed(campaign, 2);
+            _startDay = CampaignTime.Now.ToDays;
+            Next(Step.Days, days + " days at fast-forward");
+        }
+
+        /// <summary>What the player's game must have in common with the server.</summary>
+        private static void Compare(string when, MobileParty party)
+        {
+            var server = AutotestServe.Read(AutotestServe.StateTopic, when);
+            if (server.Count == 0)
+            {
+                Check("the server described itself (" + when + ")", false, "nothing came back");
+                return;
+            }
+
+            var settings = AutotestServe.SettingsMark();
+            Check("the host's settings apply here (" + when + ")", server.TryGetValue("settings", out var theirs) && theirs == settings, "here " + settings + ", there " + theirs);
+            var men = party.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture);
+            Check("the party has " + men + " men on both sides (" + when + ")", server.TryGetValue("men", out var theirMen) && theirMen == men, theirMen + " there");
+            var days = Parse(server, "day") - CampaignTime.Now.ToDays;
+            Check("both clocks agree (" + when + ")", Math.Abs(days) <= DayTolerance, "the server is " + days.ToString("0.000", CultureInfo.InvariantCulture) + " days ahead");
+            var away = new TaleWorlds.Library.Vec2((float)Parse(server, "x"), (float)Parse(server, "y")).Distance(party.Position.ToVec2());
+            Check("the party is in the same place (" + when + ")", away <= 1.5f, Number(away) + " units apart");
+            Log.Info("[autotest] join check: the server has " + server.GetValueOrEmpty("parties") + " parties and " + server.GetValueOrEmpty("players") + " player(s), this game " +
+                     Campaign.Current.MobileParties.Count + " parties (" + when + ").");
+        }
+
+        private static double Parse(Dictionary<string, string> values, string key)
+            => values.TryGetValue(key, out var text) && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : double.NaN;
+
+        /// <summary>Asks once and waits for the answer; an answer that doesn't come counts as a failure, and the check goes on.</summary>
+        internal static bool Asked(string topic, string key)
+        {
+            if (!_asked)
+            {
+                _asked = true;
+                _answer = null;
+                SnsNet.Query(topic, key);
+                return false;
+            }
+
+            if (_answer == topic) return true;
+            if (Seconds < AnswerLimitSeconds) return false;
+            Check("the server answered " + topic, false, "nothing came back in " + Number(Seconds) + " s");
+            return true;
+        }
+
+        internal static void Check(string what, bool right, string wrong)
+        {
+            if (right)
+            {
+                Log.Info("[autotest] join check ok: " + what + ".");
+                return;
+            }
+
+            _failed++;
+            Log.Error(Feature, "join check FAILED: " + what + ": " + wrong + ".");
+        }
+
+        private static bool Give(string why)
+        {
+            Check("the run", false, why);
+            _step = Step.Done;
+            return true;
+        }
+
+        private static void Next(Step step, string what)
+        {
+            _step = step;
+            Begin(what);
+        }
+
+        /// <summary>The clock and the question of the next step start anew.</summary>
+        internal static void Begin(string what)
+        {
+            _since = DateTime.UtcNow;
+            _asked = false;
+            if (what != null) Log.Info("[autotest] join check: " + what + ".");
+        }
+
+        /// <summary>The first option of the menu that leads away, as a player clicks it.</summary>
+        internal static void LeaveMenu(Campaign campaign)
+        {
+            var context = campaign.CurrentMenuContext;
+            var menu = context?.GameMenu;
+            var option = menu?.MenuOptions.FirstOrDefault(o => o.IsLeave && o.GetConditionsHold(Game.Current, context) && o.IsEnabled);
+            if (option == null || (int)(Seconds * 2) % 6 != 0) return;
+            Log.Info("[autotest] join check: leaving the menu " + menu.StringId + " by " + option.IdString + ".");
+            option.RunConsequence(context);
+        }
+
+        private static bool FindWay(MobileParty party, out CampaignVec2 point)
+        {
+            for (var i = 0; i < 40; i++)
+            {
+                point = LooterRules.FindPointAround(party.Position, WalkDistance, WalkDistance * 0.6f);
+                if (LooterRules.Usable(point) && point.Distance(party.Position) > WalkDistance * 0.5f) return true;
+            }
+
+            point = default;
+            return false;
+        }
+
+        /// <summary>The map bar's buttons: 0 stops, 1 plays, 2 is fast-forward. Coop takes them only from a player's click, which is declared here.</summary>
+        internal static void SetSpeed(Campaign campaign, int speed)
+        {
+            if (_allow == null)
+            {
+                var gate = AccessTools.TypeByName("Common.Util.AllowedThread") ?? AccessTools.TypeByName("Common.AllowedThread");
+                _allow = gate == null ? null : AccessTools.Method(gate, "AllowThisThread");
+                _revoke = gate == null ? null : AccessTools.Method(gate, "RevokeThisThread");
+                if (_allow == null || _revoke == null)
+                {
+                    Check("Coop's gate for a player's time controls", false, "not found");
+                    return;
+                }
+            }
+
+            _allow.Invoke(null, null);
+            try
+            {
+                campaign.SetTimeSpeed(speed);
+            }
+            finally
+            {
+                _revoke.Invoke(null, null);
+            }
+        }
+
+        private static string Number(double value) => value.ToString("0.0#", CultureInfo.InvariantCulture);
+
+        private static string GetValueOrEmpty(this Dictionary<string, string> values, string key) => values.TryGetValue(key, out var value) ? value : "?";
+
+        internal static string Summary => _failed == 0 ? "every join check passed" : _failed + " join check(s) FAILED";
+    }
+
+    /// <summary>
+    /// /sns_autotest_serve: the Coop server for <see cref="AutotestJoin"/>. It leaves time to the player, answers the player's
+    /// questions about the campaign, and must then save and close by itself when that game, which plays the host's, has quit.
+    /// </summary>
+    internal static class AutotestServe
+    {
+        internal const string StateTopic = "autotest.state";
+        internal const string BattleTopic = "autotest.battle";
+        internal const string StartBattle = "start";
+        internal const string EndBattle = "over";
+
+        private static AutotestArmy _army;
+        private static RosterSnapshot _before;
+        private static MobileParty _opponents;
+
+        /// <summary>Coop's name for the copy of the campaign that a joining player gets; it is written to memory only.</summary>
+        internal const string TransferSave = "TransferSave";
+
+        internal static readonly bool Requested = DevFlags.Autotest && DevFlags.Has("/sns_autotest_serve");
+
+        internal static void Prepare()
+        {
+            if (!Requested) return;
+            SnsNet.OnQuery(StateTopic, Describe);
+            SnsNet.OnQuery(BattleTopic, PrepareBattle);
+            SnsNet.OnQuery(AutotestBesieger.Topic, AutotestBesieger.Answer);
+        }
+
+        /// <summary>The answer this game has had to a question, split into its values; empty when none came yet.</summary>
+        internal static Dictionary<string, string> Read(string topic, string key)
+        {
+            var read = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var part in (SnsNet.Cached(topic, key) ?? string.Empty).Split(';'))
+            {
+                var at = part.IndexOf('=');
+                if (at > 0) read[part.Substring(0, at)] = part.Substring(at + 1);
+            }
+
+            return read;
+        }
+
+        /// <summary>
+        /// "start:N:share": the player's party gets the test army and a hostile party appears beside it, through the game's
+        /// own calls, which Coop passes on to the player. "over:N" takes both away again.
+        /// </summary>
+        private static string PrepareBattle(SnsRequest request)
+        {
+            var party = request.Sender?.PartyBelongedTo;
+            if (party == null) return "problem=the player has no party";
+            var parts = request.Key.Split(':');
+            if (parts[0] == EndBattle) return CleanUp(party, parts[1]);
+            if (party.MapEvent != null) return "problem=the player is in a battle already";
+            if (_army == null)
+            {
+                _army = AutotestArmy.Pick();
+                Log.Info("[autotest] battle army (opponents get " + (int)(AutotestArmy.EnemyShare * 100) + "%): " + _army.Describe() + ".");
+            }
+
+            if (_army.IsEmpty) return "problem=no troops for the test army";
+            var share = float.Parse(parts[2], CultureInfo.InvariantCulture);
+            if (_before == null) _before = RosterSnapshot.Take(party);
+            request.Sender.HitPoints = request.Sender.MaxHitPoints;
+            _army.AddTo(party.MemberRoster, share);
+            var roster = TroopRoster.CreateDummyTroopRoster();
+            _army.AddTo(roster, AutotestArmy.EnemyShare * share);
+            _opponents = AutotestArmy.SpawnOpponents(party, roster, out var clan);
+            if (_opponents == null) return "problem=no opponents (bandit clan " + clan + ")";
+            Log.Info("[autotest] battle " + parts[1] + " for the player: " + party.MemberRoster.TotalManCount + " men against " +
+                     _opponents.MemberRoster.TotalManCount + " (" + _opponents.StringId + ").");
+            return "enemy=" + _opponents.StringId + ";clan=" + clan + ";men=" + party.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture) +
+                   ";enemies=" + _opponents.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static string CleanUp(MobileParty party, string number)
+        {
+            var left = _opponents != null && _opponents.IsActive ? _opponents.MemberRoster.TotalManCount : 0;
+            var men = party.MemberRoster;
+            var line = "[autotest] battle " + number + " is over for the player: " + men.TotalManCount + " men, " + men.TotalWounded + " of them wounded; opponents " +
+                       (left > 0 ? left + " men left, removed" : "gone") + "; battle of the player's party " + (party.MapEvent == null ? "closed" : "STILL OPEN");
+            if (left > 0 && _opponents.MapEvent == null) DestroyPartyAction.Apply(null, _opponents);
+            _opponents = null;
+            if (_before != null && party.MapEvent == null) line += "; " + _before.Restore(party) + " test men taken away";
+            if (party.LeaderHero != null) party.LeaderHero.HitPoints = party.LeaderHero.MaxHitPoints;
+            Log.Info(line + ".");
+            return "done=yes";
+        }
+
+        /// <summary>What this machine's settings for the campaign are, as a short mark that can be compared.</summary>
+        internal static string SettingsMark()
+        {
+            using (var sha = SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(SettingsService.SerializeForSave())), 0, 6).Replace("-", string.Empty);
+        }
+
+        private static string Describe(SnsRequest request)
+        {
+            var hero = request.Sender;
+            var party = hero?.PartyBelongedTo;
+            var closed = hero?.Clan != null && FiefRecruiting.IsClosedByDefault(hero.Clan);
+            return string.Join(";", new[]
+            {
+                "settings=" + SettingsMark(),
+                "day=" + CampaignTime.Now.ToDays.ToString("0.00000", CultureInfo.InvariantCulture),
+                "men=" + (party?.MemberRoster.TotalManCount ?? -1).ToString(CultureInfo.InvariantCulture),
+                "x=" + (party?.Position.X ?? 0f).ToString("0.000", CultureInfo.InvariantCulture),
+                "y=" + (party?.Position.Y ?? 0f).ToString("0.000", CultureInfo.InvariantCulture),
+                "closed=" + (closed ? "yes" : "no"),
+                "parties=" + Campaign.Current.MobileParties.Count.ToString(CultureInfo.InvariantCulture),
+                "players=" + PlayerParties.Of(Campaign.Current).Count(p => p.IsActive).ToString(CultureInfo.InvariantCulture),
+                "move=" + (party == null ? "no party" : AutotestMove.Describe(party))
+            });
+        }
+    }
+}

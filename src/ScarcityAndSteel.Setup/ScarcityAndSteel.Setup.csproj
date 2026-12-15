@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    ScarcityAndSteel-Setup.exe: checks a PC for co-op (game version, Coop v0.1.8, this mod), fixes what it can and starts
+    ScarcityAndSteel-Setup.exe: checks a PC for co-op (game version, Coop v0.1.9, this mod), fixes what it can and starts
     the game with the co-op module list. It carries the staged module (artifacts\module\ScarcityAndSteel) as an embedded
     zip, so it is built after src\ScarcityAndSteel, and it downloads Coop from its GitHub release, checked against the
-    pinned SHA-256 (Core\Pins.cs) and the file list in Payload\coop-v0.1.8.sha256.
+    pinned SHA-256 (Core\Pins.cs) and the file list in Payload\coop-v0.1.9.sha256.
     .NET Framework 4.7.2, which every PC that runs Bannerlord has. The finished exe is copied to artifacts\setup.
   -->
   <PropertyGroup>
@@ -37,7 +37,7 @@
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <Private>false</Private>
     </ProjectReference>
-    <EmbeddedResource Include="Payload\coop-v0.1.8.sha256" LogicalName="coop.sha256" />
+    <EmbeddedResource Include="Payload\coop-v0.1.9.sha256" LogicalName="coop.sha256" />
     <!-- Declared here so the resource steps see it; PackModulePayload writes the file before the compiler reads it. -->
     <EmbeddedResource Include="$(ModulePayload)" LogicalName="ScarcityAndSteel.zip" />
   </ItemGroup>

@@ -14,7 +14,7 @@ namespace ScarcityAndSteel.Features.Recruitment
 {
     /// <summary>
     /// Co-op: a player's recruit purchase runs on the server in Coop's TroopRosterInterface.HandleOnRecruitmentDone
-    /// (written against Coop v0.1.8, found by reflection). Its price includes the recruiting premium and the rights fee
+    /// (the same in Coop v0.1.8 and v0.1.9, found by reflection). Its price includes the recruiting premium and the rights fee
     /// (our PartyWageModel decorator) but it fires no troop-recruited event, so nothing passed them on to the lord. This
     /// prefix replays Coop's own checks read-only before anything changes (party, seller, troop and slot, each slot once)
     /// and adds up premium and fee per settlement; the postfix pays each lord only if the buyer's gold actually dropped

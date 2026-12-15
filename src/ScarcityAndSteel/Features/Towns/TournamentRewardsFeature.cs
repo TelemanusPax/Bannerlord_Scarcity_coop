@@ -379,8 +379,10 @@ namespace ScarcityAndSteel.Features.Towns
 {
     /// <summary>
     /// Co-op: Coop's tournament preparation menu names the session's prize through its own
-    /// TournamentUIController.GetPreparationPrizeName (v0.1.8, found by reflection); when that is the town's tournament
-    /// prize, the menu names all three. When the method can't be found the menu names one prize, and the log says so.
+    /// TournamentUIController.GetPreparationPrizeName (v0.1.8 and v0.1.9, found by reflection); when that is the prize of the
+    /// tournament in the town the player is in, the menu names all three. (Its townId is Coop's own id, "Town_" and the
+    /// town's StringId. Until 1.8.0 a settlement was looked up by it, which found none, so the menu named one prize.)
+    /// When the method can't be found the menu names one prize, and the log says so.
     /// </summary>
     [HarmonyPatch]
     internal static class CoopTournamentPrizeNamePatch
@@ -414,12 +416,12 @@ namespace ScarcityAndSteel.Features.Towns
 
         private static System.Reflection.MethodBase TargetMethod() => _target;
 
-        private static void Postfix(string townId, ref string __result)
+        private static void Postfix(ref string __result)
         {
             try
             {
-                if (!Settings.On(K.TownsTournamentPrizes) || string.IsNullOrEmpty(townId) || string.IsNullOrEmpty(__result)) return;
-                var town = Settlement.Find(townId)?.Town;
+                if (!Settings.On(K.TownsTournamentPrizes) || string.IsNullOrEmpty(__result)) return;
+                var town = Settlement.CurrentSettlement?.Town;
                 var tournament = town == null ? null : Campaign.Current?.TournamentManager?.GetTournamentGame(town);
                 if (tournament?.Prize == null || tournament.Prize.Name?.ToString() != __result) return;
                 var names = TournamentPrizeSet.Names(tournament, out var count);

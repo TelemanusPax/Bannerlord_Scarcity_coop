@@ -3,14 +3,14 @@
 A one-page map of the mod for reviewing features and for new sessions. The details are in the files linked below.
 
 **What it is:** an overhaul for Mount & Blade II: Bannerlord **v1.5.7**, built for a two-player campaign with
-**Bannerlord Coop v0.1.8** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
+**Bannerlord Coop v0.1.9** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
 campaigns like a real commander. Every feature has an on/off switch and every number is a setting (504 settings in
 21 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
 bundled).
 
-**Status (2026-12-15):** version **1.7.6**, mod build 74f50ea4. Players get it only through
-`artifacts\setup\ScarcityAndSteel-Setup.exe`. The game runs are automated; most two-player co-op features have
-never been played: see COMPATIBILITY.md, "Testing status".
+**Status (2026-12-15):** version **1.8.0**, mod build ea2fe0aa, with Coop v0.1.9. Players get it only through
+`artifacts\setup\ScarcityAndSteel-Setup.exe`. The game runs are automated, since 1.8.0 with a co-op player too; most
+features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing status".
 
 ## Features
 
@@ -29,7 +29,7 @@ never been played: see COMPATIBILITY.md, "Testing status".
 | War, diplomacy | War exhaustion, claims, reunifying the Empire, AI peace from 60 exhaustion, AI war goals | `war.*`, `ai.goals.*` | diplomacy.md |
 | Sieges | Assault defenders x1.25 health and x1.1 damage; auto-resolve at 1:2; patient AI besiegers; defenders' ammunition x4-x8 by wall level; gentler hand stones; mercenary players keep the castles and towns they take on their own (1.7.5) | `siege.*` | siege.md |
 | Towns | A tournament in every town, the arena's tournament list, three prizes, bigger bets, trade tips, building levels on nameplates | `towns.*` | towns.md |
-| Co-op | March together, merged families, tournament duels, sieges together, fixes for stray spawns and AI item pickups in co-op battles; parties near players decide as often as in single-player and the server saves and closes by itself after the host (1.7.6); recruiting rights and skill requests between players | `coop.*` | coop.md |
+| Co-op | March together, merged families, tournament duels, sieges together, besiegers who still assault while a player waits inside (working since 1.8.0); fixes for stray spawns and AI item pickups in co-op battles; parties near players decide as often as in single-player and the server saves and closes by itself after the host (1.7.6); recruiting rights and skill requests between players | `coop.*` | coop.md |
 | RTS camera (1.7.4) | RTS Camera and its Command System built in (MIT, Li Zhenhuan): free camera, orders from it, taking over a troop, time controls (single-player), hide the interface; when your character falls you keep commanding your formations from the camera, in co-op too | `rts.*` (personal) | DECISIONS RT1-RT7 |
 | Battle performance (1.7.4) | A `[perf]` line per battle in the log (fps, slow frames, soldiers, the game's own tick); an optional profile of the mod's own cost. LAG.md has the measurements | `general.perf_*` | DECISIONS PF1-PF4, LAG.md |
 | Settings, interface | Settings window (main menu, Esc menu, Ctrl+F10). Your settings apply to every campaign you play or host; in someone else's co-op game the host's apply (DECISIONS S14) | `ui.*` (personal) | skills-ui.md |
@@ -67,7 +67,7 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 - **Setup exe** (`artifacts\setup\ScarcityAndSteel-Setup.exe`), the only way players get the mod (DECISIONS ST13).
   It carries the mod inside, and its first line shows the *mod build* (an 8-character fingerprint), which must match
   on both PCs. Each run checks Steam (signed in), the game (Steam v1.5.7, official modules, C++ runtime files, a
-  writable folder), Coop v0.1.8 and the mod file by file. After asking, it fixes what it can: it starts Steam, downloads
+  writable folder), Coop v0.1.9 and the mod file by file. After asking, it fixes what it can: it starts Steam, downloads
   Coop's pinned GitHub release and checks its SHA-256, installs Coop and the mod, clears Windows' "downloaded" block and
   backs up any module folder it replaces (the newest three stay). Then it lists what only you can do (close the game, drop
   Workshop copies, update the game) and starts Bannerlord with exactly the co-op module list; its window closes after the
@@ -90,10 +90,13 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
   (`-Vanilla` with the mod's features off, `-Profile` with the mod's cost, `-NoRts` without the RTS camera). `-Chase`
   walks an army at lords and measures whether they run, `-Recruit` checks closed fiefs, `-Victory` the XP for battles
   fought in co-op, `-CloseServer` the server's save and exit, `-Leaks` what stays in memory after a campaign
-  (docs/DEV_GUIDE.md).
+  (docs/DEV_GUIDE.md). `-Join` (1.8.0) hosts a copy of a save and plays in it as a co-op player, with two copies of the game
+  on one PC: it compares the player's game with the server, walks, fights a co-op battle, breaks into a besieged town,
+  quits, and waits for the server to save and close.
 - **Offline checks:** `tools/dev/check-patches.ps1` applies all 81 Harmony patch classes and the RTS camera's 59
-  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 16 methods both Coop and the mod patch,
-  and confirms that no prefix of ours (RTS camera included) can skip Coop's patch.
+  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 17 methods both Coop and the mod patch,
+  confirms that no prefix of ours (RTS camera included) can skip Coop's patch, and runs the mod's code on Coop's own lists
+  of players and objects.
 - **Settings system:** one catalogue (key, default, range, label, help) drives the settings window, `settings.ini`
   (rewritten at start-up with every description), the `sns.*` console commands, the docs (`tools/gen-docs.ps1`
   writes docs/SETTINGS.md and README's tables) and the fingerprint shown when a player joins.

@@ -5,6 +5,7 @@ using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
+using TaleWorlds.MountAndBlade.Source.Missions.Handlers;
 
 namespace ScarcityAndSteel.Features.Coop
 {
@@ -32,7 +33,8 @@ namespace ScarcityAndSteel.Features.Coop
     }
 
     /// <summary>
-    /// In a field battle, siege or sally-out of a co-op session, every human soldier's AI gets the game's own switch
+    /// In every battle of a co-op session (field battle, siege, sally-out; since 1.8.0 also hideouts and the lord's hall
+    /// fight that Coop v0.1.9 added), every human soldier's AI gets the game's own switch
     /// (<see cref="HumanAIComponent.ForceDisablePickUpForAgent"/>, read only by <c>HumanAIComponent.OnTick</c>: it skips the
     /// search and the walk to an item). The switch is set when a soldier is built and, every 2 s, on any soldier whose AI
     /// was made since (the game makes a new one when a soldier's controller changes, as when Coop hands a battle to the
@@ -65,6 +67,7 @@ namespace ScarcityAndSteel.Features.Coop
         private bool _battle;
         private bool _coop;
         private bool _siege;
+        private string _where = "battle";
         private bool _active;
         private bool _failed;
         private float _nextSweep;
@@ -81,9 +84,22 @@ namespace ScarcityAndSteel.Features.Coop
             {
                 LastSummary = null;
                 var mission = Mission;
-                _battle = mission != null && (mission.IsFieldBattle || mission.IsSiegeBattle || mission.IsSallyOutBattle);
-                _siege = _battle && (mission.IsSiegeBattle || mission.IsSallyOutBattle);
+                if (mission == null) return;
                 _coop = NetworkRole.CoopActive;
+                _siege = mission.IsSiegeBattle || mission.IsSallyOutBattle;
+                _battle = mission.IsFieldBattle || _siege;
+                if (!_battle && _coop && mission.CombatType == Mission.MissionCombatType.Combat && mission.GetMissionBehavior<BattleEndLogic>() != null)
+                {
+                    // Hideouts and the lord's hall run without team AI, so the game calls them none of the three; like
+                    // every battle they have its battle-end logic.
+                    _battle = true;
+                    _where = mission.GetMissionBehavior<LordsHallFightMissionController>() != null ? "lord's hall fight" : "hideout or other small fight";
+                }
+                else if (_siege)
+                {
+                    _where = "siege";
+                }
+
                 Check(mission);
             }
             catch (Exception ex)
@@ -170,7 +186,7 @@ namespace ScarcityAndSteel.Features.Coop
 
                 _nextSweep = mission.CurrentTime + SweepSeconds;
                 Log.Info("[" + CoopPickupGuardFeature.FeatureId + "] " + (_coop ? "co-op " : "autotest ") +
-                         (_siege ? "siege" : "battle") + ": AI soldiers leave items on the ground (" + _atBuild + " so far).");
+                         _where + ": AI soldiers leave items on the ground (" + _atBuild + " so far).");
             }
 
             if (_subscribed == null && (_active || CountForTest))
@@ -226,12 +242,11 @@ namespace ScarcityAndSteel.Features.Coop
 
         private string Summary()
         {
-            var where = _siege ? "siege" : "battle";
             var text = _active
-                ? (_coop ? "co-op " : "autotest ") + where + ": ground pickups switched off for " +
+                ? (_coop ? "co-op " : "autotest ") + _where + ": ground pickups switched off for " +
                   (_atBuild + _later).ToString(CultureInfo.InvariantCulture) + " AI soldier(s) (" + _later + " after the start); pickups after: " +
                   _pickupsBySwitchedOff + " by them, " + (_aiPickups - _pickupsBySwitchedOff) + " by other AI soldiers, " + _playerPickups + " by players"
-                : "not guarded (comparison) " + where + ": " + _aiPickups + " pickup(s) by AI soldiers, " + _playerPickups + " by players";
+                : "not guarded (comparison) " + _where + ": " + _aiPickups + " pickup(s) by AI soldiers, " + _playerPickups + " by players";
             if (_siege) text += "; " + _pileItems + " stone(s) or fire pot(s) taken from the piles";
             if (_failed) text += "; stopped after an error";
             return text;

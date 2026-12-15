@@ -99,6 +99,8 @@ namespace ScarcityAndSteel.Features.Coop
 
         internal static bool IsWatching => _stage != Stage.Off;
 
+        internal static bool HostRuns => _host != null && _host.IsRunning;
+
         internal static bool HasGivenUp => _stage == Stage.GaveUp;
 
         internal static string Describe()
@@ -337,6 +339,9 @@ namespace ScarcityAndSteel.Features.Coop
     {
         private static bool _bound;
         private static MethodInfo _getConnections;
+
+        /// <summary>Coop v0.1.9 hands out the list on request; null with v0.1.8, whose collection is the list itself.</summary>
+        private static MethodInfo _getSnapshot;
         private static MethodInfo _getCoordinator;
         private static MethodInfo _schedule;
         private static MethodInfo _cancel;
@@ -361,7 +366,9 @@ namespace ScarcityAndSteel.Features.Coop
             if (_getConnections == null) return false;
             try
             {
-                return Resolve(_getConnections) is IEnumerable connections && connections.Cast<object>().Any();
+                var connections = Resolve(_getConnections);
+                if (connections == null) return false; // no session yet, or no more
+                return ((IEnumerable)(_getSnapshot == null ? connections : _getSnapshot.Invoke(connections, null))).Cast<object>().Any();
             }
             catch (Exception ex)
             {
@@ -456,12 +463,14 @@ namespace ScarcityAndSteel.Features.Coop
                 var coordinator = AccessTools.TypeByName("Coop.Core.Server.Services.Shutdown.IServerShutdownCoordinator");
                 var resolve = provider?.GetMethods(BindingFlags.Public | BindingFlags.Static)
                     .FirstOrDefault(m => m.Name == "TryResolve" && m.IsGenericMethodDefinition && m.ReturnType == typeof(bool) && m.GetParameters().Length == 1);
-                if (resolve == null || connections == null)
+                var snapshot = connections?.GetMethod("GetSnapshot", Type.EmptyTypes);
+                if (resolve == null || connections == null || !typeof(IEnumerable).IsAssignableFrom(snapshot == null ? connections : snapshot.ReturnType))
                 {
                     Log.Warn("[" + ServerCloseFeature.FeatureId + "] Coop's list of connected players was not found; the server stays open until it is closed by hand.");
                     return;
                 }
 
+                _getSnapshot = snapshot;
                 _getConnections = resolve.MakeGenericMethod(connections);
                 _schedule = coordinator?.GetMethod("TrySchedule", new[] { typeof(int), typeof(string), typeof(string).MakeByRefType() });
                 _cancel = coordinator?.GetMethod("TryCancel", new[] { typeof(string).MakeByRefType() });

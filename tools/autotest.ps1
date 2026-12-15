@@ -26,7 +26,7 @@
   With -UiShots it first opens the mod's windows on the campaign map and saves a screenshot of each next to the
   log (sns_ui_*.png; /sns_autotest_ui).
   With -WithCoop, Coop is loaded but no Coop session runs, as in each player's game before hosting or joining; the
-  mod's log is then ScarcityAndSteel_client.log. Coop v0.1.8 applies its game patches only when a session starts
+  mod's log is then ScarcityAndSteel_client.log. Coop applies its game patches only when a session starts
   (hosting or joining) and keeps them until the game closes, so this run plays like single-player with Coop's
   assemblies and start-up patches loaded.
   With -LoadSave NAME the harness loads a copy of the save NAME from the game's save folder instead of starting a new
@@ -42,6 +42,13 @@
   With -CloseServer (and -CoopServer -LoadSave NAME) the run checks that the server closes after the host
   (/sns_autotest_close): a hidden stand-in plays the host's game, "a friend" plays on, leaves, comes back and leaves,
   then the server must save and quit by itself. Its save and session are copied to %TEMP%\sns_autotest_closed.
+  With -Join (and -CoopServer -LoadSave NAME) a real player's game joins that server on this PC, the way Coop's Host button
+  does it: the player's game starts first (/sns_autotest_join), and once it is at the main menu and tries to join, the
+  server starts with that game as its owner (/sns_autotest_serve). The player gets the hero the save's co-op session has
+  for this Steam account, compares settings, clock and party with the server, uses the mod's own messages, walks, fights
+  -Battles N (-Perf, -BattleSizes) against a party the server puts beside it, lets -Days pass and quits; then the server
+  has to see in Coop's own list that nobody is left, save and quit, as for -CloseServer. Two copies of the game run at
+  once, as when hosting. While it runs, Coop shows "In a co-op campaign" on Discord if that is open.
   Before every run the script fingerprints each file in the game's save folder (and, for -LoadSave and -CoopServer
   runs, copies them aside); afterwards it compares them, puts back any file the run changed or deleted, deletes the
   copies it made and lists any other new file.
@@ -66,6 +73,7 @@
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -Battles 1 -WithCoop   # Coop loaded, no session
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 2 -WithCoop -LoadSave CoopPrePatchSave   # a copy of a real campaign
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -CoopServer -NoStoryMode -LoadSave CoopPrePatchSave   # as Coop hosts it
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 2 -CoopServer -NoStoryMode -LoadSave CoopPrePatchSave -Join   # host and play it
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 3 -Perf -BattleSizes 300,600,1000   # measured battles (LAG.md)
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 3 -Perf -BattleSizes 300,600,1000 -Vanilla   # the same, mod features off
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 2 -Perf -BattleSizes 800,1000 -NoRts   # the mod without its RTS camera
@@ -114,6 +122,7 @@ param(
     [switch]$Victory,
     [switch]$Leaks,
     [switch]$CloseServer,
+    [switch]$Join,
     [int]$TimeoutMinutes = 75,
     [switch]$KeepGraphics,
     [switch]$RestoreGraphics,
@@ -213,6 +222,18 @@ if ($CloseServer) {
     $hostSignal = Join-Path $env:TEMP ('sns_autotest_host_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt')
     $gameArgs += @('/sns_autotest_close', "/sns_autotest_close_signal:$hostSignal")
 }
+$joinSignal = $null
+$playerArgs = @()
+if ($Join) {
+    if (-not $CoopServer -or -not $LoadSave) { throw '-Join needs -CoopServer and -LoadSave.' }
+    if ($CloseServer) { throw 'Use -Join or -CloseServer, not both: -Join checks the closing with a real player.' }
+    $joinSignal = Join-Path $env:TEMP ('sns_autotest_join_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt')
+    # The battles are the player's to fight; -Vanilla counts for both games.
+    $fights = @($gameArgs | Where-Object { $_ -match '^/(sns_autotest_(battles:.*|perf|perfwindow:.*|battlesizes:.*|profile)|sns_rts_off)$' })
+    $gameArgs = @($gameArgs | Where-Object { $fights -notcontains $_ }) + '/sns_autotest_serve'
+    $playerArgs = @('/singleplayer', '/sns_autotest', '/sns_autotest_join', "/sns_autotest_days:$Days", "/sns_autotest_join_signal:$joinSignal") + $fights
+    if ($Vanilla) { $playerArgs += '/sns_autotest_vanilla' }
+}
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
 
 # The save folder before the run: every file's size and hash, and for -LoadSave / -CoopServer runs a copy of each, so a
@@ -255,6 +276,7 @@ if ($LoadSave) {
     else { $gameArgs += "/sns_autotest_load:$copyName" }
 }
 $gameArgs += ('_MODULES_*' + ($modules -join '*') + '*_MODULES_')
+$playerArgs += ('_MODULES_*' + ($modules -join '*') + '*_MODULES_')
 
 # The harness allows itself 12 more real minutes per battle or siege; wait a little longer than that.
 $waitMinutes = $TimeoutMinutes + 13 * [Math]::Max(0, $Battles + $Sieges)
@@ -273,25 +295,35 @@ public static class SnsGameNotice {
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
     static string Text(IntPtr h) { var s = new StringBuilder(2048); GetWindowText(h, s, 2048); return s.ToString(); }
     static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
-    // Presses OK on the process's "Mod change detected" box if it has exactly one button, OK, and the game's text.
-    public static string PressOk(uint pid) {
+    // Presses the button on the process's box if it has the given title, text and number of buttons.
+    static string Press(uint pid, string title, string text, string button, int expected, string done) {
         string result = null;
         EnumWindows((h, l) => {
             uint owner; GetWindowThreadProcessId(h, out owner);
-            if (owner != pid || Class(h) != "#32770" || Text(h) != "Mod change detected") return true;
-            IntPtr ok = IntPtr.Zero; int buttons = 0; bool known = false;
+            if (owner != pid || Class(h) != "#32770" || Text(h) != title) return true;
+            IntPtr found = IntPtr.Zero; int buttons = 0; bool known = false;
             EnumChildWindows(h, (c, l2) => {
                 string cls = Class(c), t = Text(c);
-                if (cls == "Button") { buttons++; if (t == "OK") ok = c; }
-                if (cls == "Static" && t.StartsWith("A change in your active mods was detected.")) known = true;
+                if (cls == "Button") { buttons++; if (t == button) found = c; }
+                if (cls == "Static" && t.StartsWith(text)) known = true;
                 return true;
             }, IntPtr.Zero);
-            if (ok == IntPtr.Zero || buttons != 1 || !known) { result = "a \"Mod change detected\" box with unexpected text or buttons; left alone"; return false; }
-            PostMessage(h, 0x0111 /* WM_COMMAND */, (IntPtr)GetDlgCtrlID(ok), ok);
-            result = "pressed OK on \"Mod change detected\" (the game clears its runtime shader cache)";
+            if (found == IntPtr.Zero || buttons != expected || !known) { result = "a \"" + title + "\" box with unexpected text or buttons; left alone"; return false; }
+            PostMessage(h, 0x0111 /* WM_COMMAND */, (IntPtr)GetDlgCtrlID(found), found);
+            result = done;
             return false;
         }, IntPtr.Zero);
         return result;
+    }
+    // "Mod change detected": OK.
+    public static string PressOk(uint pid) {
+        return Press(pid, "Mod change detected", "A change in your active mods was detected.", "OK", 1,
+            "pressed OK on \"Mod change detected\" (the game clears its runtime shader cache)");
+    }
+    // "Safe Mode": No. The game asks while another copy of it runs, which hasn't exited yet (-Join; also when hosting).
+    public static string PressNo(uint pid) {
+        return Press(pid, "Safe Mode", "Game shut down unexpectedly on previous session.", "&No", 2,
+            "answered No to \"Safe Mode\" (the game asks because another copy of it is running)");
     }
 }
 '@
@@ -299,6 +331,7 @@ public static class SnsGameNotice {
 $graphicsLowered = $false
 $p = $null
 $hostStandIn = $null
+$player = $null
 try {
     if ($CloseServer) {
         # Plays the host's game: it ends with the exit code written into the signal file, or after the run's time limit.
@@ -336,14 +369,34 @@ try {
     }
 
     $started = Get-Date
+    if ($Join) {
+        "Launching the player's game: Bannerlord.exe $($playerArgs -join ' ')"
+        $player = Start-Process -FilePath $exe -ArgumentList $playerArgs -WorkingDirectory $bin -PassThru
+        $playerNotice = $false
+        while (-not (Test-Path -LiteralPath $joinSignal)) {
+            if ($player.WaitForExit(1000)) { throw "The player's game ended before it tried to join (code $($player.ExitCode)); see its log." }
+            if (-not $playerNotice) {
+                $notice = [SnsGameNotice]::PressOk([uint32]$player.Id)
+                if ($notice) { "Player's game, start-up: $notice."; $playerNotice = $true }
+            }
+            if (((Get-Date) - $started).TotalMinutes -gt 15) { throw "The player's game did not reach the main menu in 15 minutes." }
+        }
+        "The player's game (process $($player.Id)) is at the main menu and tries to join after $([int]((Get-Date) - $started).TotalSeconds) s; now the server."
+        $gameArgs = @('/coopowner', $player.Id) + $gameArgs
+    }
     "Launching: Bannerlord.exe $($gameArgs -join ' ')"
     $p = Start-Process -FilePath $exe -ArgumentList $gameArgs -WorkingDirectory $bin -PassThru
     $deadline = $started.AddMinutes($waitMinutes)
     $noticeSeen = $false
+    $safeModeSeen = $false
     while (-not $p.WaitForExit(2000)) {
         if (-not $noticeSeen -and ((Get-Date) - $started).TotalMinutes -lt 15) {
             $notice = [SnsGameNotice]::PressOk([uint32]$p.Id)
             if ($notice) { "Game start-up: $notice."; $noticeSeen = $true }
+        }
+        if ($player -and -not $safeModeSeen) {
+            $notice = [SnsGameNotice]::PressNo([uint32]$p.Id)
+            if ($notice) { "Game start-up: $notice."; $safeModeSeen = $true }
         }
         if ((Get-Date) -ge $deadline) {
             "TIMEOUT after $waitMinutes minutes; stopping the game."
@@ -353,7 +406,13 @@ try {
         }
     }
     "Game exited after $([int]((Get-Date) - $started).TotalMinutes) minutes with code $($p.ExitCode)."
+    if ($player) {
+        if ($player.WaitForExit(60000)) { "The player's game ended with code $($player.ExitCode), $([Math]::Round(($p.ExitTime - $player.ExitTime).TotalSeconds)) s before the server." }
+        else { "The player's game was still running a minute after the server; stopping it." }
+    }
 } finally {
+    if ($player -and -not $player.HasExited) { Stop-Process -Id $player.Id -Force -ErrorAction SilentlyContinue; $player.WaitForExit(30000) | Out-Null }
+    if ($joinSignal -and (Test-Path -LiteralPath $joinSignal)) { Remove-Item -LiteralPath $joinSignal -Force }
     if ($hostStandIn -and -not $hostStandIn.HasExited) { Stop-Process -Id $hostStandIn.Id -Force -ErrorAction SilentlyContinue }
     if ($hostSignal -and (Test-Path -LiteralPath $hostSignal)) { Remove-Item -LiteralPath $hostSignal -Force }
     if ($graphicsLowered) {
@@ -361,7 +420,7 @@ try {
         else { Restore-UserGraphics 'the run is over' }
     }
 }
-if ($CloseServer) {
+if ($CloseServer -or $Join) {
     # What the closing server saved, kept aside for a run that loads it (-LoadSave): the campaign and Coop's session.
     $closed = @(Get-ChildItem -LiteralPath $saveDir -File -Filter 'SnsAutotest_closed_*')
     $keep = Join-Path $env:TEMP 'sns_autotest_closed'
@@ -412,6 +471,14 @@ if ($saveBackup) {
     else { Remove-Item -LiteralPath $saveBackup -Recurse -Force }
 }
 
+if ($Join) {
+    $playerLog = Join-Path $logDir 'ScarcityAndSteel_client.log'
+    if ((Test-Path $playerLog) -and (Get-Item $playerLog).LastWriteTime -ge $started) {
+        "--- the player's game: $playerLog (autotest lines, warnings, errors)"
+        Select-String -Path $playerLog -Pattern '\[autotest\]|\[perf\]|\[ERROR\]|\[WARN \]|Harmony |Features:' | ForEach-Object { $_.Line }
+    }
+    else { "The player's game wrote no Scarcity & Steel log in this run." }
+}
 $role = if ($CoopServer) { 'server' } elseif ($WithCoop) { 'client' } else { 'local' }
 $ourLog = Join-Path $logDir "ScarcityAndSteel_$role.log"
 $ourLogFresh = (Test-Path $ourLog) -and (Get-Item $ourLog).LastWriteTime -ge $started

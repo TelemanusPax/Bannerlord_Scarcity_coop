@@ -4,8 +4,9 @@ A Mount & Blade II: Bannerlord overhaul for a two-player campaign with the Banne
 precious and defeat is costly; armour matters; the AI campaigns like a real commander. Every feature has
 its own on/off switch, and every number can be changed (the defaults are the design values).
 
-- **Game:** Bannerlord **v1.5.7** (Steam). The War Sails DLC must be disabled (Coop doesn't support it).
-- **Co-op:** Bannerlord Coop **v0.1.8** (optional: the mod also works in single-player, with Coop enabled or not).
+- **Game:** Bannerlord **v1.5.7** (Steam), with the War Sails DLC switched off; the setup starts the game without it.
+  Coop can run War Sails since v0.1.9, but this mod isn't made or tested for it.
+- **Co-op:** Bannerlord Coop **v0.1.9** (optional: the mod also works in single-player, with Coop enabled or not).
   The mod counts a game as co-op only while a Coop session runs. For pure single-player play, switching Coop off is
   still recommended: once you host or join, Coop's own patches stay active until the game closes.
 - **No other mods needed.** Harmony is bundled; it doesn't use ButterLib, UIExtenderEx or MCM. Only official
@@ -33,10 +34,10 @@ copy to the friend, and both run that same file: it carries Scarcity & Steel ins
 **mod build**, which must match on both PCs. Each run:
 
 1. **Checks** Steam (running and signed in), the game (the Steam version, v1.5.7, with all its official modules and the
-   Microsoft C++ files it needs), that the game's folder can be written to, Bannerlord Coop (v0.1.8) and Scarcity &
+   Microsoft C++ files it needs), that the game's folder can be written to, Bannerlord Coop (v0.1.9) and Scarcity &
    Steel. An installed Coop or Scarcity & Steel passes only if every file matches, so a partial or different copy is
    caught too.
-2. **Fixes what it can**, after asking: it starts Steam; downloads Coop v0.1.8 from the Coop team's GitHub release and
+2. **Fixes what it can**, after asking: it starts Steam; downloads Coop v0.1.9 from the Coop team's GitHub release and
    checks it against the release's SHA-256; installs Coop into the game's `Modules\Coop` and Scarcity & Steel into
    `Modules\ScarcityAndSteel`; and removes the "downloaded from the internet" block from their files. A module
    folder it replaces is first copied to `%LOCALAPPDATA%\ScarcityAndSteelSetup\backup`, where the newest three copies
@@ -68,9 +69,11 @@ Setup downloads nothing but the one Coop file. Apart from its own log, backups a
 service, no scheduled task, nothing that starts with Windows, no registry entry. To remove everything, delete
 `Modules\Coop`, `Modules\ScarcityAndSteel` and `%LOCALAPPDATA%\ScarcityAndSteelSetup`.
 
-Scarcity & Steel sends nothing over the internet by itself. Coop does, as v0.1.8's source shows: while somebody hosts, its
-server tells the Coop team's statistics service once a minute Coop's version, when the server started and how many players
-are connected, and counts every battle that begins. No names and no Steam accounts are in it, and Coop has no switch for it.
+Scarcity & Steel sends nothing over the internet by itself. Coop does, as v0.1.9's source shows: while somebody hosts, its
+server tells the Coop team's statistics service Coop's version, when the server started and how many players are connected
+(every 90 seconds, sooner when the number changes), and counts every battle that begins. No names and no Steam accounts are
+in it, and Coop has no switch for it. Since v0.1.9 Coop also shows the Coop team's news on the main menu, which it loads
+from bannerlordcoop.com.
 
 ### Moving the host to another PC
 
@@ -118,12 +121,19 @@ requires the **same module list in the same order** on every machine.
   changes the main-menu settings and hosts again.
 - **Hosting:** the normal way is **Host Co-op Sandbox** from the game's main menu (Steam). Coop then starts its
   server process with the host's own module list, so there is nothing extra to install.
-  [COMPATIBILITY.md](COMPATIBILITY.md#hosting) has the steps.
-- **Dedicated server: untested.** Coop's standalone dedicated server is a separate program. Its port to game v1.5.x
-  is still in progress, and the TaleWorlds dedicated server runs on .NET 8 from game v1.5.6. Scarcity & Steel is
-  untested there. If you try it anyway (untested): copy the module folder into the server's
-  `DedicatedServer\engine\Modules` and add `ScarcityAndSteel` after `Coop` in the module list in
-  `server-config.json`.
+  [COMPATIBILITY.md](COMPATIBILITY.md#hosting) has the steps. If a small window says "Game shut down unexpectedly on previous
+  session" and offers safe mode, choose **No**: the server asks only because your own game is running, and it waits for the
+  answer.
+- **New in Coop v0.1.9** (with 1.8.0): a click on the map starts the time when it stands still, a double click runs it
+  fast; a siege can go on in the lord's hall once the walls are won; four more of the game's quests work; places where a
+  battle was fought can be searched and give a few men; the kingdom window opens by itself when a fief is voted on; you
+  can stay in a town that turns hostile until you leave it; a player who loses the connection in a tournament keeps the
+  place until they pick *Continue tournament* or *Leave tournament* in that town; the main menu shows the Coop team's
+  news. After joining, the first click on the map can do nothing: click again.
+- **Dedicated server: untested.** Coop's standalone dedicated server is a separate program, published for Windows with
+  v0.1.9. The TaleWorlds dedicated server runs on .NET 8 from game v1.5.6. Scarcity & Steel is untested there. If you
+  try it anyway (untested): copy the module folder into the server's `DedicatedServer\engine\Modules` and add
+  `ScarcityAndSteel` after `Coop` in the module list in `server-config.json`.
 - **When you stop** (1.7.6): just quit your game. Coop's server, the second Bannerlord window, saves the campaign and
   closes by itself half a minute after the host has quit and nobody is connected any more. If the host's game crashed, or
   a friend played on after the host had left, it waits ten minutes first, so people can come back
@@ -444,7 +454,8 @@ For every hero of a player's clan (player, companions, family):
 - **Three tournament prizes** (`towns.tournament_prizes.enabled`, 1.5.0): a tournament awards an armour piece, a weapon
   and a standard instead of one prize, all from the game's own prize pool at about the value of the game's prize,
   which is one of the three. A party led by a player that wins gets all three; an AI winner gets the game's prize.
-  The arena's menu, its tournament panel and the tournament screen name all three.
+  The arena's menu, its tournament panel and the tournament screen name all three (Coop's own sign-up menu too, since
+  1.8.0).
 - **Bigger bets** (`towns.tournament_bets.*`, 1.5.0): you can bet up to 15 times as much on yourself in each round,
   2,250 denars instead of 150 (4,500 with Deep Pockets).
 - **Trade tips** (`towns.trade_panel.*`, 1.5.0): in a town's market, a *Trade tips* panel lists the goods on sale that
@@ -506,24 +517,25 @@ troop are for battles only; town, village and arena missions are shared with the
 - **Duels in tournaments** (`towns.tournament_duels.enabled`, 1.5.0): when both players enter the same tournament,
   round one is fought one against one and you are drawn against each other, so it opens with a live duel, each of you
   controlling your own fighter. Tournament fights never change your health. A duel you can start anywhere isn't
-  possible: Coop 0.1.8 has no fight between players outside tournaments, and building one would need many private
+  possible: Coop has no fight between players outside tournaments (v0.1.9 neither), and building one would need many private
   hooks into Coop's tournaments that can't be tested without two players (DECISIONS CO30).
 - **Sieges together** (`coop.siege.*`, 1.6.0): when an enemy of both players besieges a town or castle, both of you
   can break in, also while its assault is being fought (Coop refused that with "Not available while a player is
   involved in this siege."), wait inside together and defend it together. A player who breaks in during the assault
-  joins the running battle through the game's menu. The besieging lords now decide to assault while a player waits
-  inside, as in single-player (Coop used to freeze them). "Assault the siege camp" stays unavailable while a player
-  defends, as before. Not yet tried with two players (DECISIONS CO31, CO32).
+  joins the running battle through the game's menu. The besieging lords decide to assault while a player waits
+  inside, as in single-player; Coop by itself freezes them. (This part had no effect before 1.8.0.) "Assault the siege
+  camp" stays unavailable while a player defends, as before. Not yet tried with two players (DECISIONS CO31, CO32).
 - **Troops that appear off the map** (`coop.stray_spawns.*`, 1.7.0): when one player's game leaves a co-op battle,
   Coop hands the battle to another player, and the reserves it sent in afterwards were sent to the corner of the map,
   outside it, and the game then dropped them on whatever ground it found, possibly out of the fight. They now come in
   at their side's reinforcement point. In sieges the log notes once a minute when nearly all attackers have stopped
   moving, for bug reports (DECISIONS CO33).
-- **AI soldiers leave items on the ground** (`coop.pickup_guard.*`, 1.7.1): in co-op battles the AI soldiers don't
-  pick up weapons, arrows or shields from the ground; players still do, and defenders still take stones and fire pots
-  from the piles. The game's own search for something to pick up crashed a player's game in a co-op siege: it read an
-  item already taken off the ground while Coop was keeping both battles' items the same. That game was running the
-  attackers, which is why they froze on the other player's screen (DECISIONS CO34).
+- **AI soldiers leave items on the ground** (`coop.pickup_guard.*`, 1.7.1; since 1.8.0 in hideouts and lord's halls
+  too): in co-op battles the AI soldiers don't pick up weapons, arrows or shields from the ground; players still do, and
+  defenders still take stones and fire pots from the piles. The game's own search for something to pick up crashed a
+  player's game in a co-op siege: it read an item already taken off the ground while Coop was keeping both battles'
+  items the same. That game was running the attackers, which is why they froze on the other player's screen (DECISIONS
+  CO34).
 - **Parties near players react in time** (`coop.map_reactions.*`, 1.7.6): Coop let each party on the map decide only once
   every second or two, which is two hours and more of campaign time on fast-forward, so lords stood still while an army
   walked up to them. Parties within 30 map units of a player now decide as often as in single-player (DECISIONS CO35).

@@ -233,9 +233,9 @@ namespace ScarcityAndSteel.Tests.Setup
         [Fact]
         public void The_pinned_Coop_file_list_matches_the_release()
         {
-            string path = Path.Combine(RepoRoot(), "src", "ScarcityAndSteel.Setup", "Payload", "coop-v0.1.8.sha256");
+            string path = Path.Combine(RepoRoot(), "src", "ScarcityAndSteel.Setup", "Payload", "coop-v0.1.9.sha256");
             var map = FileManifest.Parse(File.ReadAllText(path));
-            Assert.Equal(88, map.Count);
+            Assert.Equal(91, map.Count);
             Assert.Contains("SubModule.xml", map.Keys);
             Assert.Contains("bin/Win64_Shipping_Client/0Harmony.dll", map.Keys);
             Assert.Contains(Pins.CoopZipSha256, File.ReadAllText(path));

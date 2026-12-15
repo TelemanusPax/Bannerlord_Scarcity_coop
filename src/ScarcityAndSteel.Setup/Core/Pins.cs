@@ -9,7 +9,7 @@ namespace ScarcityAndSteel.Setup.Core
     {
         public const string SteamAppId = "261550";
 
-        /// <summary>The game version this build of the mod and Coop v0.1.8 are made for (bin\Win64_Shipping_Client\Version.xml).</summary>
+        /// <summary>The game version this build of the mod and Coop v0.1.9 are made for (bin\Win64_Shipping_Client\Version.xml).</summary>
         public const string GameVersion = "v1.5.7";
 
         public const string ModId = "ScarcityAndSteel";
@@ -18,18 +18,18 @@ namespace ScarcityAndSteel.Setup.Core
         public const string CoopId = "Coop";
         /// <summary>The name Coop's SubModule.xml gives, which the launcher shows.</summary>
         public const string CoopName = "Bannerlord Co-op";
-        public const string CoopVersion = "v0.1.8";
-        public const string CoopZipName = "BannerlordCoop-v0.1.8.zip";
+        public const string CoopVersion = "v0.1.9";
+        public const string CoopZipName = "BannerlordCoop-v0.1.9.zip";
         public const string CoopZipUrl =
-            "https://github.com/Bannerlord-Coop-Team/BannerlordCoop/releases/download/v0.1.8/BannerlordCoop-v0.1.8.zip";
-        public const string CoopReleasePage = "https://github.com/Bannerlord-Coop-Team/BannerlordCoop/releases/tag/v0.1.8";
-        public const string CoopZipSha256 = "e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8";
-        public const long CoopZipSize = 13351745;
+            "https://github.com/Bannerlord-Coop-Team/BannerlordCoop/releases/download/v0.1.9/BannerlordCoop-v0.1.9.zip";
+        public const string CoopReleasePage = "https://github.com/Bannerlord-Coop-Team/BannerlordCoop/releases/tag/v0.1.9";
+        public const string CoopZipSha256 = "73bf6cd30ab31bd175f1cd0e3204dceb29e74e58102d008a7d8865a8163e8cde";
+        public const long CoopZipSize = 13512914;
 
         /// <summary>The folder inside the release zip that becomes Modules\Coop.</summary>
         public const string CoopZipFolder = "Coop";
 
-        /// <summary>Coop's Steam Workshop item, which Steam may still serve as v0.1.7 (for game v1.4.8).</summary>
+        /// <summary>Coop's Steam Workshop item. Steam can serve it as another version than the pinned one.</summary>
         public const string CoopWorkshopItem = "3770450698";
 
         /// <summary>The official modules every co-op player loads, in load order.</summary>

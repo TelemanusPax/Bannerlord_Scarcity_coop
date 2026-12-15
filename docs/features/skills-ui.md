@@ -263,7 +263,7 @@ did not show.
 * Companion and family XP (1.5.0) also needs Coop's `HeroExtensions.IsPlayerHero` (reflection, shared with the
   recruiting rights) to leave out the players' own characters. If a Coop update renames it, the server counts no hero
   as a player (a warning in the log), so the players' own characters get the extra x5 as well.
-* Co-op requests (levels and perks) depend on Coop's chat internals (written against v0.1.8, found by reflection,
+* Co-op requests (levels and perks) depend on Coop's chat internals (v0.1.8 and v0.1.9, found by reflection,
   shared with the recruiting rights): `ServerChatHandler.RouteMessage` (+ `playerManager`, `SendSystemMessage`),
   `ChatService.Receive` / `Initialize` (+ `network`, `controllerIdProvider`), the chat message structs and
   `PlayerManager.TryGetControlledObjectInfo`. Missing on the server: the host spends every pool automatically (logged

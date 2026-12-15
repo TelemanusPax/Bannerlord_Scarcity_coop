@@ -78,7 +78,7 @@ fodder differs there.
 ## How state reaches both players
 
 * Vanilla state this area changes, only on the authority and only through properties Coop synchronises (checked in
-  Coop's v0.1.8 source): `Fief.FoodStocks` (the daily tick, requisition, slaughter), `Town.Loyalty` (requisition),
+  Coop's source): `Fief.FoodStocks` (the daily tick, requisition, slaughter), `Town.Loyalty` (requisition),
   `Town.Prosperity` (refugees joining the town), `Village.Hearth` (refugees going home).
 * The area's own state (refugees, hoards, herds, meat, last requisition day, the day's plans, loot days, hearths at
   a raid's start) lives on the authority and in the save. A co-op player's game has it from the save it joined

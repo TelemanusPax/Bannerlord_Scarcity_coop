@@ -18,7 +18,7 @@ using TaleWorlds.Localization;
 namespace ScarcityAndSteel.Features.Coop
 {
     /// <summary>
-    /// Co-op siege defence (docs/features/coop.md, DECISIONS CO31-CO32), written against Coop v0.1.8. Two players with the
+    /// Co-op siege defence (docs/features/coop.md, DECISIONS CO31-CO32), checked against Coop v0.1.8 and v0.1.9. Two players with the
     /// same enemy besieging a town can both get inside and defend it together:
     ///  * CO31, on a client: Coop greys out "Break in to help the defenders" once the walls assault on a settlement that a
     ///    player defends has begun. While no player is among the besiegers and the assault is still being fought, the
@@ -63,7 +63,7 @@ namespace ScarcityAndSteel.Features.Coop
     /// <summary>The rules of <see cref="CoopSiegeFeature"/>, kept apart from the Harmony plumbing.</summary>
     internal static class CoopSiege
     {
-        /// <summary>Coop's Harmony id (GameInterfaceModule.HarmonyId in Coop v0.1.8).</summary>
+        /// <summary>Coop's Harmony id (GameInterfaceModule.HarmonyId, v0.1.8 and v0.1.9).</summary>
         internal const string CoopHarmonyId = "Bannerlord.Coop";
 
         private static readonly HashSet<string> Noted = new HashSet<string>(StringComparer.Ordinal);
@@ -95,19 +95,11 @@ namespace ScarcityAndSteel.Features.Coop
             return !AnyPlayer(siege.BesiegerCamp?.GetInvolvedPartiesForEventType(MapEvent.BattleTypes.Siege));
         }
 
-        /// <summary>
-        /// CO32: <paramref name="party"/> besieges a settlement and the player's party <paramref name="playerPartyId"/>
-        /// (Coop's id for a mobile party is its StringId) is inside it.
-        /// </summary>
-        internal static bool IsPlayerInsideBesiegedBy(MobileParty party, string playerPartyId)
+        /// <summary>CO32: <paramref name="besieger"/> besieges the settlement that <paramref name="player"/>, a player's party, is in.</summary>
+        internal static bool IsInsideBesiegedBy(MobileParty player, MobileParty besieger)
         {
-            if (party == null || string.IsNullOrEmpty(playerPartyId)) return false;
-            var settlement = party.BesiegerCamp?.SiegeEvent?.BesiegedSettlement;
-            if (settlement == null) return false;
-            foreach (var inside in settlement.Parties)
-                if (inside != null && string.Equals(inside.StringId, playerPartyId, StringComparison.Ordinal))
-                    return true;
-            return false;
+            var settlement = besieger?.BesiegerCamp?.SiegeEvent?.BesiegedSettlement;
+            return settlement != null && player != null && player.CurrentSettlement == settlement;
         }
 
         internal static void NoteBreakInAllowed(Settlement settlement)
@@ -232,9 +224,11 @@ namespace ScarcityAndSteel.Features.Coop
     }
 
     /// <summary>
-    /// CO32: Coop's ConversationPartyHold.TryEngage (GameInterface, v0.1.8) holds an AI party for the player who restarted
-    /// an encounter with it. For a besieging party and a player inside the settlement it besieges, it reports success
-    /// without holding: Coop then approves the encounter as it does when no AI party is involved.
+    /// CO32: Coop's ConversationPartyHold.TryEngage (GameInterface, v0.1.8 and v0.1.9) holds an AI party for the player who
+    /// restarted an encounter with it. For a besieging party and a player inside the settlement it besieges, it reports
+    /// success without holding: Coop then approves the encounter as it does when no AI party is involved. The player comes
+    /// as Coop's own id for the party ("PartyBase_" and what Coop calls it), which Coop's object list turns into the party.
+    /// Until 1.8.0 that id was compared with the party's StringId, which never matched, so the rule never applied.
     /// </summary>
     [HarmonyPatch]
     internal static class CoopSiegeHoldPatch
@@ -245,6 +239,9 @@ namespace ScarcityAndSteel.Features.Coop
         private static bool _resolved;
         private static int _partyIndex = -1;
         private static int _engagerIndex = -1;
+        private static int _trackerIndex = -1;
+        private static PropertyInfo _objects;
+        private static MethodInfo _tryGetParty;
 
         internal static bool Hooked { get; private set; }
 
@@ -277,20 +274,46 @@ namespace ScarcityAndSteel.Features.Coop
                     var parameters = method.GetParameters();
                     var party = Array.FindIndex(parameters, p => p.ParameterType == typeof(MobileParty));
                     var engager = Array.FindIndex(parameters, p => p.Name == "engagerPartyId" && p.ParameterType == typeof(string));
-                    if (party < 0 || engager < 0) continue;
+                    var tracker = Array.FindIndex(parameters, p => p.ParameterType.Name == "ConversationPartyTracker");
+                    if (party < 0 || engager < 0 || tracker < 0) continue;
+                    _objects = AccessTools.Property(parameters[tracker].ParameterType, "ObjectManager");
+                    _tryGetParty = _objects?.PropertyType.GetMethods().FirstOrDefault(m => m.Name == "TryGetObject" && m.IsGenericMethodDefinition &&
+                        m.ReturnType == typeof(bool) && m.GetParameters().Length == 2 && m.GetParameters()[0].ParameterType == typeof(string) &&
+                        m.GetParameters()[1].IsOut)?.MakeGenericMethod(typeof(PartyBase));
+                    if (_tryGetParty == null) break;
                     _target = method;
                     _partyIndex = party;
                     _engagerIndex = engager;
+                    _trackerIndex = tracker;
                     return;
                 }
 
-                Log.Warn("[" + CoopSiegeFeature.FeatureId + "] Coop's TryEngage(…, string engagerPartyId, MobileParty party, …) " +
-                         "was not found; besiegers stay held while a player who broke in waits inside.");
+                Log.Warn("[" + CoopSiegeFeature.FeatureId + "] Coop's TryEngage(ConversationPartyTracker, …, string engagerPartyId, MobileParty party, …) " +
+                         "or its list of objects was not found; besiegers stay held while a player who broke in waits inside.");
             }
             catch (Exception ex)
             {
                 Log.Error(CoopSiegeFeature.FeatureId, ex, "resolve Coop's party hold");
             }
+        }
+
+        /// <summary>The mobile party behind one of Coop's ids, from the object list that <paramref name="tracker"/> uses; null when unknown.</summary>
+        internal static MobileParty PartyOf(object tracker, string id)
+        {
+            var objects = tracker == null || string.IsNullOrEmpty(id) ? null : _objects?.GetValue(tracker);
+            if (objects == null) return null;
+            var args = new object[] { id, null };
+            return (bool)_tryGetParty.Invoke(objects, args) ? (args[1] as PartyBase)?.MobileParty : null;
+        }
+
+        /// <summary>For the autotest: what Coop calls <paramref name="party"/> in the object list of the running session, or null.</summary>
+        internal static string CoopIdOf(MobileParty party)
+        {
+            var tracker = _objects?.DeclaringType == null ? null : AccessTools.Property(_objects.DeclaringType, "Instance")?.GetValue(null);
+            var objects = tracker == null ? null : _objects.GetValue(tracker);
+            if (objects == null) return null;
+            var args = new object[] { party.Party, null };
+            return (bool)AccessTools.Method(_objects.PropertyType, "TryGetId").Invoke(objects, args) ? (string)args[1] : null;
         }
 
         private static bool Prefix(object[] __args, ref bool __result)
@@ -299,8 +322,8 @@ namespace ScarcityAndSteel.Features.Coop
             {
                 if (!NetworkRole.IsCoopServer || !Settings.On(K.CoopSiegeFreeBesiegers) || __args == null) return true;
                 var party = __args[_partyIndex] as MobileParty;
-                var playerPartyId = __args[_engagerIndex] as string;
-                if (!CoopSiege.IsPlayerInsideBesiegedBy(party, playerPartyId)) return true;
+                if (party?.BesiegerCamp == null) return true;
+                if (!CoopSiege.IsInsideBesiegedBy(PartyOf(__args[_trackerIndex], __args[_engagerIndex] as string), party)) return true;
                 CoopSiege.NoteHoldSkipped(party);
                 __result = true;
                 return false;

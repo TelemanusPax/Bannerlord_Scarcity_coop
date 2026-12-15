@@ -212,8 +212,9 @@ this session.
 ## 5. Co-op risks and limits
 
 * The battle multipliers depend on Coop's siege battles being missions with siege team AI on every machine (Coop
-  0.1.8 launches them with the game's siege mission and the siege team AI). Coop has no lord's hall fight; the
-  lord's hall rule is single-player only.
+  launches them with the game's siege mission and the siege team AI, v0.1.8 and v0.1.9). Since v0.1.9 a siege that
+  players attack can go on in the lord's hall, as in single-player; the lord's hall rule applies there too. Players
+  never defend a hall in co-op. Not yet seen with two players.
 * Heroes' health stays normal on purpose (see 1). Coop's per-blow health report therefore stays correct.
 * The AI Postfix shares its method with Coop's Prefix (Coop replaces the vanilla check with the same rules written
   for its dedicated server). Harmony runs our Postfix on Coop's result, so the rule holds in co-op;

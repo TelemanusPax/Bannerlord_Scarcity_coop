@@ -25,7 +25,7 @@ markets (DECISIONS TW14-TW16), and player duels in co-op tournaments (DECISIONS 
   in single-player. An AI winner keeps the game's single prize. The arena's menu, the arena panel ("Prizes: A, B and
   C") and the tournament screen's prize line name all three (the picture stays the game's prize), and the rewards
   list at the end shows the two extras under the game's prize when you win. In co-op, Coop's tournament menu names
-  all three too. `sns.status`: "armour, weapon and standard for each tournament; e.g. <town>: A, B and C (the game
+  all three too (since 1.8.0; before, it named the game's one). `sns.status`: "armour, weapon and standard for each tournament; e.g. <town>: A, B and C (the game
   drew X)".
 - **Bigger tournament bets** (`towns.tournament_bets.enabled`, on; `towns.tournament_bets.mult`, 15, 1-50; 1.5.0,
   DECISIONS TW15). The most you can bet on yourself per round is 15 times the game's: 2,250 denars instead of 150,
@@ -97,7 +97,7 @@ markets (DECISIONS TW14-TW16), and player duels in co-op tournaments (DECISIONS 
 ## Where each part runs
 
 - Tournaments: `SnsTournamentModel` (a `TournamentModel` decorator) is registered everywhere, but only the authority
-  uses it: Coop v0.1.8 runs `TournamentCampaignBehavior` on the server only (`DisableTournamentCampaignBehavior`).
+  uses it: Coop runs `TournamentCampaignBehavior` on the server only (`DisableTournamentCampaignBehavior`).
 - Tournament list: UI only, on every machine with a player (single-player or a Coop client; not Coop's server
   window). `ArenaPanel` (`Features/Towns/ArenaPanel.cs`) adds its own Gauntlet layer (movie `SnsArenaPanel`, mouse
   only) to the map screen while the `town_arena` menu is open and removes it as soon as it is not, checked every frame.
@@ -111,7 +111,8 @@ markets (DECISIONS TW14-TW16), and player duels in co-op tournaments (DECISIONS 
   only (single-player or Coop's server) by a `TournamentFinished` listener (`TournamentPrizesBehavior`). The names
   are patched into `FightTournamentGame.GetMenuText`, `TournamentVM.RefreshValues` and `TournamentVM.OnTournamentEnd`
   on every machine with a player, and, with Coop, into Coop's `TournamentUIController.GetPreparationPrizeName` (found
-  by reflection).
+  by reflection). The town is the one the player is in: until 1.8.0 it was looked up by the id Coop passes, which is
+  Coop's own (`Town_...`) and no settlement's, so the menu kept naming one prize.
 - Bets (1.5.0): one postfix on `TournamentBehavior.GetMaximumBet`, on every machine: the bet screen, its description
   and Coop's server-side bet check all read it.
 - Trade tips (1.5.0): UI only, on every machine with a player. `TradePanel` (`Features/Towns/TradePanel.cs`) adds its
@@ -132,7 +133,7 @@ markets (DECISIONS TW14-TW16), and player duels in co-op tournaments (DECISIONS 
   each time one is added or removed (`TournamentStateSyncHandler`), so both players see the same tournaments.
   Coop also keeps a town's tournament open while a player fights in it.
 - Tournament list: each player's game reads its own copy of the tournament list (`TournamentManager`), which
-  Coop v0.1.8 keeps current: `TournamentStateSyncHandler` sends the server's full list (town, prize, start time,
+  Coop keeps current: `TournamentStateSyncHandler` sends the server's full list (town, prize, start time,
   mode) when a player's campaign is ready and whenever a tournament is added or removed, its prize changes or a
   leaderboard changes, and the player's game reconciles its copy (ended tournaments removed, new ones added, prize
   and start time updated). A prize the player's game can't resolve shows as "not announced yet". Distances and
@@ -144,7 +145,7 @@ markets (DECISIONS TW14-TW16), and player duels in co-op tournaments (DECISIONS 
   co-op winner when someone leaves the finished tournament (DECISIONS TW14).
 - Bets (1.5.0): Coop's server checks each bet against the same method, with the host's setting, so the screen and
   the check agree.
-- Trade tips (1.5.0): nothing is sent. Coop v0.1.8 keeps each player's trade rumours on that player's own game, so
+- Trade tips (1.5.0): nothing is sent. Coop keeps each player's trade rumours on that player's own game, so
   each player's tips come from the towns that player has visited, with their own gold, Trade skill and party speed.
 - Development: built from `Building.CurrentLevel`, which Coop synchronises, so both players read the same number.
   The snapshot is republished daily, when a building's level changes and when a session starts.

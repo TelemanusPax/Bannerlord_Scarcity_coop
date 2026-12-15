@@ -21,7 +21,7 @@ namespace ScarcityAndSteel.Features.Skills
         internal static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(10);
 
         /// <summary>
-        /// Coop v0.1.8's answers to a direct message without a recipient that no hook took: what our request gets from
+        /// Coop's answers (v0.1.8 and v0.1.9) to a direct message without a recipient that no hook took: what our request gets from
         /// a host without the hook (the chat box sends direct messages to a chosen player, so it rarely gets them).
         /// Only counted while a request waits.
         /// </summary>

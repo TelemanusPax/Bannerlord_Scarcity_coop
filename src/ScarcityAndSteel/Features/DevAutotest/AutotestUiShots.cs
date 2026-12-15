@@ -18,7 +18,8 @@ using TaleWorlds.CampaignSystem.Settlements;
 namespace ScarcityAndSteel.Features.DevAutotest
 {
     /// <summary>
-    /// /sns_autotest_ui: before the day soak, opens the mod's windows one after another on the campaign map (the
+    /// /sns_autotest_ui: takes the main menu with and without the mod's settings, then, before the day soak, opens the mod's
+    /// windows one after another on the campaign map (the
     /// Governance window's settlement and realm pages, the skill tree, the party screen, the recruitment screen and the arena's tournament list in a town the main
     /// party is moved into, and the Clan screen's Fiefs page with the recruiting panel) and saves a screenshot of each next to the log (sns_ui_*.png), so a run shows the layouts without anyone clicking. A window
     /// that fails to open logs an error, which fails the run like any other; so does a failed check of the tournament list (AutotestArenaPanel).
@@ -29,10 +30,27 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private readonly List<Step> _steps = new List<Step>();
         private readonly List<string> _saved = new List<string>();
-        private readonly string _folder;
+        private string _folder;
         private int _index;
         private int _stage;
         private DateTime _nextUtc;
+
+        private AutotestUiShots()
+        {
+        }
+
+        /// <summary>
+        /// The main menu before the campaign: what Coop puts there (its news card since v0.1.9, after some seconds for the
+        /// download), and the mod's settings over it.
+        /// </summary>
+        public static AutotestUiShots OfMenu(string folder)
+        {
+            var shots = new AutotestUiShots { _folder = folder };
+            shots.Add("main_menu", null, 8, true);
+            shots.Add("main_menu_settings", ModScreens.OpenSettings, 3, true);
+            shots.Add("main_menu_settings_close", OverlayHost.Close, 1, false);
+            return shots;
+        }
 
         public AutotestUiShots(string folder)
         {

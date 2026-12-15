@@ -104,7 +104,7 @@ namespace ScarcityAndSteel.Core.Recruitment
     /// </summary>
     public static class RightsChat
     {
-        /// <summary>Coop v0.1.8's chat limit (ChatMessageLimits.MaxMessageLength).</summary>
+        /// <summary>Coop's chat limit (ChatMessageLimits.MaxMessageLength).</summary>
         public const int MaxMessageLength = 256;
 
         /// <summary>Space a client leaves for the server's day stamp.</summary>

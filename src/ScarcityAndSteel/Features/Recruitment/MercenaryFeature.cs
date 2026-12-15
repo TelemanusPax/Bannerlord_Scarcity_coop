@@ -30,7 +30,7 @@ namespace ScarcityAndSteel.Features.Recruitment
     ///   PartyWageModel.GetTroopRecruitmentCost: the player's tavern menu and the mercenary conversation
     ///   (buy_mercenaries_condition / _on_consequence, BuyMercenaries, conversation_mercenary_*), AI caravans and
     ///   lords in RecruitmentCampaignBehavior.CheckRecruiting, and the gold taken in RecruitAction.ApplyInternal. Coop
-    ///   v0.1.8 prices a client's hire on the client (its BuyMercenaries prefix) and again on the server
+    ///   v0.1.8 and v0.1.9 price a client's hire on the client (its BuyMercenaries prefix) and again on the server
     ///   (MercenaryHireHandler.ApplyHireMercenaries) with the same model call, so both see the same price.</item>
     /// </list>
     /// </summary>

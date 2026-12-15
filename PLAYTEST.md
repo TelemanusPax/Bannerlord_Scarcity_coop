@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -40,7 +40,7 @@ Good to know:
 Both players:
 
 - [ ] **S1** A sends B `ScarcityAndSteel-Setup.exe`, and both of you run that same file
-  ([README](README.md#co-op-setup)). It checks the game (v1.5.7), Coop (v0.1.8) and Scarcity & Steel (v1.2.0), fixes
+  ([README](README.md#co-op-setup)). It checks the game (v1.5.7), Coop (v0.1.9) and Scarcity & Steel, fixes
   what it can after asking, and lists as TODO what only you can do, such as unsubscribing from Coop's Workshop item.
   **Expect:** the same "mod build" in its first line on both PCs, then "Everything is ready". The first time, Windows
   may say it protected your PC, because the exe isn't signed: More info → Run anyway. Setup doesn't ask for
@@ -51,9 +51,9 @@ Both players:
   with `Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, ScarcityAndSteel` and nothing else, whatever
   the launcher has ticked, and prints the steps for hosting or joining (the same as below). Start co-op this way
   each time.
-  Without setup: unsubscribe from Coop on its Workshop page; download `BannerlordCoop-v0.1.8.zip` from the Coop
-  team's release page (<https://github.com/Bannerlord-Coop-Team/BannerlordCoop/releases/tag/v0.1.8>, sha256
-  `e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8`) and copy its `Coop` folder into the game's
+  Without setup: unsubscribe from Coop on its Workshop page; download `BannerlordCoop-v0.1.9.zip` from the Coop
+  team's release page (<https://github.com/Bannerlord-Coop-Team/BannerlordCoop/releases/tag/v0.1.9>, sha256
+  `73bf6cd30ab31bd175f1cd0e3204dceb29e74e58102d008a7d8865a8163e8cde`) and copy its `Coop` folder into the game's
   `Modules` folder (if Windows blocks its DLLs, step 1 of Coop's `Server Instructions.md` in that folder says how to
   unblock them); copy the `ScarcityAndSteel` module folder there too. Then tick in the launcher, in this order and
   nothing else: `Native, SandBox Core, Sandbox, StoryMode, CustomBattle, Bannerlord Co-op, Scarcity & Steel` (the
@@ -147,6 +147,34 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.8.0
+
+Version 1.8.0 comes with Coop v0.1.9, and the two go together: run the new setup on **both** PCs before you play again. A
+PC with Coop v0.1.8 can't join one with v0.1.9. Your campaign goes on from its newest save. Setup keeps the old Coop
+folder as a backup.
+
+- [ ] **S1** Both run setup. **Expect:** the same "mod build" on both PCs, "Bannerlord Co-op v0.1.8 doesn't match the
+  v0.1.9 release" as a thing setup can fix, and after your yes "Everything is ready". The main menu then has a small
+  card with news from the Coop team; the mod's *Scarcity & Steel* entry is there as before.
+- [ ] **S1** A hosts the newest save and B joins. **Expect:** both play on where you stopped, with the same men, fiefs and
+  money. The very first click on the map after joining can do nothing; click again.
+- [ ] **S1** A battle of 800-1000 soldiers that you both fight. **Expect:** no crash, and no worse than before. Coop v0.1.9
+  packs the soldiers' movement tighter, which should shorten the delays; nobody has measured it with two PCs. Send both
+  PCs' `ScarcityAndSteel_client.log`: each battle has a `[perf]` line (LAG.md).
+- [ ] **S2** An enemy besieges a town or castle of yours and his assault hasn't begun. A breaks in and waits inside, then B
+  does the same. **Expect:** neither of you reads "You cannot interact with the party while another player is interacting
+  with it", and the lord assaults when he is ready. A's `ScarcityAndSteel_server.log` has "... is not held for a player
+  inside the walls ... (CO32)". Before 1.8.0 he waited for ever.
+- [ ] **S2** Sign up for a tournament. **Expect:** Coop's sign-up menu names three prizes. If one of you loses the
+  connection during a tournament, that player picks *Continue tournament* or *Leave tournament* in the town afterwards: Coop
+  v0.1.9 keeps the place until then, and the other one waits.
+- [ ] **S3** Take a town or castle together. **Expect:** when the walls are won the fight can go on in the lord's hall, new in
+  Coop v0.1.9: you have 90 seconds to choose who comes along. The defenders in the hall have the assault bonus of the walls
+  (25% more health, 10% more damage), and no AI soldier picks things up there.
+- [ ] **S3** New in Coop v0.1.9, to keep an eye on: a place on the map where a battle was fought can be searched and
+  gives a few men; four more of the game's quests work; the kingdom window opens by itself for a vote on a fief; a click
+  on the map starts the time when it stands still.
 
 ## New in 1.7.6
 
@@ -437,7 +465,7 @@ normally (DECISIONS S12, S13).
   prize.
 - Looters keep away from towns, and from villages unless they are 50 or more.
 - In co-op, two players who enter the same tournament fight each other one against one in round one; your health is
-  as before afterwards (tournaments never change it). A duel anywhere else is not possible with Coop 0.1.8; see
+  as before afterwards (tournaments never change it). A duel anywhere else is not possible with Coop (v0.1.9 neither); see
   DECISIONS CO30.
 - *Trade tips* in town markets: the goods on sale that sell for more in another town, by the prices you have heard,
   with more detail at higher Trade skill.

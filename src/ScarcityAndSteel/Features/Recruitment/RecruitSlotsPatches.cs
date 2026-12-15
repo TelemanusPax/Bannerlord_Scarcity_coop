@@ -361,7 +361,7 @@ namespace ScarcityAndSteel.Features.Recruitment
 
     /// <summary>
     /// Co-op clients: Coop creates a hero announced by the server without its constructor and gives it a 6-slot array
-    /// in <c>HeroRegistry.OnClientCreated</c> (written against v0.1.8, found by reflection). Coop's slot snapshots are
+    /// in <c>HeroRegistry.OnClientCreated</c> (the same in v0.1.8 and v0.1.9, found by reflection). Coop's slot snapshots are
     /// applied only up to the client's array length, so the client's array gets the slots in force here.
     /// </summary>
     [HarmonyPatch]

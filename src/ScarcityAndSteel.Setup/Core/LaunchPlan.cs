@@ -17,7 +17,7 @@ namespace ScarcityAndSteel.Setup.Core
                 : "/singleplayer " + extraArguments.Trim() + " " + modules;
         }
 
-        /// <summary>The host's steps in the game (Coop v0.1.8's menus).</summary>
+        /// <summary>The host's steps in the game (Coop v0.1.9's menus, which are v0.1.8's).</summary>
         public static readonly string[] HostSteps =
         {
             "If you have no campaign for co-op yet: Sandbox -> create a character -> on the campaign map, Esc -> " +
@@ -28,6 +28,8 @@ namespace ScarcityAndSteel.Setup.Core
                 "opens: Coop's server. Both windows have the same name. The server's window loads the save, then shows " +
                 "the campaign map, paused until a player joins. Nobody plays in it: don't exit its campaign or host " +
                 "from it, which drops everyone.",
+            "If a small window says \"Game shut down unexpectedly on previous session\" and offers safe mode, choose No: " +
+                "the server asks it only because your own game is running. It waits for the answer.",
             "Switch back to your own game (Alt+Tab), the window that is waiting, and don't press Stop Waiting: it " +
                 "joins on its own within 5 minutes. The first time you join a campaign, Coop has you create a " +
                 "character for it.",

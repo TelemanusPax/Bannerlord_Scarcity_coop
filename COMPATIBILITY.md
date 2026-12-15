@@ -6,13 +6,17 @@ the save, and how much co-op risk each part carries. The features themselves are
 
 ## Testing status
 
-**Co-op has been tried once, with 1.0.** The user hosted a Coop v0.1.8 server with version 1.0 and reported that it
-worked well; no details of that session were recorded. Steam serves Coop v0.1.7, the build for game v1.4.8, to the
-development PC's v1.5.7 install. Coop v0.1.8 was installed there by hand from its GitHub release on 2026-12-08. With
-it loaded, the mod passed the automated in-game test. Most co-op statements on this page come from reading Coop
-v0.1.8's source, not from play. The mod's hooks into Coop were also checked outside the game against the DLLs of Coop
-v0.1.8, the build for v1.5.7, and of Steam's v0.1.7 (table below). The co-op checks move to the first two-player
-playtest: [PLAYTEST.md](PLAYTEST.md).
+**Co-op is played, but not tested item by item.** The user and a friend have played several sessions since version 1.0,
+with battles of 1000 soldiers and sieges, on Coop v0.1.8; their reports and logs led to most co-op fixes since 1.6.0.
+Most co-op statements on this page still come from reading Coop's source (v0.1.8, compared with v0.1.9), not from play:
+what to look at together is in [PLAYTEST.md](PLAYTEST.md). Since 1.8.0 an automated co-op player joins a Coop server on
+the development PC and tries what one player can try (`tools/autotest.ps1 -Join`). The mod's hooks into Coop are also
+checked outside the game against Coop's DLLs (table below).
+
+**Version 1.8.0** moves to Coop v0.1.9 and repairs two co-op rules that had no effect before: besiegers who keep
+deciding while a player waits inside (CO32), and Coop's tournament menu naming all three prizes (TW14). It was checked
+on v0.1.9 servers with copies of the user's campaign, for the first time with a player in the session: the automated
+co-op player. What two people would see, above all the battle lag, has not been tested on v0.1.9.
 
 **Version 1.7.6** makes lords run from a player's larger army and keep running, lets players close their fiefs to other
 clans' recruiters, gives victory XP for co-op battles the players fight themselves, and has Coop's server save and close
@@ -45,7 +49,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | Single-player soak: 30 in-game days at fast speed plus 3 field battles, automated, without Coop (code as of commit aae68ed, before co-op skill-pool spending by hand was added) | Passed: 0 mod errors, all 35 Harmony patch classes applied, no exceptions in the game's log |
 | A shorter soak on build 0ea74b4 (7 days, 1 battle, after the co-op skill-pool change) | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log; all 30 features loaded |
 | Soak on build 8df7189, with the fixes made after that soak (Coop session detection, template fill against the vanilla limit, players' ransom, the settings notes, the partner-rights withdraw message): 30 in-game days plus 1 field battle, without Coop | Passed: 0 mod errors, all 35 Harmony patch classes applied, the battle won with 0 mission errors, no exceptions in the game's log, no warnings in the mod's log |
-| The Coop session check on its own | Needs Coop, so it can't run in a game here. Checked outside the game against the GameInterface.dll of Coop v0.1.7 and v0.1.8: the check is found; with no session it reads false, with a session container set it reads true, and after Coop clears the container false again. |
+| The Coop session check on its own | Since 1.8.0 also in a live session: the automated co-op player counted as a client with the host's settings, the server as the authority. Before that only outside the game against the GameInterface.dll of Coop v0.1.7 and v0.1.8: the check is found; with no session it reads false, with a session container set it reads true, and after Coop clears the container false again. |
 | The mod's hooks into Coop's own code, outside the game (`tools/dev/check-patches.ps1 -CoopBin`, Coop v0.1.7 loaded with no session, as a player's game stands when the mod loads) | Passed after a fix: all 35 Harmony patch classes applied. The 5 Coop-only ones bind to `ServerChatHandler.RouteMessage`, `ChatService.Initialize` and `Receive`, `ChatVM.ActionSend` and `TroopRosterInterface.HandleOnRecruitmentDone`. This check found that since 8df7189 these hooks waited for a running session when the mod loads, before anyone can host or join, so both players' games would have skipped them; fixed in the final build. |
 | Coop v0.1.8, the build for game v1.5.7, outside the game (`tools/dev/check-coop.ps1`; the GitHub release, checksum-verified, checked unpacked in a scratch folder and again as installed in the game's Modules folder) | Passed, and the same against Steam's v0.1.7. Coop's 0Harmony is the same 2.4.2 build as ours. Every Coop member the mod looks up by reflection is found, the session check reads false / true / false, and all 35 Harmony patch classes apply. Coop patches 3,122 game methods. This mod patches 9 of them too (volunteers and the recruitment screen, garrison recruitment, rebellions, prisoner ransom value, party size ratio, the escape menu), and no prefix of ours on them can skip the original method, which would also skip Coop's changes inside it. |
 | Build 8eed75e (readable partner-policy labels): 3 in-game days plus 1 field battle | Passed: 0 errors, all 35 Harmony patch classes applied, the battle won, no exceptions in the game's log; a settings.ini written with the old label (`RelationBased`) was read without a warning |
@@ -69,9 +73,10 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.7.4: battle cost cut (DECISIONS PF1-PF4) and RTS Camera with its Command System built in (RT1-RT7) | Unit tests (1,617). Outside the game: check-patches 71 of 71 mod classes and 59 RTS patches (the 2 for The Old Realms skipped); check-coop PASS (15 methods shared with Coop, none skippable by a prefix of ours; with Coop loaded the 2 RTS prefixes that could skip one are left out, RT6). In game on 2026-12-14: the RTS check in a field battle passed in single-player and with Coop v0.1.8 loaded, no session (the free camera, an order from it reaching all 6 formations, then the character killed: a troop stood in under AI control and all 5 formations with men stayed the player's and took orders, 8 s later too), alongside the control-group, horse-crash and stray-spawn checks; RESULT PASS, 0 errors, both. Measured battles at 800 and 1000: LAG.md. Loading a 1.7.3 save was not tried in the game (the user playtests next); 1.7.4 adds no save data, so 1.7.3 saves should load. Not played with two players: the RTS camera in co-op, going down mid-battle in co-op, and a co-op battle's frame rate are in PLAYTEST.md (1.7.4). Follow Me with the RTS camera is not covered by the autotest. |
 | 1.7.5: mercenary players keep what they take (DECISIONS SG10) | Unit tests (1,624). Outside the game: check-patches and check-coop PASS (all 75 mod patch classes apply; 15 methods shared with Coop, as before). In game on 2026-12-14, on a copy of the user's newest co-op save (made with 1.7.4), hosted on a Coop server (unlisted, nobody joined) for 2 in-game days: the castle their two parties had taken before the update went from the kingdom's ruler to the captor's clan 3 seconds after the campaign was ready and stayed theirs, with no vote open. A castle that a mercenary player's party then took alone was theirs at once; one taken with a lord's party in the camp went to the kingdom, whose vote gave it to a lord. These two sieges were set up and won by the test, not fought. RESULT PASS, 0 errors. Not tested: a siege won by two real players, and what each of them sees. |
 | 1.7.6: lords keep running from players (DECISIONS CA19, CO35), fiefs closed to other recruiters (RE45), victory XP in co-op (SK42), the server closes itself (CO36), memory (PF5), setup for a PC from scratch (ST15-ST18) | Unit tests (1,750). Outside the game: check-patches and check-coop PASS (all 81 mod patch classes apply; 16 methods shared with Coop, the new one is `Campaign.PartiesThink`). In game on 2026-12-15, on Coop servers (unlisted, nobody joined) with copies of the user's newest save: an army of 1,124 men sent at 56 lords caught 35 as the game and Coop do it and none with the mod. In a fresh single-player campaign the game alone let 12 of 36 lords be caught, the mod none of 36. Recruiting, through the game's own methods: lords of the same realm and of another one, and a caravan, recruited in the player's town and village while allowed and got nobody while denied, at all fiefs and at single ones; left to itself the campaign had 11 men recruited there in 2 days allowed and none in 2 days denied; requests from strangers were refused. Victory XP: the same for losses recorded as Coop does it for fought battles and as the game counts its own. The server's closing: it stayed while a player (simulated) was connected, called the countdown off when one came back, then saved through Coop and quit 32 s after the last one left; that save loaded on a new server with the same parties, garrisons and both players. The panel was pressed in a campaign with Coop loaded but no session: only on the Fiefs page, all fiefs and single ones, a castle's villages, gone with the page. Memory: after a campaign was left for the menu nothing of the mod led to it any more (1,540 static fields followed). Not tested: two real players, the buttons pressed in a player's co-op game. |
+| 1.8.0: Coop v0.1.9 (DECISIONS CO37), the automated co-op player (CO38), CO32 and TW14 repaired, the pickup guard in hideouts and halls (CO34) | Unit tests (1,750). Outside the game: check-patches and check-coop PASS on v0.1.8 and v0.1.9 (81 patch classes; 16 and 17 shared methods, none skippable by a prefix of ours). In game on 2026-12-15 on v0.1.9, on copies of the user's newest co-op save (made with 1.7.5 on v0.1.8): a server for 4 days with the recruiting, capture and victory checks; `-Join`: a player's game and the server agree on settings, clock, men, place and number of parties at five points over 2 days, a co-op battle of 1,006 soldiers is won with 0 errors, the besiegers stay free while the player waits inside a besieged castle, and Coop's menu names three prizes; `-Chase`: 36 of 56 lords caught as Coop does it, none with the mod; `-CloseServer` on a save of a v0.1.9 server, which loads with the same parties, men and garrisons; `-UiShots -Leaks` with Coop loaded: every window opens, the settings window lies above Coop's news card in the main menu, and nothing of the mod holds on to a campaign that was left. The `-Join` run was repeated with the released build. All passed with 0 errors. Going back: a campaign saved by 1.8.0 on v0.1.9 ran two days in 1.7.6 on v0.1.8, and 1.8.0's `-Join` run passes on v0.1.8 with a save of a v0.1.9 server. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result. 1.7.6: the save a closing Coop server wrote was loaded on a new server and held the same campaign. Removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens the Governance window, the skill tree, the settings window, the control-group editor and the recruitment screen for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested, and so are the hotkeys pressed by hand. In the user's co-op game (as a client) on 2026-12-13 neither the Esc entry nor Ctrl+F10 opened the settings, and the logs did not say why; 1.7.2 logs it ("[settings-ui] ...") |
-| Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
+| Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | SnsNet itself works in a session: the automated co-op player gets the war ledger from the server in 0.8 s and closes and opens its fiefs to other recruiters there (1.8.0). The rest is not tested ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
 
 What 1.0.0's 30-day soak showed about the campaign (start → day 30): lord parties 200 → 173, troops in lord parties
 23,265 → 11,893, garrisons 21,014 → 19,447 troops, volunteers waiting at notables 1,803 → 1,296. Kingdoms formed 4
@@ -81,13 +86,15 @@ by design, because AI lords get no free troops. Whether it is too steep for a lo
 ## Requirements
 
 - **Game:** Mount & Blade II: Bannerlord **v1.5.7** (Steam) on every machine.
-- **Coop:** Bannerlord Coop **v0.1.8**, needed only for co-op. Coop v0.1.7 and older are built for game v1.4.8.
-  If Steam gives you v0.1.7, the [co-op setup](README.md#co-op-setup) installs v0.1.8 from the Coop team's GitHub
-  release; [PLAYTEST.md](PLAYTEST.md#before-the-session) also says how to do it by hand.
+- **Coop:** Bannerlord Coop **v0.1.9** (since 1.8.0; v0.1.8 before), needed only for co-op. Everybody in a session
+  needs the same Coop version. The [co-op setup](README.md#co-op-setup) installs v0.1.9 from the Coop team's GitHub
+  release, whatever Steam serves; [PLAYTEST.md](PLAYTEST.md#before-the-session) also says how to do it by hand.
 - **Official modules only.** Required: Native, SandBoxCore and Sandbox. Optional: StoryMode and CustomBattle. The mod
   doesn't use ButterLib, UIExtenderEx or MCM. Coop itself recommends running no other mods, and so do we.
-- **Turn off** War Sails (NavalDLC). Coop also refuses Birth and Aging Options (BirthAndDeath) and Fast Mode
-  (FastMode), so turn those off on every machine as well.
+- **Turn off** War Sails (NavalDLC) and Fast Mode (FastMode). Coop refuses Fast Mode. Since v0.1.9 it runs War Sails
+  when everybody has it on, but this mod isn't made or tested for it, and a campaign can't gain or lose it later.
+  Birth and Aging Options (BirthAndDeath), which v0.1.8 refused, may be on or off in v0.1.9. Setup starts the game
+  without all three.
 - **Load order:** `SubModule.xml` declares Coop as an *optional* dependency. Optional dependencies only order
   modules, so the launcher always loads Scarcity & Steel after Coop when both are on, and on its own when Coop is
   off. A typical co-op list: `Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, Scarcity & Steel`.
@@ -101,9 +108,9 @@ by design, because AI lords get no free troops. Whether it is too steep for a lo
   ordinary single-player: every rule is on and the campaign settings can be edited. If a future Coop version
   renames the session state the mod looks for, it falls back to the old rule: with Coop enabled, every game except
   Coop's server counts as a co-op client, so a single-player campaign would have the *authority* rules below off,
-  its skill pools unspent and its settings read-only. The check was verified outside the game against Coop v0.1.7's
-  and v0.1.8's GameInterface.dll (no session reads false, an active session true) but hasn't run in a live co-op session yet. For pure
-  single-player play, switching Coop off is still recommended. Coop v0.1.8 applies its game patches only when you
+  its skill pools unspent and its settings read-only. The check was verified outside the game against Coop's
+  GameInterface.dll (v0.1.7 to v0.1.9: no session reads false, an active session true) and, since 1.8.0, in a live session. For pure
+  single-player play, switching Coop off is still recommended. Coop applies its game patches only when you
   host or join, and keeps them until the game closes. A campaign started before that plays normally (the automated
   test with Coop loaded passed), but one started after a co-op session runs under Coop's patches, so restart the
   game first.
@@ -278,11 +285,12 @@ New in 1.1.0: one channel for players' choices and for the numbers only the host
   the save it joined with, plus the answers to its own queries. The server log has one line per request:
   `[net] <player id> <topic> <key> '<value>': applied` or `refused (…)`.
 - **Save safety:** nothing of its own; each area saves its own state (sections 10 to 12).
-- **Co-op risk: Medium.** It uses the same Coop chat internals as the recruiting rights (found by reflection, written
-  against v0.1.8; checked outside the game, see [Testing status](#testing-status)). While a player's game has no
+- **Co-op risk: Medium.** It uses the same Coop chat internals as the recruiting rights (found by reflection, checked
+  against v0.1.8 and v0.1.9, see [Testing status](#testing-status)). While a player's game has no
   hooked chat, the tax sliders are read-only ("Scarcity & Steel can't reach the host's game right now (Coop's chat
   isn't ready)."), and the windows show the joined save's numbers. Between queries
-  a player's numbers can be out of date; the host decides with its own. Untested in a real co-op session.
+  a player's numbers can be out of date; the host decides with its own. Tried with the automated co-op player (a query
+  and two requests), not by two people.
 
 ## 1. Recruitment scarcity
 
@@ -300,7 +308,7 @@ New in 1.1.0: one channel for players' choices and for the numbers only the host
     The AI's scoring of where to recruit counts the same groups (a postfix, also on the authority);
   - the recruitment screen (the mod's copy of the game's screen, a grid of 10 columns, three rows for 30, listing
     every slot in its own place through a postfix on `HeroHelper.GetVolunteerTroopsOfHeroForRecruitment`): local UI.
-- **How state reaches both players:** Coop v0.1.8 sends a notable's whole slot array whenever a slot changes and
+- **How state reaches both players:** Coop sends a notable's whole slot array whenever a slot changes and
   applies it up to the receiving array's length; its server checks a purchase against the array's length and the
   troop in that slot. Every machine enlarges its arrays to the same size from the campaign's settings (the host's),
   so both players see the same 30 slots.
@@ -404,8 +412,8 @@ mercenaries five times rarer (RE43).
 - **Save safety:** key `sns_partner_rights_v1`, format `v1;owner|requester|settlement|G or R|day;…` (hero and
   settlement ids, `*` for all fiefs). Single-player saves hold an empty table. Without the mod the string is ignored.
   Unreadable entries are skipped with a log warning, and the policy decides there.
-- **Co-op risk: High, but it fails safe.** It depends on several Coop chat internals found by reflection (written
-  against v0.1.8; not yet run in a co-op game, but outside the game every hook binds to the methods of Coop v0.1.7 and v0.1.8). The
+- **Co-op risk: High, but it fails safe.** It depends on several Coop chat internals found by reflection (outside the
+  game every hook binds to the methods of Coop v0.1.8 and v0.1.9; the rights themselves are not yet tried in a co-op game). The
   hooks are patched when the mod loads, in every game with Coop enabled, and act only inside a session. A missing
   member is logged once and that part stays off; the policy then decides. If the host lacks the server hook, nothing is recorded anywhere, so the two machines can't disagree.
   Limits: answers count only while both players are connected; a request doesn't survive a restart of the owner's
@@ -692,7 +700,7 @@ New in 1.5.0: thrown javelins and throwing spears hurt horses ×6, like spears, 
   victim's machine.
 - **Save safety:** nothing saved. The javelin multiplier adds one setting only; a campaign saved with 1.4.0 uses its
   default.
-- **Co-op risk: Low.** Both patches are postfixes on methods Coop v0.1.8 doesn't patch, and the damage model passes
+- **Co-op risk: Low.** Both patches are postfixes on methods Coop doesn't patch (v0.1.8, v0.1.9), and the damage model passes
   everything it doesn't change to the previous model. Not yet watched in play.
 
 ### Horse crashes (`cav.crash.*`)
@@ -1104,8 +1112,8 @@ DECISIONS RE42).
   units. Coop computes a hit on the attacker's machine and sends the result to the victim's owner.
 - **Save safety:** nothing saved.
 - **Co-op risk: Medium.** It relies on Coop's siege battles being the game's siege missions on every machine, which
-  Coop v0.1.8's source shows. Coop has no lord's hall fight, so the rule applies to that fight in single-player only.
-  Not yet watched in play.
+  Coop's source shows (v0.1.8 and v0.1.9). Since v0.1.9 a siege that players attack can go on in the lord's hall; the rule
+  applies there too, for the hall's defenders, who are never players. Not yet watched in play.
 
 ### Siege auto-resolve at 1:2 (`siege.autoresolve.*`)
 
@@ -1144,7 +1152,7 @@ DECISIONS RE42).
 
 - **Where it runs:** wherever the game computes a missile's splash: a transpiler on `Mission.MissileAreaDamageCallback`
   that trims the list of men a hand-thrown stone hurts to `siege.hand_stones.max_hurt` (2), the man hit directly
-  included. Coop v0.1.8 has a prefix on the same method that lets it run only on the thrower's machine, so in co-op it
+  included. Coop has a prefix on the same method that lets it run only on the thrower's machine, so in co-op it
   runs there. Catapult stones and fire pots are unchanged.
 - **How state reaches both players:** Coop sends the hits the thrower's machine computed.
 - **Save safety:** nothing saved.
@@ -1172,7 +1180,7 @@ DECISIONS RE42).
 ### A tournament in every town (`towns.tournaments.*`)
 
 - **Where it runs:** authority. The `TournamentModel` decorator is registered everywhere, but only the server uses it:
-  Coop v0.1.8 runs the game's tournament behaviour on the server only. Each tournament runs its full 15 days and the
+  Coop runs the game's tournament behaviour on the server only. Each tournament runs its full 15 days and the
   next starts the day after; besieged towns and towns in unrest have none.
 - **How state reaches both players:** Coop sends the server's full tournament list each time one is added or removed.
 - **Save safety:** nothing saved.
@@ -1203,7 +1211,8 @@ see [towns](docs/features/towns.md), DECISIONS TW14.
   swaps a drawn horse wherever the game draws a prize. The two extras are added to the winner's party on the
   authority, by a listener on the game's tournament-finished event, only when a human player leads that party. The
   names are patched into the arena's menu text, the tournament screen and its rewards list on machines with a player,
-  and, with Coop, into Coop's `TournamentUIController.GetPreparationPrizeName` (found by reflection); the arena's
+  and, with Coop, into Coop's `TournamentUIController.GetPreparationPrizeName` (found by reflection; until 1.8.0 that
+  patch never matched the town, so Coop's menu named one prize); the arena's
   tournament panel reads the same set ("Prizes: A, B and C").
 - **How state reaches both players:** nothing of ours is sent: every machine computes the same set from the town and
   the prize Coop sends with the tournament list. The extras are added on the server, and Coop sends roster changes
@@ -1238,7 +1247,7 @@ another town, by the trade rumours you have heard, with more detail at higher Tr
   trade screen (mouse only, just above the trade screen's layer), shown only while trading in a town's market. It
   reads two private fields of the game's inventory screen by reflection to step aside for item tooltips and the item
   preview. No Harmony patch; it changes nothing.
-- **How state reaches both players:** not shared. Coop v0.1.8 keeps each player's trade rumours on that player's own
+- **How state reaches both players:** not shared. Coop keeps each player's trade rumours on that player's own
   game, so each player's tips come from the towns that player visited, with their own gold and Trade skill.
 - **Save safety:** nothing saved. The *Hide* / *Show* choice lasts the session.
 - **Co-op risk: Low.** It only reads. If a game update renames the two private fields, the panel no longer steps
@@ -1295,7 +1304,7 @@ rejoin the session (Coop sets it on joining).
 
 New in 1.5.0: when two or more players enter the same tournament, round one is fought one against one and the players
 are drawn against each other, so the tournament opens with a live duel; a third player faces a fighter. Tournament
-fights never change a hero's health. A duel you can challenge anywhere is not built: Coop 0.1.8 has no fight between
+fights never change a hero's health. A duel you can challenge anywhere is not built: Coop (v0.1.9 neither) has no fight between
 players outside tournaments, and one of our own would need about ten private hooks into Coop's tournament session
 (see [coop](docs/features/coop.md), DECISIONS CO30).
 
@@ -1319,13 +1328,16 @@ fought, wait inside together and defend it together (see [coop](docs/features/co
   `break_in_to_help_defender_side_on_condition`, one ordered before Coop's (priority first, before Coop's Harmony id)
   that records the game's answer and one after (priority last) that gives it back while the walls assault runs and
   no player besieges. The besieger hold on Coop's server: a prefix on Coop's `ConversationPartyHold.TryEngage`
-  (found by name) that skips the hold for a player inside the besieged settlement.
+  (found by name) that skips the hold for a player inside the besieged settlement. Until 1.8.0 it compared Coop's ids with
+  the game's and so never skipped one.
 - **How state reaches both players:** nothing of ours is sent. The break-in, the join of the running battle, the
   siege mission and the assault start are Coop's own.
 - **Save safety:** nothing saved.
 - **Co-op risk: High.** Both parts rely on Coop's private code (its menu postfix and its party hold), checked
   outside the game by `tools/dev/check-coop.ps1`; the late join into a running siege mission is Coop's mission layer,
-  which its own tests don't cover for sieges. Not tried with two players. If Coop's hold method isn't found, the log
+  which its own tests don't cover for sieges. Since 1.8.0 the automated co-op player breaks into a besieged town before the
+  assault, and the besiegers stay free; the break-in during an assault and two players together are not tried. If Coop's
+  hold method isn't found, the log
   says so once and besiegers are held as before; if the postfix order isn't as expected, the log has an error.
 
 ## Co-op: troops that appear off the map (`coop.stray_spawns.*`)
@@ -1355,7 +1367,8 @@ weapons, arrows or shields from the ground. The friend's crash in the co-op sieg
 engine's box search for items near a soldier (`IMono_Scene::select_entities_in_box_with_script_component`), which only
 the AI's pickup search (`HumanAIComponent.SelectPickableItem`) calls; it read an item already gone.
 
-- **Where it runs:** every machine, in field battles, sieges and sally-outs of a co-op session (the host's setting).
+- **Where it runs:** every machine, in field battles, sieges and sally-outs of a co-op session, and since 1.8.0 in its
+  hideouts and lord's hall fights (the host's setting).
   Each human soldier's AI gets the game's own `HumanAIComponent.ForceDisablePickUpForAgent()` when he is built and,
   every 2 s, when his AI was made anew (a new controller). The switch is read only by `HumanAIComponent.OnTick`, before
   the pickup search; stone piles and siege engines are used through their own machines and are not affected. No patch.
@@ -1389,7 +1402,8 @@ New in 1.7.6 (see [coop](docs/features/coop.md), DECISIONS CO36).
   `IServerShutdownCoordinator`, the code behind its own save-and-stop, which also writes the players' `.json`.
 - **Save safety:** up to three saves, `coop_closed_1` to `_3`, the oldest replaced; no other save is touched. An ironman
   campaign is saved under its own name.
-- **Co-op risk: Medium.** Three types of Coop's are found by name (checked against v0.1.8). If one is missing, or the save
+- **Co-op risk: Medium.** Three types of Coop's are found by name (checked against v0.1.8 and v0.1.9, whose list of
+  players is another type: 1.7.6 would read it as empty and close the server under a friend who plays on). If one is missing, or the save
   fails three times, the server stays open, as without the feature, and the log and the server's window say why.
 
 ## 15. RTS camera and command system (`rts.camera.*`, `rts.command.*`)
@@ -1399,7 +1413,7 @@ into the mod from source. The README's section 15 describes what they do.
 
 - **Where it runs:** local UI and mission, on a machine with a player. The free camera, the order screens, the
   hotkeys and the time controls are this player's alone. Taking control of a troop, and the stand-in after the player's
-  character falls, only ever pick an agent this machine runs: in co-op, a troop of this player's own party (Coop v0.1.8
+  character falls, only ever pick an agent this machine runs: in co-op, a troop of this player's own party (Coop
   gives each player's machine its own troops; the other player's are puppets here). In a co-op session the free camera
   and taking control work in battles only. Both parts are off in the Coop server process. The camera's 59 patch
   classes are applied at start-up when its part is on: 57 with Coop loaded, which leaves out the two whose prefix could
@@ -1447,7 +1461,7 @@ New in 1.7.4 (DECISIONS PF1, [LAG.md](LAG.md)).
 
 ### Host Co-op Sandbox (Steam): the supported way
 
-1. Both players: game v1.5.7, Coop v0.1.8, the same Scarcity & Steel version, the same module list in the same
+1. Both players: game v1.5.7, Coop v0.1.9, the same Scarcity & Steel version, the same module list in the same
    order, and War Sails, Birth and Aging Options and Fast Mode turned off. The [co-op setup](README.md#co-op-setup)
    checks all of this and starts the game with exactly that list.
 2. The host sets Scarcity & Steel's settings in the main menu (*Scarcity & Steel*, or Ctrl+F10) or in
@@ -1543,7 +1557,7 @@ the game skips the launcher, so this prompt doesn't appear.
   no noble tax that day, and a player ruler's noble tax waits and is paid later.
 - 30 recruit slots need slot arrays of the same size on every machine. If Coop's hero registry hook isn't found,
   notables created during a session show their extra slots on a player's game only after the next load.
-- Rights between the two players: depends on Coop chat internals (reflection, v0.1.8); answers count only while both
+- Rights between the two players: depends on Coop chat internals (reflection); answers count only while both
   players are connected; a request is lost if the owner restarts the game; the pop-up waits for the campaign map;
   muting doesn't hide requests; answers belong to the owner, not the fief.
 - The rights premium and fee for co-op purchases reach the lord only if Coop's purchase method is found; otherwise
@@ -1567,8 +1581,7 @@ the game skips the launcher, so this prompt doesn't appear.
 - A setting changed on the server mid-session reaches clients only when they rejoin.
 - A side shared by players and AI fights with the game's own tactics; control-group presets apply only for the
   player who commands the battle.
-- The Coop session check hasn't run in a live co-op session (it was verified outside the game against Coop v0.1.7's
-  and v0.1.8's GameInterface.dll). If Coop renames its session state, a single-player campaign with
+- If a later Coop renames its session state (`tools/dev/check-coop.ps1` would show it), a single-player campaign with
   Coop enabled falls back to running this mod as a client (see [Requirements](#requirements)).
 - Changing a co-op campaign's settings through a single-player load and save is untested.
 

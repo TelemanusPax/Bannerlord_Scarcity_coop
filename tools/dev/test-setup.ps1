@@ -1,4 +1,4 @@
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/test-setup.ps1 -CoopZip '<BannerlordCoop-v0.1.8.zip>'
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/test-setup.ps1 -CoopZip '<BannerlordCoop-v0.1.9.zip>'
 #
 # Tests artifacts\setup\ScarcityAndSteel-Setup.exe against a fake Steam folder and game that it builds under -Root
 # (default %TEMP%\sns-setup-test, rebuilt on every run): installing, replacing and backing up modules, a Workshop
@@ -7,17 +7,19 @@
 # runtime, old backups, and moving a campaign to another PC (with made-up saves in made-up Documents folders). The
 # fake game gets Version.xml and the official modules' SubModule.xml from -Game; nothing is written there. -CoopZip is
 # the release zip, which setup checks against its pinned SHA-256, so the run downloads nothing. Bannerlord must be
-# closed and Steam running and signed in, as setup looks at the real ones.
+# closed and Steam running and signed in, as setup looks at the real ones. With -OldCoop <folder> the Coop to replace is a
+# copy of that folder (a Modules\Coop of an earlier version, as on players' PCs) instead of a stub.
 # Prints PASS or FAIL per check; exit code 1 if any failed.
 # No [Parameter(Mandatory)] here: Windows PowerShell 5.1 leaves $PSScriptRoot empty in the defaults of such a script.
 param(
     [string]$CoopZip = '',
+    [string]$OldCoop = '',
     [string]$Root = (Join-Path $env:TEMP 'sns-setup-test'),
     [string]$Game = 'C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord',
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\artifacts\setup\ScarcityAndSteel-Setup.exe')
 )
 $ErrorActionPreference = 'Stop'
-if (-not $CoopZip -or -not (Test-Path -LiteralPath $CoopZip)) { throw 'Give -CoopZip <BannerlordCoop-v0.1.8.zip>.' }
+if (-not $CoopZip -or -not (Test-Path -LiteralPath $CoopZip)) { throw 'Give -CoopZip <BannerlordCoop-v0.1.9.zip>.' }
 if (-not (Test-Path -LiteralPath $Exe)) { throw "No setup at $Exe. Build first: dotnet build ScarcityAndSteel.sln -c Release" }
 $exePath = (Resolve-Path -LiteralPath $Exe).Path
 $zip = (Resolve-Path -LiteralPath $CoopZip).Path
@@ -81,6 +83,11 @@ $coopXml = '<Module><Name value="Bannerlord Co-op"/><Id value="Coop"/><Version v
 New-Item -ItemType Directory -Force (Join-Path $fake 'Modules\Coop\bin\Win64_Shipping_Client') | Out-Null
 $coopXml | Set-Content -LiteralPath (Join-Path $fake 'Modules\Coop\SubModule.xml')
 'old' | Set-Content -LiteralPath (Join-Path $fake 'Modules\Coop\bin\Win64_Shipping_Client\Coop.dll')
+if ($OldCoop) {
+    Remove-Item -LiteralPath (Join-Path $fake 'Modules\Coop') -Recurse -Force
+    Copy-Item -LiteralPath $OldCoop -Destination (Join-Path $fake 'Modules\Coop') -Recurse
+}
+$oldCount = @(Get-ChildItem -LiteralPath (Join-Path $fake 'Modules\Coop') -Recurse -File -Force).Count
 $ws = Join-Path $steam 'steamapps\workshop\content\261550\3770450698'
 New-Item -ItemType Directory -Force $ws | Out-Null
 $coopXml | Set-Content -LiteralPath (Join-Path $ws 'SubModule.xml')
@@ -109,9 +116,11 @@ Check 'fixes wait for the TODO (nothing installed)' (($r.Code -eq 1) -and -not (
 Remove-Item -LiteralPath (Join-Path $steam 'steamapps\workshop') -Recurse -Force
 $r = Invoke-Setup @('--yes', '--no-launch', '--coop-zip', $zip)
 Check 'an old Coop and a missing mod are installed' (($r.Code -eq 0) -and ($r.Out -match 'Everything is ready')) $r.Out
-Check 'Coop has its 88 files' ((Get-FileCount (Join-Path $fake 'Modules\Coop')) -eq 88)
+Check 'Coop has its 91 files' ((Get-FileCount (Join-Path $fake 'Modules\Coop')) -eq 91)
 Check 'no work folder left' (-not (Test-Path $work))
 Check 'the old Coop is backed up' (@(Get-ChildItem (Join-Path $data 'backup') -Recurse -Filter Coop.dll).Count -ge 1)
+$kept = @(Get-ChildItem (Join-Path $data 'backup') -Directory -Recurse | Where-Object Name -like 'Coop*')
+Check "the old Coop's backup is whole ($oldCount files)" (($kept.Count -eq 1) -and ((Get-FileCount $kept[0].FullName) -eq $oldCount))
 
 $before = Get-CoopBackupCount
 Edit-CoopFile

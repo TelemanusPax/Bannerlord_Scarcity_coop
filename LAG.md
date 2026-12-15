@@ -1,4 +1,4 @@
-# Battle lag at 800-1000 soldiers (1.7.4)
+# Battle lag at 800-1000 soldiers (1.7.4, with Coop v0.1.9 since 1.8.0)
 
 The brief: co-op battles turn into a slideshow; find the cause, make them smooth at 800-1000 soldiers, measure before
 changing anything. Decisions: DECISIONS PF1-PF4 and RT6. The ready-to-send report for the Coop team:
@@ -142,6 +142,25 @@ party (at most 481 agents).
 - The game's own mission tick is longer than in the single-player tests (18-21 ms against 13-15 ms at the lowest
   graphics). What it spends that time on in co-op is not known.
 - Missing: the same lines from the other PC, which was the battle host, and how it felt to each player.
+
+## Coop v0.1.9 (2026-12-15, mod 1.8.0)
+
+Read in its source and its list of changes; **what it gains with two PCs is not measured**.
+
+- **Less movement data per soldier**: positions are packed without loss, by an estimate from the source about 49 bytes
+  instead of 65 for a man on foot before compression, so a third more soldiers fit into each packet.
+- **Less work to send and receive it**: what a soldier is doing is read once instead of twice, and the soldiers of the
+  other machine are no longer all looked through every frame.
+- **Battle traffic relayed by the server has a channel of its own**, so it no longer waits behind the campaign's.
+- **Not changed**, so items 1 to 3 below still hold: the movement rate still follows the sender's frame rate (15 Hz below
+  35 fps), updates are still applied one by one on the main thread, and a burst of sending isn't spread over frames.
+
+The automated co-op player fought the same kind of battle on both versions (750 of its men against 256, lowest
+graphics, fast-forward): 63 fps on v0.1.8, 60 and 58 on v0.1.9, each over only three to four measured seconds of fighting.
+That is too short to compare, and with one player nothing goes to another PC, so it says nothing about the lag.
+
+To measure it: one battle of 800-1000 with both of you, then both PCs' `ScarcityAndSteel_client.log` (`[perf]`) and
+Coop's own movement reports in its log, against the sessions above.
 
 ## What is left
 

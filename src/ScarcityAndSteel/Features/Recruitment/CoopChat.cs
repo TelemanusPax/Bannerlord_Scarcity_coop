@@ -9,7 +9,7 @@ using TaleWorlds.CampaignSystem;
 namespace ScarcityAndSteel.Features.Recruitment
 {
     /// <summary>
-    /// What the in-game recruiting-rights answers use from Bannerlord Coop (written against v0.1.8), read by reflection
+    /// What the in-game recruiting-rights answers use from Bannerlord Coop (the same in v0.1.8 and v0.1.9), read by reflection
     /// so the mod keeps no compile-time reference to Coop:
     /// <list type="bullet">
     /// <item>players: PlayerManager.TryGetControlledObjectInfo (hero -> controller id);</item>

@@ -45,10 +45,16 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// ammunition and the hand-thrown stones. Every battle but the squad test also checks the stray-spawn repair
     /// (<see cref="AutotestStray"/>) and the co-op pickup guard (<see cref="CoopPickupGuardLogic"/>: odd field battles
     /// and siege assaults are guarded as co-op battles are, even field battles count pickups as the comparison).
+    /// In a co-op player's game (<see cref="AutotestJoin"/>) the server adds the army and the opponents
+    /// (<see cref="AutotestServe"/>) and takes them away again, the meeting waits for Coop's approval, and the rest is the same.
     /// </summary>
     internal sealed class AutotestBattles
     {
         private const double PrepareCapSeconds = 60;
+
+        /// <summary>A co-op player's battle: the army and the opponents have to reach this game first.</summary>
+        private const double CoopPrepareCapSeconds = 180;
+        private const double CoopMeetingRetrySeconds = 2;
         private const double MenuCapSeconds = 20;
         private const double LoadCapSeconds = 180;
         private const double DeployCapSeconds = 120;
@@ -58,6 +64,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         /// <summary>Real seconds a battle mission may run (from the end of loading) before it is ended as a timeout.</summary>
         private const double FightCapSeconds = 300;
+
+        /// <summary>The same for a co-op player's battle, which may have to run at normal speed.</summary>
+        private const double CoopFightCapSeconds = 900;
 
         /// <summary>Real seconds a siege assault runs after deployment before the test calls it off (and retreats).</summary>
         private const double SiegeFightSeconds = 240;
@@ -88,6 +97,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private readonly int _total;
         private readonly int _fieldTotal;
         private readonly bool _squadMode;
+        private readonly bool _coop;
+        private string _coopKey;
+        private DateTime _meetingAsked;
         private AutotestSquad _squad;
         private int _number = 1;
         private int _run;
@@ -166,11 +178,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private DateTime _perfStart;
         private int _perfSize;
 
-        public AutotestBattles(int fieldBattles, int sieges, bool squad)
+        public AutotestBattles(int fieldBattles, int sieges, bool squad, bool coop = false)
         {
             _fieldTotal = Math.Max(0, fieldBattles);
             _total = _fieldTotal + Math.Max(0, sieges);
             _squadMode = squad;
+            _coop = coop;
             Log.Info("[autotest] battle 1/" + _total + ": preparing" + (IsSiege
                 ? " (siege assault)."
                 : squad
@@ -289,9 +302,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private void TickPrepare(GameState state)
         {
-            if (StepSeconds > PrepareCapSeconds)
+            if (StepSeconds > (_coop ? CoopPrepareCapSeconds : PrepareCapSeconds))
             {
-                Fail("the map never became ready for a battle (" + AutotestFeature.DescribeState(state) + ")");
+                Fail("the map never became ready for a battle (" + AutotestFeature.DescribeState(state) +
+                     (_coopKey == null ? string.Empty : "; opponents " + (_enemy == null ? "never arrived here" : _enemy.MemberRoster.TotalManCount + " men") +
+                                                        ", encounter " + (PlayerEncounter.Current == null ? "none" : "open")) + ")");
                 return;
             }
 
@@ -302,6 +317,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (hero.IsPrisoner)
             {
                 Fatal = "the main hero is a prisoner";
+                return;
+            }
+
+            if (_coopKey != null)
+            {
+                MeetCoopOpponents(campaign, main);
                 return;
             }
 
@@ -328,6 +349,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (main.IsCurrentlyAtSea)
             {
                 Fail("the player's party is at sea");
+                return;
+            }
+
+            if (_coop)
+            {
+                AskForCoopOpponents(campaign);
                 return;
             }
 
@@ -386,6 +413,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
             // attack him (as reported), ...
             if (_squadMode && (_number - 1) / 3 % 2 == 1) PlayerEncounter.RestartPlayerEncounter(PartyBase.MainParty, _enemy.Party, false, false);
             else PlayerEncounter.RestartPlayerEncounter(_enemy.Party, PartyBase.MainParty, false, false);
+            OpenEncounterMenu();
+        }
+
+        private void OpenEncounterMenu()
+        {
             var battle = PlayerEncounter.StartBattle();
             _playerSide = PartyBase.MainParty.Side;
             var enemySide = PartyBase.MainParty.OpponentSide;
@@ -406,8 +438,76 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return;
             }
 
-            GameMenu.ActivateGameMenu("encounter");
+            if (Campaign.Current.CurrentMenuContext == null) GameMenu.ActivateGameMenu("encounter");
+            else if (Campaign.Current.CurrentMenuContext.GameMenu?.StringId != "encounter") GameMenu.SwitchToMenu("encounter");
             Enter(Step.Attack);
+        }
+
+        /// <summary>A co-op player's battle: only the server may add men and parties, so it is asked to.</summary>
+        private void AskForCoopOpponents(Campaign campaign)
+        {
+            var share = 1f;
+            if (AutotestPerf.Enabled)
+            {
+                Log.Info(Tag + AutotestPerf.ApplyBattleSize(_number, out _perfSize));
+                share = AutotestPerf.ArmyShare(_perfSize);
+                BattlePerfLogic.ClearLastReport();
+            }
+
+            AutotestJoin.SetSpeed(campaign, 0);
+            _coopKey = AutotestServe.StartBattle + ":" + _number + ":" + share.ToString("0.00", CultureInfo.InvariantCulture);
+            SnsNet.Query(AutotestServe.BattleTopic, _coopKey);
+        }
+
+        /// <summary>
+        /// Waits until this game has the server's army and opponents, then asks for the meeting; Coop's server approves it
+        /// a moment later. From there on the battle starts as in single-player.
+        /// </summary>
+        private void MeetCoopOpponents(Campaign campaign, MobileParty main)
+        {
+            var answer = AutotestServe.Read(AutotestServe.BattleTopic, _coopKey);
+            if (answer.Count == 0) return;
+            if (answer.TryGetValue("problem", out var problem))
+            {
+                Fail("the server could not prepare the battle: " + problem);
+                return;
+            }
+
+            if (_enemy == null)
+            {
+                _enemyClan = answer["clan"];
+                _enemy = campaign.MobileParties.FirstOrDefault(p => p.StringId == answer["enemy"]);
+                if (_enemy != null) Log.Info(Tag + "the opponents arrived in this game after " + Seconds(StepSeconds) + " s.");
+            }
+
+            if (_enemy == null || main.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture) != answer["men"] ||
+                _enemy.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture) != answer["enemies"]) return;
+
+            if (PlayerEncounter.Current == null)
+            {
+                if ((DateTime.UtcNow - _meetingAsked).TotalSeconds < CoopMeetingRetrySeconds) return;
+                if (_meetingAsked == default)
+                    Log.Info(Tag + "both sides are here as on the server (" + answer["men"] + " and " + answer["enemies"] + " men); asking for the meeting.");
+                _meetingAsked = DateTime.UtcNow;
+                PlayerEncounter.RestartPlayerEncounter(_enemy.Party, PartyBase.MainParty, false, false);
+                return;
+            }
+
+            // Bandits talk first: over with it, as their "attack" answer does.
+            if (campaign.ConversationManager.IsConversationInProgress)
+            {
+                campaign.ConversationManager.EndConversation();
+                return;
+            }
+
+            if (campaign.CurrentMenuContext?.GameMenu?.StringId == "encounter_meeting") return;
+            if (PlayerEncounter.EncounteredParty != _enemy.Party)
+            {
+                Fail("the encounter is with " + (PlayerEncounter.EncounteredParty?.Name?.ToString() ?? "nobody") + " instead of the opponents");
+                return;
+            }
+
+            OpenEncounterMenu();
         }
 
         private void TickAttack(GameState state)
@@ -539,7 +639,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             VeteranCohesionLogic.LastSummary = null;
             // The co-op pickup guard (1.7.1) runs only in co-op: the same battles are guarded as if they were co-op ones,
             // the even field battles only count pickups, as the comparison.
-            CoopPickupGuardLogic.ForceForTest = !perf && !measureOnly;
+            CoopPickupGuardLogic.ForceForTest = !_coop && !perf && !measureOnly;
             CoopPickupGuardLogic.CountForTest = !perf;
             string orders;
             if (IsSiege)
@@ -585,8 +685,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 // Riders and control groups are field-battle checks (a siege assault is fought on foot, in its own formations).
                 _crashTestAt = IsSiege ? default : DateTime.UtcNow.AddSeconds(CrashTestDelaySeconds);
                 _groupNote = IsSiege ? null : CheckControlGroups(team);
-                _stray = new AutotestStray(Tag);
-                _strayAt = DateTime.UtcNow.AddSeconds(StrayTestDelaySeconds);
+                // Coop knows every soldier of its battles; one that only this game has would disturb them.
+                _stray = _coop ? null : new AutotestStray(Tag);
+                _strayAt = _coop ? default : DateTime.UtcNow.AddSeconds(StrayTestDelaySeconds);
                 if (!IsSiege && !_rtsTried && AutotestRts.Applies(mission))
                 {
                     _rtsTried = true;
@@ -692,11 +793,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return;
             }
 
-            if (!IsSiege && (now - _missionSince).TotalSeconds > FightCapSeconds)
+            var cap = _coop ? CoopFightCapSeconds : FightCapSeconds;
+            if (!IsSiege && (now - _missionSince).TotalSeconds > cap)
             {
                 RecordMission(mission);
                 _outcome = "TIMEOUT";
-                _failure = "no side was beaten within " + FightCapSeconds + " real seconds";
+                _failure = "no side was beaten within " + cap + " real seconds";
                 Log.Warn(Tag + _failure + "; retreating from the battle.");
                 _endRequested = true;
                 mission.RetreatMission();
@@ -918,6 +1020,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (_screensClosed > 0) notes.Add(_screensClosed + " post-battle screen(s) closed");
             if (_finishedEncounter) notes.Add("encounter ended by the test");
             if (_siege != null) notes.Add(_siege.Finish());
+            if (_coop && _coopKey != null)
+            {
+                var men = MobileParty.MainParty?.MemberRoster;
+                notes.Add("the party came back with " + (men == null ? "?" : men.TotalManCount + " men, " + men.TotalWounded + " of them wounded"));
+                SnsNet.Query(AutotestServe.BattleTopic, AutotestServe.EndBattle + ":" + _number);
+                _enemy = null;
+            }
+
             try
             {
                 if (_enemy != null && _enemy.IsActive)
@@ -983,6 +1093,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 notes.Add("cleave by every agent: " + CleaveDamageModel.Stats());
                 notes.Add(SpearsFirstLogic.LastSummary ?? "spears first: no summary (off, or no battle logic)");
                 notes.Add(VeteranCohesionLogic.LastSummary ?? "veteran cohesion: no summary (off, or no battle logic)");
+                if (_coop) notes.Add(BattlePerfLogic.LastReport ?? "no [perf] line (fewer than 30 measured battle frames)");
                 if (_stray != null)
                 {
                     var strayNote = _stray.Note ?? "stray spawn not run";
@@ -1053,6 +1164,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             _failure = null;
             _outcome = null;
+            _coopKey = null;
+            _meetingAsked = default;
             _enemy = null;
             _enemyClan = null;
             _logic = null;

@@ -65,7 +65,7 @@ sit in captivity ×3 / ×10 longer and cost ×5 to ransom.
 
 * Volunteer slots, garrison and party rosters, gold: changed on the server by vanilla code (or vanilla APIs:
   `TroopRoster.AddToCounts`, `GiveGoldAction`), which Coop replicates.
-* Extra recruit slots: Coop v0.1.8 sends a notable's whole slot array (every change becomes a snapshot of all its
+* Extra recruit slots: Coop sends a notable's whole slot array (every change becomes a snapshot of all its
   slots) and a client applies it up to its own array's length; its server purchase checks the slot index against the
   array and the troop in it, nothing assumes 6. So every machine enlarges its own arrays to the same size (the
   campaign's settings, the host's in co-op): on load and when a new game is ready, for heroes the game constructs,
@@ -79,7 +79,7 @@ sit in captivity ×3 / ×10 longer and cost ×5 to ransom.
   never uses. That is also why the "recruit arrives in about N days" hint is single-player only.
 * Prices, limits, wages, ransom values, menu state and tooltips: computed by the decorators on each machine from the
   same synchronised state and the campaign's settings (stored in the save, the server's copy in co-op). The own-fief
-  price reads the settlement's owner clan, the buyer's clan and the owner kingdom's active policies (Coop v0.1.8
+  price reads the settlement's owner clan, the buyer's clan and the owner kingdom's active policies (Coop
   syncs policy changes); the premium reads the same rights decision as the fee (relation, war, the partner answers).
 * Partner-rights answers: Coop's own direct chat (no custom network messages). The server records an answer when it
   confirms the message and Coop delivers the confirmed copy to both players, whose machines record the same entry;
@@ -132,7 +132,7 @@ its limit.
 
 ## Co-op risks and limits
 
-* **In-game partner rights depend on Coop's chat internals (written against v0.1.8):** `ServerChatHandler.RouteMessage`
+* **In-game partner rights depend on Coop's chat internals (written against v0.1.8, the same in v0.1.9):** `ServerChatHandler.RouteMessage`
   (+ its `playerManager`, `SendSystemMessage`), `ChatService.Receive` / `Initialize` (+ `network`,
   `controllerIdProvider`), `ChatVM.ActionSend` / `WrittenText` / `selectedChannel`, the `NetworkSendChatMessage` /
   `NetworkChatMessage` structs and `PlayerManager.TryGetControlledObjectInfo`, all found by reflection. A missing
@@ -153,7 +153,7 @@ its limit.
 * Detection of "the other player" depends on Coop's player registry being readable by reflection on both machines;
   if not, the relation rule applies (logged once).
 * **Premium and fee to the lord for co-op player purchases** depend on Coop's
-  `TroopRosterInterface.HandleOnRecruitmentDone` (v0.1.8; ids resolved through its `objectManager`, else by StringId
+  `TroopRosterInterface.HandleOnRecruitmentDone` (v0.1.8 and v0.1.9; ids resolved through its `objectManager`, else by StringId
   with or without a `MobileParty_` / `Hero_` / `CharacterObject_` prefix). If it isn't found (logged once) they are
   still charged but stay a gold sink. They are passed on only for slots Coop's own checks accept and only if the
   buyer's gold dropped (a purchase refused for lack of gold pays nobody). Coop prices the purchase before it empties
@@ -164,7 +164,7 @@ its limit.
 * The own-fief price, the premium and the fee are recognised for a player only while standing in the settlement
   whose notable offers that troop type; a mercenary of exactly the same troop type as a local volunteer would also
   get them (vanilla troop lines don't overlap).
-* The own-fief price depends on kingdom policies being the same on every machine (Coop v0.1.8 syncs policy
+* The own-fief price depends on kingdom policies being the same on every machine (Coop syncs policy
   changes); a policy change that hasn't reached a client yet shows that client the old price for a moment, and the
   server's price is the one charged.
 * **Refill window and other mods:** the window works through the volunteer model the game's daily update asks, from
@@ -183,7 +183,7 @@ its limit.
   else; expect rebellions and minor factions to fade faster.
 * **More recruit slots in co-op** relies on every machine having arrays of the same size, because Coop applies a
   slot snapshot only up to the receiving array's length. Covered: loads, new games, heroes the game constructs, and
-  heroes Coop creates on a client through `HeroRegistry.OnClientCreated` (v0.1.8, by reflection; if it isn't found
+  heroes Coop creates on a client through `HeroRegistry.OnClientCreated` (v0.1.8 and v0.1.9, by reflection; if it isn't found
   the checker shows "Coop part not found" and such a notable's extra slots reach a client after the next load, or
   once the client has opened their recruitment screen, which enlarges the array, and the notable's slots next
   change on the server). All machines must run the same mod version and settings
@@ -280,7 +280,7 @@ its limit.
 | Keys whose default changed were renamed (`chance_mult` → `appear_chance` → `rarity` (1.6.0), `count_mult` → `size_mult`, `slow_refill.days_per_recruit` → `slow_refill.days_per_slot`, which the refill window then replaced with `min_days` / `max_days`). | Saves and `settings.ini` store every key with its value, so a changed default under the old key would never reach an existing campaign or ini file. The old lines are ignored with a log warning. |
 | More slots = groups of each vanilla slot (slot i takes vanilla slot i / mult's chance and access), not a new formula. | Keeps vanilla's shape (early slots fill first, relation opens slots step by step) and every other rule (perks, policies, refill setting, rights) exactly as it was; "everything else stays the same". |
 | The slots key is `recruit.slots.mult` (the brief said `recruit.slots_mult`), with `recruit.slots.enabled` as its toggle. | Every key follows `<area>.<feature>.<name>` and every feature has a toggle. |
-| Enlarge `Hero.VolunteerTypes` itself on every machine instead of a parallel store or per-slot stacks. | Vanilla and Coop already save, sync and buy by slot index over the whole array (Coop v0.1.8 snapshots whole arrays and checks only the index against the length), so 30-entry arrays need no network or save code of our own. |
+| Enlarge `Hero.VolunteerTypes` itself on every machine instead of a parallel store or per-slot stacks. | Vanilla and Coop already save, sync and buy by slot index over the whole array (Coop snapshots whole arrays and checks only the index against the length), so 30-entry arrays need no network or save code of our own. |
 | Patch the loops' constants 6 (transpilers checked against the v1.5.7 IL in `Prepare`), not reimplement the methods. | Vanilla, Coop (its own transpiler and postfix on the same methods) and the other packages' patches keep running unchanged; a different game version fails loudly at load and leaves 6 slots. |
 | The screen's relation hint and AI recruiting read the scaled maximum exclusively, the screen's lock inclusively. | That is how vanilla reads each of them (`index < max` vs `index <= max`); scaling each the vanilla way opens the same whole group in every place. |
 | AI parties take up to `mult` recruits per notable per recruiting call (extra passes after every patch's finalizer). | The game lets a lord recruit when he arrives and hourly while he stays, at most one recruit per notable each time: a sixth of a vanilla pool. `mult` passes keep that share of the larger pool, so lords passing through still rebuild, while the slow refill keeps the total supply down. Each pass is the game's own method with every mod's patches (rights, army templates, Coop), so nothing else changes. |

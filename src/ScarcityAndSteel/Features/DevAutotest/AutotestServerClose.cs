@@ -11,6 +11,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// No real player connects, so "somebody is connected" is set here: the host and a friend play, the host's game ends,
     /// the friend plays on (nothing may happen), leaves, comes back during the countdown (it must stop), and leaves again.
     /// Then the server must save, under a name of the test's own, and quit by itself. The script looks at the files.
+    /// With /sns_autotest_serve instead, a real player's game plays the host's (<see cref="AutotestJoin"/>): nothing is set
+    /// here, and the server must see it come and go in Coop's own list of players.
     /// </summary>
     internal static class AutotestServerClose
     {
@@ -18,18 +20,24 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private const double LimitSeconds = 240;
 
+        /// <summary>The player's game starts first, but it loads the campaign only after this server has.</summary>
+        private const double JoinLimitSeconds = 1200;
+
         private static int _step;
         private static DateTime _stepUtc;
         private static Action<string> _finish;
 
+        /// <summary>The save this check is about is being written; it goes to a name of the test's own.</summary>
+        internal static bool Saving => (Requested || AutotestServe.Requested) && ServerClose.IsSaving;
+
         internal static void Prepare(Action<string> finish)
         {
-            if (!Requested) return;
+            if (!Requested && !AutotestServe.Requested) return;
             _finish = finish;
             ServerClose.SavePrefix = "SnsAutotest_closed_";
             ServerClose.BeforeQuit = () =>
             {
-                if (_step != 5) Log.Error("dev.autotest", "server close check: the server closed at step " + _step + ", before everybody had left.");
+                if (_step != (Requested ? 5 : 2)) Log.Error("dev.autotest", "server close check: the server closed at step " + _step + ", before everybody had left.");
                 else Log.Info("[autotest] server close check: closing " + Seconds() + " s after the last player left.");
                 _finish(null);
             };
@@ -38,12 +46,15 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>Every frame while the campaign runs.</summary>
         internal static void Tick()
         {
-            if (!Requested || _step > 5) return;
-            var passed = _stepUtc == default ? 0 : (DateTime.UtcNow - _stepUtc).TotalSeconds;
+            if (_step > 5) return;
+            if (_stepUtc == default) _stepUtc = DateTime.UtcNow;
+            var passed = (DateTime.UtcNow - _stepUtc).TotalSeconds;
+            if (AutotestServe.Requested) TickWithPlayer(passed);
+            if (!Requested) return;
             switch (_step)
             {
                 case 0:
-                    if (!ServerClose.IsWatching) Fail("the server doesn't watch the host's game");
+                    CheckStart();
                     ServerClose.ConnectedForTest = true;
                     Next("the host and a friend are connected");
                     break;
@@ -71,6 +82,51 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     _finish("the server did not close");
                     break;
             }
+        }
+
+        /// <summary>A real player's game comes and goes.</summary>
+        private static void TickWithPlayer(double passed)
+        {
+            switch (_step)
+            {
+                case 0:
+                    if (!_started)
+                    {
+                        _started = true;
+                        CheckStart();
+                    }
+
+                    if (CoopServer.AnyoneConnected()) Next("Coop's list shows a player");
+                    else if (passed > JoinLimitSeconds || !ServerClose.HostRuns) GiveUp("no player ever joined");
+                    break;
+                case 1 when !ServerClose.HostRuns:
+                    // Coop notices a moment after the player's game has ended.
+                    if (CoopServer.AnyoneConnected() && passed <= LimitSeconds) break;
+                    if (CoopServer.AnyoneConnected()) Fail("Coop's list still shows a player");
+                    Next("the player's game, which plays the host's, has ended (" + ServerClose.Describe() + "), and Coop's list shows nobody");
+                    break;
+                case 2 when passed > LimitSeconds || ServerClose.HasGivenUp:
+                    GiveUp("the server did not close: " + ServerClose.Describe());
+                    break;
+            }
+        }
+
+        private static bool _started;
+
+        private static void CheckStart()
+        {
+            if (!ServerClose.IsWatching) Fail("the server doesn't watch the host's game");
+            // A real player's game may be dialling in by now; that its place is empty again later is checked at the end.
+            if (CoopServer.SessionListMissing) Fail("Coop's list of connected players was not found");
+            else if (Requested && CoopServer.AnyoneConnected()) Fail("Coop's list shows a player although nobody can have joined yet, or it can't be read");
+            if (!CoopServer.TryGetPhase(out var phase) || phase != "Idle") Fail("Coop's save-and-stop is " + (phase ?? "not there") + " instead of idle");
+        }
+
+        private static void GiveUp(string what)
+        {
+            Fail(what);
+            _step = 6;
+            _finish(what);
         }
 
         private static void Next(string what)

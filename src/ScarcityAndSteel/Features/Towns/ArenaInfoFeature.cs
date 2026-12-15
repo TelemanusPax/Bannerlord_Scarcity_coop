@@ -18,7 +18,7 @@ namespace ScarcityAndSteel.Features.Towns
     /// "Tournaments elsewhere (N)" option shows or hides it.
     ///
     /// UI only, on machines with a player; nothing is changed but the local map tracker. The list reads the game's
-    /// tournament list, which Coop v0.1.8 keeps in step with the host's on each player's game (TournamentStateSyncHandler:
+    /// tournament list, which Coop keeps in step with the host's on each player's game (TournamentStateSyncHandler:
     /// the host's full list, prizes included, when a player's campaign is ready and whenever a tournament is added or
     /// removed or its prize changes).
     /// </summary>

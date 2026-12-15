@@ -8,8 +8,8 @@ Coop. Read it fully before writing code.
 | Thing | Value |
 |---|---|
 | Game | Mount & Blade II: Bannerlord **v1.5.7** (changeset 125802), Steam, `C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord` |
-| Coop | Bannerlord Coop **v0.1.8** (module Id `Coop`, Workshop item 3770450698). Targets game v1.5.7. |
-| DLC | War Sails (NavalDLC) disabled; Coop refuses DLC, BirthAndDeath and FastMode. |
+| Coop | Bannerlord Coop **v0.1.9** (module Id `Coop`, Workshop item 3770450698; v0.1.8 until 1.7.6). Targets game v1.5.7. |
+| DLC | War Sails (NavalDLC) disabled. Coop refuses FastMode; since v0.1.9 it accepts BirthAndDeath on or off, and War Sails when everybody has it on. The mod isn't made for either, and the setup starts without them. |
 | Runtime | Client: .NET Framework 4.7.2+ (`bin\Win64_Shipping_Client`). TaleWorlds assemblies are netstandard2.0. |
 | Harmony | 0Harmony 2.4.2.0 (net472), same build Coop ships. Tested: with Coop loaded first our reference binds to Coop's copy, so only one copy is ever loaded. |
 
@@ -64,8 +64,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/dump-api.ps1 -Type
 * Method bodies (to learn vanilla formulas): ildasm is installed:
   `& "C:\Program Files (x86)\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8 Tools\x64\ildasm.exe" /text /nobar /item="TaleWorlds.CampaignSystem.GameComponents.DefaultPartyWageModel::GetTroopRecruitmentCost" "<game>\bin\Win64_Shipping_Client\TaleWorlds.CampaignSystem.dll"`
   (SandBox types live in `Modules\SandBox\bin\Win64_Shipping_Client\SandBox.dll`.)
-* Coop source (v0.1.8, read-only reference, licence forbids copying code into this mod):
-  `C:\Users\USER\AppData\Local\Temp\claude\s\868678640743\scratchpad\coop-src\v0.1.8\source`. Read it only to
+* Coop source (v0.1.9, read-only reference, licence forbids copying code into this mod):
+  `C:\Users\USER\AppData\Local\Temp\claude\s\238381945201\scratchpad\c19\src\BannerlordCoop-0.1.9\source` (v0.1.8:
+  `...\s\868678640743\scratchpad\coop-src\v0.1.8\source`). These are temporary folders: if they are gone, ask the user and
+  download the tag's source archive again from the Coop team's GitHub page into an empty folder. Read it only to
   check whether something is synchronised; never copy code from it or from any other mod.
 * Never copy into the game folder, never launch the game, never touch saves. The lead deploys and runs launch tests.
 * The build stages the full module in `artifacts\module\ScarcityAndSteel`.
@@ -83,7 +85,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/dump-api.ps1 -Type
   It prints Coop's version and dependencies, whether its 0Harmony is our build, every Coop member the mod looks up by
   reflection, the session check (false / true / false), how many of our patch classes applied, and the game methods
   both mods patch, flagging any where a prefix of ours could skip the original (and with it Coop's changes). It ends
-  with RESULT PASS, or RESULT FAIL and exit code 1. Coop v0.1.7 (Steam) and v0.1.8 (GitHub release
+  with RESULT PASS, or RESULT FAIL and exit code 1. Finding a member isn't enough: v0.1.9 turned the list of connected
+  players into another type with the same name, so the script also runs the mod's code on Coop's real list and on its real
+  list of objects. A new use of a Coop type should get such a check too. v0.1.9 (GitHub release `BannerlordCoop-v0.1.9.zip`, sha256
+  `73bf6cd30ab31bd175f1cd0e3204dceb29e74e58102d008a7d8865a8163e8cde`) passes with 1.8.0 (17 shared methods); 1.7.6 fails on
+  it because of that list. Coop v0.1.7 (Steam) and v0.1.8 (GitHub release
   `BannerlordCoop-v0.1.8.zip`, sha256 `e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8`) both passed with 1.0.0 (9 shared methods); v0.1.8 as installed in the game's Modules folder passes with 1.1.0 (12
   shared methods).
 
@@ -116,7 +122,7 @@ day soak; the days are counted after them.
   default) the unalerted men must be woken and fight, else FAILED; with it off they stand and die, as reported. The
   player attacks in battles 1-3 and the looters attack in 4-6. A FAILED check fails the run.
 * `tools\autotest.ps1 -Days 3 -Battles 1 -WithCoop` loads Coop with no session, as each player's game stands before
-  hosting or joining (log `ScarcityAndSteel_client.log`). Coop v0.1.8 applies its game patches only when a session
+  hosting or joining (log `ScarcityAndSteel_client.log`). Coop applies its game patches only when a session
   starts, so the days and battles run as in single-player, with Coop's assemblies and start-up patches loaded.
   Coop's own `Coop_client.log` then shows "Unable to resolve ISyncPolicy" errors (45 in a 1-day run, while the
   campaign is created and as the days pass). They are harmless: Coop's start-up patch on minor-faction hero spawning
@@ -152,10 +158,20 @@ day soak; the days are counted after them.
 * `-Victory` (`/sns_autotest_victory`, DECISIONS SK42, Coop server only): two staged battles, one whose losses are
   recorded the way Coop does it for battles that players fight, one the way the game counts a battle it resolves itself;
   both must give the same victory XP for the same losses.
-* `-CloseServer` (`/sns_autotest_close`, DECISIONS CO36, with `-CoopServer -LoadSave NAME`): a hidden PowerShell stands
-  in for the host's game. The server must stay while somebody is connected and close by itself afterwards. The save it
-  makes is copied to `%TEMP%\sns_autotest_closed`; load that with `-LoadSave` (under a name that starts with
-  `SnsAutotest_`) to check that it is whole.
+* `-CloseServer` (`/sns_autotest_close`, DECISIONS CO36, with `-Days 30 -CoopServer -LoadSave NAME`; the check takes
+  about 90 seconds, and a run with fewer days ends before it): a hidden PowerShell stands in for the host's game. The
+  server must stay while somebody is connected and close by itself afterwards. The save it makes is copied to
+  `%TEMP%\sns_autotest_closed`; load that with `-LoadSave` (under a name that starts with `SnsAutotest_`) to check that
+  it is whole.
+* `-Join` (`/sns_autotest_join` for the player's game, `/sns_autotest_serve` for the server, DECISIONS CO38, with
+  `-CoopServer -NoStoryMode -LoadSave NAME`): a real co-op session on one PC. A Coop server hosts the copy of the save,
+  unlisted, and a second copy of the game joins it on this PC, as the player who hosts does. The player's game then
+  compares itself with the server (settings, clock, men, place, number of parties), uses the mod's own messages (war
+  ledger, closing and opening the clan's fiefs to other recruiters), walks on the map, fights `-Battles` field battles
+  as a co-op player with the same checks as in single-player, lets `-Days` pass, breaks into a besieged town, reads
+  Coop's tournament menu, and quits. The server must then save and close by itself (CO36). Both logs are in the report.
+  It needs about 12 GB of memory and 8 minutes. What it can't do is play two people: there is one player, so nothing
+  that needs a second person's game (battle lag, both in one battle, duels, hand-overs) is covered.
 * `-Leaks` (`/sns_autotest_leaks`, DECISIONS PF5, single-player with or without `-WithCoop`): after the days the campaign is
   left for the main menu, and every static field of the mod's assemblies is followed; anything that still leads to the
   campaign, a party, a hero, a settlement or a battle is an error. New features with static lists or caches must empty
@@ -163,6 +179,10 @@ day soak; the days are counted after them.
 * Switching between runs with and without Coop changes the game's module list, so the game's next start shows an
   OK-only "Mod change detected" box (it clears its runtime shader cache) and waits. The script presses OK on that
   exact box and prints a "Game start-up:" line (DECISIONS P9).
+* To test another Coop version, put its unmodified release in `Modules\Coop` (keep the old folder elsewhere) and compare every
+  file with the list in `src/ScarcityAndSteel.Setup/Payload`. Coop's crash reporter holds that folder for up to two minutes
+  after a game has ended. A game stopped by force leaves a folder in `Documents\Mount and Blade II Bannerlord\Coop Crash
+  Reports`, which is then no real crash.
 * When a run stops logging while the game's process keeps a core busy, `tools/dev/stacks.ps1` shows the method it is in.
 
 ### Co-op setup (ScarcityAndSteel-Setup.exe)
@@ -180,7 +200,7 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   (instead of the PC's memory).
 * Never test the fixes against the real game folder casually: they replace `Modules\Coop` and
   `Modules\ScarcityAndSteel` (backups go to the data folder). Instead, after a build run
-  `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/test-setup.ps1 -CoopZip <BannerlordCoop-v0.1.8.zip>`.
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/test-setup.ps1 -CoopZip <BannerlordCoop-v0.1.9.zip>`.
   It builds a fake Steam folder and game under `%TEMP%\sns-setup-test` and runs 47 checks against
   `artifacts\setup\ScarcityAndSteel-Setup.exe`: installs, replaces and backups, a Workshop duplicate, a file in use,
   links in and in place of module folders, leftovers in the work folder, blocked files, the game version, a non-Steam
@@ -339,7 +359,7 @@ if the mod is removed. Treat missing/garbled data as "start fresh" and log a war
 a behaviour (it is new, or the mod was added later), the game doesn't call that behaviour's `SyncData` on loading: use
 `Feature.OnGameLoaded` for a step that such saves need (as `EarlierCaptures` does).
 
-## 5. How Bannerlord Coop works (facts from its v0.1.8 source)
+## 5. How Bannerlord Coop works (facts from its v0.1.8 source, compared with v0.1.9)
 
 ### Processes
 * "Host Co-op Sandbox" starts `Bannerlord.exe /server` with the host's full module list. That server process creates or
@@ -365,7 +385,7 @@ a behaviour (it is new, or the mod was added later), the game doesn't call that 
   `TroopRoster.AddToCounts`, `GiveGoldAction`, `ChangeRelationAction`, ...) generally replicates.
 * Coop applies these game patches (`GameInterface.PatchAll`) only when a session starts: in the server when hosting,
   in a player's game after connecting. Before that only its start-up patches are in place, so with Coop enabled and
-  no session the game plays as single-player (the `-WithCoop` autotest confirms it). v0.1.8 never unpatches
+  no session the game plays as single-player (the `-WithCoop` autotest confirms it). Coop never unpatches
   (`UnpatchAll` is switched off), so the patches stay until the game closes.
 * A direct field write made from OUR assembly is not intercepted and will NOT replicate. Known synchronised members
   include `Settlement.Culture` (field), `Hero.Culture` (field), `Clan.Culture`, `Kingdom.Culture`,
