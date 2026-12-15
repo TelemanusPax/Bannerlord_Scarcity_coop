@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.InputSystem;
@@ -12,6 +13,9 @@ namespace ScarcityAndSteel.Features.SettingsUi
     /// </summary>
     internal static class Hotkeys
     {
+        // Key names parsed once (they are checked every frame; DECISIONS PF4). Main thread only.
+        private static readonly Dictionary<string, InputKey> ParsedKeys = new Dictionary<string, InputKey>(StringComparer.Ordinal);
+
         public static bool Enabled => SettingsService.LocalDefaults.GetBool(K.UiSettingsScreen);
 
         /// <summary>True on the frame the configured key (with its modifier) goes down, unless a text field has the keyboard.</summary>
@@ -67,7 +71,14 @@ namespace ScarcityAndSteel.Features.SettingsUi
             if (def == null) return false;
             var index = SettingsService.LocalDefaults.GetInt(settingKey);
             if (index <= 0 || index >= def.Choices.Count) return false;
-            return Enum.TryParse(def.Choices[index], false, out key) && key != InputKey.Invalid;
+            var name = def.Choices[index];
+            if (!ParsedKeys.TryGetValue(name, out key))
+            {
+                if (!Enum.TryParse(name, false, out key)) key = InputKey.Invalid;
+                ParsedKeys[name] = key;
+            }
+
+            return key != InputKey.Invalid;
         }
 
         private static bool ModifierDown(int modifier)

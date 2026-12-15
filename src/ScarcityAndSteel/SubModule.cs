@@ -28,6 +28,17 @@ namespace ScarcityAndSteel
             {
                 Log.Error("startup", ex, "OnSubModuleLoad");
             }
+
+            try
+            {
+                // Before the RTS submodules, which SubModule.xml lists after this one (DECISIONS RT1). Apart from the
+                // features, so a failure here leaves the RTS parts off and everything else running.
+                Features.Rts.RtsBridge.Configure();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("startup", ex, "starting the built-in RTS camera");
+            }
         }
 
         protected override void OnBeforeInitialModuleScreenSetAsRoot()
@@ -87,7 +98,7 @@ namespace ScarcityAndSteel
         {
             base.OnApplicationTick(dt);
             Log.FlushToScreen();
-            FeatureHost.ForEach("OnApplicationTick", f => f.OnApplicationTick(dt));
+            FeatureHost.TickAll(dt);
         }
     }
 }

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using ScarcityAndSteel.Features.Cavalry;
 using ScarcityAndSteel.Features.Coop;
+using ScarcityAndSteel.Features.Diagnostics;
 using ScarcityAndSteel.Features.Siege;
 using ScarcityAndSteel.Features.Skills;
 using ScarcityAndSteel.Features.Tactics;
@@ -155,10 +156,15 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private AutotestSiege _siege;
         private AutotestStray _stray;
         private DateTime _strayAt;
+        // The RTS check (1.7.4): once per run, in the first field battle with the built-in RTS camera on.
+        private AutotestRts _rts;
+        private bool _rtsTried;
         private AutotestHandStone _handStone;
         private DateTime _handStoneAt;
         private DateTime _siegeUntil;
         private bool _siegeCharges;
+        private DateTime _perfStart;
+        private int _perfSize;
 
         public AutotestBattles(int fieldBattles, int sieges, bool squad)
         {
@@ -348,15 +354,23 @@ namespace ScarcityAndSteel.Features.DevAutotest
             else
             {
                 if (!EnsureArmy()) return;
-                if (!_presetsTried)
+                if (!_presetsTried && !AutotestPerf.Enabled)
                 {
                     _presetsTried = true;
                     SetControlGroupPresets();
                 }
 
                 hero.HitPoints = hero.MaxHitPoints;
-                _army.AddTo(main.MemberRoster, 1f);
-                _army.AddTo(opponents, AutotestArmy.EnemyShare);
+                var share = 1f;
+                if (AutotestPerf.Enabled)
+                {
+                    Log.Info(Tag + AutotestPerf.ApplyBattleSize(_number, out _perfSize));
+                    share = AutotestPerf.ArmyShare(_perfSize);
+                    BattlePerfLogic.ClearLastReport();
+                }
+
+                _army.AddTo(main.MemberRoster, share);
+                _army.AddTo(opponents, AutotestArmy.EnemyShare * share);
             }
 
             _enemy = AutotestArmy.SpawnOpponents(main, opponents, out _enemyClan);
@@ -516,14 +530,17 @@ namespace ScarcityAndSteel.Features.DevAutotest
             // Spears first and veteran cohesion (1.6.0): odd battles steer, even battles only count, as the comparison.
             // A siege assault always steers: what they do in a siege is what it checks.
             var measureOnly = !IsSiege && _number % 2 == 0;
+            // A measured battle (AutotestPerf) is fought as in normal play: the features steer, no test switches.
+            var perf = AutotestPerf.Enabled && !IsSiege;
+            if (perf) measureOnly = false;
             SpearsFirstLogic.MeasureOnly = measureOnly;
             VeteranCohesionLogic.MeasureOnly = measureOnly;
             SpearsFirstLogic.LastSummary = null;
             VeteranCohesionLogic.LastSummary = null;
             // The co-op pickup guard (1.7.1) runs only in co-op: the same battles are guarded as if they were co-op ones,
             // the even field battles only count pickups, as the comparison.
-            CoopPickupGuardLogic.ForceForTest = !measureOnly;
-            CoopPickupGuardLogic.CountForTest = true;
+            CoopPickupGuardLogic.ForceForTest = !perf && !measureOnly;
+            CoopPickupGuardLogic.CountForTest = !perf;
             string orders;
             if (IsSiege)
             {
@@ -544,27 +561,49 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 mainNote = "player agent invulnerable and AI-controlled";
             }
 
-            mission.SetFastForwardingFromUI(true);
-            _fastForwardSeen |= mission.IsFastForward;
             _lastCharge = DateTime.UtcNow;
+            if (perf)
+            {
+                // Measured battle: normal speed until the measuring window into the fighting is over, then the test
+                // retreats; no feature checks.
+                _perfStart = DateTime.UtcNow;
+                CleaveDamageModel.TestEveryAgent = false;
+                _crashTestAt = default;
+                _groupNote = null;
+                _stray = null;
+                _handStone = null;
+            }
+            else
+            {
+                mission.SetFastForwardingFromUI(true);
+                _fastForwardSeen |= mission.IsFastForward;
 
-            // The player's own cleave can't be exercised here (his agent is AI-controlled): let every agent cleave,
-            // without the skill check, and count what the engine does with it. One rider's horse is crashed later.
-            CleaveDamageModel.TestEveryAgent = true;
-            CleaveDamageModel.ResetStats();
-            // Riders and control groups are field-battle checks (a siege assault is fought on foot, in its own formations).
-            _crashTestAt = IsSiege ? default : DateTime.UtcNow.AddSeconds(CrashTestDelaySeconds);
-            _groupNote = IsSiege ? null : CheckControlGroups(team);
-            _stray = new AutotestStray(Tag);
-            _strayAt = DateTime.UtcNow.AddSeconds(StrayTestDelaySeconds);
-            _handStone = IsSiege ? new AutotestHandStone(Tag) : null;
-            _handStoneAt = IsSiege ? DateTime.UtcNow.AddSeconds(HandStoneTestDelaySeconds) : default;
+                // The player's own cleave can't be exercised here (his agent is AI-controlled): let every agent cleave,
+                // without the skill check, and count what the engine does with it. One rider's horse is crashed later.
+                CleaveDamageModel.TestEveryAgent = true;
+                CleaveDamageModel.ResetStats();
+                // Riders and control groups are field-battle checks (a siege assault is fought on foot, in its own formations).
+                _crashTestAt = IsSiege ? default : DateTime.UtcNow.AddSeconds(CrashTestDelaySeconds);
+                _groupNote = IsSiege ? null : CheckControlGroups(team);
+                _stray = new AutotestStray(Tag);
+                _strayAt = DateTime.UtcNow.AddSeconds(StrayTestDelaySeconds);
+                if (!IsSiege && !_rtsTried && AutotestRts.Applies(mission))
+                {
+                    _rtsTried = true;
+                    _rts = new AutotestRts(Tag);
+                }
+                _handStone = IsSiege ? new AutotestHandStone(Tag) : null;
+                _handStoneAt = IsSiege ? DateTime.UtcNow.AddSeconds(HandStoneTestDelaySeconds) : default;
+            }
             Log.Info(Tag + "deployment over " + Seconds((DateTime.UtcNow - _missionSince).TotalSeconds) + " s into the mission; player " +
                      (team != null && team.IsPlayerGeneral ? "is" : "is NOT") + " the general; formations " + DescribeFormations(team) + "; " +
                      CountLancers(team) + " riders with couchable lances; " + orders + "; " + mainNote +
                      "; fast-forward " + (mission.IsFastForward ? "on" : "OFF") + "; spears first and veteran cohesion " +
                      (measureOnly ? "only counting (comparison)" : "steering") + "; pickup guard " +
-                     (measureOnly ? "off (comparison)" : "on") + ".");
+                     (measureOnly ? "off (comparison)" : "on") +
+                     (_rts != null ? "; RTS check: free camera after 3 s, an order from it, the player's character falls after 7 s" : string.Empty) +
+                     (perf ? "; measuring at normal speed until " + AutotestPerf.WindowSeconds + " s into the fighting (at most " +
+                             AutotestPerf.ApproachCapSeconds + " s before it), battle size " + _perfSize : string.Empty) + ".");
             Enter(Step.Fighting);
         }
 
@@ -665,7 +704,31 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return;
             }
 
-            if (!mission.IsFastForward) mission.SetFastForwardingFromUI(true);
+            if (_perfStart != default)
+            {
+                var fighting = BattlePerfLogic.SecondsFighting;
+                if (fighting >= AutotestPerf.WindowSeconds || (now - _perfStart).TotalSeconds >= AutotestPerf.WindowSeconds + AutotestPerf.ApproachCapSeconds)
+                {
+                    // Measured: the rest of the battle adds nothing to the measurement.
+                    RecordMission(mission);
+                    _outcome = fighting >= 0
+                        ? "MEASURED (the test retreated " + Seconds(fighting) + " s into the fighting)"
+                        : "MEASURED (no fighting within " + Seconds((now - _perfStart).TotalSeconds) + " s; the test retreated)";
+                    Log.Info(Tag + "measuring window over after " + Seconds(_missionRealSeconds) + " s real, mission time " + Seconds(_missionTime) +
+                             " s; retreating.");
+                    _endRequested = true;
+                    mission.RetreatMission();
+                    Enter(Step.Leaving);
+                    return;
+                }
+
+                if (mission.IsFastForward) mission.SetFastForwardingFromUI(false);
+            }
+            else if (!mission.IsFastForward)
+            {
+                mission.SetFastForwardingFromUI(true);
+            }
+
             _fastForwardSeen |= mission.IsFastForward;
             if (_squad != null && !_squad.IsJudged)
             {
@@ -678,6 +741,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 KeepPlayerAgentSafe(mission, true);
                 if (_squad == null) TickCrashTest(mission, now);
+                _rts?.Tick(mission, now);
                 if ((!IsSiege || _siegeCharges) && (now - _lastCharge).TotalSeconds >= RechargeSeconds)
                 {
                     _lastCharge = now;
@@ -896,6 +960,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 notes.Add(squadNote);
                 if (squadNote.Contains("FAILED")) _checksFailed++;
             }
+            else if (AutotestPerf.Enabled && !IsSiege)
+            {
+                notes.Add(BattlePerfLogic.LastReport ?? "no [perf] line (fewer than 30 measured battle frames)");
+            }
             else
             {
                 if (!IsSiege)
@@ -904,6 +972,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     notes.Add(_crashNote ?? "no crash test");
                     if (_groupNote != null && _groupNote.Contains("FAILED")) _checksFailed++;
                     if (_crashNote != null && _crashNote.Contains("FAILED")) _checksFailed++;
+                }
+
+                if (_rts != null)
+                {
+                    notes.Add(_rts.Note);
+                    if (_rts.Failure != null) _checksFailed++;
                 }
 
                 notes.Add("cleave by every agent: " + CleaveDamageModel.Stats());
@@ -991,6 +1065,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _missionRealSeconds = -1;
             _missionTime = -1;
             _fastForwardSeen = false;
+            _perfStart = default;
+            _perfSize = 0;
             _chargeOrders = 0;
             _endRequested = _endForced = false;
             _stateName = null;
@@ -1008,6 +1084,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _squad = null;
             _siege = null;
             _stray = null;
+            _rts = null;
             _handStone = null;
             _strayAt = _handStoneAt = _siegeUntil = default;
             _siegeCharges = false;

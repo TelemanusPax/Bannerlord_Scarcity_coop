@@ -1,4 +1,6 @@
-﻿using MissionLibrary.HotKey;
+﻿using TaleWorlds.ScreenSystem;
+using ScarcityAndSteel.Rts;
+using MissionLibrary.HotKey;
 using MissionSharedLibrary.Utilities;
 using System;
 using System.Collections.Generic;
@@ -144,13 +146,16 @@ namespace MissionSharedLibrary.Config.HotKey
 
         private bool IsKeyDown(IInputContext input, int i)
         {
-            return input?.IsKeyDown(Keys[i].InputKey) ?? Input.IsKeyDown(Keys[i].InputKey);
+            return input?.IsKeyDown(Keys[i].InputKey) ?? (!TextInputFocused() && Input.IsKeyDown(Keys[i].InputKey));
         }
 
         private bool IsKeyPressed(IInputContext input, int i)
         {
-            return input?.IsKeyPressed(Keys[i].InputKey) ?? Input.IsKeyPressed(Keys[i].InputKey);
+            return input?.IsKeyPressed(Keys[i].InputKey) ?? (!TextInputFocused() && Input.IsKeyPressed(Keys[i].InputKey));
         }
+
+        // Scarcity & Steel: a key typed into a text box (co-op chat, a name field) is not a hotkey.
+        private static bool TextInputFocused() => RtsHost.Hosted && (ScreenManager.FocusedLayer?.IsFocusedOnInput() ?? false);
 
         private bool IsKeyReleased(IInputContext input, int i)
         {

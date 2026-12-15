@@ -25,6 +25,12 @@ src/ScarcityAndSteel/             net472 game assembly
   SubModule.cs, Infrastructure/   lead only: Feature, FeatureHost, Settings, SettingsService, NetworkRole, Log,
                                   MissionAgents, SnsCampaignBehavior, ConsoleCommands
   Features/<Area>/                game-facing code per area
+src/ScarcityAndSteel.Rts/         RTS Camera, its Command System and MissionLibrary (MIT, Li Zhenhuan; DECISIONS RT1),
+                                  built from source as ScarcityAndSteel.RtsLibrary/RtsAgent/RtsCamera/RtsCommand.dll
+                                  (Rts.props, four csprojs). Upstream code: keep changes small and mark each with a
+                                  "Scarcity & Steel" comment; git diff against commit b73694e shows them all
+  ScarcityAndSteel/RtsHost.cs     the seam: switches, config filler and co-op rules the mod sets at start-up
+                                  (Features/Rts/RtsBridge.cs, pure rules in Core/Rts/RtsRules.cs)
 src/ScarcityAndSteel.Setup/       net472 console exe: ScarcityAndSteel-Setup, the players' co-op setup (lead only)
   Core/                           its game-independent parts, also compiled into the tests (Setup/SetupCoreTests)
 src/ScarcityAndSteel.CrashReport/ net472 console exe: ScarcityAndSteel-CrashReport, a player's crash files in one zip
@@ -34,6 +40,7 @@ module/ScarcityAndSteel/          static module content (SubModule.xml, ModuleDa
 docs/features/<area>.md           per-area notes that feed README, COMPATIBILITY, PLAYTEST, DECISIONS
 tools/dev/dump-api.ps1            reflection dump of the installed game's API
 tools/dev/check-patches.ps1       applies every Harmony patch class to the installed game, without launching it
+tools/dev/rts-patches.ps1         applies the RTS camera's patches the way its submodules do (used by both checks)
 tools/dev/check-coop.ps1          checks the module against a Coop build's DLLs (lookups, session check, shared methods)
 tools/dev/coop-manifest.ps1       writes a Coop release zip's per-file SHA-256 list for the setup
 ```
@@ -114,6 +121,18 @@ day soak; the days are counted after them.
   campaign is created and as the days pass). They are harmless: Coop's start-up patch on minor-faction hero spawning
   (`ConfiguredMinorFactionHeroSpawner`) asks for a session that doesn't exist, logs this, and then treats the game as
   the authority, so the game's own spawning runs for every clan except Coop's own `coop_team`.
+* A field battle also runs the RTS check (`AutotestRts`, DECISIONS RT3) when the RTS camera is on: 3 s after
+  deployment the free camera must come on (and the command system be in the mission), 1.5 s later an order from it
+  (Advance, then Charge again) must reach every formation the player commands, at 7 s the player's character is made
+  mortal and killed, and then a troop of the player's team must stand in under AI control with the free camera on,
+  every formation must still be the player's and take an order, and 8 s later still. The note is "RTS check passed"
+  or "RTS check FAILED: ..." on the battle's line; a failure fails the run. Once per run, field battles only.
+* Measured battles (`-Perf -BattleSizes 800,1000`, DECISIONS PF1, LAG.md): no feature checks; each battle sets the
+  game's battle size, fills it, fights at normal speed for `-PerfWindow` seconds and retreats. `-Vanilla`
+  (`/sns_autotest_vanilla`) starts the mod with no feature at all (the game on its own plus the harness and the
+  measurement), `-NoRts` (`/sns_rts_off`) without the RTS camera, `-Profile` with the profiler (the mod's own time by
+  area and method in the `[perf]` line). Don't build or run anything heavy on the PC during a measured run: a compile
+  alongside moved the fps by more than any change of ours.
 * Switching between runs with and without Coop changes the game's module list, so the game's next start shows an
   OK-only "Mod change detected" box (it clears its runtime shader cache) and waits. The script presses OK on that
   exact box and prints a "Game start-up:" line (DECISIONS P9).

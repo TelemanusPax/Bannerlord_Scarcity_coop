@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Xml.Serialization;
 using MissionSharedLibrary.Utilities;
+using ScarcityAndSteel.Rts;
 using TaleWorlds.Core;
 
 namespace MissionSharedLibrary.Config
@@ -25,7 +26,11 @@ namespace MissionSharedLibrary.Config
             if (Instance == null)
             {
                 Instance = Activator.CreateInstance<T>();
-                Instance.SyncWithSave();
+                // Scarcity & Steel: the options come from the mod's settings, not from a file (DECISIONS RT2).
+                if (RtsHost.ExternalConfig)
+                    RtsHost.Fill(Instance);
+                else
+                    Instance.SyncWithSave();
             }
 
             return Instance;
@@ -42,6 +47,8 @@ namespace MissionSharedLibrary.Config
 
         public virtual bool Serialize()
         {
+            // Scarcity & Steel: nothing is written; the mod's settings screen is where options are changed.
+            if (RtsHost.ExternalConfig) return true;
             try
             {
                 EnsureParentDirectory();
@@ -61,6 +68,7 @@ namespace MissionSharedLibrary.Config
 
         public virtual bool Deserialize()
         {
+            if (RtsHost.ExternalConfig) return false;
             try
             {
                 EnsureParentDirectory();
@@ -107,7 +115,10 @@ namespace MissionSharedLibrary.Config
 
         public void ResetToDefault()
         {
-            CopyFrom(Activator.CreateInstance<T>());
+            var defaults = Activator.CreateInstance<T>();
+            // Scarcity & Steel: "default" means the mod's settings.
+            if (RtsHost.ExternalConfig) RtsHost.Fill(defaults);
+            CopyFrom(defaults);
         }
 
         protected void RemoveOldConfig()

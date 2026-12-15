@@ -56,6 +56,10 @@ namespace ScarcityAndSteel.Features.Tactics
         internal static bool LastMeasureOnly;
 
         private readonly MBList<Agent> _nearby = new MBList<Agent>();
+        // Each check reads every soldier's position once, by formation; a veteran's look around is then a pass over its own
+        // formation's positions (DECISIONS PF2) instead of a 20 m proximity search and a position read per ally.
+        private readonly Dictionary<Formation, FormationPositions> _formations = new Dictionary<Formation, FormationPositions>();
+        private int _stamp;
         private readonly HashSet<int> _veteransSeen = new HashSet<int>();
         private readonly Stopwatch _clock = new Stopwatch();
         private float[] _caps = new float[256];
@@ -143,6 +147,7 @@ namespace ScarcityAndSteel.Features.Tactics
             finally
             {
                 if (Current == this) Current = null;
+                _formations.Clear();
             }
 
             base.OnRemoveBehavior();
@@ -164,6 +169,7 @@ namespace ScarcityAndSteel.Features.Tactics
             var radius = (float)Math.Max(0.5, Settings.Double(K.TacticsCohesionRadius));
             var alliesNeeded = Math.Max(1, Settings.Int(K.TacticsCohesionAllies));
             var share = (float)VeteranCohesion.ClampSpeed(Settings.Double(K.TacticsCohesionSlowSpeed));
+            GatherFormations(mission, alliesNeeded);
             var agents = mission.Agents;
             for (var i = 0; i < agents.Count; i++)
             {
@@ -184,10 +190,9 @@ namespace ScarcityAndSteel.Features.Tactics
                 }
 
                 _veteransSeen.Add(agent.Index);
-                var position = agent.Position.AsVec2;
                 var velocity = agent.Velocity.AsVec2;
+                var around = LookAround(agent, formation, radius, out var position);
                 var offset = position - formation.CachedAveragePosition;
-                var around = LookAround(mission, agent, formation, team, position, radius);
                 var groupOffset = around.Group > 0
                     ? new Vec2(position.x - around.SumX / around.Group, position.y - around.SumY / around.Group)
                     : Vec2.Zero;
@@ -238,45 +243,86 @@ namespace ScarcityAndSteel.Features.Tactics
             return tier - 1;
         }
 
-        /// <summary>The veteran's formation around it: soldiers near, within the isolation radius, and the others' centre.</summary>
-        private struct Around
+        /// <summary>The positions of a formation's soldiers, read once per check.</summary>
+        private sealed class FormationPositions
         {
-            public int Near;
-            public int WithinIsolated;
-            public int Group;
-            public float SumX;
-            public float SumY;
+            public float[] X = new float[64];
+            public float[] Y = new float[64];
+            public Agent[] Agents = new Agent[64];
+            public int Count;
+            public int Stamp;
+            public bool Wanted;
+
+            public void Add(Agent agent, Vec2 position)
+            {
+                if (Count == X.Length)
+                {
+                    Array.Resize(ref X, Count * 2);
+                    Array.Resize(ref Y, Count * 2);
+                    Array.Resize(ref Agents, Count * 2);
+                }
+
+                X[Count] = position.x;
+                Y[Count] = position.y;
+                Agents[Count] = agent;
+                Count++;
+            }
+
+            public int IndexOf(Agent agent)
+            {
+                for (var i = 0; i < Count; i++)
+                {
+                    if (ReferenceEquals(Agents[i], agent)) return i;
+                }
+
+                return -1;
+            }
+        }
+
+        /// <summary>Reads the position of every soldier in an infantry formation a veteran could be checked in.</summary>
+        private void GatherFormations(Mission mission, int alliesNeeded)
+        {
+            _stamp++;
+            var agents = mission.Agents;
+            for (var i = 0; i < agents.Count; i++)
+            {
+                var agent = agents[i];
+                if (agent == null || !agent.IsHuman || !agent.IsActive()) continue;
+                var formation = agent.Formation;
+                if (formation == null) continue;
+                if (!_formations.TryGetValue(formation, out var positions))
+                {
+                    positions = new FormationPositions();
+                    _formations[formation] = positions;
+                }
+
+                if (positions.Stamp != _stamp)
+                {
+                    positions.Stamp = _stamp;
+                    positions.Count = 0;
+                    positions.Wanted = formation.QuerySystem.IsInfantryFormation &&
+                                       VeteranCohesion.FormationLargeEnough(formation.CountOfUnits, alliesNeeded);
+                }
+
+                if (positions.Wanted) positions.Add(agent, agent.Position.AsVec2);
+            }
         }
 
         /// <summary>
         /// One look at the soldiers of the veteran's own formation within <see cref="VeteranCohesion.GroupRadii"/> radii: how
         /// many are within the radius and within <see cref="VeteranCohesion.IsolatedRadii"/> radii, and where their centre is.
         /// </summary>
-        private Around LookAround(Mission mission, Agent agent, Formation formation, Team team, Vec2 position, float radius)
+        private VeteranCohesion.Around LookAround(Agent agent, Formation formation, float radius, out Vec2 position)
         {
-            var around = new Around();
-            var groupRadius = radius * (float)VeteranCohesion.GroupRadii;
-            var isolatedRadius = radius * (float)VeteranCohesion.IsolatedRadii;
-            var nearSq = radius * radius;
-            var isolatedSq = isolatedRadius * isolatedRadius;
-            var groupSq = groupRadius * groupRadius;
-            mission.GetNearbyAllyAgents(position, groupRadius, team, _nearby);
-            for (var i = 0; i < _nearby.Count; i++)
+            if (!_formations.TryGetValue(formation, out var positions) || positions.Stamp != _stamp || !positions.Wanted)
             {
-                var ally = _nearby[i];
-                if (ally == null || ally == agent || ally.Formation != formation || !ally.IsActive()) continue;
-                var allyPosition = ally.Position.AsVec2;
-                var distanceSq = (allyPosition - position).LengthSquared;
-                if (distanceSq > groupSq) continue;
-                around.Group++;
-                around.SumX += allyPosition.x;
-                around.SumY += allyPosition.y;
-                if (distanceSq > isolatedSq) continue;
-                around.WithinIsolated++;
-                if (distanceSq <= nearSq) around.Near++;
+                position = agent.Position.AsVec2;
+                return default(VeteranCohesion.Around);
             }
 
-            return around;
+            var self = positions.IndexOf(agent);
+            position = self >= 0 ? new Vec2(positions.X[self], positions.Y[self]) : agent.Position.AsVec2;
+            return VeteranCohesion.CountAround(positions.X, positions.Y, positions.Count, self, position.x, position.y, radius);
         }
 
         private bool AnyEnemyWithin(Mission mission, Vec2 position, float range, Team team)

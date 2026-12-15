@@ -29,7 +29,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         public static void Check()
         {
-            if (!NetworkRole.IsAuthority || !Settings.On(K.TownsTournamentDuels) || Campaign.Current?.TournamentManager == null) return;
+            // The vanilla baseline (DevFlags.Vanilla) loads no feature patches, so there is no duel draw to check.
+            if (DevFlags.Vanilla || !NetworkRole.IsAuthority || !Settings.On(K.TownsTournamentDuels) || Campaign.Current?.TournamentManager == null) return;
             try
             {
                 var game = Town.AllTowns.Select(t => Campaign.Current.TournamentManager.GetTournamentGame(t)).FirstOrDefault(g => g != null);

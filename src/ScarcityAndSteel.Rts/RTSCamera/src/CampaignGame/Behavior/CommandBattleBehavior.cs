@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using ScarcityAndSteel.Rts;
+using HarmonyLib;
 using Helpers;
 using MissionSharedLibrary.Utilities;
 using System;
@@ -192,6 +193,10 @@ namespace RTSCamera.CampaignGame.Behavior
         // TODO: need update by referencing the latest official code
         private static bool CommandSiegeCondition(MenuCallbackArgs args)
         {
+            // Scarcity & Steel (DECISIONS RT5, RT6): "command the battle" is offered in single-player only, and not with
+            // Coop loaded (its exit fix is left out then).
+            if (!RtsHost.AllowsCampaignChanges() || RtsHost.CoopLoaded)
+                return false;
             try
             {
                 args.optionLeaveType = GameMenuOption.LeaveType.Mission;
@@ -266,6 +271,8 @@ namespace RTSCamera.CampaignGame.Behavior
 
         private static bool EncounterAttackCondition(MenuCallbackArgs args)
         {
+            if (!RtsHost.AllowsCampaignChanges() || RtsHost.CoopLoaded)
+                return false;
             args.optionLeaveType = GameMenuOption.LeaveType.HostileAction;
             if (MapEvent.PlayerMapEvent == null)
                 return false;

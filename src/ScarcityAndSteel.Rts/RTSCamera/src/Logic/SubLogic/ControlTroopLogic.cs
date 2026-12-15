@@ -1,4 +1,5 @@
-﻿using MissionSharedLibrary.Utilities;
+﻿using ScarcityAndSteel.Rts;
+using MissionSharedLibrary.Utilities;
 using RTSCamera.CampaignGame.Behavior;
 using RTSCamera.Config;
 using RTSCamera.Config.HotKey;
@@ -39,7 +40,7 @@ namespace RTSCamera.Logic.SubLogic
         {
             if (agent != null)
             {
-                if (Mission.MainAgent == agent || agent.Team != Mission.PlayerTeam)
+                if (Mission.MainAgent == agent || agent.Team != Mission.PlayerTeam || !RtsHost.AllowsControl(agent))
                     return false;
                 if (!Utility.IsPlayerDead())
                 {
@@ -107,7 +108,8 @@ namespace RTSCamera.Logic.SubLogic
             {
                 if (agent != null)
                 {
-                    if ((!_switchFreeCameraLogic.IsSpectatorCamera && agent.Controller == AgentControllerType.Player) || agent.Team != Mission.PlayerTeam)
+                    if ((!_switchFreeCameraLogic.IsSpectatorCamera && agent.Controller == AgentControllerType.Player) || agent.Team != Mission.PlayerTeam ||
+                        !RtsHost.AllowsControl(agent))
                         return false;
                     bool isControllingNewAgent = agent != Mission.MainAgent;
                     if (!Utility.IsPlayerDead() && isControllingNewAgent)
@@ -188,7 +190,8 @@ namespace RTSCamera.Logic.SubLogic
             if (_flyCameraMissionView.MissionScreen?.LastFollowedAgent?.IsActive() ?? false)
             {
                 if ((!_switchFreeCameraLogic.IsSpectatorCamera || _flyCameraMissionView.LockToAgent) &&
-                    _flyCameraMissionView.MissionScreen.LastFollowedAgent.Team == Mission.PlayerTeam)
+                    _flyCameraMissionView.MissionScreen.LastFollowedAgent.Team == Mission.PlayerTeam &&
+                    RtsHost.AllowsControl(_flyCameraMissionView.MissionScreen.LastFollowedAgent))
                 {
                     return _flyCameraMissionView.MissionScreen?.LastFollowedAgent;
                 }

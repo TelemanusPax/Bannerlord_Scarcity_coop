@@ -41,6 +41,7 @@ namespace ScarcityAndSteel.Core.Settings
             RegisterTowns();
             RegisterCoop();
             RegisterInterface();
+            RegisterRts();
         }
 
         static partial void RegisterRecruitment();
@@ -55,6 +56,7 @@ namespace ScarcityAndSteel.Core.Settings
         static partial void RegisterControlGroups();
         static partial void RegisterCulture();
         static partial void RegisterInterface();
+        static partial void RegisterRts();
         static partial void RegisterGovernance();
         static partial void RegisterFood();
         static partial void RegisterDiplomacy();
@@ -78,7 +80,8 @@ namespace ScarcityAndSteel.Core.Settings
         /// Settings that belong to this machine rather than the campaign: the Interface area (settings screen and hotkeys).
         /// The game reads them from the local defaults, never from the campaign, so co-op players each keep their own.
         /// </summary>
-        public static bool IsPersonal(SettingDef def) => def != null && def.Area == AreaNames.Interface;
+        public static bool IsPersonal(SettingDef def) =>
+            def != null && (def.Area == AreaNames.Interface || def.Area == AreaNames.RtsCamera || def.Area == AreaNames.RtsCommands);
 
         /// <summary>The personal-setting check by key (false for unknown keys).</summary>
         public static bool IsPersonal(string key) => IsPersonal(Find(key));
@@ -133,6 +136,8 @@ namespace ScarcityAndSteel.Core.Settings
             public const string Towns = "Towns";
             public const string Coop = "Co-op";
             public const string Interface = "Interface";
+            public const string RtsCamera = "RTS camera";
+            public const string RtsCommands = "RTS commands";
         }
 
         private static void RegisterGeneral()
@@ -142,6 +147,10 @@ namespace ScarcityAndSteel.Core.Settings
                 "Writes detailed diagnostics to the Scarcity & Steel log file. Leave off for normal play.");
             Bool(a, K.GeneralErrorPopups, true, "Show feature errors in game",
                 "Shows a red message the first time a feature hits an error in a session, so a misbehaving feature can be switched off.");
+            Bool(a, K.GeneralPerfLog, true, "Battle performance log",
+                "Writes one line per battle to the Scarcity & Steel log: frames per second, how many frames were slow, the number of soldiers, and how long the game's own battle simulation took each frame. For finding the cause of lag; it costs nothing noticeable.");
+            Bool(a, K.GeneralPerfProfile, false, "Battle performance profile",
+                "Also times every part of Scarcity & Steel that runs in a battle and adds the most expensive ones to that line. The timing costs a little itself, so leave it off unless you are looking for lag.");
         }
     }
 
@@ -152,5 +161,7 @@ namespace ScarcityAndSteel.Core.Settings
     {
         public const string GeneralDebugLog = "general.debug_log";
         public const string GeneralErrorPopups = "general.error_popups";
+        public const string GeneralPerfLog = "general.perf_log";
+        public const string GeneralPerfProfile = "general.perf_profile";
     }
 }

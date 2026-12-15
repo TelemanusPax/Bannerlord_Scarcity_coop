@@ -77,6 +77,9 @@ namespace ScarcityAndSteel.Infrastructure
             if (_coopSession == null) _coopSession = FindCoopSession();
         }
 
+        /// <summary>This process was started with /server: Coop's server process, known before any session runs.</summary>
+        public static bool LaunchedAsServer => _serverArg;
+
         /// <summary>The /server argument, or Coop's own server flag (set when Coop starts hosting).</summary>
         private static bool IsServerProcess()
         {

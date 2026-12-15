@@ -7,7 +7,8 @@
 #      chat box), the recruitment purchase, Hero.IsPlayerHero, the player registry, the session container, the server flag;
 #   3. the session check (DECISIONS CO3): no session reads false, Coop's SetContainer true, Clear false;
 #   4. the game methods both patch, from Coop's [HarmonyPatch] attributes and its computed targets, and whether a prefix of
-#      ours that can skip the original sits on one of them (that would also skip Coop's sync code there).
+#      ours that can skip the original sits on one of them (that would also skip Coop's sync code there). "Ours" includes
+#      the built-in RTS Camera and Command System, whose patches are applied by hand (rts-patches.ps1).
 # It loads Coop's assemblies and calls its patch classes' TargetMethod(s) lookups, nothing else of Coop's. Nothing is
 # written to the game folder or the mod's log. Exit code 1 if a lookup is missing, the session check misreads, or a
 # skipping prefix of ours shares a method with Coop.
@@ -147,10 +148,17 @@ foreach ($t in $types | Where-Object { $_.IsClass -and -not $_.ContainsGenericPa
 }
 ""
 "Our patch classes: $applied applied, $failed failed, $($skipped.Count) skipped by their Prepare()" + $(if ($skipped.Count) { ': ' + ($skipped -join ', ') } else { '' }) + '.'
+. (Join-Path $PSScriptRoot 'rts-patches.ps1')
+$rts = Invoke-RtsPatches -Harmony $harmony -ModuleBin $ModuleBin -Game $Game -CoopLoaded
+"RTS Camera and Command System patch classes: $($rts.Applied) applied, $($rts.Failed) failed, $($rts.Skipped) skipped" +
+    " (The Old Realms only, War Sails missing, or left out with Coop loaded)."
+foreach ($line in $rts.Lines | Where-Object { $_ -like 'FAIL*' }) { $problems.Add("RTS: " + $line.Substring(6)) }
+$owners = @('check.scarcityandsteel') + $script:RtsOwnHarmonyIds
 $ours = @{}
-foreach ($m in $harmony.GetPatchedMethods()) {
+foreach ($m in [HarmonyLib.Harmony]::GetAllPatchedMethods()) {
     $info = [HarmonyLib.Harmony]::GetPatchInfo($m)
-    $skips = @($info.Prefixes | Where-Object { $_.owner -eq 'check.scarcityandsteel' -and $_.PatchMethod.ReturnType -eq [bool] })
+    if (-not ($info.Owners | Where-Object { $owners -contains $_ })) { continue }
+    $skips = @($info.Prefixes | Where-Object { $owners -contains $_.owner -and $_.PatchMethod.ReturnType -eq [bool] })
     $ours[$m.DeclaringType.FullName + '.' + $m.Name] = @{ Skips = ($skips | ForEach-Object { $_.PatchMethod.DeclaringType.Name }) }
 }
 

@@ -27,6 +27,12 @@ namespace ScarcityAndSteel.Infrastructure
         public static void Load()
         {
             var types = LoadableTypes(typeof(FeatureHost).Assembly);
+            if (DevFlags.Vanilla)
+            {
+                // Autotest baseline (DECISIONS PF1): only the harness and the performance diagnostics load.
+                types = types.Where(KeptInVanilla).ToList();
+                Log.Warn("Autotest baseline (/sns_autotest_vanilla): every feature and patch of the mod is off except the test harness and the performance diagnostics.");
+            }
 
             foreach (var type in types.Where(t => !t.IsAbstract && typeof(Feature).IsAssignableFrom(t)))
             {
@@ -80,6 +86,33 @@ namespace ScarcityAndSteel.Infrastructure
                     Log.Error(feature.Id, ex, hook);
                 }
             }
+        }
+
+        /// <summary>
+        /// Every feature's <see cref="Feature.OnApplicationTick"/>, each in its own try/catch as in <see cref="ForEach"/>, without
+        /// the closure a lambda would allocate every frame (DECISIONS PF4).
+        /// </summary>
+        public static void TickAll(float dt)
+        {
+            for (var i = 0; i < FeatureList.Count; i++)
+            {
+                var feature = FeatureList[i];
+                try
+                {
+                    feature.OnApplicationTick(dt);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(feature.Id, ex, "OnApplicationTick");
+                }
+            }
+        }
+
+        private static bool KeptInVanilla(Type type)
+        {
+            var ns = type.Namespace ?? string.Empty;
+            return ns.StartsWith("ScarcityAndSteel.Features.DevAutotest", StringComparison.Ordinal) ||
+                   ns.StartsWith("ScarcityAndSteel.Features.Diagnostics", StringComparison.Ordinal);
         }
 
         private static bool IsPatchClass(Type type)

@@ -63,7 +63,19 @@
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -Battles 1 -WithCoop   # Coop loaded, no session
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 2 -WithCoop -LoadSave CoopPrePatchSave   # a copy of a real campaign
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -CoopServer -NoStoryMode -LoadSave CoopPrePatchSave   # as Coop hosts it
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 3 -Perf -BattleSizes 300,600,1000   # measured battles (LAG.md)
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 3 -Perf -BattleSizes 300,600,1000 -Vanilla   # the same, mod features off
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 2 -Perf -BattleSizes 800,1000 -NoRts   # the mod without its RTS camera
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -RestoreGraphics   # put back settings a stopped run left lowered
+
+  Measured battles (-Perf, DECISIONS PF1): each field battle sets the game's battle size to the next of -BattleSizes (the
+  closest size the game offers), the armies grow to fill it, and the battle runs at normal speed until -PerfWindow
+  seconds (default 60) into the fighting (from the first casualty) before the test retreats; no feature checks run. The battle performance log writes a "[perf]" line for
+  each (frame times, soldiers, the game's mission tick, and with -Profile the mod's time by area and method). -Vanilla
+  starts the mod with every feature and patch off except the harness and the performance log: the game on its own.
+  -NoRts keeps the built-in RTS camera and command system off (DECISIONS RT1); -Vanilla already does.
+  With -WithCoop it measures Coop loaded outside a session. The graphics are lowered as for every run, so the numbers
+  are for comparing runs, not the frame rate on your settings.
 #>
 param(
     [int]$Days = 30,
@@ -75,6 +87,12 @@ param(
     [switch]$WithCoop,
     [string]$LoadSave,
     [switch]$NoStoryMode,
+    [switch]$Perf,
+    [string[]]$BattleSizes = @(),
+    [int]$PerfWindow = 60,
+    [switch]$Vanilla,
+    [switch]$Profile,
+    [switch]$NoRts,
     [int]$TimeoutMinutes = 75,
     [switch]$KeepGraphics,
     [switch]$RestoreGraphics,
@@ -153,6 +171,15 @@ if ($Battles -gt 0) { $gameArgs += "/sns_autotest_battles:$Battles" }
 if ($Sieges -gt 0) { $gameArgs += "/sns_autotest_sieges:$Sieges" }
 if ($UiShots) { $gameArgs += '/sns_autotest_ui' }
 if ($Squad) { $gameArgs += '/sns_autotest_squad' }
+if ($Perf) {
+    $gameArgs += @('/sns_autotest_perf', "/sns_autotest_perfwindow:$PerfWindow")
+    # "300,600,1000" arrives as one string with -File and as an array from a PowerShell prompt.
+    $sizes = @(($BattleSizes -join ',') -split '[,;\s]+' | Where-Object { $_ })
+    if ($sizes.Count -gt 0) { $gameArgs += ('/sns_autotest_battlesizes:' + ($sizes -join ',')) }
+}
+if ($Vanilla) { $gameArgs += '/sns_autotest_vanilla' }
+if ($Profile) { $gameArgs += '/sns_autotest_profile' }
+if ($NoRts) { $gameArgs += '/sns_rts_off' }
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
 
 # The save folder before the run: every file's size and hash, and for -LoadSave / -CoopServer runs a copy of each, so a
@@ -256,6 +283,16 @@ try {
         [IO.File]::WriteAllText($engineConfig, $text, (New-Object System.Text.UTF8Encoding $bom))
         "Graphics: lowest settings in a 1280x720 window for the run; your own settings are copied to $graphicsBackup and go back when the game has exited."
     }
+    elseif ($Perf) {
+        # Measured battles set the game's battle size, which the game may save; with -KeepGraphics only that file is copied.
+        $bannerlordConfig = Join-Path $configDir 'BannerlordConfig.txt'
+        if (Test-Path -LiteralPath $bannerlordConfig) {
+            New-Item -ItemType Directory -Path $graphicsBackup -Force | Out-Null
+            Copy-Item -LiteralPath $bannerlordConfig -Destination (Join-Path $graphicsBackup 'BannerlordConfig.txt') -Force
+            $graphicsLowered = $true
+            "Settings: your own graphics for the run; BannerlordConfig.txt (the battle size) is copied to $graphicsBackup and goes back when the game has exited."
+        }
+    }
 
     $started = Get-Date
     "Launching: Bannerlord.exe $($gameArgs -join ' ')"
@@ -323,7 +360,7 @@ $ourLog = Join-Path $logDir "ScarcityAndSteel_$role.log"
 $ourLogFresh = (Test-Path $ourLog) -and (Get-Item $ourLog).LastWriteTime -ge $started
 if ($ourLogFresh) {
     "--- $ourLog (autotest lines, warnings, errors)"
-    Select-String -Path $ourLog -Pattern '\[autotest\]|\[ERROR\]|\[WARN \]|Harmony |Features:' | ForEach-Object { $_.Line }
+    Select-String -Path $ourLog -Pattern '\[autotest\]|\[perf\]|\[ERROR\]|\[WARN \]|Harmony |Features:' | ForEach-Object { $_.Line }
 } elseif (Test-Path $ourLog) {
     "$ourLog was not written by this run (last written $((Get-Item $ourLog).LastWriteTime)); the module may not have loaded."
 } else {

@@ -14,6 +14,10 @@ v0.1.8's source, not from play. The mod's hooks into Coop were also checked outs
 v0.1.8, the build for v1.5.7, and of Steam's v0.1.7 (table below). The co-op checks move to the first two-player
 playtest: [PLAYTEST.md](PLAYTEST.md).
 
+**Version 1.7.4** halves the mod's own cost in big battles and builds in RTS Camera with its Command System
+(sections 15 and *Battle performance log*; [LAG.md](LAG.md) has the measurements). The RTS camera has passed the
+automated battle check in single-player and with Coop loaded; it has not been played with two players.
+
 **Version 1.4.0** removes arrow logistics (section 3, DECISIONS AT31): ammunition works as in the base game again.
 The arena's tournament list becomes a panel beside the arena's menu that tracks any number of towns (section 14,
 DECISIONS TW11-TW13).
@@ -53,6 +57,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.7.1: AI soldiers leave items on the ground in co-op battles (DECISIONS CO34); crash report 1.0.1 | Unit tests (1,587). Outside the game: check-patches 70 of 70 with Coop's folder; check-coop PASS (15 methods shared with Coop, none skippable by a prefix of ours; the guard adds no patch). Automated run on 2026-12-13 on a fresh campaign, the guard forced on as in co-op for field battles 1 and 3 and the siege assault: 598, 598 and 937 AI soldiers switched off when built and 0 pickups afterwards, while the unguarded field battles 2 and 4 had 240 and 310 AI pickups; in the siege the defenders still took stones and fire pots from the piles, and it ended as 1.7.0's five test sieges did (the attackers beaten by 646 defenders, mission time 369 s against 231-427 s); siege ammunition, hand stones and stray spawns PASS; 1 in-game day; RESULT PASS, 0 errors. Setup `--check`: Coop's 88 files and the mod's 27 match (mod build a8a39bbd). The crash itself cannot be reproduced on one PC: not yet played in co-op. |
 | 1.7.2: the main-menu settings apply to every campaign this PC plays or hosts; the settings hotkey in the main menu and on campaign screens (DECISIONS S14) | Unit tests (1,592). Outside the game: check-patches 70 of 70 with Coop's folder; check-coop PASS (15 methods shared with Coop; no new patch). Automated runs on 2026-12-13 on copies of the user's day-297 co-op save (`saveauto2`, made with 1.7.1), 1 in-game day each: loaded in single-player, and hosted on a Coop server (unlisted, `/coopvisibility none`). Both replaced the save's copy of the settings with the main-menu settings (fingerprint 0096749e20) and logged the 9 values that differed; the settings window showed the new texts and no "Save as defaults" (`-UiShots`); RESULT PASS, 0 errors, both; the save folder unchanged. Not tested: a player joining (the host's settings reaching a client), and Ctrl+F10 or the Esc entry used by hand. |
 | 1.7.3: new defaults: siege assault defenders x1.25 health and x1.1 damage (DECISIONS SG9), workshops x10 (RE44) | Defaults only; no code path changed. Unit tests updated for the new defaults. Not run in the game: the user tests it in play. |
+| 1.7.4: battle cost cut (DECISIONS PF1-PF4) and RTS Camera with its Command System built in (RT1-RT7) | Unit tests (1,617). Outside the game: check-patches 71 of 71 mod classes and 59 RTS patches (the 2 for The Old Realms skipped); check-coop PASS (15 methods shared with Coop, none skippable by a prefix of ours; with Coop loaded the 2 RTS prefixes that could skip one are left out, RT6). In game on 2026-12-14: the RTS check in a field battle passed in single-player and with Coop v0.1.8 loaded, no session (the free camera, an order from it reaching all 6 formations, then the character killed: a troop stood in under AI control and all 5 formations with men stayed the player's and took orders, 8 s later too), alongside the control-group, horse-crash and stray-spawn checks; RESULT PASS, 0 errors, both. Measured battles at 800 and 1000: LAG.md. Loading a 1.7.3 save was not tried in the game (the user playtests next); 1.7.4 adds no save data, so 1.7.3 saves should load. Not played with two players: the RTS camera in co-op, going down mid-battle in co-op, and a co-op battle's frame rate are in PLAYTEST.md (1.7.4). Follow Me with the RTS camera is not covered by the autotest. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result, but no run writes a save file and loads it back, and removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens the Governance window, the skill tree, the settings window, the control-group editor and the recruitment screen for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested, and so are the hotkeys pressed by hand. In the user's co-op game (as a client) on 2026-12-13 neither the Esc entry nor Ctrl+F10 opened the settings, and the logs did not say why; 1.7.2 logs it ("[settings-ui] ...") |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -181,6 +186,8 @@ Each feature has four items:
 | Co-op: troops that appear off the map (1.7.0) | `coop.stray_spawns.*` | mission: a prefix on `Mission.SpawnAgent` on every machine | nothing to send: Coop's postfix announces the soldier at the place the prefix gave | – | Low |
 | Co-op: AI soldiers leave items on the ground (1.7.1) | `coop.pickup_guard.*` | mission: every machine, co-op battles only (the game's own switch on each soldier's AI; no patch) | nothing to send: each game stops its own AI soldiers' pickup search; players' pickups go through Coop as before | – | Low |
 | Co-op: sieges together (1.6.0) | `coop.siege.*` | the break-in menu on players' games; the besieger hold on Coop's server | Coop's own break-in, battle join, siege mission and assault start | – | High (relies on Coop's private code; not tried with two players) |
+| 15 RTS camera and command system (1.7.4) | `rts.camera.*`, `rts.command.*` | local UI and mission, on a machine with a player; only agents this machine runs | nothing sent: each player commands their own troops, which Coop's battle sync carries | `settings.ini` (personal) | Medium |
+| Battle performance log (1.7.4) | `general.perf_log`, `general.perf_profile` | every machine, in battles | not shared (each machine's own log) | – | Low |
 | Settings screen and hotkeys | `ui.*` | local UI | not shared (personal) | `settings.ini` | Low |
 
 ## Settings (all features)
@@ -1287,6 +1294,48 @@ the AI's pickup search (`HumanAIComponent.SelectPickableItem`) calls; it read an
 - **Co-op risk: Low.** The cost is gameplay: AI soldiers don't re-arm from the ground in co-op battles. Which of Coop's
   item removals left the item listed is not known; if a co-op battle still crashes in `TaleWorlds.Native.dll`, the
   crash report shows whether it is the same place (offset 0x4c4730).
+
+## 15. RTS camera and command system (`rts.camera.*`, `rts.command.*`)
+
+New in 1.7.4 (DECISIONS RT1-RT7): RTS Camera and RTS Camera Command System v5.5.5 by Li Zhenhuan (MIT licence), built
+into the mod from source. The README's section 15 describes what they do.
+
+- **Where it runs:** local UI and mission, on a machine with a player. The free camera, the order screens, the
+  hotkeys and the time controls are this player's alone. Taking control of a troop, and the stand-in after the player's
+  character falls, only ever pick an agent this machine runs: in co-op, a troop of this player's own party (Coop v0.1.8
+  gives each player's machine its own troops; the other player's are puppets here). In a co-op session the free camera
+  and taking control work in battles only. Both parts are off in the Coop server process. The camera's 59 patch
+  classes are applied at start-up when its part is on: 57 with Coop loaded, which leaves out the two whose prefix could
+  skip a method Coop patches (the free camera's town-door fix and Command Mode's exit, RT6), and Command Mode is not
+  offered then. The command system adds one more (`RTSCommandPatchMovementOrder`).
+- **How state reaches both players:** nothing of ours is sent. An order from the camera is the game's own order to
+  this player's own formations; Coop doesn't send orders, it sends the troops' movement, as for orders given the usual
+  way. Coop makes the player's hero agent the main agent when it spawns; after a fall the stand-in is one of the
+  player's own troops, which Coop already sends as an agent this machine owns. Pause, slow motion and fast forward are
+  off in co-op (RT4): each machine runs its own copy of the battle and there is no shared clock. The skill experience
+  for commanding from the camera and the "command the battle" menu options are single-player only (RT5).
+- **Save safety:** nothing saved. The options live in this PC's `settings.ini`. The RTS campaign behaviours store
+  nothing, so a save made with 1.7.4 loads without the mod, and 1.7.3 saves load with it.
+- **Co-op risk: Medium.** Not yet played with two players. The automated field battle checks, with Coop loaded and no
+  session, that an order from the free camera reaches every formation and that after the character falls a troop
+  stands in under AI control and every formation stays the player's and takes orders; whether the other player sees
+  those troops move as usual needs the playtest (PLAYTEST.md, 1.7.4). With the standalone RTS Camera modules enabled
+  in the launcher, the mod's copy stays off.
+
+## Battle performance log (`general.perf_log`, `general.perf_profile`)
+
+New in 1.7.4 (DECISIONS PF1, [LAG.md](LAG.md)).
+
+- **Where it runs:** every machine, in battles. One `[perf]` line per battle in the mod's log: frame times, how many
+  frames were slow, soldiers and horses on the field, the game's own mission tick and the view (soldiers within 30 m of
+  the camera, and the share of the time in the RTS free camera). With `general.perf_profile` it also
+  times the mod's own methods and lists the most expensive (Harmony wrappers, set up at the start of each battle and
+  removed at its end).
+- **How state reaches both players:** not shared; each machine writes its own log, so a co-op session's two logs (and
+  the Coop server's) show what each machine saw.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** The log line costs nothing noticeable. The profile costs a little itself, so it is off by
+  default.
 
 ## Settings screen and hotkeys (`ui.*`)
 

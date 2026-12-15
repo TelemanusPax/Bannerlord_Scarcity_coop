@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- RTS Camera's MissionLibrary (upstream MissionLibrary.dll): the registry the camera and the command system share. -->
+  <Import Project="Rts.props" />
+  <PropertyGroup>
+    <AssemblyName>ScarcityAndSteel.RtsLibrary</AssemblyName>
+    <RootNamespace>MissionLibrary</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="library\mission-library\source\MissionLibrary\src\**\*.cs" />
+    <!-- Scarcity &amp; Steel's own link to the RTS code (not upstream). -->
+    <Compile Include="ScarcityAndSteel\**\*.cs" />
+  </ItemGroup>
+</Project>

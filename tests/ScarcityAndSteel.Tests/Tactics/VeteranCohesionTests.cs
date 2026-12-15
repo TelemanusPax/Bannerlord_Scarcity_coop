@@ -115,5 +115,29 @@ namespace ScarcityAndSteel.Tests.Tactics
             Assert.True(defaults.GetBool(K.CoopSiegeBreakIn));
             Assert.True(defaults.GetBool(K.CoopSiegeFreeBesiegers));
         }
+
+        [Fact]
+        public void Counting_around_skips_the_veteran_and_sorts_soldiers_by_distance()
+        {
+            // Radius 5: near within 5 m, isolated within 10 m, group within 20 m. The veteran is index 0 at the origin.
+            var xs = new[] { 0f, 3f, 0f, 8f, 15f, 25f };
+            var ys = new[] { 0f, 0f, 4f, 0f, 0f, 0f };
+            var around = VeteranCohesion.CountAround(xs, ys, xs.Length, 0, 0f, 0f, 5f);
+            Assert.Equal(2, around.Near);
+            Assert.Equal(3, around.WithinIsolated);
+            Assert.Equal(4, around.Group);
+            Assert.Equal(26f, around.SumX, 3);
+            Assert.Equal(4f, around.SumY, 3);
+        }
+
+        [Fact]
+        public void Counting_around_reads_only_the_filled_part_of_the_arrays()
+        {
+            var xs = new[] { 1f, 2f, 0f, 0f };
+            var ys = new[] { 0f, 0f, 0f, 0f };
+            var around = VeteranCohesion.CountAround(xs, ys, 2, -1, 0f, 0f, 5f);
+            Assert.Equal(2, around.Near);
+            Assert.Equal(3f, around.SumX, 3);
+        }
     }
 }

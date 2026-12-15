@@ -326,16 +326,21 @@ namespace ScarcityAndSteel.Features.Tactics
             return count;
         }
 
-        /// <summary>Mounted enemies within range, counting no further than <paramref name="enough"/>.</summary>
+        /// <summary>
+        /// Mounted enemies within range, counting no further than <paramref name="enough"/>. The distance is checked first
+        /// (managed arithmetic) and the team only for riders in range: the team check is an engine call, and asking it for
+        /// every rider on the field for every spearman in contact cost milliseconds per check at 1000 soldiers (DECISIONS PF3).
+        /// </summary>
         private int CountMountedEnemies(Vec2 position, float range, Team team, int enough)
         {
             var rangeSq = range * range;
             var count = 0;
             for (var i = 0; i < _mounted.Count && count < enough; i++)
             {
-                var rider = _mounted[i];
-                if (rider.Team == null || !rider.Team.IsEnemyOf(team)) continue;
-                if (_mountedAt[i].DistanceSquared(position) < rangeSq) count++;
+                if (_mountedAt[i].DistanceSquared(position) >= rangeSq) continue;
+                var riderTeam = _mounted[i].Team;
+                if (riderTeam == null || ReferenceEquals(riderTeam, team) || !riderTeam.IsEnemyOf(team)) continue;
+                count++;
             }
 
             return count;

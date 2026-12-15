@@ -1,4 +1,5 @@
-﻿using MissionLibrary.Event;
+﻿using ScarcityAndSteel.Rts;
+using MissionLibrary.Event;
 using MissionSharedLibrary.Utilities;
 using RTSCamera.CampaignGame.Behavior;
 using TaleWorlds.CampaignSystem;
@@ -108,6 +109,9 @@ namespace RTSCamera.Logic.SubLogic
 
         private void GiveXpForScouting(float duration)
         {
+            // Scarcity & Steel (DECISIONS RT5): skill experience is a campaign change, made in single-player only.
+            if (!RtsHost.AllowsCampaignChanges())
+                return;
             float factor = 1;
             if (!Utility.IsAgentDead(_logic.Mission.MainAgent))
             {
@@ -120,6 +124,8 @@ namespace RTSCamera.Logic.SubLogic
 
         private void GiveXpForTactics(float duration)
         {
+            if (!RtsHost.AllowsCampaignChanges())
+                return;
             RTSCameraSkillBehavior.GetHeroForTacticLevel()
                 ?.AddSkillXp(DefaultSkills.Tactics, duration * MathF.Log10(_logic.Mission.AllAgents.Count) * RTSCameraSkillBehavior.TacticsSkillGainFactor);
         }

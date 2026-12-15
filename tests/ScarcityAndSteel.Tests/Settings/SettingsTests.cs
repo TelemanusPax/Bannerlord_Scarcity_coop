@@ -134,14 +134,17 @@ namespace ScarcityAndSteel.Tests.Settings
         }
 
         [Fact]
-        public void Interface_settings_are_personal_and_the_rest_are_not()
+        public void Interface_and_rts_settings_are_personal_and_the_rest_are_not()
         {
             Assert.True(SettingsCatalog.IsPersonal(K.UiHotkeySettings));
             Assert.True(SettingsCatalog.IsPersonal(K.UiSettingsScreen));
+            Assert.True(SettingsCatalog.IsPersonal(K.RtsKeyFreeCamera));
+            Assert.True(SettingsCatalog.IsPersonal(K.RtsDefensiveHold));
             Assert.False(SettingsCatalog.IsPersonal(K.EconomyWageMult));
             Assert.False(SettingsCatalog.IsPersonal("no.such.key"));
             foreach (var def in SettingsCatalog.All)
-                Assert.Equal(def.Key.StartsWith("ui.", System.StringComparison.Ordinal), SettingsCatalog.IsPersonal(def));
+                Assert.Equal(def.Key.StartsWith("ui.", System.StringComparison.Ordinal) || def.Key.StartsWith("rts.", System.StringComparison.Ordinal),
+                    SettingsCatalog.IsPersonal(def));
         }
 
         [Fact]

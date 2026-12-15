@@ -1,3 +1,4 @@
+using ScarcityAndSteel.Rts;
 using HarmonyLib;
 using MissionSharedLibrary.Utilities;
 using RTSCamera.CampaignGame.Behavior;
@@ -689,7 +690,14 @@ namespace RTSCamera.Logic.SubLogic
             }
             if (Mission.MainAgent == affectedAgent)
             {
-                if (IsSpectatorCamera && _config.TimingOfControlAllyAfterDeath >= ControlAllyAfterDeathTiming.FreeCamera || _config.TimingOfControlAllyAfterDeath == ControlAllyAfterDeathTiming.Always)
+                // Scarcity & Steel (DECISIONS RT3): when the player falls in a battle, switch to the RTS camera and keep
+                // commanding. Another troop of the player's team becomes the main agent under AI control before the game
+                // looks at who fell, so the game does not hand the player's formations to the AI.
+                bool keepCommand = RtsHost.Hosted && RtsHost.KeepCommandAfterFall && Utilities.Utility.IsBattleCombat(Mission) &&
+                                   !Mission.MissionEnded && Utility.IsTeamValid(Mission.PlayerTeam);
+                if (keepCommand && !IsSpectatorCamera)
+                    SwitchToFreeCamera();
+                if (keepCommand || IsSpectatorCamera && _config.TimingOfControlAllyAfterDeath >= ControlAllyAfterDeathTiming.FreeCamera || _config.TimingOfControlAllyAfterDeath == ControlAllyAfterDeathTiming.Always)
                 {
                     if (Utilities.Utility.IsBattleCombat(Mission) &&
                         Mission.MainAgent.Character == CharacterObject.PlayerCharacter)
@@ -701,7 +709,7 @@ namespace RTSCamera.Logic.SubLogic
                         affectedAgent.OnMainAgentWieldedItemChange = null;
                         // TODO: optimize this logic
                         bool shouldSmoothToAgent = Utility.BeforeSetMainAgent(agent);
-                        if (IsSpectatorCamera && _config.TimingOfControlAllyAfterDeath >= ControlAllyAfterDeathTiming.FreeCamera || (_config.TimingOfControlAllyAfterDeath == ControlAllyAfterDeathTiming.Always && !Mission.IsFastForward) ||
+                        if (keepCommand || IsSpectatorCamera && _config.TimingOfControlAllyAfterDeath >= ControlAllyAfterDeathTiming.FreeCamera || (_config.TimingOfControlAllyAfterDeath == ControlAllyAfterDeathTiming.Always && !Mission.IsFastForward) ||
                             _config.FastForwardHideout >= FastForwardHideout.UntilBossFight && Utility.IsHideoutBattle() && IsSpectatorCamera && Mission.IsFastForward)
                         {
                             // will there be 2 agent with player controller in the same formation
@@ -795,6 +803,9 @@ namespace RTSCamera.Logic.SubLogic
         private void SwitchToFreeCamera()
         {
             if (IsSpectatorCamera)
+                return;
+            // Scarcity & Steel (DECISIONS RT3): in a co-op session the free camera is for battles only.
+            if (!RtsHost.AllowsFeatures(Mission))
                 return;
             _tryToPilotShipNextTick = false;
             _shipControllerToPilot = null;

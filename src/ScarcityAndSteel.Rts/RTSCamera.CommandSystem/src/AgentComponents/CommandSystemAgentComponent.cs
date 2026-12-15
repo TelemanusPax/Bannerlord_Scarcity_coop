@@ -1,4 +1,5 @@
-﻿using MissionSharedLibrary.Utilities;
+﻿using ScarcityAndSteel.Rts;
+using MissionSharedLibrary.Utilities;
 using RTSCamera.CommandSystem.Logic;
 using RTSCamera.CommandSystem.Logic.SubLogic;
 using RTSCamera.CommandSystem.QuerySystem;
@@ -67,7 +68,11 @@ namespace RTSCamera.CommandSystem.AgentComponents
         {
             base.Initialize();
 
-            Agent.SetHasOnAiInputSetCallback(true);
+            // Scarcity & Steel (DECISIONS RT6): the engine calls back into C# for every agent whose callback is on, at every
+            // AI update. Only volley and defensive-hold orders read it, and setting either mode turns it on for the
+            // formation's troops (UpdateHasOnAiInputSetCallback), so it stays off until then.
+            if (!RtsHost.Hosted)
+                Agent.SetHasOnAiInputSetCallback(true);
         }
 
         private void InitializeAux()

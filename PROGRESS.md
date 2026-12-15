@@ -2,6 +2,61 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.7.4: battle lag measured and the mod's part fixed; RTS Camera built in (2026-12-14, mod build 92f6d05c)
+
+The user's brief "Scarcity and Steel - Lag and RTS Camera Prompt.pdf": find the cause of co-op battle lag and make
+800-1000 soldier battles smooth ("I would prefer 800-1000 size battles"); build RTS Camera and its Command System into
+the mod, above all commanding on after the player's character goes down, in co-op too.
+
+Done:
+
+- **Measured first** (DECISIONS PF1): the `[perf]` line per battle, the optional profile, `autotest.ps1 -Perf
+  -BattleSizes ... [-Vanilla] [-WithCoop] [-Profile] [-NoRts]`. The user's 1.7.3 co-op logs (kept privately, not in the
+  repo) show the main cause is Coop's movement replication at 1,000+ agents (LAG.md). The bug report for the Coop team
+  is ready: docs/coop-battle-lag-report.md (not sent; the user decides).
+- **The mod's cost cut** (PF2-PF4): 2.19 ms a frame at 1000 soldiers before; 0.82 ms after in the clean profile (0.67
+  at 800), not counting the RTS code (veteran cohesion, cavalry threat checks, horse crash, spears first, per-frame
+  allocations, repeated errors).
+- **RTS Camera v5.5.5 and Command System** (MIT, Li Zhenhuan; DECISIONS RT1-RT7): imported unmodified (commit b73694e),
+  then built as four `ScarcityAndSteel.Rts*.dll` loaded by two submodules of our module; options in two personal
+  settings areas (`rts.camera.*`, `rts.command.*`); keep commanding after the fall; co-op limits (time controls off,
+  campaign changes single-player only, puppets never taken, camera in battles only, the two prefixes that overlap Coop
+  left out with Coop loaded). Licence notice in THIRD-PARTY-NOTICES.txt and the README credits. Part of the RTS source
+  is adapted from TaleWorlds' code, kept as upstream ships it (not covered by MIT).
+- Checks: 1,617 unit tests pass; check-patches 71/71 mod classes and 59 RTS (2 TOR skipped); check-coop PASS (15
+  methods shared with Coop, none skippable by a prefix of ours). The RTS autotest passes in single-player and with
+  Coop loaded (an order from the free camera, then the character falls and every formation stays the player's).
+- Saves: 1.7.4 adds no save data (the RTS campaign behaviours store nothing), so 1.7.3 saves load.
+
+- **Measurements** (2026-12-14, nothing else running; outputs in the session scratchpad, numbers copied into LAG.md):
+  the clean matrix at 800 and 1000 (game alone, mod, mod without RTS, profile, Coop loaded with and without the mod)
+  and one run at the user's own graphics (approved by the user). The user answered that both players saw the lag.
+- **The `[perf]` line records the view** (soldiers within 30 m of the camera, the share of time in the RTS free camera),
+  and the profile now times the built-in RTS code too (areas RtsCamera, RtsCommand, RtsLibrary, RtsAgent).
+- **A harness flaw found and fixed:** with the RTS on, the player's character joined its cavalry after deployment (the
+  RTS's "formation at deployment" rule; cavalry 97 instead of 96), so the test camera, which follows the AI-controlled
+  character, rode ahead of the army and the RTS runs measured 25-60% faster. Measured runs now keep the character with
+  the general (RtsBridge, `/sns_autotest_perf` only).
+- Version set to 1.7.4 in Directory.Build.props and SubModule.xml (not yet released).
+
+- **Released as 1.7.4, mod build 92f6d05c** (setup `--check` passes): LAG.md has the table (single-player with the
+  mod level with the game alone, RTS on or off; the mod's own work 0.82 ms a frame at 1000 soldiers, 0.67 at 800) and
+  the corrected cause (the old "35 fps at 1000" came from disturbed runs); the Coop report is corrected the same way.
+  check-patches and check-coop pass, 1,617 tests pass, gen-docs: 497 settings in 21 areas.
+- **Saves:** loading a 1.7.3 save was not tried in the game: the user asked to playtest right away. 1.7.4 adds no save
+  data (the RTS campaign behaviours store nothing), so 1.7.3 saves should load; the user's playtest is the check.
+
+Next:
+
+- The user's playtest (PLAYTEST.md, "New in 1.7.4"), with both players' `[perf]` lines from a co-op battle at
+  800-1000, the second PC's specs (CPU above all) and how the lag looked (whole-screen stutter or troops jumping).
+- Not yet measured: the RTS code's own time (one `-Profile` run; the run was stopped for the playtest), a run at the
+  user's graphics with the character placed as in the other runs, and whether the RTS free camera raises the host's
+  frame rate in co-op. To load a copy of a 1.7.3 save: `tools\autotest.ps1 -Days 1 -WithCoop -LoadSave saveauto1`
+  and `-CoopServer -NoStoryMode -LoadSave saveauto1`.
+- Option for the user (LAG.md, option 3): lower the Coop server process's priority during battles, by hand or built
+  into the mod.
+
 ## Version 1.7.3: new defaults for siege defenders and workshops (2026-12-13)
 
 The user: "Change the Global Default of Siege Defender HP to 1.25 from 2 and Siege Deffender Damage from 1.10 from 2,

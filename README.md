@@ -398,6 +398,33 @@ For every hero of a player's clan (player, companions, family):
   beyond what they started with, for example "Pravend [12]". The Governance window's *Development* section lists the
   buildings.
 
+### 15. RTS camera (built in, 1.7.4)
+
+RTS Camera and its Command System by Li Zhenhuan (MIT licence) are part of the mod: no separate download, and their
+options are in the mod's settings (areas *RTS camera* and *RTS commands*, personal to your PC). Each part has its own
+switch (`rts.camera.enabled`, `rts.command.enabled`, both on; a change takes effect the next time the game starts). With
+the standalone RTS Camera modules enabled in the launcher, the mod's copy stays off and theirs runs.
+
+- **Free camera** (M): leave your character and fly over the battle; the game's jump and crouch keys (Space and Z)
+  raise and lower it, and Shift moves faster. Your character is handed to the AI meanwhile
+  (`rts.camera.character_control`).
+- **Orders from the camera**: the order menu opens with the free camera; with the command system, a middle click on
+  one of your formations selects it and on an enemy formation orders an attack on it; Shift queues orders; formations
+  moved together keep their places; volley fire for archers (Insert / Delete / End).
+- **Keep commanding after you fall** (`rts.camera.keep_command_after_fall`, on): when your character goes down, the view
+  goes to the free camera and you keep commanding every formation you commanded, until the battle ends. One of your
+  troops stands in for you under AI control, so the game never hands your formations to the AI. In co-op each player
+  keeps commanding their own troops.
+- **Take over a troop** (' apostrophe in the free camera; ; semicolon to pick one with the mouse): play on as one of
+  your soldiers.
+- **Time controls** (/ pause, , slow motion, . fast forward) and **hide the interface** (Home). Single-player only for
+  the time controls: in co-op each player's machine runs its own copy of the battle, which a pause on one would leave
+  behind (DECISIONS RT4).
+
+Every key is a choice in the settings, among keys the game leaves unbound, so none clashes with the game's keys or the
+mod's own (Ctrl + F keys); keys never count while you type in a text box. In co-op the free camera and taking over a
+troop are for battles only; town, village and arena missions are shared with the other player and stay as they are.
+
 ### Saves
 
 - **Saves load again** (1.5.0): a state too long for one saved string (the game's format caps a string at 32,767
@@ -470,6 +497,8 @@ Every setting, with its console key, default and range (generated from the mod's
 |---|---|---|---|---|
 | Verbose logging | `general.debug_log` | off | on / off | Writes detailed diagnostics to the Scarcity & Steel log file. Leave off for normal play. |
 | Show feature errors in game | `general.error_popups` | on | on / off | Shows a red message the first time a feature hits an error in a session, so a misbehaving feature can be switched off. |
+| Battle performance log | `general.perf_log` | on | on / off | Writes one line per battle to the Scarcity & Steel log: frames per second, how many frames were slow, the number of soldiers, and how long the game's own battle simulation took each frame. For finding the cause of lag; it costs nothing noticeable. |
+| Battle performance profile | `general.perf_profile` | off | on / off | Also times every part of Scarcity & Steel that runs in a battle and adds the most expensive ones to that line. The timing costs a little itself, so leave it off unless you are looking for lag. |
 
 ### Recruitment
 
@@ -966,6 +995,103 @@ Every setting, with its console key, default and range (generated from the mod's
 | Hotkey: skill tree | `ui.hotkey_skill_pool` | F9 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the skill tree on the campaign map (skills, perks and the skill XP pool of your clan's heroes). Personal: saved on this machine only. |
 | Hotkey: control-group presets | `ui.hotkey_control_groups` | F11 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the control-group preset editor in the party screen or on the campaign map. Personal: saved on this machine only. |
 | Hotkey: governance | `ui.hotkey_governance` | F7 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the Governance window on the campaign map: the settlement you are in (or your realm when you are in none), with approval, taxes, food and your realm's wars. Personal: saved on this machine only. |
+
+### RTS camera
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| RTS camera | `rts.camera.enabled` | on | on / off | RTS Camera by Li Zhenhuan, built into the mod: a free camera to watch and command the battle from above, taking over any of your troops, and commanding on after your character falls. Off: none of it loads. Takes effect the next time the game starts. Personal: saved on this machine only. |
+| Keep commanding after you fall | `rts.camera.keep_command_after_fall` | on | on / off | When your character falls in a battle, the view switches to the free camera and you keep commanding every formation you commanded, until the battle ends. One of your troops stands in for you (the AI fights with it) so the game does not hand your formations to the AI. In co-op each player keeps commanding their own troops. Personal: saved on this machine only. |
+| Take over a troop when you fall | `rts.camera.control_ally_after_death` | In the free camera only | Never \| In the free camera only \| Always | Without the option above: when you fall, take over one of your troops at once: never, only if you were in the free camera, or always. You can also take over a troop at any time with the control-troop key. Personal: saved on this machine only. |
+| Prefer troops of your formation | `rts.camera.prefer_same_formation` | on | on / off | When looking for a troop to take over, prefer one from the formation your character was in. Personal: saved on this machine only. |
+| Only troops of your party | `rts.camera.party_troops_only` | off | on / off | Take over only troops of your own party, not an allied lord's. Personal: saved on this machine only. |
+| Only heroes | `rts.camera.heroes_only` | off | on / off | Take over only heroes (companions and lords), not ordinary troops. Personal: saved on this machine only. |
+| Skip retreating troops | `rts.camera.ignore_retreating` | on | on / off | Never take over a troop that is fleeing the battle. Personal: saved on this machine only. |
+| Start in the free camera | `rts.camera.default_free_camera` | During deployment | Never \| During deployment \| Always | When a battle starts in the free camera: never, while you deploy your troops, or always. Personal: saved on this machine only. |
+| Free camera height | `rts.camera.raised_height` | 10 | 0 to 50 | How many metres the camera rises when you switch to the free camera. Personal: saved on this machine only. |
+| Your character in the free camera | `rts.camera.character_control` | The AI | Nobody (stands still) \| The AI \| You | Who controls your character while you are in the free camera: nobody, the AI (it fights and follows orders like your troops), or your own movement keys. Personal: saved on this machine only. |
+| Your character's formation | `rts.camera.player_formation` | General (none) | Infantry \| Ranged \| Cavalry \| Horse archers \| Skirmishers \| Heavy infantry \| Light cavalry \| Heavy cavalry \| General (none) | The formation your character joins (see the next setting). Personal: saved on this machine only. |
+| Formation at deployment | `rts.camera.assign_player_formation` | Always the default | Default, or general \| Always the default \| The formation above | Which formation your character joins at deployment: the game's choice or the general formation, always the game's choice, or the formation chosen above. Personal: saved on this machine only. |
+| Same camera speed at every height | `rts.camera.constant_speed` | off | on / off | The free camera moves at the same speed however high it is. Personal: saved on this machine only. |
+| Camera height follows the ground | `rts.camera.height_follows_terrain` | off | on / off | The free camera keeps its height above the ground, except over walls, houses and rocks. Personal: saved on this machine only. |
+| Camera passes through the ground | `rts.camera.ignore_terrain` | off | on / off | The free camera is not stopped by the ground and buildings. Personal: saved on this machine only. |
+| Camera leaves the battlefield | `rts.camera.ignore_boundaries` | off | on / off | The free camera is not held inside the battlefield's edges. Personal: saved on this machine only. |
+| Limit camera distance by skill | `rts.camera.limit_distance` | off | on / off | The free camera stays within a distance of your troops that grows with your Tactics and Scouting skills (campaign only). Personal: saved on this machine only. |
+| Turn the view when leaving the free camera | `rts.camera.follow_facing` | Only for a new troop | Never \| Only for a new troop \| Always | Whether the view turns to where your character faces when you leave the free camera. Personal: saved on this machine only. |
+| Free camera while ordering | `rts.camera.switch_on_ordering` | off | on / off | Opening the order menu switches to the free camera, and closing it switches back. Personal: saved on this machine only. |
+| Order menu in the free camera | `rts.camera.order_on_switching` | on | on / off | Switching to the free camera opens the order menu, and switching back closes it. Personal: saved on this machine only. |
+| Keep the order menu open (free camera) | `rts.camera.keep_order_ui_free` | on | on / off | In the free camera the order menu stays open after an order. Personal: saved on this machine only. |
+| Keep the order menu open (raised view) | `rts.camera.keep_order_ui_elevated` | off | on / off | With the raised order view the order menu stays open after an order. Personal: saved on this machine only. |
+| Raised view for orders | `rts.camera.elevated_trigger` | On opening the order menu | Never \| On opening the order menu \| On a movement order | When the view rises while you give orders from your character: never, when the order menu opens, or when you place a movement order. Personal: saved on this machine only. |
+| Raised view: delay | `rts.camera.elevated_delay` | 0.35 | 0.01 to 2 | Seconds before the raised view starts to rise. Personal: saved on this machine only. |
+| Raised view: rise time | `rts.camera.elevated_duration` | 0.7 | 0.01 to 3 | Seconds the raised view takes to rise. Personal: saved on this machine only. |
+| Raised view: return time | `rts.camera.elevated_off_duration` | 1 | 0.01 to 3 | Seconds the raised view takes to come back down. Personal: saved on this machine only. |
+| Key hints in the free camera | `rts.camera.hotkey_hint` | on | on / off | Shows the RTS camera's keys while you are in the free camera. Personal: saved on this machine only. |
+| RTS camera messages | `rts.camera.messages` | on | on / off | Shows the RTS camera's messages (switching camera, taking over a troop). Personal: saved on this machine only. |
+| Slow motion speed | `rts.camera.slow_motion_factor` | 0.2 | 0.05 to 1 | Battle speed in slow motion (0.2 = a fifth of normal speed). Not in co-op battles, where every player's machine runs its own troops (DECISIONS RT4). Personal: saved on this machine only. |
+| Slow motion in the free camera | `rts.camera.slow_motion_in_free_camera` | off | on / off | The battle slows down whenever you are in the free camera. Not in co-op battles, where every player's machine runs its own troops (DECISIONS RT4). Personal: saved on this machine only. |
+| Slow motion key | `rts.camera.slow_motion_key_mode` | Press to switch | Press to switch \| Hold | Whether the slow motion key switches slow motion on and off, or slows the battle only while held. Personal: saved on this machine only. |
+| Own fast forward speed | `rts.camera.override_fast_forward` | off | on / off | Fast forward runs at the speed below instead of the game's ten times. Takes effect the next time the game starts. Personal: saved on this machine only. |
+| Fast forward speed | `rts.camera.fast_forward_speed` | 3 | 2 to 10 | Battle speed in fast forward, with the setting above on. Not in co-op battles, where every player's machine runs its own troops (DECISIONS RT4). Personal: saved on this machine only. |
+| Fast forward key | `rts.camera.fast_forward_key_mode` | Press to switch | Press to switch \| Hold | Whether the fast forward key switches fast forward on and off, or speeds the battle only while held. Personal: saved on this machine only. |
+| Fast forward hideouts | `rts.camera.fast_forward_hideout` | Never | Never \| Until the boss fight \| Always | Hideout fights run in fast forward with the AI controlling your character: never, until the duel with the bandit leader, or always. Not in co-op battles, where every player's machine runs its own troops (DECISIONS RT4). Personal: saved on this machine only. |
+| Your ship in the free camera | `rts.camera.ship_control` | The AI | Nobody \| The AI \| You | War Sails: who steers your ship while you are in the free camera. Personal: saved on this machine only. |
+| When you stop steering | `rts.camera.ship_steering` | Nobody | Nobody \| A soldier \| Delegated command | War Sails: who steers your ship when you let go of the helm. Personal: saved on this machine only. |
+| Swap Retreat and Delegate Command | `rts.camera.swap_retreat_delegate` | on | on / off | War Sails: swaps the keys and buttons of the Retreat and Delegate Command orders, so Delegate Command is on F6. Personal: saved on this machine only. |
+| Key: free camera | `rts.camera.key_free_camera` | M | Off \| M \| ' (apostrophe) \| ; (semicolon) \| , (comma) \| . (full stop) \| / (slash) \| [ \| ] \| Home \| End \| Insert \| Delete \| Page Up \| Page Down \| Numpad 0 \| Numpad 5 \| Numpad 6 \| Numpad 7 \| Numpad 8 \| Numpad 9 | Switches between the free camera and your character. Keys typed into a text box (chat) never count. Personal: saved on this machine only. |
+| Key: take over a troop | `rts.camera.key_control_troop` | ' (apostrophe) | Off \| M \| ' (apostrophe) \| ; (semicolon) \| , (comma) \| . (full stop) \| / (slash) \| [ \| ] \| Home \| End \| Insert \| Delete \| Page Up \| Page Down \| Numpad 0 \| Numpad 5 \| Numpad 6 \| Numpad 7 \| Numpad 8 \| Numpad 9 | In the free camera: takes over the troop the camera follows, or the nearest of your troops; with the order menu open, moves the camera to the selected formation. Personal: saved on this machine only. |
+| Key: pick a troop | `rts.camera.key_select_character` | ; (semicolon) | Off \| M \| ' (apostrophe) \| ; (semicolon) \| , (comma) \| . (full stop) \| / (slash) \| [ \| ] \| Home \| End \| Insert \| Delete \| Page Up \| Page Down \| Numpad 0 \| Numpad 5 \| Numpad 6 \| Numpad 7 \| Numpad 8 \| Numpad 9 | Pick a troop with the mouse, to follow it with the camera or take it over. Personal: saved on this machine only. |
+| Key: hide the interface | `rts.camera.key_toggle_hud` | Home | Off \| M \| ' (apostrophe) \| ; (semicolon) \| , (comma) \| . (full stop) \| / (slash) \| [ \| ] \| Home \| End \| Insert \| Delete \| Page Up \| Page Down \| Numpad 0 \| Numpad 5 \| Numpad 6 \| Numpad 7 \| Numpad 8 \| Numpad 9 | Hides and shows the battle interface (Home always brings it back). Personal: saved on this machine only. |
+| Key: pause | `rts.camera.key_pause` | / (slash) | Off \| M \| ' (apostrophe) \| ; (semicolon) \| , (comma) \| . (full stop) \| / (slash) \| [ \| ] \| Home \| End \| Insert \| Delete \| Page Up \| Page Down \| Numpad 0 \| Numpad 5 \| Numpad 6 \| Numpad 7 \| Numpad 8 \| Numpad 9 | Pauses and resumes the battle. Not in co-op battles, where every player's machine runs its own troops (DECISIONS RT4). Personal: saved on this machine only. |
+| Key: slow motion | `rts.camera.key_slow_motion` | , (comma) | Off \| M \| ' (apostrophe) \| ; (semicolon) \| , (comma) \| . (full stop) \| / (slash) \| [ \| ] \| Home \| End \| Insert \| Delete \| Page Up \| Page Down \| Numpad 0 \| Numpad 5 \| Numpad 6 \| Numpad 7 \| Numpad 8 \| Numpad 9 | Slow motion (see Slow motion key). Not in co-op battles, where every player's machine runs its own troops (DECISIONS RT4). Personal: saved on this machine only. |
+| Key: fast forward | `rts.camera.key_fast_forward` | . (full stop) | Off \| M \| ' (apostrophe) \| ; (semicolon) \| , (comma) \| . (full stop) \| / (slash) \| [ \| ] \| Home \| End \| Insert \| Delete \| Page Up \| Page Down \| Numpad 0 \| Numpad 5 \| Numpad 6 \| Numpad 7 \| Numpad 8 \| Numpad 9 | Fast forward (see Fast forward key). Not in co-op battles, where every player's machine runs its own troops (DECISIONS RT4). Personal: saved on this machine only. |
+
+### RTS commands
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| RTS command system | `rts.command.enabled` | on | on / off | RTS Camera's Command System by Li Zhenhuan, built into the mod: select formations with the mouse, order attacks on one enemy formation, queue orders, move formations together, volley fire and formation shape fixes. Off: none of it loads. Takes effect the next time the game starts. Personal: saved on this machine only. |
+| Select formations with the mouse | `rts.command.click_select` | on | on / off | With the order menu open, a middle click on one of your formations selects it (Ctrl adds or removes it). Personal: saved on this machine only. |
+| Attack one enemy formation | `rts.command.attack_formation` | on | on / off | With the order menu open, a middle click on an enemy formation orders the selected formations to charge it (hold Alt to keep their movement order and only focus their attacks). Personal: saved on this machine only. |
+| No attack from formation icons | `rts.command.disable_native_attack` | off | on / off | Clicking an enemy formation's icon no longer orders an attack, so attacks are not ordered by accident. Personal: saved on this machine only. |
+| When the attacked formation is gone | `rts.command.after_target_eliminated` | Hold | Charge \| Hold | What formations ordered to attack one enemy formation do once it is gone: charge the rest, or hold where they are. Personal: saved on this machine only. |
+| Troop highlight (your character) | `rts.command.highlight_character_mode` | Ground marker | None \| Outline \| Ground marker | How selected troops are marked while you command from your character. Personal: saved on this machine only. |
+| Troop highlight (free camera) | `rts.command.highlight_rts_mode` | Ground marker | None \| Outline \| Ground marker | How selected troops are marked while you command from the free camera. Personal: saved on this machine only. |
+| Highlight with the indicator key | `rts.command.highlight_with_indicators` | Always | Never \| In the free camera only \| Always | Whether holding the game's show-indicators key (Alt) also marks the troops. Personal: saved on this machine only. |
+| Highlight troops without a formation | `rts.command.highlight_without_formation` | off | on / off | Troops outside any formation can be marked too. Personal: saved on this machine only. |
+| Movement target (your character) | `rts.command.target_style_character_mode` | New marker only | The game's \| New marker only \| Always visible | How the target of a movement order is shown while you command from your character. Personal: saved on this machine only. |
+| Movement target (free camera) | `rts.command.target_style_rts_mode` | Always visible | The game's \| New marker only \| Always visible | How the target of a movement order is shown while you command from the free camera. Personal: saved on this machine only. |
+| Movement target fade-out | `rts.command.target_fade_out` | 0.5 | 0 to 2 | Seconds the movement target marker takes to fade out. Personal: saved on this machine only. |
+| Order queue: flags | `rts.command.queue_flags` | In the free camera only | Never \| In the free camera only \| Always | When the targets of queued orders (hold Shift while ordering) are marked with flags. Personal: saved on this machine only. |
+| Order queue: arrows | `rts.command.queue_arrows` | In the free camera only | Never \| In the free camera only \| Always | When queued orders are joined by arrows. Personal: saved on this machine only. |
+| Order queue: formation shapes | `rts.command.queue_shapes` | Always | Never \| In the free camera only \| Always | When the formation's shape is shown at each queued movement target. Personal: saved on this machine only. |
+| Move formations as a block | `rts.command.formation_lock` | Unless Alt is held | Never \| While Alt is held \| Unless Alt is held | When moving or turning several formations at once keeps their positions relative to each other. Hold Ctrl while dragging to keep their widths too. Personal: saved on this machine only. |
+| Formations move together | `rts.command.speed_sync` | Wait for the last formation | Off \| Linear \| Catch up \| Wait for the last formation | How formations moved together keep pace: not at all, by adjusting speeds evenly, by letting slower ones catch up, or by waiting for the last one. Personal: saved on this machine only. |
+| Hollow square formation | `rts.command.hollow_square` | on | on / off | Your square formations are hollow, and can be resized. Personal: saved on this machine only. |
+| Square formation corners face out | `rts.command.square_corner_fix` | on | on / off | Soldiers at the corners of a square formation face diagonally outwards, so no side is left open. Personal: saved on this machine only. |
+| Circle formation | `rts.command.circle_spacing` | Tight | Minimum \| Tight \| Loose | How closely soldiers stand in a circle formation. Personal: saved on this machine only. |
+| Own spacing rule for mounted troops | `rts.command.override_mounted_spacing` | off | on / off | Uses the share below instead of the game's: above that share of mounted soldiers, a formation keeps the wider spacing of horsemen. Takes effect the next time the game starts. Personal: saved on this machine only. |
+| Mounted share for wide spacing | `rts.command.mounted_spacing` | 0.1 | 0.01 to 0.5 | With the setting above on: the share of mounted soldiers above which a formation keeps horsemen's spacing (game: 0.1). Personal: saved on this machine only. |
+| Face the enemy at the start | `rts.command.face_enemy_by_default` | off | on / off | Your formations face the enemy when the battle starts. Personal: saved on this machine only. |
+| Clickable order menu | `rts.command.clickable_orders` | off | on / off | Order buttons and troop cards can be clicked with the mouse. This makes the game load every screen from its XML files instead of its built-in versions, which can slow screens down, so it is off by default (DECISIONS RT6). Takes effect the next time the game starts. Personal: saved on this machine only. |
+| Clickable order menu: pick targets | `rts.command.clickable_orders_targets` | off | on / off | With the clickable order menu: hold Alt while giving a facing or engage order, then click its target. Personal: saved on this machine only. |
+| Engage order for throwers | `rts.command.throwing_fix` | on | on / off | Formations with throwing weapons keep their distance under the Engage order and throw, instead of running into melee. Personal: saved on this machine only. |
+| Engage order for throwers: AI too | `rts.command.throwing_fix_ai` | off | on / off | The setting above applies to the AI's formations too. Personal: saved on this machine only. |
+| Throwers needed | `rts.command.thrower_ratio` | 0.5 | 0 to 1 | Share of a formation that must carry throwing weapons for it to keep its distance. Personal: saved on this machine only. |
+| Throwing ammunition needed | `rts.command.remaining_ammo_ratio` | 0.1 | 0 to 1 | Share of their throwing weapons the throwers must have left for the formation to keep its distance. Personal: saved on this machine only. |
+| Closer as ammunition runs out | `rts.command.shorten_range` | off | on / off | The less throwing ammunition is left, the closer the formation stands. Personal: saved on this machine only. |
+| Defensive hold order | `rts.command.defensive_hold` | off | on / off | Adds an order that keeps troops in a shield wall or square in place with their shields up, instead of leaving the line to fight. Personal: saved on this machine only. |
+| Defensive hold: strike back | `rts.command.attack_if_hit` | on | on / off | Troops on defensive hold attack an enemy who hits them. Personal: saved on this machine only. |
+| Volley fire | `rts.command.volley` | on | on / off | Ranged formations can fire in volleys: auto volley (they fire together when most are ready), manual volley (they fire on your command), and the volley fire key. Personal: saved on this machine only. |
+| Volley: aim while waiting | `rts.command.volley_pre_aim` | In auto and manual volley | In auto volley only \| In auto and manual volley | Whether archers keep aiming while they wait for the volley. Personal: saved on this machine only. |
+| Auto volley: ready share | `rts.command.volley_ready_ratio` | 0.8 | 0.1 to 1 | Share of the formation that must be ready before an auto volley. Personal: saved on this machine only. |
+| Volley: longest aim | `rts.command.volley_max_aim_time` | 1.5 | 0.1 to 10 | Seconds archers aim before they lower their bows while waiting. Personal: saved on this machine only. |
+| Auto volley for bows and crossbows | `rts.command.auto_volley_bows` | on | on / off | Formations with bows or crossbows start in auto volley. Personal: saved on this machine only. |
+| Auto volley for throwers | `rts.command.auto_volley_thrown` | off | on / off | Formations with throwing weapons start in auto volley. Personal: saved on this machine only. |
+| Keep orders while disembarking | `rts.command.disembark_fix` | on | on / off | War Sails: troops rejoining their formation as they leave a ship in a naval raid keep its land movement order. Personal: saved on this machine only. |
+| Key: auto volley | `rts.command.key_auto_volley` | Insert | Off \| M \| ' (apostrophe) \| ; (semicolon) \| , (comma) \| . (full stop) \| / (slash) \| [ \| ] \| Home \| End \| Insert \| Delete \| Page Up \| Page Down \| Numpad 0 \| Numpad 5 \| Numpad 6 \| Numpad 7 \| Numpad 8 \| Numpad 9 | Switches auto volley for the selected ranged formations. Personal: saved on this machine only. |
+| Key: manual volley | `rts.command.key_manual_volley` | Delete | Off \| M \| ' (apostrophe) \| ; (semicolon) \| , (comma) \| . (full stop) \| / (slash) \| [ \| ] \| Home \| End \| Insert \| Delete \| Page Up \| Page Down \| Numpad 0 \| Numpad 5 \| Numpad 6 \| Numpad 7 \| Numpad 8 \| Numpad 9 | Switches manual volley for the selected ranged formations. Personal: saved on this machine only. |
+| Key: volley fire | `rts.command.key_volley_fire` | End | Off \| M \| ' (apostrophe) \| ; (semicolon) \| , (comma) \| . (full stop) \| / (slash) \| [ \| ] \| Home \| End \| Insert \| Delete \| Page Up \| Page Down \| Numpad 0 \| Numpad 5 \| Numpad 6 \| Numpad 7 \| Numpad 8 \| Numpad 9 | Orders the selected formations in manual volley to fire. Personal: saved on this machine only. |
 <!-- SETTINGS:END -->
 
 ## Logs and troubleshooting
@@ -979,6 +1105,11 @@ Every setting, with its console key, default and range (generated from the mod's
   machines disagree.
 - Coop's own logs are `Coop_client.log` and `Coop_server.log` in the game's `bin\Win64_Shipping_Client` folder.
   They start over each time the game starts.
+- Lag in battles (1.7.4): after each battle the mod's log has a line starting `[perf]`: frames per second, how many
+  frames were slow, the number of soldiers, how long the game's own battle simulation took each frame, and how close
+  the camera was to the crowd (`general.perf_log`): the same battle runs much faster watched from above than from inside
+  the fighting. With `general.perf_profile` on, the line also lists the mod's own cost. In co-op, both
+  players' lines together show where a slow battle came from; [LAG.md](LAG.md) explains the numbers.
 - After a crash, run `ScarcityAndSteel-CrashReport.exe` (the host sends it to the friend like the setup) **before
   starting the game again**, and send the zip it saves on the Desktop (`ScarcityAndSteel-CrashReport-<date>_<time>.zip`,
   usually under 1 MB). It takes Bannerlord's, Scarcity & Steel's and Coop's logs, Coop's and Bannerlord's crash
@@ -1006,5 +1137,9 @@ and returns every rule to vanilla from then on.
 
 ## Credits and licences
 
-Scarcity & Steel is original work; it contains no code or assets from other mods. It bundles Harmony 2.4.2
-(MIT licence, © Andreas Pardeike); see `THIRD-PARTY-NOTICES.txt` in the module folder.
+Scarcity & Steel is original work, with one exception: since 1.7.4 it carries **RTS Camera and RTS Camera Command
+System v5.5.5 by Li Zhenhuan** (MIT licence, © 2020 Li Zhenhuan; https://github.com/lzh-mb-mod/RTSCamera), built from
+their source with the changes the mod needs, together with their MissionLibrary. Parts of that source are adapted from
+Bannerlord's own code; those remain TaleWorlds' and are not covered by the MIT licence, as in the original. The mod
+also bundles Harmony 2.4.2 (MIT licence, © Andreas Pardeike). Both licences, in full, are in `THIRD-PARTY-NOTICES.txt`
+in the module folder.

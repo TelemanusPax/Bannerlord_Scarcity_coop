@@ -78,7 +78,7 @@ namespace RTSCamera.Patch
 
         private static bool ShouldHideFormationMarker(Formation f)
         {
-            if (RTSCameraLogic.Instance.SwitchFreeCameraLogic.IsSpectatorCamera)
+            if ((RTSCameraLogic.Instance?.SwitchFreeCameraLogic.IsSpectatorCamera ?? false))
                 return false;
             var mainAgent = Agent.Main;
             if (mainAgent == null)

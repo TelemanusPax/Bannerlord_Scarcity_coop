@@ -4,10 +4,11 @@ A one-page map of the mod for reviewing features and for new sessions. The detai
 
 **What it is:** an overhaul for Mount & Blade II: Bannerlord **v1.5.7**, built for a two-player campaign with
 **Bannerlord Coop v0.1.8** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
-campaigns like a real commander. Every feature has an on/off switch and every number is a setting (408 settings in
-19 areas); the defaults are the design values. The only dependencies are the official modules (Harmony is bundled).
+campaigns like a real commander. Every feature has an on/off switch and every number is a setting (497 settings in
+21 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
+bundled).
 
-**Status (2026-12-13):** version **1.7.3**, mod build 680b019e. Players get it only through
+**Status (2026-12-14):** version **1.7.4**, mod build 92f6d05c. Players get it only through
 `artifacts\setup\ScarcityAndSteel-Setup.exe`. The game runs are automated; most two-player co-op features have
 never been played: see COMPATIBILITY.md, "Testing status".
 
@@ -29,6 +30,8 @@ never been played: see COMPATIBILITY.md, "Testing status".
 | Sieges | Assault defenders x1.25 health and x1.1 damage; auto-resolve at 1:2; patient AI besiegers; defenders' ammunition x4-x8 by wall level; gentler hand stones | `siege.*` | siege.md |
 | Towns | A tournament in every town, the arena's tournament list, three prizes, bigger bets, trade tips, building levels on nameplates | `towns.*` | towns.md |
 | Co-op | March together, merged families, tournament duels, sieges together, fixes for stray spawns and AI item pickups in co-op battles; recruiting rights and skill requests between players | `coop.*` | coop.md |
+| RTS camera (1.7.4) | RTS Camera and its Command System built in (MIT, Li Zhenhuan): free camera, orders from it, taking over a troop, time controls (single-player), hide the interface; when your character falls you keep commanding your formations from the camera, in co-op too | `rts.*` (personal) | DECISIONS RT1-RT7 |
+| Battle performance (1.7.4) | A `[perf]` line per battle in the log (fps, slow frames, soldiers, the game's own tick); an optional profile of the mod's own cost. LAG.md has the measurements | `general.perf_*` | DECISIONS PF1-PF4, LAG.md |
 | Settings, interface | Settings window (main menu, Esc menu, Ctrl+F10). Your settings apply to every campaign you play or host; in someone else's co-op game the host's apply (DECISIONS S14) | `ui.*` (personal) | skills-ui.md |
 | Saves | Long saved state is split so saves load; saves broken by 1.2.0-1.4.0 are repaired (S12-S13) | – | DECISIONS S12-S13 |
 
@@ -46,14 +49,16 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 
 | Path | What |
 |---|---|
-| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,592 tests) |
+| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,617 tests) |
 | `src/ScarcityAndSteel` | The game module: `Features/<Area>/` (Harmony patches, campaign behaviours, mission logic, Gauntlet windows), `Infrastructure/` (FeatureHost, SettingsService, NetworkRole, Log, console commands) |
+| `src/ScarcityAndSteel.Rts` | RTS Camera, its Command System and MissionLibrary (MIT, from upstream commit e383f3c; changes marked "Scarcity & Steel"), built as four `ScarcityAndSteel.Rts*.dll`; `ScarcityAndSteel/RtsHost.cs` is the seam the mod configures (`Features/Rts/RtsBridge.cs`) |
 | `module/ScarcityAndSteel` | SubModule.xml, GUI prefabs, ModuleData |
 | `src/ScarcityAndSteel.Setup`, `src/ScarcityAndSteel.CrashReport` | The two exes players get (below) |
 | `tools/` | The automated game test, the offline checks and the doc generator (below) |
 | README.md | Player-facing description of every feature and setting |
 | DECISIONS.md | Every design decision, with ids (S14, SG9, ...) and the reason |
 | COMPATIBILITY.md | How each feature behaves in co-op, plus the testing status per version |
+| LAG.md | Battle lag: the cause, measurements per setup and battle size, what changed and what is left |
 | PLAYTEST.md, PROGRESS.md | Checklists per version; the work log, newest first, ending in "Next" |
 | docs/DEV_GUIDE.md | Architecture, conventions and Coop facts |
 
@@ -78,10 +83,12 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
   unlisted Coop server. It can fight scripted field battles and siege assaults and screenshot the mod's windows. It
   ends with a RESULT PASS or FAIL line: errors, Harmony patches applied, and an in-memory save read back. It never
   saves: it checks the save folder and puts back anything changed. It also lowers the graphics for the run and puts
-  them back afterwards.
-- **Offline checks:** `tools/dev/check-patches.ps1` applies all 70 Harmony patch classes to the game's DLLs outside
-  the game. `tools/dev/check-coop.ps1` lists the 15 methods both Coop and the mod patch, and confirms that no prefix
-  of ours can skip Coop's patch.
+  them back afterwards. A field battle also checks the RTS camera (an order from the free camera, then the
+  character falls and command must carry on). `-Perf -BattleSizes 800,1000` fights measured battles at normal speed
+  (`-Vanilla` with the mod's features off, `-Profile` with the mod's cost, `-NoRts` without the RTS camera).
+- **Offline checks:** `tools/dev/check-patches.ps1` applies all 71 Harmony patch classes and the RTS camera's 59
+  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 15 methods both Coop and the mod patch,
+  and confirms that no prefix of ours (RTS camera included) can skip Coop's patch.
 - **Settings system:** one catalogue (key, default, range, label, help) drives the settings window, `settings.ini`
   (rewritten at start-up with every description), the `sns.*` console commands, the docs (`tools/gen-docs.ps1`
   writes docs/SETTINGS.md and README's tables) and the fingerprint shown when a player joins.

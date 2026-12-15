@@ -14,10 +14,16 @@
     <DebugType>portable</DebugType>
     <ModuleSource>$(MSBuildThisFileDirectory)..\..\module\$(ModuleId)</ModuleSource>
     <ModuleStage>$(ArtifactsRoot)\module\$(ModuleId)</ModuleStage>
+    <RtsModules>$(MSBuildThisFileDirectory)..\ScarcityAndSteel.Rts</RtsModules>
+    <RtsLibraryAssets>$(RtsModules)\library\mission-library\source\MissionSharedLibrary\assets</RtsLibraryAssets>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ScarcityAndSteel.Core\ScarcityAndSteel.Core.csproj" />
+    <!-- RTS Camera and its Command System, built from the MIT-licensed import in src\ScarcityAndSteel.Rts (DECISIONS RT1). -->
+    <!-- Both carry their own copy of MissionSharedLibrary, so the mod names its types through these aliases. -->
+    <ProjectReference Include="..\ScarcityAndSteel.Rts\ScarcityAndSteel.RtsCamera.csproj" Aliases="global,RtsCameraAsm" />
+    <ProjectReference Include="..\ScarcityAndSteel.Rts\ScarcityAndSteel.RtsCommand.csproj" Aliases="global,RtsCommandAsm" />
     <!-- Same Harmony build Coop v0.1.7/v0.1.8 ships (0Harmony 2.4.2.0, net472), so the two never conflict. -->
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
   </ItemGroup>
@@ -38,15 +44,33 @@
   </Target>
 
   <!-- Assemble the complete module folder (static content + binaries for client and server builds). -->
+  <ItemGroup>
+    <_RtsAssembly Include="ScarcityAndSteel.RtsLibrary;ScarcityAndSteel.RtsAgent;ScarcityAndSteel.RtsCamera;ScarcityAndSteel.RtsCommand" />
+  </ItemGroup>
+
   <Target Name="StageModule" AfterTargets="Build">
     <ItemGroup>
       <_ModuleContent Include="$(ModuleSource)\**\*" />
       <_ModuleBinaries Include="$(TargetDir)$(AssemblyName).dll;$(TargetDir)$(AssemblyName).pdb;$(TargetDir)ScarcityAndSteel.Core.dll;$(TargetDir)ScarcityAndSteel.Core.pdb;$(TargetDir)0Harmony.dll" />
+      <_ModuleBinaries Include="@(_RtsAssembly->'$(TargetDir)%(Identity).dll');@(_RtsAssembly->'$(TargetDir)%(Identity).pdb')" />
+      <!-- RTS Camera's module files, taken from the unmodified import and given names that cannot clash with the mod's own. -->
+      <_RtsCameraPrefab Include="$(RtsModules)\RTSCamera\Modules\RTSCamera\GUI\Prefabs\**\*.xml" />
+      <_RtsCommandPrefab Include="$(RtsModules)\RTSCamera.CommandSystem\Modules\RTSCamera.CommandSystem\GUI\Prefabs\**\*.xml" />
+      <_RtsLanguage Include="$(RtsModules)\RTSCamera\Modules\RTSCamera\ModuleData\Languages\**\*.xml;$(RtsModules)\RTSCamera.CommandSystem\Modules\RTSCamera.CommandSystem\ModuleData\Languages\**\*.xml;$(RtsLibraryAssets)\ModuleData\Languages\**\*.xml" Exclude="$(RtsModules)\**\language_data.xml;$(RtsLibraryAssets)\**\language_data.xml" />
     </ItemGroup>
     <RemoveDir Directories="$(ModuleStage)" />
     <Copy SourceFiles="@(_ModuleContent)" DestinationFiles="@(_ModuleContent->'$(ModuleStage)\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="@(_ModuleBinaries)" DestinationFolder="$(ModuleStage)\bin\Win64_Shipping_Client" Condition="Exists('%(FullPath)')" />
     <Copy SourceFiles="@(_ModuleBinaries)" DestinationFolder="$(ModuleStage)\bin\Win64_Shipping_Server" Condition="Exists('%(FullPath)')" />
+    <Copy SourceFiles="@(_RtsCameraPrefab)" DestinationFiles="@(_RtsCameraPrefab->'$(ModuleStage)\GUI\Prefabs\RtsCamera\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_RtsCommandPrefab)" DestinationFiles="@(_RtsCommandPrefab->'$(ModuleStage)\GUI\Prefabs\RtsCommand\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="$(RtsLibraryAssets)\GUI\Brushes\MissionLibraryBrushes.xml" DestinationFiles="$(ModuleStage)\GUI\Brushes\RtsLibraryBrushes.xml" />
+    <Copy SourceFiles="@(_RtsLanguage)" DestinationFiles="@(_RtsLanguage->'$(ModuleStage)\ModuleData\Languages\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="$(RtsModules)\RTSCamera\Modules\RTSCamera\ModuleData\module_strings.xml" DestinationFiles="$(ModuleStage)\ModuleData\rts_camera_strings.xml" />
+    <Copy SourceFiles="$(RtsModules)\RTSCamera.CommandSystem\Modules\RTSCamera.CommandSystem\ModuleData\module_strings.xml" DestinationFiles="$(ModuleStage)\ModuleData\rts_command_strings.xml" />
+    <Copy SourceFiles="$(RtsLibraryAssets)\ModuleData\MissionLibrary.xml" DestinationFiles="$(ModuleStage)\ModuleData\rts_library_strings.xml" />
+    <Copy SourceFiles="$(RtsModules)\RTSCamera.CommandSystem\Modules\RTSCamera.CommandSystem\AssetPackages\pack0.tpac" DestinationFolder="$(ModuleStage)\AssetPackages" />
+    <Copy SourceFiles="$(RtsModules)\RTSCamera.CommandSystem\Modules\RTSCamera.CommandSystem\Prefabs\rts_command_prefabs.xml" DestinationFolder="$(ModuleStage)\Prefabs" />
     <Message Importance="high" Text="Module staged: $(ModuleStage)" />
   </Target>
 </Project>

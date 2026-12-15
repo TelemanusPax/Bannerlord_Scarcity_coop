@@ -1,4 +1,5 @@
-﻿using TaleWorlds.MountAndBlade.View;
+﻿using ScarcityAndSteel.Rts;
+using TaleWorlds.MountAndBlade.View;
 using TaleWorlds.MountAndBlade.View.MissionViews;
 
 namespace MissionLibrary.Controller.MissionBehaviors
@@ -10,6 +11,9 @@ namespace MissionLibrary.Controller.MissionBehaviors
         {
             base.OnCreated();
 
+            // Scarcity & Steel: nothing to add while no RTS part runs (both switched off, or the standalone RTS Camera is loaded).
+            if (RtsHost.Hosted && !RtsHost.Started)
+                return;
             Global.GetInstance<AMissionStartingManager>().OnCreated(this);
         }
 
@@ -17,7 +21,8 @@ namespace MissionLibrary.Controller.MissionBehaviors
         {
             base.OnPreMissionTick(dt);
 
-            Global.GetInstance<AMissionStartingManager>().OnPreMissionTick(this, dt);
+            if (!RtsHost.Hosted || RtsHost.Started)
+                Global.GetInstance<AMissionStartingManager>().OnPreMissionTick(this, dt);
 
             var self = Mission.GetMissionBehavior<AddMissionBehaviourView>();
             if (self == this)

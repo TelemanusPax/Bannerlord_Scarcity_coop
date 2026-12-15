@@ -71,6 +71,25 @@ namespace ScarcityAndSteel.Infrastructure
             else if (NetworkRole.IsAuthority) Settings.Replace(values, "the main-menu settings, read again (" + path + ")");
         }
 
+        /// <summary>
+        /// Raised (on the caller's thread) when this machine's local defaults change: the personal settings (Interface,
+        /// RTS camera, RTS commands) are read from them even inside a campaign and on co-op clients, where
+        /// <see cref="Settings.Changed"/> does not fire for them.
+        /// </summary>
+        public static event Action LocalDefaultsChanged;
+
+        private static void RaiseLocalDefaultsChanged()
+        {
+            try
+            {
+                LocalDefaultsChanged?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("settings", ex, "LocalDefaultsChanged handler");
+            }
+        }
+
         public static bool SaveLocalDefaults(SettingsValues values, out string error)
         {
             error = null;
@@ -80,6 +99,7 @@ namespace ScarcityAndSteel.Infrastructure
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 File.WriteAllText(path, values.Serialize(true), new UTF8Encoding(false));
                 LocalDefaults = values;
+                RaiseLocalDefaultsChanged();
                 if (!InCampaign) Settings.Replace(values, "local defaults (edited)");
                 else if (NetworkRole.IsAuthority) Settings.Replace(values, "the main-menu settings (edited in the campaign)");
                 return true;

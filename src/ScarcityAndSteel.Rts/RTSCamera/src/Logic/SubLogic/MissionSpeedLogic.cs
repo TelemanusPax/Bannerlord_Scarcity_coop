@@ -1,4 +1,5 @@
-﻿using MissionLibrary.Event;
+﻿using ScarcityAndSteel.Rts;
+using MissionLibrary.Event;
 using MissionSharedLibrary.Utilities;
 using RTSCamera.CampaignGame.Behavior;
 using RTSCamera.Config;
@@ -55,7 +56,7 @@ namespace RTSCamera.Logic.SubLogic
         {
             if (freeCamera)
             {
-                if (_config.SlowMotionOnRtsView && !CommandBattleBehavior.CommandMode && !_config.SlowMotionMode)
+                if (_config.SlowMotionOnRtsView && !CommandBattleBehavior.CommandMode && !_config.SlowMotionMode && RtsHost.AllowsTimeControls())
                 {
                     SetSlowMotionMode(true);
                     _slowMotionByRTSView = true;
@@ -74,6 +75,14 @@ namespace RTSCamera.Logic.SubLogic
                 return;
             }
 
+            // Scarcity & Steel (DECISIONS RT4): no pause, slow motion or fast forward in co-op battles, where every
+            // machine runs its own troops and a slowed or paused one would fall out of step with the others.
+            if (!RtsHost.AllowsTimeControls())
+            {
+                if (_config.SlowMotionMode)
+                    SetSlowMotionMode(false);
+                return;
+            }
             if (RTSCameraGameKeyCategory.GetKey(GameKeyEnum.Pause).IsKeyPressedInOrder())
             {
                 if (Mission.IsFastForward)

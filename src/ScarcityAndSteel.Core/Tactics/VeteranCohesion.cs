@@ -98,5 +98,46 @@ namespace ScarcityAndSteel.Core.Tactics
 
             if (limitIsMultiplier && desiredSpeed > cap) desiredSpeed = cap;
         }
+
+        /// <summary>A veteran's own formation around it: soldiers near, within the isolation radius, and the others' centre.</summary>
+        public struct Around
+        {
+            public int Near;
+            public int WithinIsolated;
+            public int Group;
+            public float SumX;
+            public float SumY;
+        }
+
+        /// <summary>
+        /// One look at the soldiers of a veteran's formation, from their positions read once per check (DECISIONS PF2): how
+        /// many are within <paramref name="radius"/>, within <see cref="IsolatedRadii"/> radii, and the sum of the positions
+        /// of those within <see cref="GroupRadii"/> radii. <paramref name="self"/> (the veteran's own index) is skipped.
+        /// </summary>
+        public static Around CountAround(float[] xs, float[] ys, int count, int self, float x, float y, float radius)
+        {
+            var around = new Around();
+            var groupRadius = radius * (float)GroupRadii;
+            var isolatedRadius = radius * (float)IsolatedRadii;
+            var nearSq = radius * radius;
+            var isolatedSq = isolatedRadius * isolatedRadius;
+            var groupSq = groupRadius * groupRadius;
+            for (var i = 0; i < count; i++)
+            {
+                if (i == self) continue;
+                var dx = xs[i] - x;
+                var dy = ys[i] - y;
+                var distanceSq = dx * dx + dy * dy;
+                if (distanceSq > groupSq) continue;
+                around.Group++;
+                around.SumX += xs[i];
+                around.SumY += ys[i];
+                if (distanceSq > isolatedSq) continue;
+                around.WithinIsolated++;
+                if (distanceSq <= nearSq) around.Near++;
+            }
+
+            return around;
+        }
     }
 }

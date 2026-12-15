@@ -1,4 +1,5 @@
-﻿using MissionSharedLibrary.Utilities;
+﻿using ScarcityAndSteel.Rts;
+using MissionSharedLibrary.Utilities;
 using RTSCamera.CampaignGame.Behavior;
 using RTSCamera.Config;
 using TaleWorlds.Core;
@@ -67,7 +68,8 @@ namespace RTSCamera.Logic.SubLogic
 
         private bool CanControl(Agent agent)
         {
-            return agent.IsHuman && agent.IsActive();
+            // Scarcity & Steel (DECISIONS RT3): never an agent another co-op player's machine runs.
+            return agent.IsHuman && agent.IsActive() && RtsHost.AllowsControl(agent);
         }
     }
 }

@@ -1,3 +1,4 @@
+using ScarcityAndSteel.Rts;
 using MissionLibrary.Controller;
 using MissionSharedLibrary.Controller;
 using MissionSharedLibrary.View.HotKey;
@@ -11,6 +12,9 @@ namespace MissionSharedLibrary.View
     {
         public override void OnCreated(MissionView entranceView)
         {
+            // Scarcity & Steel: no in-battle options menu (the L key); the options are in the mod's settings screen.
+            if (RtsHost.Hosted)
+                return;
             AddMenuViews(entranceView);
         }
 

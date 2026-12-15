@@ -48,6 +48,17 @@ namespace ScarcityAndSteel.Features.Cavalry
         private int[] _fileOut = new int[64];
         private int[] _rankOut = new int[64];
 
+        // Every rider's position and team, read once per update when a threat check needs them (DECISIONS PF3).
+        private float[] _threatX = new float[256];
+        private float[] _threatY = new float[256];
+        private int[] _threatTeam = new int[256];
+        private bool[] _threatEnemy = new bool[8];
+        private Team[] _threatTeams = new Team[8];
+        private int _threatCount;
+        private int _threatTeamCount;
+        private int _threatStamp = -1;
+        private Team _threatAsking;
+
         private CavalryTuning _t;
         private float _nextTick;
         private int _tick;
@@ -545,9 +556,74 @@ namespace ScarcityAndSteel.Features.Cavalry
         {
             var need = Math.Max(1, _t.ThreatCount);
             var team = f.Team;
-            if (CavalryAgents.CountEnemies(mission, team, f.CachedAveragePosition, _t.ThreatRadius, true, need) >= need) return true;
-            return s.Machine.Phase == CyclePhase.Regrouping &&
-                   CavalryAgents.CountEnemies(mission, team, s.Reform, _t.ThreatRadius, true, need) >= need;
+            if (!PrepareThreats(mission, team)) return false;
+            if (CountThreats(f.CachedAveragePosition, need) >= need) return true;
+            return s.Machine.Phase == CyclePhase.Regrouping && CountThreats(s.Reform, need) >= need;
+        }
+
+        private int CountThreats(Vec2 point, int need)
+            => ThreatCount.CountWithin(_threatX, _threatY, _threatTeam, _threatCount, _threatEnemy, point.x, point.y, _t.ThreatRadius, need);
+
+        /// <summary>
+        /// Reads every rider's position and team once per update, then marks which teams are enemies of
+        /// <paramref name="team"/>. Same answer as a nearby-soldier search for mounted enemies, without walking the field
+        /// once per check (the game's proximity map only covers 15 m; the threat distance is 35 m).
+        /// </summary>
+        private bool PrepareThreats(Mission mission, Team team)
+        {
+            if (team == null) return false;
+            if (_threatStamp != _tick)
+            {
+                _threatStamp = _tick;
+                _threatAsking = null;
+                _threatCount = 0;
+                var teams = mission.Teams;
+                _threatTeamCount = Math.Min(teams.Count, _threatTeams.Length);
+                for (var i = 0; i < _threatTeamCount; i++) _threatTeams[i] = teams[i];
+                var agents = mission.Agents;
+                for (var i = 0; i < agents.Count; i++)
+                {
+                    var a = agents[i];
+                    if (a == null || !a.HasMount || !a.IsActive()) continue;
+                    var index = TeamIndex(a.Team);
+                    if (index < 0) continue;
+                    if (_threatCount == _threatX.Length)
+                    {
+                        Array.Resize(ref _threatX, _threatCount * 2);
+                        Array.Resize(ref _threatY, _threatCount * 2);
+                        Array.Resize(ref _threatTeam, _threatCount * 2);
+                    }
+
+                    var p = a.Position;
+                    _threatX[_threatCount] = p.x;
+                    _threatY[_threatCount] = p.y;
+                    _threatTeam[_threatCount] = index;
+                    _threatCount++;
+                }
+            }
+
+            if (!ReferenceEquals(_threatAsking, team))
+            {
+                _threatAsking = team;
+                for (var i = 0; i < _threatTeamCount; i++)
+                {
+                    var other = _threatTeams[i];
+                    _threatEnemy[i] = other != null && !ReferenceEquals(other, team) && other.IsEnemyOf(team);
+                }
+            }
+
+            return true;
+        }
+
+        private int TeamIndex(Team team)
+        {
+            if (team == null) return -1;
+            for (var i = 0; i < _threatTeamCount; i++)
+            {
+                if (ReferenceEquals(_threatTeams[i], team)) return i;
+            }
+
+            return -1;
         }
 
         private bool Pushing(Mission mission, Agent a, ref RiderRecord r, Vec2 pos, Vec2 axis, float now)

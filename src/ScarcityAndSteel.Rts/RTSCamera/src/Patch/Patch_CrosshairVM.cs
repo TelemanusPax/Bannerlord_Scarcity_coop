@@ -48,7 +48,7 @@ namespace RTSCamera.Patch
         public static bool Prefix_ShowHitMarker()
         {
             // Hide hit marker in spectator camera.
-            if (RTSCameraLogic.Instance.SwitchFreeCameraLogic.IsSpectatorCamera)
+            if ((RTSCameraLogic.Instance?.SwitchFreeCameraLogic.IsSpectatorCamera ?? false))
                 return false;
             return true;
         }
@@ -56,7 +56,7 @@ namespace RTSCamera.Patch
         public static void Postfix_SetReloadProperties(CrosshairVM __instance)
         {
             // Hide reload phases in spectator camera.
-            if (RTSCameraLogic.Instance.SwitchFreeCameraLogic.IsSpectatorCamera)
+            if ((RTSCameraLogic.Instance?.SwitchFreeCameraLogic.IsSpectatorCamera ?? false))
             {
                 __instance.IsReloadPhasesVisible = false;
             }
@@ -65,7 +65,7 @@ namespace RTSCamera.Patch
         public static bool Prefix_SetArrowProperties(CrosshairVM __instance)
         {
             // Hide attack direction arrow in spectator camera.
-            if (RTSCameraLogic.Instance.SwitchFreeCameraLogic.IsSpectatorCamera)
+            if ((RTSCameraLogic.Instance?.SwitchFreeCameraLogic.IsSpectatorCamera ?? false))
             {
                 __instance.TopArrowOpacity = 0;
                 __instance.BottomArrowOpacity = 0;

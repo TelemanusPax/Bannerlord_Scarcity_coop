@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- RTS Camera's agent component (upstream RTSCameraAgentComponent.dll). -->
+  <Import Project="Rts.props" />
+  <PropertyGroup>
+    <AssemblyName>ScarcityAndSteel.RtsAgent</AssemblyName>
+    <RootNamespace>RTSCameraAgentComponent</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="RTSCameraAgentComponent\src\**\*.cs" />
+    <ProjectReference Include="ScarcityAndSteel.RtsLibrary.csproj" />
+  </ItemGroup>
+</Project>

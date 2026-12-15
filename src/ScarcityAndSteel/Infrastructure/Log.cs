@@ -18,7 +18,17 @@ namespace ScarcityAndSteel.Infrastructure
         private static readonly object Gate = new object();
         private static readonly ConcurrentQueue<string> ScreenQueue = new ConcurrentQueue<string>();
         private static readonly HashSet<string> ReportedFeatures = new HashSet<string>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, Repeat> Repeats = new Dictionary<string, Repeat>(StringComparer.Ordinal);
         private static string _path;
+
+        /// <summary>
+        /// The same error (feature, place and exception type) is written out in full this many times a session; after that
+        /// it is only counted, with a line every <see cref="RepeatSummarySeconds"/> (DECISIONS PF4). An error repeating every
+        /// frame in a battle would otherwise build and write a stack trace each time.
+        /// </summary>
+        private const int FullRepeats = 3;
+
+        private const double RepeatSummarySeconds = 30;
         private static int _errorCount;
 
         public static string FilePath => _path;
@@ -87,7 +97,43 @@ namespace ScarcityAndSteel.Infrastructure
         public static void Error(string feature, Exception ex, string where = null)
         {
             System.Threading.Interlocked.Increment(ref _errorCount);
-            var text = "[" + feature + "]" + (where != null ? " " + where : string.Empty) + ": " + ex;
+            var place = "[" + feature + "]" + (where != null ? " " + where : string.Empty);
+            var key = place + "|" + (ex == null ? "?" : ex.GetType().FullName);
+            int count, summary = 0;
+            lock (Gate)
+            {
+                if (!Repeats.TryGetValue(key, out var repeat))
+                {
+                    repeat = new Repeat();
+                    Repeats[key] = repeat;
+                }
+
+                count = ++repeat.Count;
+                if (count > FullRepeats)
+                {
+                    repeat.Suppressed++;
+                    var now = DateTime.UtcNow;
+                    if ((now - repeat.LastSummary).TotalSeconds >= RepeatSummarySeconds)
+                    {
+                        summary = repeat.Suppressed;
+                        repeat.Suppressed = 0;
+                        repeat.LastSummary = now;
+                    }
+                }
+            }
+
+            if (count > FullRepeats)
+            {
+                if (summary > 0)
+                {
+                    Write("ERROR", place + ": the same " + (ex == null ? "error" : ex.GetType().Name) + " again, " + summary +
+                                   " more time(s); repeats are counted, not written out (" + count + " so far): " + ex?.Message);
+                }
+
+                return;
+            }
+
+            var text = place + ": " + ex + (count == FullRepeats ? Environment.NewLine + "(further repeats of this error are counted, not written out)" : string.Empty);
             Write("ERROR", text);
             try
             {
@@ -112,6 +158,13 @@ namespace ScarcityAndSteel.Infrastructure
         {
             System.Threading.Interlocked.Increment(ref _errorCount);
             Write("ERROR", "[" + feature + "] " + message);
+        }
+
+        private sealed class Repeat
+        {
+            public int Count;
+            public int Suppressed;
+            public DateTime LastSummary;
         }
 
         /// <summary>Called every frame on the main thread to show queued error messages.</summary>

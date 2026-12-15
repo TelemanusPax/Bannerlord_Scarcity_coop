@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- RTS Camera (upstream RTSCamera.dll), with its own copy of MissionSharedLibrary as upstream builds it. -->
+  <Import Project="Rts.props" />
+  <PropertyGroup>
+    <AssemblyName>ScarcityAndSteel.RtsCamera</AssemblyName>
+    <RootNamespace>RTSCamera</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="RTSCamera\src\**\*.cs" />
+    <Compile Include="library\mission-library\source\MissionSharedLibrary\src\**\*.cs" />
+    <ProjectReference Include="ScarcityAndSteel.RtsLibrary.csproj" />
+    <ProjectReference Include="ScarcityAndSteel.RtsAgent.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,7 +1,7 @@
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/check-patches.ps1 [-ModuleBin <dir>]
 #
-# Static check that every Harmony patch class in ScarcityAndSteel.dll binds to the INSTALLED game assemblies, without
-# launching the game. It loads the game's DLLs, our DLL and our bundled 0Harmony into this throwaway PowerShell process
+# Static check that every Harmony patch class in ScarcityAndSteel.dll, and every patch of the built-in RTS Camera and
+# Command System (rts-patches.ps1), binds to the INSTALLED game assemblies, without launching the game. It loads the game's DLLs, our DLL and our bundled 0Harmony into this throwaway PowerShell process
 # and applies each patch class exactly as FeatureHost.Load does (Harmony.CreateClassProcessor(type).Patch()).
 # Nothing is written to the game folder or to the mod's log (Log.Init is never called).
 #
@@ -84,6 +84,12 @@ foreach ($t in $patchTypes) {
         "FAIL  " + $t.FullName + ": " + $ex.GetType().Name + ": " + $ex.Message
     }
 }
+# The built-in RTS Camera (DECISIONS RT1): its patches are applied by hand, as its submodules do at start.
+. (Join-Path $PSScriptRoot 'rts-patches.ps1')
+$rts = Invoke-RtsPatches -Harmony $harmony -ModuleBin $ModuleBin -Game $Game
+""
+"RTS Camera and Command System (applied by hand, as their submodules do):"
+$rts.Lines | ForEach-Object { "  $_" }
 if ($CoopBin) {
     $flags = [System.Reflection.BindingFlags]'Public,NonPublic,Static'
     $chat = $mod.GetType('ScarcityAndSteel.Features.Recruitment.CoopChat', $true)
@@ -96,7 +102,14 @@ if ($CoopBin) {
 }
 ""
 "Patched game methods:"
-foreach ($m in $harmony.GetPatchedMethods()) { "  " + $m.DeclaringType.FullName + "." + $m.Name }
+$owners = @('check.scarcityandsteel') + $script:RtsOwnHarmonyIds
+$listed = 0
+foreach ($m in @([HarmonyLib.Harmony]::GetAllPatchedMethods())) {
+    $info = [HarmonyLib.Harmony]::GetPatchInfo($m)
+    if (@($info.Owners | Where-Object { $owners -contains $_ }).Count -gt 0) { $listed++; "  " + $m.DeclaringType.FullName + "." + $m.Name }
+}
+if ($listed -eq 0) { "  none found (" + @([HarmonyLib.Harmony]::GetAllPatchedMethods()).Count + " patched in this process)" }
 ""
-"$($patchTypes.Count) patch classes: $ok applied, $skipped skipped, $failed failed."
-if ($failed -gt 0) { exit 1 }
+"$($patchTypes.Count) patch classes: $ok applied, $skipped skipped, $failed failed. RTS Camera: $($rts.Applied) applied, " +
+    "$($rts.Skipped) skipped, $($rts.Failed) failed."
+if ($failed -gt 0 -or $rts.Failed -gt 0) { exit 1 }

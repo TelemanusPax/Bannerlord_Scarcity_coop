@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using ScarcityAndSteel.Rts;
+using HarmonyLib;
 using MissionLibrary.Controller;
 using MissionLibrary.View;
 using MissionSharedLibrary;
@@ -30,10 +31,16 @@ namespace RTSCamera.CommandSystem
 
         private readonly Harmony _harmony = new Harmony("RTSCommandPatch");
         private bool _successPatch;
+        // Scarcity & Steel: false when the command system's switch was off at start, or the standalone module is loaded.
+        private bool _running;
 
         protected override void OnSubModuleLoad()
         {
             base.OnSubModuleLoad();
+            _running = RtsHost.Runs(RtsHost.CommandOn);
+            if (!_running)
+                return;
+            RtsHost.Started = true;
 
             // If RBM is loaded, disable the ChargeToFormation feature for infantry to not break RBM frontline behavior
             IsRealisticBattleModuleInstalled = Utility.IsModuleInstalled("RBM") && Utility.IsModuleInstalled("RealisticBattleAiModule");
@@ -59,7 +66,8 @@ namespace RTSCamera.CommandSystem
         protected override void OnBeforeInitialModuleScreenSetAsRoot()
         {
             base.OnBeforeInitialModuleScreenSetAsRoot();
-
+            if (!_running)
+                return;
 
             if (!ThirdInitialize())
                 return;
@@ -90,9 +98,13 @@ namespace RTSCamera.CommandSystem
 
             CommandSystemGameKeyCategory.RegisterGameKeyCategory();
             CommandSystemUsageCategory.RegisterUsageCategory();
-            AMenuManager.Get().OnMenuClosedEvent += CommandSystemConfig.OnMenuClosed;
-            var menuClassCollection = AMenuManager.Get().MenuClassCollection;
-            menuClassCollection.RegisterItem(CommandSystemOptionClassFactory.CreateOptionClassProvider(menuClassCollection));
+            // Scarcity & Steel: the options are in the mod's settings screen, not in an RTS menu.
+            if (!RtsHost.Hosted)
+            {
+                AMenuManager.Get().OnMenuClosedEvent += CommandSystemConfig.OnMenuClosed;
+                var menuClassCollection = AMenuManager.Get().MenuClassCollection;
+                menuClassCollection.RegisterItem(CommandSystemOptionClassFactory.CreateOptionClassProvider(menuClassCollection));
+            }
             var missionStartingManager = AMissionStartingManager.Get();
             missionStartingManager.AddHandler(new CommandSystemMissionStartingHandler());
             missionStartingManager.AddSingletonHandler("RTSCameraAgentComponent.MissionStartingHandler",
@@ -146,6 +158,8 @@ namespace RTSCamera.CommandSystem
         protected override void OnGameStart(Game game, IGameStarter gameStarterObject)
         {
             base.OnGameStart(game, gameStarterObject);
+            if (!_running)
+                return;
 
             CommandSystemSkillBehavior.CanIssueChargeToFormationOrder = true;
 

@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,64 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.7.4
+
+Version 1.7.4 continues your campaign (1.7.3 saves load); both of you need it. It makes battles cheaper for the mod
+(LAG.md) and builds in the RTS camera: *RTS camera* and *RTS commands* in the settings, personal to each PC. Default
+keys: M free camera, ' take over a troop, ; pick one with the mouse, Home hide the interface, / pause, comma slow
+motion, period fast forward (the last three in single-player only). If either of you has the standalone RTS Camera
+modules enabled in the launcher, untick them: the mod's copy stays off while they are on.
+
+### Co-op: large-battle frame rate
+
+The aim: a 800-1000 soldier battle that stays smooth on both PCs, and numbers that say where it isn't. Coop's battle
+size is its own setting (`Documents\Mount and Blade II Bannerlord\CoopData\mod-config.json`, `battleSize`; you play
+with 1000).
+
+- [ ] **S1** Keep the logs of this battle: Coop's `Coop_client.log` (and on A's PC `Coop_server.log`) in the game's
+  `bin\Win64_Shipping_Client` folder start over when the game starts, and the mod's log keeps only one previous run,
+  so after the battle copy them before starting the game again (or run the crash-report exe, which zips them all).
+- [ ] **S1** Fight one field battle of 800-1000 soldiers together, both on the field, for at least 2 minutes of
+  fighting. Note who was the battle host (the first of you to be ready on the battle screen) and, roughly, how smooth
+  it felt for each of you: smooth, a few hitches, troops jumping, or a slideshow. **Expect:** each of you sees your
+  own troops move smoothly. If the other player's troops jump or slide while your own move smoothly, that is Coop's
+  movement updates, not the frame rate.
+- [ ] **S1** After the battle, each of you: open `ScarcityAndSteel_client.log` and find the line starting "[perf]
+  field battle". **Expect:** fps in the 30s or better at 1000 soldiers on a PC like A's, with "0.0% slower than 10
+  fps". Send both lines (and the Coop logs; the crash-report exe zips them all and hides Steam ids and names).
+- [ ] **S2** The same battle size in single-player on A's PC. Its "[perf]" line is the comparison: if co-op is far
+  below it on the same PC, the difference is Coop's cost. Watch it from the same kind of view as the co-op battle (your
+  character's view or the RTS camera): the line's "view:" part shows how close the camera was to the crowd, and the
+  view alone can change the frame rate by a third.
+
+### Co-op: RTS camera
+
+- [ ] **S1** In a battle together, each of you presses M. **Expect:** your view leaves your character and flies over
+  the battle (Space and Z, the game's jump and crouch keys, raise and lower it); your character fights on under the
+  AI. M again goes back. The other player's game is not affected.
+- [ ] **S1** From the free camera, give your formations orders (the order menu opens with it; with the command
+  system a middle click on an enemy formation orders an attack on it). **Expect:** your troops obey; on the other
+  player's screen they move to the same places, a moment later.
+- [ ] **S1** Going down mid-battle: let your character be knocked out while you command (stand in front of the enemy
+  line, or in single-player use the free camera and let your character charge alone). **Expect:** the view goes to the
+  free camera, the red message "Player agent is injured." appears, and you keep commanding every formation you
+  commanded: give an order and it is obeyed, to the end of the battle. Your formations are not handed to the AI. Do
+  the same for the other player in the same battle: each of you keeps commanding your own troops.
+- [ ] **S1** Pause (/), slow motion (comma) and fast forward (period) in a co-op battle. **Expect:** nothing happens
+  (single-player only, DECISIONS RT4).
+- [ ] **S2** ' in the free camera takes over a troop: the one the camera follows, else the one nearest the camera (;
+  then a click picks one); "Controlling: <name>." appears. In co-op you can only take your own troops. M then returns
+  to the camera.
+- [ ] **S2** In a town or the arena during a co-op session, M does nothing (battles only, RT3).
+- [ ] **S2** Change an RTS key in the settings (*RTS camera* area), Save, then try it in the next battle. **Expect:**
+  the new key works and the old one does nothing. Keys never react while you type in the chat.
+
+### Either player (real game)
+
+- [ ] **S2** Single-player battle: pause, slow motion and fast forward work, and the RTS camera works as in co-op.
+- [ ] **S2** Switch *RTS camera* off in the settings and restart the game. **Expect:** M does nothing and the log says
+  "RTS: camera off".
 
 ## New in 1.7.3
 

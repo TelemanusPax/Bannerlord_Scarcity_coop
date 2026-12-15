@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using ScarcityAndSteel.Rts;
+using HarmonyLib;
 using MissionLibrary;
 using MissionLibrary.Controller;
 using MissionLibrary.View;
@@ -30,6 +31,8 @@ namespace RTSCamera
 
         private readonly Harmony _harmony = new Harmony("RTSCameraPatch");
         private bool _successPatch;
+        // Scarcity & Steel: false when the RTS camera's switch was off at start, or the standalone RTS Camera is loaded.
+        private bool _running;
         public static bool IsCommandSystemInstalled = false;
         public static bool IsNavalInstalled = false;
         public static bool IsHelmsmanInstalled = false;
@@ -41,8 +44,12 @@ namespace RTSCamera
         protected override void OnSubModuleLoad()
         {
             base.OnSubModuleLoad();
+            _running = RtsHost.Runs(RtsHost.CameraOn);
+            if (!_running)
+                return;
+            RtsHost.Started = true;
 
-            IsCommandSystemInstalled = Utility.IsModuleInstalled("RTSCamera.CommandSystem");
+            IsCommandSystemInstalled = RtsHost.Hosted ? RtsHost.CommandOn : Utility.IsModuleInstalled("RTSCamera.CommandSystem");
             IsNavalInstalled = Utility.IsModuleInstalled("NavalDLC");
             IsHelmsmanInstalled = Utility.IsModuleInstalled("Helmsman");
             IsTORInstalled = Utility.IsModuleInstalled("TOR_Core");
@@ -54,7 +61,8 @@ namespace RTSCamera
                 _successPatch = true;
 
                 // below checked
-                _successPatch &= Patch_PassageUsePoint.Patch(_harmony);
+                // Scarcity & Steel (DECISIONS RT6): with Coop loaded, left out (it can skip a method Coop patches).
+                if (!RtsHost.CoopLoaded) _successPatch &= Patch_PassageUsePoint.Patch(_harmony);
                 _successPatch &= Patch_OrderOfBattleVM.Patch(_harmony);
                 _successPatch &= Patch_LadderQueueManager.Patch(_harmony);
                 _successPatch &= Patch_MissionFormationTargetSelectionHandler.Patch(_harmony);
@@ -82,7 +90,8 @@ namespace RTSCamera
                 _successPatch &= Patch_OrderFlag.Patch(_harmony);
                 _successPatch &= Patch_SandboxBattleBannerBearsModel.Patch(_harmony);
                 _successPatch &= Patch_OrderTroopItemVM.Patch(_harmony);
-                _successPatch &= Patch_BattleEndLogic.Patch(_harmony);
+                // Scarcity & Steel (DECISIONS RT6): with Coop loaded, left out (it can skip a method Coop patches).
+                if (!RtsHost.CoopLoaded) _successPatch &= Patch_BattleEndLogic.Patch(_harmony);
                 _successPatch &= Patch_MissionFormationMarkerVM.Patch(_harmony);
                 _successPatch &= Patch_MissionState.Patch(_harmony);
                 // naval dlc
@@ -127,6 +136,8 @@ namespace RTSCamera
         protected override void OnBeforeInitialModuleScreenSetAsRoot()
         {
             base.OnBeforeInitialModuleScreenSetAsRoot();
+            if (!_running)
+                return;
 
             if (IsTORInstalled)
             {
@@ -170,9 +181,13 @@ namespace RTSCamera
             missionStartingManager.AddSingletonHandler("RTSCameraAgentComponent.MissionStartingHandler",
                 new RTSCameraAgentComponent.MissionStartingHandler(), new Version(1, 1, 0));
             missionStartingManager.AddHandler(new MissionStartingHandler.MissionStartingHandler());
-            var menuClassCollection = AMenuManager.Get().MenuClassCollection;
-            AMenuManager.Get().OnMenuClosedEvent += RTSCameraConfig.OnMenuClosed;
-            menuClassCollection.RegisterItem(RTSCameraOptionClassFactory.CreateOptionClassProvider(menuClassCollection));
+            // Scarcity & Steel: the options are in the mod's settings screen, not in an RTS menu.
+            if (!RtsHost.Hosted)
+            {
+                var menuClassCollection = AMenuManager.Get().MenuClassCollection;
+                AMenuManager.Get().OnMenuClosedEvent += RTSCameraConfig.OnMenuClosed;
+                menuClassCollection.RegisterItem(RTSCameraOptionClassFactory.CreateOptionClassProvider(menuClassCollection));
+            }
             return true;
         }
 
@@ -180,6 +195,8 @@ namespace RTSCamera
         protected override void OnGameStart(Game game, IGameStarter gameStarterObject)
         {
             base.OnGameStart(game, gameStarterObject);
+            if (!_running)
+                return;
 
             try
             {
@@ -196,6 +213,8 @@ namespace RTSCamera
         public override void RegisterSubModuleObjects(bool isSavedCampaign)
         {
             base.RegisterSubModuleObjects(isSavedCampaign);
+            if (!_running)
+                return;
             try
             {
                 RTSCameraSkillEffects.Initialize();

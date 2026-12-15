@@ -36,6 +36,20 @@ namespace ScarcityAndSteel.Features.Cavalry
         private const float MenRadius = 3.5f;
         private const float MenCos = 0.6f;
         private const float TuningInterval = 2f;
+
+        /// <summary>
+        /// Mission seconds between two looks at the galloping horses (DECISIONS PF3): 20 a second instead of every frame. A
+        /// look reads every ridden horse's velocity from the engine, which at 1000 soldiers cost 0.38 ms a frame. A stop's
+        /// time since the last gallop is measured between looks, so up to two intervals long; one interval is taken off.
+        /// </summary>
+        private const float WatchInterval = 0.05f;
+
+        /// <summary>
+        /// Mission seconds between two scans for the battle's horses (DECISIONS PF3). Telling a horse from a soldier is an
+        /// engine call; asking it for every agent at every look cost more than the looks themselves. A horse that arrives
+        /// between scans (a reinforcement) is watched from the next one, at most a second later.
+        /// </summary>
+        private const float MountScanInterval = 1f;
         private const float ThrowCheckDelay = 1.5f;
         private const int ThrowDamage = 1;
 
@@ -47,6 +61,9 @@ namespace ScarcityAndSteel.Features.Cavalry
         private bool _impactOn;
         private float _impactFactor, _impactMin, _impactGallop;
         private float _nextTuning = -1f;
+        private float _nextWatch;
+        private float _nextMountScan;
+        private readonly List<Agent> _mounts = new List<Agent>(256);
         private CrashStats _stats = new CrashStats();
 
         /// <summary>The logic of the battle in progress, or null.</summary>
@@ -117,6 +134,7 @@ namespace ScarcityAndSteel.Features.Cavalry
                     Log.Info("cavalry: horse crashes this " + _stats.Where + ": " + _stats.Describe());
                 }
                 _checks.Clear();
+                _mounts.Clear();
                 _records = new MountRecord[0];
             }
             catch (Exception ex)
@@ -138,6 +156,8 @@ namespace ScarcityAndSteel.Features.Cavalry
                 if (_checks.Count > 0) RunThrowChecks(now);
                 if (!_on || mission.Mode != MissionMode.Battle) return;
                 if (!(mission.IsFieldBattle || mission.IsSiegeBattle || mission.IsSallyOutBattle || _tournament)) return;
+                if (now < _nextWatch) return;
+                _nextWatch = now + WatchInterval;
                 Watch(mission, now);
             }
             catch (Exception ex)
@@ -191,13 +211,29 @@ namespace ScarcityAndSteel.Features.Cavalry
             _impactGallop = Settings.Float(K.CavImpactGallopSpeed);
         }
 
-        private void Watch(Mission mission, float now)
+        private void ScanMounts(Mission mission)
         {
+            _mounts.Clear();
             var agents = mission.Agents;
             for (var i = 0; i < agents.Count; i++)
             {
-                var horse = agents[i];
-                if (horse == null || !horse.IsMount || !horse.IsActive()) continue;
+                var agent = agents[i];
+                if (agent != null && agent.IsMount) _mounts.Add(agent);
+            }
+        }
+
+        private void Watch(Mission mission, float now)
+        {
+            if (now >= _nextMountScan)
+            {
+                _nextMountScan = now + MountScanInterval;
+                ScanMounts(mission);
+            }
+
+            for (var i = 0; i < _mounts.Count; i++)
+            {
+                var horse = _mounts[i];
+                if (horse == null || !horse.IsActive()) continue;
                 var rider = horse.RiderAgent;
                 if (rider == null || !rider.IsActive())
                 {
@@ -229,7 +265,7 @@ namespace ScarcityAndSteel.Features.Cavalry
                 if (r.GallopAt <= 0f || speed > _t.StopSpeed) continue;
 
                 // Down to a stop since the last galloping moment: classify it once.
-                var since = now - r.GallopAt;
+                var since = Math.Max(0f, now - r.GallopAt - WatchInterval);
                 r.GallopAt = 0f;
                 _stats.NoteStop(since);
                 if (!HorseCrash.IsDeadStop(since, speed, in _t))

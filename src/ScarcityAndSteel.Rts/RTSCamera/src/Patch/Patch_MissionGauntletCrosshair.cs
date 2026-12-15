@@ -32,7 +32,7 @@ namespace RTSCamera.Patch
         }
         public static bool Prefix_GetShouldCrosshairBeVisible(ref bool __result)
         {
-            if (RTSCameraLogic.Instance.SwitchFreeCameraLogic.IsSpectatorCamera)
+            if ((RTSCameraLogic.Instance?.SwitchFreeCameraLogic.IsSpectatorCamera ?? false))
             {
                 __result = false;
                 return false;

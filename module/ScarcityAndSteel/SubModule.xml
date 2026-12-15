@@ -2,7 +2,7 @@
 <Module>
   <Name value="Scarcity &amp; Steel"/>
   <Id value="ScarcityAndSteel"/>
-  <Version value="v1.7.3"/>
+  <Version value="v1.7.4"/>
   <DefaultModule value="false"/>
   <ModuleCategory value="Singleplayer"/>
   <ModuleType value="Community"/>
@@ -22,7 +22,32 @@
       <SubModuleClassType value="ScarcityAndSteel.SubModule"/>
       <Assemblies>
         <Assembly value="ScarcityAndSteel.Core.dll"/>
+        <Assembly value="ScarcityAndSteel.RtsLibrary.dll"/>
+        <Assembly value="ScarcityAndSteel.RtsAgent.dll"/>
       </Assemblies>
+      <Tags>
+        <Tag key="DedicatedServerType" value="none"/>
+        <Tag key="IsNoRenderModeElement" value="false"/>
+      </Tags>
+    </SubModule>
+    <!--
+      RTS Camera and its Command System v5.5.5 by Li Zhenhuan (MIT, see THIRD-PARTY-NOTICES.txt), built into the mod.
+      They load after the mod's own submodule, which first tells them which parts run (settings "RTS camera" and
+      "RTS commands"); with the standalone RTS Camera modules enabled they stay off (DECISIONS RT1).
+    -->
+    <SubModule>
+      <Name value="ScarcityAndSteel.RtsCamera"/>
+      <DLLName value="ScarcityAndSteel.RtsCamera.dll"/>
+      <SubModuleClassType value="RTSCamera.RTSCameraSubModule"/>
+      <Tags>
+        <Tag key="DedicatedServerType" value="none"/>
+        <Tag key="IsNoRenderModeElement" value="false"/>
+      </Tags>
+    </SubModule>
+    <SubModule>
+      <Name value="ScarcityAndSteel.RtsCommand"/>
+      <DLLName value="ScarcityAndSteel.RtsCommand.dll"/>
+      <SubModuleClassType value="RTSCamera.CommandSystem.CommandSystemSubModule"/>
       <Tags>
         <Tag key="DedicatedServerType" value="none"/>
         <Tag key="IsNoRenderModeElement" value="false"/>
@@ -41,6 +66,16 @@
     <!-- Battle tactics: text the team AI shows when the template tactic is chosen. -->
     <XmlNode>
       <XmlName id="GameText" path="sns_strings"/>
+    </XmlNode>
+    <!-- RTS Camera's texts: camera, command system and their shared library. -->
+    <XmlNode>
+      <XmlName id="GameText" path="rts_camera_strings"/>
+    </XmlNode>
+    <XmlNode>
+      <XmlName id="GameText" path="rts_command_strings"/>
+    </XmlNode>
+    <XmlNode>
+      <XmlName id="GameText" path="rts_library_strings"/>
     </XmlNode>
   </Xmls>
 </Module>
