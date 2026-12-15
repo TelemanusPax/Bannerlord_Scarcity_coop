@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -148,6 +148,22 @@ new one.
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
 
+## New in 1.7.5
+
+Version 1.7.5 continues your campaign (a 1.7.4 save loads); both of you need it. A castle or town that only the two of
+you take while serving a kingdom as mercenaries now belongs to the clan that led the siege, not to the kingdom.
+
+- [ ] **S1** A hosts the campaign from its newest save. **Expect:** the castle you took together on 2026-12-14 belongs to
+  the player who led that siege: their clan is named as its owner on both screens and it is in their clan's list of
+  fiefs. `ScarcityAndSteel_server.log` on A's PC has a line "... went from ... to ..., who took it."
+- [ ] **S3** Under a mercenary contract, take a castle or town with your own two parties and no lord of the kingdom in the
+  siege. **Expect:** "... is yours." for the one who led it, "... is taken. It belongs to ..." for the other, and no
+  election. The one who led it also gets the choice to sack, pillage or show mercy.
+- [ ] **S3** The same with a lord of the kingdom in the siege. **Expect:** "... is taken. Election is started.", as in the
+  game.
+- [ ] **S3** Let the contract end. **Expect:** the castle stays yours. (While you own one, the game doesn't let you sign a
+  new mercenary contract.)
+
 ## New in 1.7.4
 
 Version 1.7.4 continues your campaign (1.7.3 saves load); both of you need it. It makes battles cheaper for the mod
@@ -175,8 +191,8 @@ with 1000).
   fps". Send both lines (and the Coop logs; the crash-report exe zips them all and hides Steam ids and names).
 - [ ] **S2** The same battle size in single-player on A's PC. Its "[perf]" line is the comparison: if co-op is far
   below it on the same PC, the difference is Coop's cost. Watch it from the same kind of view as the co-op battle (your
-  character's view or the RTS camera): the line's "view:" part shows how close the camera was to the crowd, and the
-  view alone can change the frame rate by a third.
+  character's view or the RTS camera), because what the camera sees can change the frame rate: the line's "view:" part
+  shows how close the camera was to the crowd.
 
 ### Co-op: RTS camera
 

@@ -74,6 +74,8 @@
   each (frame times, soldiers, the game's mission tick, and with -Profile the mod's time by area and method). -Vanilla
   starts the mod with every feature and patch off except the harness and the performance log: the game on its own.
   -NoRts keeps the built-in RTS camera and command system off (DECISIONS RT1); -Vanilla already does.
+  -Capture checks who gets a castle that a mercenary player takes (DECISIONS SG10): a siege won by a player's party alone,
+  and one won with a lord of the kingdom in the camp. Every run lists the castles and towns that players own or took last.
   With -WithCoop it measures Coop loaded outside a session. The graphics are lowered as for every run, so the numbers
   are for comparing runs, not the frame rate on your settings.
 #>
@@ -93,6 +95,7 @@ param(
     [switch]$Vanilla,
     [switch]$Profile,
     [switch]$NoRts,
+    [switch]$Capture,
     [int]$TimeoutMinutes = 75,
     [switch]$KeepGraphics,
     [switch]$RestoreGraphics,
@@ -180,6 +183,7 @@ if ($Perf) {
 if ($Vanilla) { $gameArgs += '/sns_autotest_vanilla' }
 if ($Profile) { $gameArgs += '/sns_autotest_profile' }
 if ($NoRts) { $gameArgs += '/sns_rts_off' }
+if ($Capture) { $gameArgs += '/sns_autotest_capture' }
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
 
 # The save folder before the run: every file's size and hash, and for -LoadSave / -CoopServer runs a copy of each, so a

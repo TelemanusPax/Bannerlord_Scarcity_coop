@@ -1,4 +1,4 @@
-# Siege defence: stronger defenders, a 1:2 auto-resolve, a patient AI, more ammunition, gentler hand stones
+# Sieges: stronger defenders, a 1:2 auto-resolve, a patient AI, more ammunition, gentler hand stones, captures
 
 Sieges work package. The user's request: in a siege the defenders are worth two attackers each ("a lower ratio of
 1:2"), in auto-resolve outcomes and in battle, where every defender gets +100 % health and +100 % damage.
@@ -6,9 +6,10 @@ Sieges work package. The user's request: in a siege the defenders are worth two 
 ammunition should be increased by 5x. This includes arrows, fireballs, stones. This would additionally be cool if the
 ammunition also scaled based on a city upgrade. So maybe a range of like 4x-8x ammo." and "Regular stones thrown by
 hand should barley have any AOE and kill/deal damage to 1-2 Units Max. Stones launched by catapult should remain the
-same as vanilla. Fireball should also remain same as vanilla for both thrown and launched".
+same as vanilla. Fireball should also remain same as vanilla for both thrown and launched". 1.7.5 adds "Make so that when
+mercenaries (The player) take castles by themselves, they take it for themselves and not the empire they are with."
 
-Code: `src/ScarcityAndSteel.Core/Siege/SiegeBalance.cs` and `SiegeAmmo.cs` (pure maths, unit tested in
+Code: `src/ScarcityAndSteel.Core/Siege/SiegeBalance.cs`, `SiegeAmmo.cs` and `MercenaryCapture.cs` (pure rules, unit tested in
 `tests/ScarcityAndSteel.Tests/Siege`), `src/ScarcityAndSteel/Features/Siege` (game side), settings in
 `src/ScarcityAndSteel.Core/Settings/Areas/Siege.cs` (area "Sieges").
 
@@ -123,6 +124,27 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 * Which settlement to besiege is the war package's; only the assault decision changes. The vanilla decision (with its
   growing impatience after four days) still decides when, within the new limits.
 
+### Mercenary players keep what they take (`siege.mercenary_capture`, 1.7.5)
+
+* The game gives every castle or town that a kingdom's clan takes to the kingdom (its ruler holds it) and opens a vote on an
+  owner, which leaves mercenaries out. Only a clan without a kingdom keeps what it takes.
+* With the feature on, a capture belongs to the clan that led the siege, at once and with no vote, when that clan is a
+  player's, serves the kingdom as a mercenary, and every party among the attackers belongs to a player's clan (companions'
+  parties and the other player's included). Otherwise the game's rule stands; if a lord helped, the log names the party.
+* The attackers are everyone in the siege camp and everyone on the captor's side of the battle. They are read in a prefix
+  on `KingdomManager.SiegeCompleted`, because the game empties the camp before it changes the owner. A prefix on
+  `ChangeOwnerOfSettlementAction.ApplyBySiege` then names the captor's clan leader as the new owner, and its postfix clears
+  the mark (`Town.IsOwnerUnassigned`) that would open the vote the next day.
+* Messages: "{castle} is yours." for the captor and "{castle} is taken. It belongs to {clan}." for the other player, in place
+  of the game's "Election is started".
+* Such a fief is not proposed for annexation by AI lords (a postfix on `KingdomDecisionProposalBehavior.ConsiderAnnex`).
+* Captures from before the rule: when a campaign is loaded that hasn't been gone through yet, every castle or town that a
+  player's clan took last is listed in the log. One that its kingdom holds with the vote still open goes to the captor
+  (`ChangeOwnerOfSettlementAction.ApplyByGift`), provided that the captor still serves that kingdom as a mercenary. If the
+  vote has been decided, nothing changes.
+* From the game, unchanged: a mercenary clan keeps its castles and towns when the contract ends, and a player who owns one
+  can't sign a new mercenary contract.
+
 | Setting | Default | Range |
 |---|---|---|
 | `siege.defender.enabled` | true | |
@@ -139,8 +161,10 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 | `siege.ammo.level3_mult` | 8 | 1-20 |
 | `siege.hand_stones.enabled` | true | |
 | `siege.hand_stones.max_hurt` | 2 | 1-10 |
+| `siege.mercenary_capture.enabled` | true | |
 
-`sns.status` shows the three features with their numbers and how often the AI held an assault back this session.
+`sns.status` shows the features with their numbers, how often the AI held an assault back and how many captures players kept
+this session.
 
 ## 2. Where each part runs
 
@@ -154,6 +178,8 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 | Ammunition: piles and engines | Every machine, on its own copy of each pile and engine, when untouched |
 | Ammunition: refills | The machine that runs the soldier (its own player and its AI soldiers) |
 | Hand-thrown stones | Where the splash is computed: the thrower's machine (Coop's prefix lets it run only there) |
+| Who keeps a capture; captures from before the rule | The authority (single player or the Coop server) |
+| The capture message | Machines with a local player |
 
 ## 3. How state reaches both players
 
@@ -172,10 +198,16 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
   their amounts from Coop's own equipment sync, which sets them with each of his actions.
 * Hand-thrown stones: Coop computes a splash only on the thrower's machine and sends the resulting hits; the trimmed
   list is what it sends.
+* Captures: the owner is replaced before the game's own change of owner, which Coop's server broadcasts, so every player
+  gets the captor's clan as the owner, and Coop ties the sack, pillage or mercy choice to that owner.
+  The one-time step waits until Coop's server has restored its list of players (seconds after the campaign is loaded).
+  A player who joins later gets the new owner with the campaign; with someone already in, the server sends the change.
 
 ## 4. Save safety
 
-* No save data, no saveable types. Removing the mod restores vanilla sieges immediately.
+* One short text, `sns_mercenary_capture_v1` ("done": the earlier captures have been gone through), no saveable types.
+  Owners are the game's own data: a castle that a player kept stays theirs without the mod.
+* Removing the mod restores vanilla sieges immediately.
 
 ## 5. Co-op risks and limits
 
@@ -195,6 +227,8 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
   vanilla (`sns.status` says "splash hook NOT installed").
 * Ammunition in co-op: a pile Coop has already synchronised to a used count before our first look stays as Coop set
   it (not raised). Not seen in play yet.
+* Captures: none of the four patched methods is one that Coop patches (`check-coop.ps1` still lists 15 shared methods).
+  A siege won by two real players under the rule has not been played yet.
 
 ## 6. Playtest checklist
 
@@ -224,6 +258,11 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
    summary line counts the stones that would have hurt more. With `siege.hand_stones.max_hurt` 1 a stone hurts only
    the man it hits (or, with no direct hit, the one closest).
 
+11. 1.7.5, under a mercenary contract, take a castle with your own party (and the other player's) and no lord of the
+   kingdom in the siege: "{castle} is yours.", no election, the castle is in your clan's list of fiefs, and the log on the
+   host's server says "was taken by players alone". With a lord of the kingdom in the siege: "Election is started", as
+   in the game.
+
 ## 7. Decisions
 
 * Ratio as "field battle against ratio x defenders": one rule that gives an even fight at the ratio for every army
@@ -251,3 +290,5 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
   and Coop may have set a pile before we look; refills from a supply because a stack cannot exceed its item's maximum.
 * 1.7.0 hand-thrown stones (SG8): trimming the list of victims leaves the game's damage, the direct hit and every other
   missile untouched; the pile's item id is the only thing that tells a hand-thrown stone from a catapult's.
+* 1.7.5 captures (SG10): the owner is chosen before the game changes it, not handed back afterwards, so Coop sends the
+  right owner once and no vote has to be cancelled. Both players count as "by themselves".

@@ -26,7 +26,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// with /sns_autotest_squad as well, each of them is the squad test (<see cref="AutotestSquad"/>). With
     /// /sns_autotest_sieges:N (default 0) N siege assaults follow them (<see cref="AutotestSiege"/>).
     /// With /sns_autotest_load:NAME it loads the save NAME (a copy the script makes of a real campaign) instead of starting
-    /// a new campaign, to check that an ongoing campaign carries on under this build.
+    /// a new campaign, to check that an ongoing campaign carries on under this build. With /sns_autotest_capture it checks
+    /// who gets a castle that a mercenary player takes (<see cref="AutotestCapture"/>).
     /// It never saves. In a Coop server process it only observes (Coop creates the campaign, no battles) and quits after
     /// N days.
     /// </summary>
@@ -319,6 +320,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     AutotestRetiredAmmo.CheckAtStart();
                     AutotestTournamentDuel.Check();
                     AutotestSaveCheck.Run("start");
+                    AutotestCapture.LogCaptures("start");
                     if (UiShotsRequested && !NetworkRole.IsCoopServer)
                         _ui = new AutotestUiShots(System.IO.Path.GetDirectoryName(Log.FilePath));
                 }
@@ -365,6 +367,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (day > 0 && day % 10 == 0) LogWars();
             }
 
+            if (elapsed > 0.2) AutotestCapture.Run();
             if (elapsed >= TargetDays) Finish(null);
         }
 
@@ -730,6 +733,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 LogWars();
                 LogStatus();
                 AutotestRetiredAmmo.CheckAtEnd();
+                AutotestCapture.CheckAtEnd();
                 AutotestSaveCheck.Run("end");
             }
             var battlesFailed = _battles != null && (_battles.Failed > 0 || _battles.ChecksFailed > 0);

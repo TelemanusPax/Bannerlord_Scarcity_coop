@@ -17,6 +17,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string SiegeAmmoLevel3 = "siege.ammo.level3_mult";
         public const string SiegeHandStones = "siege.hand_stones.enabled";
         public const string SiegeHandStonesMaxHurt = "siege.hand_stones.max_hurt";
+        public const string SiegeMercenaryCapture = "siege.mercenary_capture.enabled";
     }
 
     public static partial class SettingsCatalog
@@ -60,6 +61,10 @@ namespace ScarcityAndSteel.Core.Settings
                 "catapults and fire pots, thrown or launched, are unchanged.");
             Int(a, K.SiegeHandStonesMaxHurt, 2, 1, 10, "Hand-thrown stones: most men hurt",
                 "How many men one stone thrown by hand may hurt, the one it hits directly included.");
+            Bool(a, K.SiegeMercenaryCapture, true, "Mercenary players keep what they take",
+                "A castle or town that you take while serving a kingdom as a mercenary is yours, not the kingdom's, when " +
+                "nobody but players took part in the siege (in co-op the clan that led it gets it). It stays yours when " +
+                "the contract ends. If a lord of the kingdom helped, the kingdom votes on an owner as usual.");
         }
     }
 }

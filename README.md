@@ -372,6 +372,11 @@ For every hero of a player's clan (player, companions, family):
 - **Hand-thrown stones hurt one or two men** (`siege.hand_stones.*`, 1.7.0): a stone thrown by hand from the walls
   hurts the man it hits and at most one more (the closest), instead of everyone within about a metre. Catapult stones
   and fire pots, thrown or launched, are unchanged.
+- **Mercenary players keep what they take** (`siege.mercenary_capture.enabled`, 1.7.5): a castle or town that you take
+  while serving a kingdom as a mercenary is yours, not the kingdom's, when only players' parties took part in the siege
+  (in co-op the clan that led it gets it). It stays yours when the contract ends. If a lord of the kingdom helped, the
+  kingdom votes on an owner, as in the game. While you own a castle or town the game doesn't let you sign a new
+  mercenary contract; the one you have carries on.
 
 ### 14. Towns
 
@@ -796,6 +801,7 @@ Every setting, with its console key, default and range (generated from the mod's
 | Defender ammunition, walls level 3 (x) | `siege.ammo.level3_mult` | 8 | 1 to 20 | Ammunition of the defenders of a settlement whose walls are at level 3 (fully upgraded), as a multiple of normal. |
 | Hand-thrown stones hurt one or two men | `siege.hand_stones.enabled` | on | on / off | A stone a soldier throws by hand from the walls hurts at most the number of men below: the one it hits and the others closest to where it lands, instead of everyone within about a metre. Stones from catapults and fire pots, thrown or launched, are unchanged. |
 | Hand-thrown stones: most men hurt | `siege.hand_stones.max_hurt` | 2 | 1 to 10 | How many men one stone thrown by hand may hurt, the one it hits directly included. |
+| Mercenary players keep what they take | `siege.mercenary_capture.enabled` | on | on / off | A castle or town that you take while serving a kingdom as a mercenary is yours, not the kingdom's, when nobody but players took part in the siege (in co-op the clan that led it gets it). It stays yours when the contract ends. If a lord of the kingdom helped, the kingdom votes on an owner as usual. |
 
 ### Cavalry and horses
 
@@ -1107,8 +1113,8 @@ Every setting, with its console key, default and range (generated from the mod's
   They start over each time the game starts.
 - Lag in battles (1.7.4): after each battle the mod's log has a line starting `[perf]`: frames per second, how many
   frames were slow, the number of soldiers, how long the game's own battle simulation took each frame, and how close
-  the camera was to the crowd (`general.perf_log`): the same battle runs much faster watched from above than from inside
-  the fighting. With `general.perf_profile` on, the line also lists the mod's own cost. In co-op, both
+  the camera was to the crowd (`general.perf_log`), because what the camera sees can change the frame rate. With
+  `general.perf_profile` on, the line also lists the mod's own cost. In co-op, both
   players' lines together show where a slow battle came from; [LAG.md](LAG.md) explains the numbers.
 - After a crash, run `ScarcityAndSteel-CrashReport.exe` (the host sends it to the friend like the setup) **before
   starting the game again**, and send the zip it saves on the Desktop (`ScarcityAndSteel-CrashReport-<date>_<time>.zip`,

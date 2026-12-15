@@ -2,6 +2,44 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.7.5: mercenary players keep the castles they take (2026-12-14, mod build b4e0f890)
+
+The user: "Make so that when mercenaries (The player) take castles by themselves, they take it for themselves and not the
+empire they are with", and: hand over the castle they had just taken (`castle_V3`), which the game had given to the
+kingdom they serve. "No need to test, just make sure its transfered."
+
+- **The rule** (DECISIONS SG10, `siege.mercenary_capture.enabled`, on): when only players' parties took part in a siege, the
+  clan that led it owns the castle or town at once, with no vote. If a lord of the kingdom helped, the game's rule stands.
+  Code: `Core/Siege/MercenaryCapture.cs`, `Features/Siege/MercenaryCaptureFeature.cs` (four new patches).
+- **The user's castle: handed over in their own campaign** on 2026-12-14 at 23:10, when they hosted it with 1.7.5 (their
+  server's log has the "went from ... to ..., who took it" line). Their newest save (the autosave of 22:36, made with
+  1.7.4) still had the vote open, so the one-time step for earlier captures did it on loading. Their saves were not
+  edited. If the vote has been decided in a save that is loaded, the step changes nothing.
+- **Checked** on a copy of that save, hosted on a Coop server for 2 in-game days (`autotest.ps1 -Days 2 -CoopServer
+  -NoStoryMode -LoadSave saveauto1 -Capture`): the castle went to the captor seconds after loading and was still theirs at
+  the end, with no vote open. A castle that a mercenary player's party took alone was theirs; one taken with a lord's
+  party in the camp went to the kingdom and its vote, as in the game. RESULT PASS, 0 errors. The first run had failed to
+  hand over the castle: the game doesn't ask a behaviour for data the save has none of, so the step was never due; it
+  is now set off by the load itself.
+- 1,624 unit tests pass; check-patches and check-coop pass (15 methods shared with Coop, unchanged). Setup `--check` passes.
+- New for tests: `autotest.ps1 -Capture` (`/sns_autotest_capture`), and every run logs the castles players own or took last.
+- **LAG.md and the Coop report corrected.** Some statements in the 1.7.4 versions went further than the measurements:
+  the share of slow frames, what Coop costs without a session, the effect of the view, troops moving in steps (the
+  users only reported lag), and the receive queue's peak (1.4 s with soldiers on the field; the 1.8 s was during loading).
+  LAG.md now has the session played on 1.7.4 (2026-12-14): 35-37 fps on the host's PC with the other PC as battle host.
+
+Next:
+
+- The user plays on with 1.7.5 (both players need it): PLAYTEST.md, "New in 1.7.5". Not seen yet: the castle on both
+  players' screens, and a siege won by two real players under the rule.
+- From 1.7.4, still open: the second PC's `[perf]` lines and processor model, and how the lag looked to each player.
+- **Found, not fixed (the user decides):** no victory XP (`skills.awards.*`) for battles the players fight in person in
+  co-op. The award is the enemy's `MapEventSide.CasualtyStrength`, which only `MapEventSide.OnTroopKilled/Wounded/Routed`
+  raise; Coop's server counts the casualties of a fought battle with `MapEventParty.OnTroopKilled/Wounded`, so it stays 0
+  and nothing is given or logged. The server log of 2026-12-14 has the award for 18 other fights and none for the field
+  battle and the siege that both players fought in person. Read from the code and that log, not tested. Possible fix: when the number is 0, add up the troop power of the defeated parties' dead and
+  wounded (`MapEventParty.DiedInBattle`, `WoundedInBattle`).
+
 ## Version 1.7.4: battle lag measured and the mod's part fixed; RTS Camera built in (2026-12-14, mod build 92f6d05c)
 
 The user's brief "Scarcity and Steel - Lag and RTS Camera Prompt.pdf": find the cause of co-op battle lag and make
@@ -12,7 +50,7 @@ Done:
 
 - **Measured first** (DECISIONS PF1): the `[perf]` line per battle, the optional profile, `autotest.ps1 -Perf
   -BattleSizes ... [-Vanilla] [-WithCoop] [-Profile] [-NoRts]`. The user's 1.7.3 co-op logs (kept privately, not in the
-  repo) show the main cause is Coop's movement replication at 1,000+ agents (LAG.md). The bug report for the Coop team
+  repo) point to Coop's movement replication at 1,000+ agents as the main cause (LAG.md). The bug report for the Coop team
   is ready: docs/coop-battle-lag-report.md (not sent; the user decides).
 - **The mod's cost cut** (PF2-PF4): 2.19 ms a frame at 1000 soldiers before; 0.82 ms after in the clean profile (0.67
   at 800), not counting the RTS code (veteran cohesion, cavalry threat checks, horse crash, spears first, per-frame
@@ -34,9 +72,9 @@ Done:
 - **The `[perf]` line records the view** (soldiers within 30 m of the camera, the share of time in the RTS free camera),
   and the profile now times the built-in RTS code too (areas RtsCamera, RtsCommand, RtsLibrary, RtsAgent).
 - **A harness flaw found and fixed:** with the RTS on, the player's character joined its cavalry after deployment (the
-  RTS's "formation at deployment" rule; cavalry 97 instead of 96), so the test camera, which follows the AI-controlled
-  character, rode ahead of the army and the RTS runs measured 25-60% faster. Measured runs now keep the character with
-  the general (RtsBridge, `/sns_autotest_perf` only).
+  RTS's "formation at deployment" rule; cavalry 97 instead of 96), and the RTS runs measured 25-60% faster, most likely
+  because the test camera follows the character (not tested on its own). Measured runs now keep the character with the
+  general (RtsBridge, `/sns_autotest_perf` only).
 - Version set to 1.7.4 in Directory.Build.props and SubModule.xml (not yet released).
 
 - **Released as 1.7.4, mod build 92f6d05c** (setup `--check` passes): LAG.md has the table (single-player with the

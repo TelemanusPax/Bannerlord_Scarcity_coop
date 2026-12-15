@@ -14,6 +14,10 @@ v0.1.8's source, not from play. The mod's hooks into Coop were also checked outs
 v0.1.8, the build for v1.5.7, and of Steam's v0.1.7 (table below). The co-op checks move to the first two-player
 playtest: [PLAYTEST.md](PLAYTEST.md).
 
+**Version 1.7.5** lets players who serve a kingdom as mercenaries keep the castles and towns they take on their own
+(section 13). It was checked on a Coop server with a copy of the campaign, and on 2026-12-14 it handed over the castle in
+the user's own hosted campaign; a siege won by two real players under the rule has not been played yet.
+
 **Version 1.7.4** halves the mod's own cost in big battles and builds in RTS Camera with its Command System
 (sections 15 and *Battle performance log*; [LAG.md](LAG.md) has the measurements). The RTS camera has passed the
 automated battle check in single-player and with Coop loaded; it has not been played with two players.
@@ -58,6 +62,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.7.2: the main-menu settings apply to every campaign this PC plays or hosts; the settings hotkey in the main menu and on campaign screens (DECISIONS S14) | Unit tests (1,592). Outside the game: check-patches 70 of 70 with Coop's folder; check-coop PASS (15 methods shared with Coop; no new patch). Automated runs on 2026-12-13 on copies of the user's day-297 co-op save (`saveauto2`, made with 1.7.1), 1 in-game day each: loaded in single-player, and hosted on a Coop server (unlisted, `/coopvisibility none`). Both replaced the save's copy of the settings with the main-menu settings (fingerprint 0096749e20) and logged the 9 values that differed; the settings window showed the new texts and no "Save as defaults" (`-UiShots`); RESULT PASS, 0 errors, both; the save folder unchanged. Not tested: a player joining (the host's settings reaching a client), and Ctrl+F10 or the Esc entry used by hand. |
 | 1.7.3: new defaults: siege assault defenders x1.25 health and x1.1 damage (DECISIONS SG9), workshops x10 (RE44) | Defaults only; no code path changed. Unit tests updated for the new defaults. Not run in the game: the user tests it in play. |
 | 1.7.4: battle cost cut (DECISIONS PF1-PF4) and RTS Camera with its Command System built in (RT1-RT7) | Unit tests (1,617). Outside the game: check-patches 71 of 71 mod classes and 59 RTS patches (the 2 for The Old Realms skipped); check-coop PASS (15 methods shared with Coop, none skippable by a prefix of ours; with Coop loaded the 2 RTS prefixes that could skip one are left out, RT6). In game on 2026-12-14: the RTS check in a field battle passed in single-player and with Coop v0.1.8 loaded, no session (the free camera, an order from it reaching all 6 formations, then the character killed: a troop stood in under AI control and all 5 formations with men stayed the player's and took orders, 8 s later too), alongside the control-group, horse-crash and stray-spawn checks; RESULT PASS, 0 errors, both. Measured battles at 800 and 1000: LAG.md. Loading a 1.7.3 save was not tried in the game (the user playtests next); 1.7.4 adds no save data, so 1.7.3 saves should load. Not played with two players: the RTS camera in co-op, going down mid-battle in co-op, and a co-op battle's frame rate are in PLAYTEST.md (1.7.4). Follow Me with the RTS camera is not covered by the autotest. |
+| 1.7.5: mercenary players keep what they take (DECISIONS SG10) | Unit tests (1,624). Outside the game: check-patches and check-coop PASS (all 75 mod patch classes apply; 15 methods shared with Coop, as before). In game on 2026-12-14, on a copy of the user's newest co-op save (made with 1.7.4), hosted on a Coop server (unlisted, nobody joined) for 2 in-game days: the castle their two parties had taken before the update went from the kingdom's ruler to the captor's clan 3 seconds after the campaign was ready and stayed theirs, with no vote open. A castle that a mercenary player's party then took alone was theirs at once; one taken with a lord's party in the camp went to the kingdom, whose vote gave it to a lord. These two sieges were set up and won by the test, not fought. RESULT PASS, 0 errors. Not tested: a siege won by two real players, and what each of them sees. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result, but no run writes a save file and loads it back, and removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens the Governance window, the skill tree, the settings window, the control-group editor and the recruitment screen for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested, and so are the hotkeys pressed by hand. In the user's co-op game (as a client) on 2026-12-13 neither the Esc entry nor Ctrl+F10 opened the settings, and the logs did not say why; 1.7.2 logs it ("[settings-ui] ...") |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -175,6 +180,7 @@ Each feature has four items:
 | 13 Patient besieging AI | `siege.ai.*` | authority | Coop's siege sync | – | Low |
 | 13 Defenders' ammunition by wall level (1.7.0) | `siege.ammo.*` | mission: piles and engines on every machine; refills on the soldier's machine | the same raise of untouched counts everywhere; Coop's pile, mangonel and equipment sync | – | Medium |
 | 13 Hand-thrown stones hurt one or two men (1.7.0) | `siege.hand_stones.*` | mission: the thrower's machine (inside Coop's prefix on the same method) | Coop sends the hits the splash computed | – | Medium |
+| 13 Mercenary players keep what they take (1.7.5) | `siege.mercenary_capture.enabled` | authority (who owns a capture; the one-time step for earlier captures); the capture message on machines with a player | Coop's server sends the change of owner | `sns_mercenary_capture_v1` | Medium |
 | 14 A tournament in every town | `towns.tournaments.*` | authority | Coop's tournament list | – | Low |
 | 14 Three tournament prizes (1.5.0) | `towns.tournament_prizes.enabled` | every machine (the set); extras added on authority | the same set computed everywhere; Coop's roster sync for the extras | – | Low |
 | 14 Tournament bets ×15 (1.5.0) | `towns.tournament_bets.*` | every machine (the maximum bet, checked on Coop's server) | same rule, host's settings | – | Low |
@@ -759,6 +765,9 @@ cuts through up to three men per swing (DECISIONS SK37 to SK40).
 - **Co-op risk: Low.** Quest awards go to the hero Coop makes the main hero while it completes that player's quest,
   and tournament awards need Coop to raise the tournament-finished event on the server; both are read from Coop's
   source, not seen in a live session.
+- **Known gap (found 2026-12-14, not fixed):** in co-op, battles that the players fight in person give no victory XP,
+  while simulated ones do. Coop's server counts the casualties of a fought battle party by party, which doesn't raise
+  the side's casualty strength that the award is computed from (from its source and one session's log).
 
 ### Companion and family XP ×5 (`skills.companion_xp.*`)
 
@@ -1095,6 +1104,21 @@ DECISIONS RE42).
 - **Co-op risk: Medium.** A shared method with Coop (`tools/dev/check-coop.ps1` lists 15 with 1.7.0; Coop's prefix
   can skip the body, our transpiler can't skip anything). If a game update moves the insertion point, the patch stays
   out, the log warns and stones are vanilla.
+
+### Mercenary players keep what they take (`siege.mercenary_capture.enabled`, 1.7.5)
+
+- **Where it runs:** authority. A prefix on `KingdomManager.SiegeCompleted` notes who took part while the siege camp is
+  still full; a prefix on `ChangeOwnerOfSettlementAction.ApplyBySiege` names the captor's clan leader as the new owner when
+  only players' parties did, and its postfix clears the mark that would open the kingdom's vote. The message about the
+  capture is replaced on each machine with a player. A postfix keeps AI lords from proposing to annex such a fief
+  (single-player; Coop's own proposals leave annexation out). Captures from before the rule whose vote is still open go to
+  their captor once, after Coop's server has restored its list of players.
+- **How state reaches both players:** Coop's server sends every change of owner, and the right owner is already in it. A
+  player who joins later gets it with the campaign.
+- **Save safety:** one short text, `sns_mercenary_capture_v1`. The owners themselves are the game's own data and stay when
+  the mod is removed.
+- **Co-op risk: Medium.** Coop patches none of these four methods, and its sack, pillage or mercy choice follows the new
+  owner. A siege won by two real players under the rule has not been played yet.
 
 ## 14. Towns (`towns.*`)
 

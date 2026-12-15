@@ -133,6 +133,11 @@ day soak; the days are counted after them.
   measurement), `-NoRts` (`/sns_rts_off`) without the RTS camera, `-Profile` with the profiler (the mod's own time by
   area and method in the `[perf]` line). Don't build or run anything heavy on the PC during a measured run: a compile
   alongside moved the fps by more than any change of ours.
+* `-Capture` (`/sns_autotest_capture`, DECISIONS SG10) stages two won sieges on the campaign map: a mercenary player's
+  party alone, then with a lord of the kingdom in the camp, and checks the owners at once and at the end of the run. No
+  battle is fought. On a Coop server it needs a copy of a save with a mercenary player
+  (`-CoopServer -NoStoryMode -LoadSave NAME`). Every run, with or without it, logs the castles and towns that players own or
+  took last (`[autotest] captures (start|end): ...`).
 * Switching between runs with and without Coop changes the game's module list, so the game's next start shows an
   OK-only "Mod change detected" box (it clears its runtime shader cache) and waits. The script presses OK on that
   exact box and prints a "Game start-up:" line (DECISIONS P9).
@@ -304,7 +309,9 @@ never `dataStore.SyncData` directly (a unit test checks): the game's save format
 16 bits, so one string over 32,767 bytes makes the whole save unreadable. The store saves text that would break it
 in pieces and reads old one-string saves (DECISIONS S12); `SaveRepairPatch` loads saves broken before 1.5.0 (S13).
 No `SaveableTypeDefiner`, no custom saveable classes, no new saveable fields on game objects: saves must still load
-if the mod is removed. Treat missing/garbled data as "start fresh" and log a warning.
+if the mod is removed. Treat missing/garbled data as "start fresh" and log a warning. When a save has no data at all from
+a behaviour (it is new, or the mod was added later), the game doesn't call that behaviour's `SyncData` on loading: use
+`Feature.OnGameLoaded` for a step that such saves need (as `EarlierCaptures` does).
 
 ## 5. How Bannerlord Coop works (facts from its v0.1.8 source)
 

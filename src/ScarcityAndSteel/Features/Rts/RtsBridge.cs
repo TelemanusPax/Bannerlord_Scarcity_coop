@@ -161,8 +161,8 @@ namespace ScarcityAndSteel.Features.Rts
             c.PlayerFormation = (FormationClass)v.GetInt(K.RtsPlayerFormation);
             c.AssignPlayerFormation = (Cam.AssignPlayerFormation)v.GetInt(K.RtsAssignPlayerFormation);
             // Measured battles (LAG.md): the test's camera follows the AI-controlled character, so the character stays with
-            // the general as it does without the RTS camera. Joining the cavalry put the camera ahead of the army, with
-            // most soldiers behind it, and the RTS runs could not be compared with the others.
+            // the general as it does without the RTS camera. With the RTS default it joins the cavalry, so the camera would
+            // show another part of the battle than in the runs without the RTS camera.
             if (DevFlags.Autotest && DevFlags.Has("/sns_autotest_perf")) c.AssignPlayerFormation = Cam.AssignPlayerFormation.DefaultOrGeneralFormation;
             c.ConstantSpeed = v.GetBool(K.RtsConstantSpeed);
             c.CameraHeightFollowsTerrain = v.GetBool(K.RtsHeightFollowsTerrain);

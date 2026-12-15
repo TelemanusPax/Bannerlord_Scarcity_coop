@@ -4,11 +4,11 @@ A one-page map of the mod for reviewing features and for new sessions. The detai
 
 **What it is:** an overhaul for Mount & Blade II: Bannerlord **v1.5.7**, built for a two-player campaign with
 **Bannerlord Coop v0.1.8** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
-campaigns like a real commander. Every feature has an on/off switch and every number is a setting (497 settings in
+campaigns like a real commander. Every feature has an on/off switch and every number is a setting (498 settings in
 21 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
 bundled).
 
-**Status (2026-12-14):** version **1.7.4**, mod build 92f6d05c. Players get it only through
+**Status (2026-12-14):** version **1.7.5**, mod build b4e0f890. Players get it only through
 `artifacts\setup\ScarcityAndSteel-Setup.exe`. The game runs are automated; most two-player co-op features have
 never been played: see COMPATIBILITY.md, "Testing status".
 
@@ -27,7 +27,7 @@ never been played: see COMPATIBILITY.md, "Testing status".
 | Government | Approval with a daily target; unrest and rebellion; tax sliders 0-200%; noble tax; Governance window (Ctrl+F7) | `gov.*` | governance.md |
 | Food | Villages feed towns; raid recovery; refugees; hoarding and requisition; livestock | `food.*` | food.md |
 | War, diplomacy | War exhaustion, claims, reunifying the Empire, AI peace from 60 exhaustion, AI war goals | `war.*`, `ai.goals.*` | diplomacy.md |
-| Sieges | Assault defenders x1.25 health and x1.1 damage; auto-resolve at 1:2; patient AI besiegers; defenders' ammunition x4-x8 by wall level; gentler hand stones | `siege.*` | siege.md |
+| Sieges | Assault defenders x1.25 health and x1.1 damage; auto-resolve at 1:2; patient AI besiegers; defenders' ammunition x4-x8 by wall level; gentler hand stones; mercenary players keep the castles and towns they take on their own (1.7.5) | `siege.*` | siege.md |
 | Towns | A tournament in every town, the arena's tournament list, three prizes, bigger bets, trade tips, building levels on nameplates | `towns.*` | towns.md |
 | Co-op | March together, merged families, tournament duels, sieges together, fixes for stray spawns and AI item pickups in co-op battles; recruiting rights and skill requests between players | `coop.*` | coop.md |
 | RTS camera (1.7.4) | RTS Camera and its Command System built in (MIT, Li Zhenhuan): free camera, orders from it, taking over a troop, time controls (single-player), hide the interface; when your character falls you keep commanding your formations from the camera, in co-op too | `rts.*` (personal) | DECISIONS RT1-RT7 |
@@ -49,7 +49,7 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 
 | Path | What |
 |---|---|
-| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,617 tests) |
+| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,624 tests) |
 | `src/ScarcityAndSteel` | The game module: `Features/<Area>/` (Harmony patches, campaign behaviours, mission logic, Gauntlet windows), `Infrastructure/` (FeatureHost, SettingsService, NetworkRole, Log, console commands) |
 | `src/ScarcityAndSteel.Rts` | RTS Camera, its Command System and MissionLibrary (MIT, from upstream commit e383f3c; changes marked "Scarcity & Steel"), built as four `ScarcityAndSteel.Rts*.dll`; `ScarcityAndSteel/RtsHost.cs` is the seam the mod configures (`Features/Rts/RtsBridge.cs`) |
 | `module/ScarcityAndSteel` | SubModule.xml, GUI prefabs, ModuleData |
@@ -86,7 +86,7 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
   them back afterwards. A field battle also checks the RTS camera (an order from the free camera, then the
   character falls and command must carry on). `-Perf -BattleSizes 800,1000` fights measured battles at normal speed
   (`-Vanilla` with the mod's features off, `-Profile` with the mod's cost, `-NoRts` without the RTS camera).
-- **Offline checks:** `tools/dev/check-patches.ps1` applies all 71 Harmony patch classes and the RTS camera's 59
+- **Offline checks:** `tools/dev/check-patches.ps1` applies all 75 Harmony patch classes and the RTS camera's 59
   to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 15 methods both Coop and the mod patch,
   and confirms that no prefix of ours (RTS camera included) can skip Coop's patch.
 - **Settings system:** one catalogue (key, default, range, label, help) drives the settings window, `settings.ini`
