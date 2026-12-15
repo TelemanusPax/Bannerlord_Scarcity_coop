@@ -49,7 +49,7 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 
 | Path | What |
 |---|---|
-| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,750 tests) |
+| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,780 tests) |
 | `src/ScarcityAndSteel` | The game module: `Features/<Area>/` (Harmony patches, campaign behaviours, mission logic, Gauntlet windows), `Infrastructure/` (FeatureHost, SettingsService, NetworkRole, Log, console commands) |
 | `src/ScarcityAndSteel.Rts` | RTS Camera, its Command System and MissionLibrary (MIT, from upstream commit e383f3c; changes marked "Scarcity & Steel"), built as four `ScarcityAndSteel.Rts*.dll`; `ScarcityAndSteel/RtsHost.cs` is the seam the mod configures (`Features/Rts/RtsBridge.cs`) |
 | `module/ScarcityAndSteel` | SubModule.xml, GUI prefabs, ModuleData |
@@ -68,11 +68,14 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
   It carries the mod inside, and its first line shows the *mod build* (an 8-character fingerprint), which must match
   on both PCs. Each run checks Steam (signed in), the game (Steam v1.5.7, official modules, C++ runtime files, a
   writable folder), Coop v0.1.9 and the mod file by file. After asking, it fixes what it can: it starts Steam, downloads
-  Coop's pinned GitHub release and checks its SHA-256, installs Coop and the mod, clears Windows' "downloaded" block and
-  backs up any module folder it replaces (the newest three stay). Then it lists what only you can do (close the game, drop
-  Workshop copies, update the game) and starts Bannerlord with exactly the co-op module list; its window closes after the
-  game. It never asks for administrator rights. Answer M packs a co-op campaign for another PC, and setup there offers to
-  put it in place (ST15-ST18). `--check` only checks. Log: `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`.
+  Coop's pinned GitHub release and checks its SHA-256, installs Coop and the mod, and clears Windows' "downloaded" block.
+  Then it lists what only you can do (close the game, drop Workshop copies, update the game). Once everything is fine it
+  cleans up: its own old copies and downloads, Coop's overgrown start-up log, and, into the Recycle Bin, Coop's crash
+  reports older than 14 days and older setups beside it; never saves or settings (ST19). Last it starts Bannerlord with
+  exactly the co-op module list; its window closes after the game. It never asks for administrator rights. Answer M packs
+  a co-op campaign for another PC, and setup there offers to put it in place (ST15-ST18). `--check` only checks. Log:
+  `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`. The setup has a fourth version number for changes of its own: 1.8.0.1
+  carries the same mod as 1.8.0, so PCs with either play together (ST20).
 - **Crash-report exe** (`artifacts\crash-report\ScarcityAndSteel-CrashReport.exe`, 1.0.1, ST14). Run it after a
   crash: it puts the game's, the mod's and Coop's logs, the crash folders, what Windows recorded, the setup log and
   the module list in one zip on the Desktop. Steam ids, addresses, account and PC names and the machine id become
@@ -121,6 +124,8 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 - After a mod change: bump `ModuleVersion` in Directory.Build.props and the version in SubModule.xml, run
   `dotnet build ScarcityAndSteel.sln -c Release` (this builds the setup exe), check it with
   `ScarcityAndSteel-Setup.exe --check`, and give the user the version and mod build. No Workshop, no GitHub.
+- After a change to the setup alone: raise `SetupRevision` in its csproj instead (back to 0 with the next `ModuleVersion`),
+  build, and check that the mod build is still the same.
 - Record decisions in DECISIONS.md and keep PROGRESS.md current. Run `gen-docs.ps1` after the build (it reads the
   built DLL).
 - Commit locally; never push. Ask the user only for what needs them (a Steam sign-in, a missing path, a real choice).

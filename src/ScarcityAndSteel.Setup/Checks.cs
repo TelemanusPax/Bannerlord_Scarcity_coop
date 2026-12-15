@@ -387,7 +387,7 @@ namespace ScarcityAndSteel.Setup
             {
                 return new Finding(Level.Fix, name + " " + state.Coop.Version + " doesn't match the " + Pins.CoopVersion +
                                               " release (files: " + state.CoopDiff.Summary() + "). Setup will replace it with " +
-                                              Pins.CoopVersion + " from GitHub; your old copy is backed up first.",
+                                              Pins.CoopVersion + " from GitHub and keep the old one until the new one is in place.",
                     FixKind.InstallCoop);
             }
             return new Finding(Level.Ok, name + " " + state.Coop.Version + ": all " + CoopRelease.Manifest().Count +
@@ -410,8 +410,8 @@ namespace ScarcityAndSteel.Setup
             if (state.ModDiff.NeedsReinstall)
             {
                 return new Finding(Level.Fix, name + " " + state.Mod.Version + " differs from the " + build +
-                                              " in this setup (files: " + state.ModDiff.Summary() + "). Setup will replace it; " +
-                                              "your old copy is backed up first.",
+                                              " in this setup (files: " + state.ModDiff.Summary() + "). Setup will replace it and " +
+                                              "keep the old one until the new one is in place.",
                     FixKind.InstallMod);
             }
             return new Finding(Level.Ok, name + " " + build + ": all " + ModPayload.Manifest().Count +

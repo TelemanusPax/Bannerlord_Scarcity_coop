@@ -24,7 +24,8 @@
   siege ammunition (piles and engines raised) and the hand-thrown stones' splash hook; every battle but the squad
   test also checks the stray-spawn repair (a soldier built at the map's corner must be moved onto the map).
   With -UiShots it first opens the mod's windows on the campaign map and saves a screenshot of each next to the
-  log (sns_ui_*.png; /sns_autotest_ui).
+  log (sns_ui_*.png; /sns_autotest_ui). They take 70 MB in the game's log folder: delete them once you have looked at
+  them (the next run does it otherwise).
   With -WithCoop, Coop is loaded but no Coop session runs, as in each player's game before hosting or joining; the
   mod's log is then ScarcityAndSteel_client.log. Coop applies its game patches only when a session starts
   (hosting or joining) and keeps them until the game closes, so this run plays like single-player with Coop's
@@ -186,6 +187,12 @@ if ($RestoreGraphics) {
 }
 if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { throw 'Steam is not running; start Steam and sign in first.' }
 
+# Earlier runs' screenshots and crash reports go. Coop's crash reporter writes a report whenever a game is stopped by
+# force; a test's reports get a folder of their own (COOP_CRASH_OUTPUT, below) instead of the player's Documents.
+Get-ChildItem -LiteralPath $logDir -Filter 'sns_ui_*.png' -File -ErrorAction SilentlyContinue | Remove-Item -Force
+$crashReports = Join-Path $env:TEMP 'sns_autotest_crash_reports'
+if (Test-Path -LiteralPath $crashReports) { Remove-Item -LiteralPath $crashReports -Recurse -Force }
+
 & (Join-Path $PSScriptRoot 'deploy.ps1') -GameFolder $GameFolder
 
 $modules = @('Native', 'SandBoxCore', 'Sandbox')
@@ -333,6 +340,7 @@ $p = $null
 $hostStandIn = $null
 $player = $null
 try {
+    $env:COOP_CRASH_OUTPUT = $crashReports
     if ($CloseServer) {
         # Plays the host's game: it ends with the exit code written into the signal file, or after the run's time limit.
         $wait = "`$end = (Get-Date).AddMinutes($waitMinutes); while ((Get-Date) -lt `$end -and -not (Test-Path -LiteralPath '$hostSignal')) { Start-Sleep -Milliseconds 200 }; exit [int](Get-Content -LiteralPath '$hostSignal' -ErrorAction SilentlyContinue)"
@@ -411,6 +419,7 @@ try {
         else { "The player's game was still running a minute after the server; stopping it." }
     }
 } finally {
+    Remove-Item Env:\COOP_CRASH_OUTPUT -ErrorAction SilentlyContinue
     if ($player -and -not $player.HasExited) { Stop-Process -Id $player.Id -Force -ErrorAction SilentlyContinue; $player.WaitForExit(30000) | Out-Null }
     if ($joinSignal -and (Test-Path -LiteralPath $joinSignal)) { Remove-Item -LiteralPath $joinSignal -Force }
     if ($hostStandIn -and -not $hostStandIn.HasExited) { Stop-Process -Id $hostStandIn.Id -Force -ErrorAction SilentlyContinue }
@@ -440,6 +449,9 @@ foreach ($copy in $saveCopies) {
         "Deleted the save copy $copy."
     }
 }
+
+$reports = @(Get-ChildItem -LiteralPath $crashReports -Directory -ErrorAction SilentlyContinue)
+if ($reports.Count -gt 0) { "Coop's crash reports of this run: $($reports.Count) in $crashReports (the next run deletes them)." }
 
 # The save folder after the run: put back anything changed or deleted, delete the run's own new files, list others.
 $savesAfter = Get-SaveFolderState $saveDir

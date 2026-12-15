@@ -2,6 +2,35 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Setup 1.8.0.1: the setup clears up after itself (2026-12-15, mod still 1.8.0, build ea2fe0aa)
+
+The user, after 1.8.0, asked to delete eight crash reports of test games, and for the setup to delete leftover files and
+outdated things from previous runs and versions, so that it doesn't clutter their PCs. Asked what else it may clean, they
+chose Coop's leftovers and old setups.
+
+- **The setup cleans up** at the end of every run in which all checks pass (DECISIONS ST19). It deletes its copies of
+  replaced versions, its Coop downloads, what interrupted and older setups left, and Coop's start-up log
+  `BootPatches.log` over 1 MB, which Coop never empties. Into the Recycle Bin go Coop's crash reports older than 14 days
+  and older setups beside the running one. Saves, settings and the saves a moved campaign replaced are never touched.
+- **No copy of the replaced version is kept any more.** It is made before a replace and deleted once the new files are
+  checked. The way back is the older setup: `artifacts\older\ScarcityAndSteel-Setup-1.7.6.exe`.
+- **Only the setup changed** (ST20): it is 1.8.0.1, and all 74 mod files in it are byte for byte those of 1.8.0. PCs that
+  have 1.8.0 can go on playing together; a PC is cleaned when it runs the new setup.
+- **Found on the way:** every failed try to install left a copy of about 30 MB. Now there is one at most, until a run
+  succeeds.
+- **On this PC:** the eight reports are in the Recycle Bin, the one of 2026-12-11 stays. The first real run of the new setup
+  removed 13 MB: the copy of 1.7.2 and `BootPatches.log`. The tests' own files are gone too: 24 screenshots (71 MB), and
+  what earlier test runs of the setup had left.
+- **Test tools** (P11): `autotest.ps1` deletes the last run's screenshots and crash reports and keeps crash reports out of
+  the player's Documents; `test-setup.ps1` deletes its fake game.
+- **Checks:** 1,780 unit tests pass. `test-setup.ps1`: 66 checks pass, with a real v0.1.8 folder to replace. The real 1.7.6
+  and 1.8.0 setups were let loose in the fake game, then the new one ran beside them: three copies (134 MB) deleted, both
+  older setups in the Recycle Bin. Defender finds nothing in the exe. `--check` and a real run pass on this PC.
+- **Not seen:** a download from GitHub followed by the clean-up (a zip put into the download folder was used and deleted), and
+  `autotest.ps1` with its new crash-report folder in a game run (only checked that a program it starts gets the variable).
+
+Next: the list under 1.8.0 below still stands; the exe to hand out is now 1.8.0.1.
+
 ## Version 1.8.0: Coop v0.1.9, and two co-op rules that never worked (2026-12-15, mod build ea2fe0aa)
 
 The user: "Check the mod on Coop 0.1.9, then switch the setup" (the card proposed with 1.7.6). Coop v0.1.9 came out on

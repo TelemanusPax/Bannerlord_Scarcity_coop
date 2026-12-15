@@ -11,7 +11,10 @@ using ScarcityAndSteel.Setup.Core;
 
 namespace ScarcityAndSteel.Setup
 {
-    /// <summary>Where the setup keeps its log, downloads and backups (modules are unpacked next to the game's modules).</summary>
+    /// <summary>
+    /// Where the setup keeps its log and, until everything is installed and checked, its download and the copies of what it
+    /// replaces (modules are unpacked next to the game's modules). Cleanup.cs empties it after that.
+    /// </summary>
     internal sealed class SetupPaths
     {
         public SetupPaths(string dataDir)
@@ -159,10 +162,9 @@ namespace ScarcityAndSteel.Setup
                 if (File.Exists(part)) File.Delete(part);
                 if (!complete)
                 {
-                    Ui.Detail("Without this download: a PC that already has the co-op setup keeps the same file in " +
-                              "%LOCALAPPDATA%\\ScarcityAndSteelSetup\\downloads. Copy " + Pins.CoopZipName + " from there into " +
-                              paths.Downloads + " here, or download it from " + Pins.CoopReleasePage + " into that folder, and run " +
-                              "setup again. Setup checks it either way.");
+                    Ui.Detail("Without this download: get " + Pins.CoopZipName + " from " + Pins.CoopReleasePage + " with a browser, " +
+                              "on another PC if need be, put it into " + paths.Downloads + " and run setup again. Setup checks it " +
+                              "either way.");
                 }
             }
             Ui.Detail("Downloaded and checked: " + target);
@@ -269,26 +271,22 @@ namespace ScarcityAndSteel.Setup
 
         /// <summary>
         /// Copies the module folders about to be replaced to the backup folder, before anything in the game folder changes.
+        /// Cleanup.cs deletes the copies once the new folders are in place and checked. Copies of a run that didn't get that
+        /// far go now, if every folder is in its place, so a PC where installing keeps failing holds one set at most.
         /// </summary>
-        public static void BackUp(string gameDir, IEnumerable<string> ids, SetupPaths paths)
+        public static void BackUp(string gameDir, List<string> ids, SetupPaths paths)
         {
+            if (ids.All(id => Directory.Exists(ModuleFolder(gameDir, id))))
+            {
+                foreach (var earlier in Cleanup.Backups(paths)) FolderOps.TryDelete(earlier);
+            }
             foreach (var id in ids)
             {
                 string folder = ModuleFolder(gameDir, id);
                 if (!Directory.Exists(folder) || FolderOps.IsLink(folder)) continue;
                 string backup = FolderOps.UnusedPath(Path.Combine(paths.Backups, id));
                 FolderOps.CopyDirectory(folder, backup);
-                Ui.Detail("Your old copy is backed up in " + backup);
-            }
-        }
-
-        /// <summary>Keeps the newest backups of replaced modules and deletes older ones: each copy of Coop takes 30 MB.</summary>
-        public static void PruneBackups(SetupPaths paths, int keep)
-        {
-            if (!Directory.Exists(paths.BackupRoot) || FolderOps.IsLink(paths.BackupRoot)) return;
-            foreach (var name in FileManifest.OldBackups(Directory.GetDirectories(paths.BackupRoot).Select(Path.GetFileName), keep))
-            {
-                if (FolderOps.TryDelete(Path.Combine(paths.BackupRoot, name))) Ui.Log("Deleted the old backup " + name + ".");
+                Ui.Detail("Copied the old one to " + backup + ", in case the new one can't take its place.");
             }
         }
 
@@ -475,13 +473,18 @@ namespace ScarcityAndSteel.Setup
             }
         }
 
+        /// <summary>
+        /// Deletes a folder with its contents, or a file. A virus scanner may hold one for a moment, so this tries three
+        /// times before giving up.
+        /// </summary>
         public static bool TryDelete(string path)
         {
             for (int attempt = 1; ; attempt++)
             {
                 try
                 {
-                    DeleteDirectory(path);
+                    if (File.Exists(path)) DeleteFile(new FileInfo(path));
+                    else DeleteDirectory(path);
                     return true;
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -532,14 +535,29 @@ namespace ScarcityAndSteel.Setup
                 info.Delete(false);
                 return;
             }
-            foreach (var file in info.GetFiles())
-            {
-                file.Attributes = FileAttributes.Normal;
-                file.Delete();
-            }
+            foreach (var file in info.GetFiles()) DeleteFile(file);
             foreach (var dir in info.GetDirectories()) DeleteDirectory(dir.FullName);
             info.Attributes = FileAttributes.Directory;
             info.Delete(false);
+        }
+
+        private static void DeleteFile(FileInfo file)
+        {
+            file.Attributes = FileAttributes.Normal;
+            file.Delete();
+        }
+
+        /// <summary>The bytes in a file, or in all files of a folder without those behind links; 0 when Windows won't say.</summary>
+        public static long SizeOf(string path)
+        {
+            try
+            {
+                return File.Exists(path) ? new FileInfo(path).Length : FileManifest.FilesOf(path).Sum(f => new FileInfo(f).Length);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return 0;
+            }
         }
     }
 }

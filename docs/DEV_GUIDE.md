@@ -181,13 +181,14 @@ day soak; the days are counted after them.
   exact box and prints a "Game start-up:" line (DECISIONS P9).
 * To test another Coop version, put its unmodified release in `Modules\Coop` (keep the old folder elsewhere) and compare every
   file with the list in `src/ScarcityAndSteel.Setup/Payload`. Coop's crash reporter holds that folder for up to two minutes
-  after a game has ended. A game stopped by force leaves a folder in `Documents\Mount and Blade II Bannerlord\Coop Crash
-  Reports`, which is then no real crash.
+  after a game has ended. A game stopped by force leaves a crash report, which is then no real crash: the test puts those of
+  its own runs into `%TEMP%\sns_autotest_crash_reports` instead of the player's Documents, and the next run deletes them
+  (DECISIONS P11).
 * When a run stops logging while the game's process keeps a core busy, `tools/dev/stacks.ps1` shows the method it is in.
 
 ### Co-op setup (ScarcityAndSteel-Setup.exe)
 
-What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST13 and ST15–ST18.
+What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST13 and ST15–ST20.
 
 * `dotnet build ScarcityAndSteel.sln -c Release` builds the mod, then the setup: it zips the staged module
   (`artifacts\module\ScarcityAndSteel`) into the exe and copies the exe to `artifacts\setup`. The banner's
@@ -199,22 +200,30 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   for), `--documents <folder>` (instead of the user's Documents, for moving a campaign) and `--memory-gb <number>`
   (instead of the PC's memory).
 * Never test the fixes against the real game folder casually: they replace `Modules\Coop` and
-  `Modules\ScarcityAndSteel` (backups go to the data folder). Instead, after a build run
+  `Modules\ScarcityAndSteel`, and no copy of the old ones stays. Instead, after a build run
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/test-setup.ps1 -CoopZip <BannerlordCoop-v0.1.9.zip>`.
-  It builds a fake Steam folder and game under `%TEMP%\sns-setup-test` and runs 47 checks against
-  `artifacts\setup\ScarcityAndSteel-Setup.exe`: installs, replaces and backups, a Workshop duplicate, a file in use,
+  It builds a fake Steam folder and game under `%TEMP%\sns-setup-test` and runs 66 checks against
+  `artifacts\setup\ScarcityAndSteel-Setup.exe`: installing and replacing, a Workshop duplicate, a file in use,
   links in and in place of module folders, leftovers in the work folder, blocked files, the game version, a non-Steam
-  copy, a second setup, a PC without the C++ runtime files or with a folder that can't be written to, and packing a
-  campaign on one PC and putting it on another (a newer save there, a changed, foreign or half package). To try something
-  by hand afterwards,
-  point setup at the fake: `ScarcityAndSteel-Setup.exe --yes --no-launch --steam-root %TEMP%\sns-setup-test\steam
-  --data-dir %TEMP%\sns-setup-test\data` (`--coop-zip <zip>` saves the download). The fake game is a library holding
+  copy, a second setup, a PC without the C++ runtime files or with a folder that can't be written to, packing a
+  campaign on one PC and putting it on another (a newer save there, a changed, foreign or half package), and what the
+  clean-up takes and what it must leave. With `-OldCoop <folder>` it replaces a real older Coop. To try something by hand,
+  run it with `-Keep`, which leaves the fake there, and
+  point setup at it: `ScarcityAndSteel-Setup.exe --yes --no-launch --steam-root %TEMP%\sns-setup-test\steam
+  --data-dir %TEMP%\sns-setup-test\data --documents %TEMP%\sns-setup-test\documents` (`--coop-zip <zip>` saves the
+  download). The fake game is a library holding
   `steamapps\appmanifest_261550.acf` and `steamapps\common\Mount & Blade II Bannerlord` with
   `bin\Win64_Shipping_Client\Version.xml`, empty `Bannerlord.exe` and `steam_api64.dll` files and the official
   modules' `SubModule.xml` files. A Workshop duplicate is `steamapps\workshop\content\261550\<item>\SubModule.xml`
   in any library.
 * Setup unpacks into `Modules\.sns-setup-temp` and swaps module folders by renaming (DECISIONS ST5). A finished run
   leaves no work folder, and the next fix deletes one an interrupted run left. The game ignores it.
+* `Core/CleanupRules.cs` says what setup removes at the end of a run, by exact names and dates, and `Cleanup.cs` does it
+  (DECISIONS ST19). A file that setup stops using, or a new one that Coop leaves behind, gets its name there, with a unit
+  test and a check in `test-setup.ps1`. Never add anything a player made: saves, settings, presets.
+* Claude's desktop app shows its own shells a private copy of parts of `%LOCALAPPDATA%` (kept in
+  `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local`). A setup started from there writes its log and copies into that copy,
+  and cleans only that. A run that counts for the player's PC goes through the app's Terminal panel.
 * Known limit: when Steam's library list doesn't show the game, setup asks for its folder, and the console reads the
   answer in its own code page. A pasted path with characters outside that code page (some non-English user or folder
   names) may then not be found. `--game "<folder>"` on the command line works with any path.
@@ -227,9 +236,10 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   raise the version in both `Directory.Build.props` (`ModuleVersion`) and `module/ScarcityAndSteel/SubModule.xml`
   (`<Version>`; a unit test keeps them equal), then run `dotnet build ScarcityAndSteel.sln -c Release` and the tests:
   `artifacts\setup\ScarcityAndSteel-Setup.exe` is the release. Tell the user the new version and mod build; the host
-  sends that exe to the friend, and Coop refuses a join between different versions. A change to setup alone (its
-  text or checks) needs the rebuild but no new version: the mod build stays the same, so older and newer setups
-  install identical mod files.
+  sends that exe to the friend, and Coop refuses a join between different versions. A change to setup alone raises
+  `SetupRevision` in `src/ScarcityAndSteel.Setup/ScarcityAndSteel.Setup.csproj` instead (DECISIONS ST20; back to 0 with the
+  next `ModuleVersion`) and needs the rebuild: the mod build stays the same, so older and newer setups install identical
+  mod files.
 * `tools/deploy.ps1` replaces a module folder that setup installed (`.sns-setup`), and setup replaces a dev deploy
   whose files differ from its own copy.
 

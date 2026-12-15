@@ -151,12 +151,16 @@ new one.
 ## New in 1.8.0
 
 Version 1.8.0 comes with Coop v0.1.9, and the two go together: run the new setup on **both** PCs before you play again. A
-PC with Coop v0.1.8 can't join one with v0.1.9. Your campaign goes on from its newest save. Setup keeps the old Coop
-folder as a backup.
+PC with Coop v0.1.8 can't join one with v0.1.9. Your campaign goes on from its newest save. The setup is 1.8.0.1 by now, and
+the mod in it is still 1.8.0: a PC that already ran the 1.8.0 setup can play with one that ran the new one. To go back,
+both run the 1.7.6 setup, kept in a folder of its own.
 
 - [ ] **S1** Both run setup. **Expect:** the same "mod build" on both PCs, "Bannerlord Co-op v0.1.8 doesn't match the
   v0.1.9 release" as a thing setup can fix, and after your yes "Everything is ready". The main menu then has a small
   card with news from the Coop team; the mod's *Scarcity & Steel* entry is there as before.
+- [ ] **S1** Run setup 1.8.0.1 on each PC. **Expect:** before "Everything is ready" it says "Cleaned up old files" with what
+  went, if there was anything: copies of replaced versions, a Coop download, Coop's `BootPatches.log`; and in the Recycle
+  Bin Coop's crash reports older than 14 days and older setups from the same folder. Your saves and settings are as before.
 - [ ] **S1** A hosts the newest save and B joins. **Expect:** both play on where you stopped, with the same men, fiefs and
   money. The very first click on the map after joining can do nothing; click again.
 - [ ] **S1** A battle of 800-1000 soldiers that you both fight. **Expect:** no crash, and no worse than before. Coop v0.1.9

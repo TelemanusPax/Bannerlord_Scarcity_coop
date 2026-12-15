@@ -143,14 +143,6 @@ namespace ScarcityAndSteel.Setup.Core
         public static bool IsMarker(string relativePath) =>
             Pins.MarkerFiles.Any(m => string.Equals(m, NormalizePath(relativePath), StringComparison.OrdinalIgnoreCase));
 
-        /// <summary>
-        /// The dated backup folders (named yyyyMMdd-HHmmss) to delete so that only the newest ones stay. Anything else in
-        /// the folder is left alone.
-        /// </summary>
-        public static List<string> OldBackups(IEnumerable<string> folderNames, int keep) =>
-            folderNames.Where(n => n.Length == 15 && n[8] == '-' && n.Where((c, i) => i != 8).All(c => c >= '0' && c <= '9'))
-                .OrderByDescending(n => n, StringComparer.Ordinal).Skip(keep).ToList();
-
         private static string ToHex(byte[] hash)
         {
             var sb = new StringBuilder(hash.Length * 2);

@@ -11,7 +11,11 @@
     <TargetFramework>net472</TargetFramework>
     <RootNamespace>ScarcityAndSteel.Setup</RootNamespace>
     <AssemblyName>ScarcityAndSteel-Setup</AssemblyName>
+    <!-- Raised when only the setup changes. The mod inside keeps its version and build id then, so a PC that has it already
+         can go on playing with one that ran the new setup. Back to 0 when ModuleVersion goes up. -->
+    <SetupRevision>1</SetupRevision>
     <Version>$(ModuleVersion)</Version>
+    <Version Condition="'$(SetupRevision)' != '0'">$(ModuleVersion).$(SetupRevision)</Version>
     <Product>Scarcity &amp; Steel co-op setup</Product>
     <AssemblyTitle>Scarcity &amp; Steel co-op setup</AssemblyTitle>
     <PlatformTarget>AnyCPU</PlatformTarget>

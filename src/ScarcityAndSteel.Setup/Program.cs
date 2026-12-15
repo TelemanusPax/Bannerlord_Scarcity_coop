@@ -138,9 +138,6 @@ namespace ScarcityAndSteel.Setup
             }
         }
 
-        /// <summary>How many backups of replaced modules stay in setup's data folder.</summary>
-        private const int BackupsKept = 3;
-
         private static Mutex _singleInstance;
 
         /// <summary>
@@ -260,10 +257,12 @@ namespace ScarcityAndSteel.Setup
                 }
             }
 
+            // As administrator, Documents and setup's data folder can be another user's, and the game has to run as the player.
+            bool elevated = Platform.IsElevated();
+            if (!elevated) Cleanup.Run(state.GameDir, options, paths);
             Ui.Line("Everything is ready.");
-            if (Platform.IsElevated())
+            if (elevated)
             {
-                // As administrator, Documents can be another user's, and the game has to run as the player.
                 if (options.NoLaunch && options.CampaignZip == null) return 0;
                 Ui.Line();
                 Ui.Line("Setup is running as administrator, so it stops here: the game has to run as you, like Steam does. " +
@@ -334,17 +333,16 @@ namespace ScarcityAndSteel.Setup
             try
             {
                 zip = fileFixes.Any(f => f.Fix == FixKind.InstallCoop) ? DownloadCoop(options, paths) : null;
-                ModuleInstaller.BackUp(state.GameDir, ModulesToReplace(fileFixes), paths);
+                ModuleInstaller.BackUp(state.GameDir, ModulesToReplace(fileFixes).ToList(), paths);
             }
             catch (Exception ex)
             {
                 Ui.Error("Nothing changed: " + Describe(ex));
                 Ui.Log(ex.ToString());
+                FolderOps.TryDelete(paths.Backups); // half a copy, when the drive is full
                 return false;
             }
-            if (!ApplyFiles(state, fileFixes, zip)) return false;
-            ModuleInstaller.PruneBackups(paths, BackupsKept);
-            return true;
+            return ApplyFiles(state, fileFixes, zip);
         }
 
         /// <summary>The file work: install the modules and unblock their files. The backups are already made.</summary>

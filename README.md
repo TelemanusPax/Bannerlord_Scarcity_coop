@@ -40,14 +40,19 @@ copy to the friend, and both run that same file: it carries Scarcity & Steel ins
 2. **Fixes what it can**, after asking: it starts Steam; downloads Coop v0.1.9 from the Coop team's GitHub release and
    checks it against the release's SHA-256; installs Coop into the game's `Modules\Coop` and Scarcity & Steel into
    `Modules\ScarcityAndSteel`; and removes the "downloaded from the internet" block from their files. A module
-   folder it replaces is first copied to `%LOCALAPPDATA%\ScarcityAndSteelSetup\backup`, where the newest three copies
-   stay. It never asks for administrator rights.
+   folder it replaces is first copied to `%LOCALAPPDATA%\ScarcityAndSteelSetup\backup`; the copy goes when the new files
+   are in place and checked. It never asks for administrator rights.
 3. **Lists what only you can do** and checks again when you press Enter: sign in to Steam; start Bannerlord from Steam
    once, so that Steam installs the C++ files; close the game; unsubscribe from a Steam Workshop copy of Coop or
    Scarcity & Steel, because the game would find two copies (setup opens the Workshop page); bring the game to v1.5.7 in
    Steam; or let Steam repair its library folder when the game's folder can't be written to (Steam → Settings → Storage →
    the library's menu → *Repair Folder*).
-4. **Starts the game** once everything passes. You choose host or join. Setup starts Bannerlord with exactly `Native,
+4. **Cleans up** once everything passes (since setup 1.8.0.1), so nothing piles up on the PC. It deletes what setups
+   left behind (copies of replaced versions, Coop downloads, unfinished installs) and Coop's start-up log
+   `BootPatches.log` in the game's folder, which Coop never empties, once that is over 1 MB. Into the Recycle Bin go
+   Coop's crash reports older than 14 days and older copies of this setup in the same folder. Your saves, your settings
+   and the saves a moved campaign replaced always stay. It says what it removed; the log below has every file.
+5. **Starts the game.** You choose host or join. Setup starts Bannerlord with exactly `Native,
    SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, ScarcityAndSteel`, whatever the launcher has ticked (it
    doesn't change the launcher's list), and prints the steps for hosting or joining. Hosting starts Coop's server
    from inside the game, so there is no separate server to set up. Setup's window stays open with the steps and closes
@@ -64,10 +69,12 @@ checks (exit code 0 means ready), and `--help` lists the other options.
 The host's PC runs Bannerlord twice, the player's own game and Coop's server, which takes about 6 GB by itself. Setup says
 so when the PC has less than 16 GB of memory.
 
-Setup downloads nothing but the one Coop file. Apart from its own log, backups and that download in
+Setup downloads nothing but the one Coop file. Apart from its own log, that download and its copies in
 `%LOCALAPPDATA%\ScarcityAndSteelSetup`, and a campaign you move, it writes only into the game's `Modules` folder: no
-service, no scheduled task, nothing that starts with Windows, no registry entry. To remove everything, delete
-`Modules\Coop`, `Modules\ScarcityAndSteel` and `%LOCALAPPDATA%\ScarcityAndSteelSetup`.
+service, no scheduled task, nothing that starts with Windows, no registry entry. To go back to an older version, both
+players run that version's setup; keep it in a folder of its own, because a newer setup clears older ones away beside
+itself. To remove everything, delete `Modules\Coop`, `Modules\ScarcityAndSteel` and
+`%LOCALAPPDATA%\ScarcityAndSteelSetup`.
 
 Scarcity & Steel sends nothing over the internet by itself. Coop does, as v0.1.9's source shows: while somebody hosts, its
 server tells the Coop team's statistics service Coop's version, when the server started and how many players are connected
@@ -86,8 +93,9 @@ everything that belongs together (1.7.6, DECISIONS ST17):
 2. **Copy two files** into one folder on the new PC: that package and `ScarcityAndSteel-Setup.exe`. The package names the
    players' Steam accounts, so keep it private.
 3. **On the new PC:** sign in to Steam, start Bannerlord from Steam once and close it again, then start setup. It finds
-   the package, checks every file in it and asks whether to put the campaign on this PC. Files it replaces are backed up
-   first; if the save there is newer, the answer is No unless you type Y.
+   the package, checks every file in it and asks whether to put the campaign on this PC. Files it replaces are first
+   copied to `%LOCALAPPDATA%\ScarcityAndSteelSetup\campaign-backup`, where they stay; if the save there is newer, the
+   answer is No unless you type Y.
 4. Choose **H** (host), then *Host Co-op Sandbox* → that save.
 
 Coop knows players by their Steam account, so everyone keeps their character as long as they use the same account as

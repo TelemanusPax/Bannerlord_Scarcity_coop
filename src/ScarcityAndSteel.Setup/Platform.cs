@@ -162,6 +162,26 @@ namespace ScarcityAndSteel.Setup
             }
         }
 
+        /// <summary>
+        /// Moves a file or folder to the Recycle Bin, without any window. Only on this PC's own drives: a USB stick or a
+        /// network drive has no Recycle Bin, and Windows would delete for good there.
+        /// </summary>
+        public static bool Recycle(string path)
+        {
+            string full = Path.GetFullPath(path);
+            string root = Path.GetPathRoot(full);
+            if (!Environment.Is64BitProcess || root.StartsWith(@"\\", StringComparison.Ordinal) || new DriveInfo(root).DriveType != DriveType.Fixed) return false;
+            var operation = new ShellFileOperation
+            {
+                Function = ShellDelete,
+                From = full + "\0", // a list of paths, which ends with an empty one
+                Flags = ShellAllowUndo | ShellNoConfirmation | ShellSilent | ShellNoErrorWindow,
+            };
+            int error = SHFileOperationW(ref operation);
+            if (error != 0) Ui.Log("Moving " + full + " to the Recycle Bin failed: error " + error);
+            return error == 0 && !operation.Aborted && !File.Exists(full) && !Directory.Exists(full);
+        }
+
         public static bool IsElevated()
         {
             using (var identity = WindowsIdentity.GetCurrent())
@@ -232,6 +252,26 @@ namespace ScarcityAndSteel.Setup
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
+
+        private const uint ShellDelete = 3;
+        private const ushort ShellSilent = 0x4, ShellNoConfirmation = 0x10, ShellAllowUndo = 0x40, ShellNoErrorWindow = 0x400;
+
+        /// <summary>Windows' SHFILEOPSTRUCT, as 64-bit programs lay it out.</summary>
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct ShellFileOperation
+        {
+            public IntPtr Window;
+            public uint Function;
+            public string From;
+            public string To;
+            public ushort Flags;
+            [MarshalAs(UnmanagedType.Bool)] public bool Aborted;
+            public IntPtr NameMappings;
+            public string ProgressTitle;
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SHFileOperationW(ref ShellFileOperation operation);
 
         private const uint InvalidFileAttributes = 0xFFFFFFFF;
 

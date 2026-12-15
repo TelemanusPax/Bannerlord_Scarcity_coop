@@ -110,12 +110,64 @@ namespace ScarcityAndSteel.Tests.Setup
             Assert.Null(ModuleFiles.CompareVersions("v1.5.7", "latest"));
         }
 
+        [Theory]
+        [InlineData("20261208-200643", true)]
+        [InlineData("20261208-20064", false)]
+        [InlineData("20261208-200643-2", false)]
+        [InlineData("2026120x-200643", false)]
+        [InlineData("20261308-200643", false)]  // no 13th month
+        [InlineData("my own folder", false)]
+        public void Only_folders_named_after_a_time_are_backups(string name, bool expected) =>
+            Assert.Equal(expected, CleanupRules.IsBackup(name));
+
+        [Theory]
+        [InlineData("BannerlordCoop-v0.1.8.zip", true)]
+        [InlineData("bannerlordcoop-v0.1.9.ZIP", true)]
+        [InlineData("BannerlordCoop-v0.1.9.zip.part", true)]
+        [InlineData("BannerlordCoop-notes.zip", false)]
+        [InlineData("BannerlordCoop-v0.1.9.zip.txt", false)]
+        [InlineData("ScarcityAndSteel-Campaign.zip", false)]
+        public void Only_release_zips_of_Coop_are_Coop_downloads(string name, bool expected) =>
+            Assert.Equal(expected, CleanupRules.IsCoopDownload(name));
+
         [Fact]
-        public void Only_dated_backups_beyond_the_newest_are_old()
+        public void The_pinned_release_is_a_Coop_download() => Assert.True(CleanupRules.IsCoopDownload(Pins.CoopZipName));
+
+        [Theory]
+        [InlineData("2026-12-11_22-43-58_server_10564_a3e13242", false)]  // four days old
+        [InlineData("2026-12-01_16-00-00_client_1_a3e13242", false)]      // 14 days to the second
+        [InlineData("2026-12-01_15-59-59_client_1_a3e13242", true)]
+        [InlineData("2025-01-01_00-00-00_server_10564_a3e13242", true)]
+        [InlineData("2027-01-01_00-00-00_server_10564_a3e13242", false)]  // a clock that was set wrong
+        [InlineData("2025-01-01_00-00-00_server_10564", false)]           // not a name of Coop's
+        [InlineData("2025-01-01_00-00-00_server_x_a3e13242", false)]
+        [InlineData("2025-01-01_00-00-00_server_10564_a3e13242_mine", false)]
+        [InlineData("2025-13-01_00-00-00_server_10564_a3e13242", false)]
+        [InlineData("the one to send", false)]
+        public void Crash_reports_are_old_after_14_days(string name, bool expected) =>
+            Assert.Equal(expected, CleanupRules.IsOldCrashReport(name, new DateTime(2026, 12, 15, 16, 0, 0)));
+
+        [Theory]
+        [InlineData("Scarcity & Steel co-op setup", "ScarcityAndSteel-Setup.exe", "1.7.6.0", true)]
+        [InlineData("Scarcity & Steel co-op setup", "ScarcityAndSteel-Setup.exe", "1.8.0.0", true)]
+        [InlineData("Scarcity & Steel co-op setup", "ScarcityAndSteel-Setup.exe", "1.8.0.1", false)]  // the same one twice
+        [InlineData("Scarcity & Steel co-op setup", "ScarcityAndSteel-Setup.exe", "1.10.0.0", false)] // newer
+        [InlineData("Scarcity & Steel crash report", "ScarcityAndSteel-CrashReport.exe", "1.0.1.0", false)]
+        [InlineData("Another program", "ScarcityAndSteel-Setup.exe", "1.0.0.0", false)]
+        [InlineData(null, null, "0.0.0.0", false)]
+        public void Only_lower_versions_of_this_setup_are_older_setups(string product, string originalName, string version, bool expected)
         {
-            var names = new[] { "20261208-200000", "20261210-090000", "mine", "20261209-101010", "20261214-230000", "20261209-10101", "2026120x-101010" };
-            Assert.Equal(new[] { "20261208-200000" }, FileManifest.OldBackups(names, 3));
-            Assert.Empty(FileManifest.OldBackups(names, 4));
+            var running = new SetupFile { Product = "Scarcity & Steel co-op setup", OriginalName = "ScarcityAndSteel-Setup.exe", Version = new Version(1, 8, 0, 1) };
+            var file = new SetupFile { Product = product, OriginalName = originalName, Version = Version.Parse(version) };
+            Assert.Equal(expected, CleanupRules.IsOlderSetup(file, running));
+        }
+
+        [Fact]
+        public void Files_without_version_information_are_never_older_setups()
+        {
+            var nothing = new SetupFile { Version = new Version(0, 0, 0, 0) };
+            var running = new SetupFile { Version = new Version(1, 8, 0, 1) };
+            Assert.False(CleanupRules.IsOlderSetup(nothing, running));
         }
 
         [Fact]

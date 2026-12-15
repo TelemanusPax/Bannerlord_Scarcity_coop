@@ -116,6 +116,7 @@ namespace ScarcityAndSteel.Setup
                     Remember(zip, paths);
                     Ui.Status("OK", ConsoleColor.Green, "The campaign \"" + package.SaveName + "\" is on this PC. Host it with Host Co-op Sandbox.");
                     if (plan.Any(p => p.Change == PlannedChange.Replace)) Ui.Detail("The files it replaced are in " + paths.CampaignBackup);
+                    Ui.Detail("The package isn't needed any more. You can delete " + zip);
                     return true;
                 }
             }
