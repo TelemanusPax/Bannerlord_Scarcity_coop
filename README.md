@@ -68,6 +68,10 @@ Setup downloads nothing but the one Coop file. Apart from its own log, backups a
 service, no scheduled task, nothing that starts with Windows, no registry entry. To remove everything, delete
 `Modules\Coop`, `Modules\ScarcityAndSteel` and `%LOCALAPPDATA%\ScarcityAndSteelSetup`.
 
+Scarcity & Steel sends nothing over the internet by itself. Coop does, as v0.1.8's source shows: while somebody hosts, its
+server tells the Coop team's statistics service once a minute Coop's version, when the server started and how many players
+are connected, and counts every battle that begins. No names and no Steam accounts are in it, and Coop has no switch for it.
+
 ### Moving the host to another PC
 
 A co-op campaign is more than its save: Coop keeps who plays which character in a second file beside it. Setup packs

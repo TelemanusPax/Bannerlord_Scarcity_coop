@@ -59,7 +59,9 @@ Next:
   seen yet with two real players: the recruiting buttons from a co-op client, the server closing after a real session, and
   the campaign moved to another PC and Steam account.
 - Coop v0.1.9 is out (2026-12-09). Setup stays on v0.1.8, which the mod is checked against; moving is a task of its own
-  (check-coop, every hook found by name, a test session).
+  (check-coop, every hook found by name, a test session). Its change list has battle traffic in it, the main cause of the
+  battle lag (LAG.md): movement snapshots packed (#4827), no more scans of remote action states every frame (#4825),
+  relayed battle traffic on a channel of its own (#5117). Whether it helps at 800-1000 soldiers is not known.
 - From 1.7.4, still open: the second PC's `[perf]` lines and processor model, and how the lag looked to each player.
 
 ## Version 1.7.5: mercenary players keep the castles they take (2026-12-14, mod build b4e0f890)
