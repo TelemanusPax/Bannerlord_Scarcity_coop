@@ -28,7 +28,7 @@ src/ScarcityAndSteel/             net472 game assembly
 src/ScarcityAndSteel.Rts/         RTS Camera, its Command System and MissionLibrary (MIT, Li Zhenhuan; DECISIONS RT1),
                                   built from source as ScarcityAndSteel.RtsLibrary/RtsAgent/RtsCamera/RtsCommand.dll
                                   (Rts.props, four csprojs). Upstream code: keep changes small and mark each with a
-                                  "Scarcity & Steel" comment; git diff against commit b73694e shows them all
+                                  "Scarcity & Steel" comment; git diff against commit 7c5ba1f shows them all
   ScarcityAndSteel/RtsHost.cs     the seam: switches, config filler and co-op rules the mod sets at start-up
                                   (Features/Rts/RtsBridge.cs, pure rules in Core/Rts/RtsRules.cs)
 src/ScarcityAndSteel.Setup/       net472 console exe: ScarcityAndSteel-Setup, the players' co-op setup (lead only)

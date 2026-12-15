@@ -64,7 +64,7 @@ have to switch with the same exe, because Coop refuses a join between versions.
 - **Going back:** a campaign saved by 1.8.0 on v0.1.9 loads in 1.7.6 on v0.1.8 with the same parties, men and garrisons
   and ran two days there without an error; the `-Join` run passes on v0.1.8 too, with a save that a v0.1.9 server had
   written. Not tried: going back while one of the four quests that only v0.1.9 runs is open. Both PCs then need the
-  1.7.6 setup: `artifacts\older\ScarcityAndSteel-Setup-1.7.6.exe`, built again from bf1586d (mod build 3c5ee306: the
+  1.7.6 setup: `artifacts\older\ScarcityAndSteel-Setup-1.7.6.exe`, built again from e86563e (mod build 3c5ee306: the
   source of 74f50ea4, but setup tells the two apart, so both players take this file). In test folders it replaced 1.8.0
   and v0.1.9 cleanly, and the 1.8.0 setup replaced it again.
 - **Learned about Coop:** after joining, a player's first click on the map can do nothing. The server's copy of the
@@ -201,7 +201,7 @@ Done:
 - **The mod's cost cut** (PF2-PF4): 2.19 ms a frame at 1000 soldiers before; 0.82 ms after in the clean profile (0.67
   at 800), not counting the RTS code (veteran cohesion, cavalry threat checks, horse crash, spears first, per-frame
   allocations, repeated errors).
-- **RTS Camera v5.5.5 and Command System** (MIT, Li Zhenhuan; DECISIONS RT1-RT7): imported unmodified (commit b73694e),
+- **RTS Camera v5.5.5 and Command System** (MIT, Li Zhenhuan; DECISIONS RT1-RT7): imported unmodified (commit 7c5ba1f),
   then built as four `ScarcityAndSteel.Rts*.dll` loaded by two submodules of our module; options in two personal
   settings areas (`rts.camera.*`, `rts.command.*`); keep commanding after the fall; co-op limits (time controls off,
   campaign changes single-player only, puppets never taken, camera in battles only, the two prefixes that overlap Coop
@@ -508,19 +508,19 @@ co-op campaign, *CoopPrePatch*, with every change available in it.
 
 Done:
 
-- Combat (e3db950; CV20, AT32, AT33): thrown javelins and throwing spears hurt horses x6 like spears; javelins,
+- Combat (d008723; CV20, AT32, AT33): thrown javelins and throwing spears hurt horses x6 like spears; javelins,
   throwing spears and throwing axes do x2.5 damage to shields; auto-resolve scales a simulated hit by (typical hit
   against the troop's armour now / against its vanilla armour) ^ 0.5, never below x0.25.
-- Party (5fbd3fe; RE41, SK41, RE42): a player clan's companion limit x5 (15 at tier 0, +5 a tier); companions and
+- Party (7fea8ea; RE41, SK41, RE42): a player clan's companion limit x5 (15 at tier 0, +5 a tier); companions and
   family learn x5 on top of the clan's x4; the king, vassal and mercenary starts can always be picked.
-- Looters (478a996; CA17): never within 20 of a town's gate, nor within 10 of a village unless 50 strong.
-- Towns (d66b511; TW14-TW16, CO30): bets x15 (2,250, or 4,500 with Deep Pockets); a player's winning party gets an
+- Looters (24aedca; CA17): never within 20 of a town's gate, nor within 10 of a village unless 50 strong.
+- Towns (46d950d; TW14-TW16, CO30): bets x15 (2,250, or 4,500 with Deep Pockets); a player's winning party gets an
   armour piece, a weapon and a standard from the game's prize pool; in a co-op tournament with two or more players,
   round one is one against one and the players are drawn against each other (a prefix on
   TournamentBehavior.FillParticipants, which Coop's server calls); a *Trade tips* panel in town markets ranks the goods
   on sale by profit at the prices the player has heard, with more detail every 25 Trade. A duel anywhere else isn't
   possible with Coop 0.1.8 (no fight between players outside tournaments; CO30). Tournaments never change health.
-- Saves (02c4df1; S12, S13). The first attempt to load a copy of *CoopPrePatch* failed with "Array dimensions exceeded
+- Saves (4a960e6; S12, S13). The first attempt to load a copy of *CoopPrePatch* failed with "Array dimensions exceeded
   supported range". Cause: the game's save format records each saved string's size in 16 bits but writes all of it,
   and the mod's volunteer refill timers, saved as one string since 1.2.0 (RE34), pass 32,767 bytes at a campaign's
   first daily update (196,456 bytes in the user's campaign at day 177). So every save made with 1.2.0-1.4.0 after a
@@ -530,19 +530,19 @@ Done:
   `ArchiveDeserializer.LoadFrom` reads each over-long string whole when the game can't read an archive, accepted only
   if the whole archive then reads to its end. Checked with the game's own save library on the user's saves (read only)
   and in game on a copy of the save.
-- Autotest (106b194, b6a4c1f; P10): `-LoadSave NAME` loads a copy of a save (with `-CoopServer` on a Coop server, as
+- Autotest (636fa59, 9981d67; P10): `-LoadSave NAME` loads a copy of a save (with `-CoopServer` on a Coop server, as
   Coop's Host button does), `-NoStoryMode`, every test server unlisted, a save-folder guard (fingerprints before, puts
   back after, deletes its copies), every run saves the campaign to memory at its start and end and checks the result
   reads, a server run with no campaign after 10 minutes stops, UI shots of the trade tips and a check of the duel draw.
-- Docs (881eace): feature docs, README, COMPATIBILITY ("Saves" section, testing status), DECISIONS, PLAYTEST "New in
-  1.5.0", settings regenerated (388 settings). Version 1.5.0: bc1249b.
+- Docs (fbb82da): feature docs, README, COMPATIBILITY ("Saves" section, testing status), DECISIONS, PLAYTEST "New in
+  1.5.0", settings regenerated (388 settings). Version 1.5.0: d743f34.
 - Checks on the final build (mod build 5e2802c5): 0 warnings; 1443 unit tests pass; check-patches 63 of 63 with
   Coop's folder; check-coop RESULT PASS (12 methods shared with Coop). Autotests on 2026-12-11, all PASS with 0 errors
   and the save folder unchanged: the copy of *CoopPrePatch* on a Coop server for 3 in-game days (the repair read the
   196,460-byte text; in-memory saves at start and end read in full, the refill timers in pieces); fresh campaigns with
   `-UiShots` and 2 battles (every trade tips check, every arena check, both battles won) and with Coop v0.1.8 loaded.
   The first `-UiShots` run failed only because the UI shots didn't step while the trade screen was open (fixed in
-  b6a4c1f). Setup `--check`: Coop's 88 files and the mod's 27 match.
+  9981d67). Setup `--check`: Coop's 88 files and the mod's 27 match.
 - The setup exe (`artifacts\setup\ScarcityAndSteel-Setup.exe`) is rebuilt from main: version 1.5.0, mod build
   5e2802c5. It replaces the 1.4.0 exe (mod build ba2d1d45); both players need the new one.
 - Next: PLAYTEST "New in 1.5.0" (host *CoopPrePatch*: one "[save]" warning on loading, none after the server's next
@@ -556,7 +556,7 @@ arena menu's UI: the 1.2.0 popup locked out everything else, and only one town c
 
 Done:
 
-- Arrow logistics removed (3d899fe; DECISIONS AT31): ammunition works as in the base game, with full quivers in every
+- Arrow logistics removed (79955c3; DECISIONS AT31): ammunition works as in the base game, with full quivers in every
   battle, no Ammunition Supplies, no *Restock ammunition* and no `ammo.*` settings. Its three Harmony patches and its
   trade-price model are gone (53 patch classes now, 12 methods shared with Coop). Older saves still load: the item
   stays defined but is no longer merchandise, and a sweep on the authority takes every copy out of parties, markets and
@@ -564,14 +564,14 @@ Done:
   ignored with a warning. The tactics docs are now `docs/features/armour-tactics.md`; the ammunition handoff is deleted.
 - The autotest's quiver check counts a crossbow's loaded bolt. The base game loads crossbows at spawn
   (`MissionEquipment.CheckLoadedAmmos`), which the first removal run reported as 88 short quivers (crossbowmen 17/18).
-- Arena panel (f7c7b8f; TW11-TW13): the tournament list is a panel beside the arena's menu, on its own layer that
+- Arena panel (f001a04; TW11-TW13): the tournament list is a panel beside the arena's menu, on its own layer that
   takes only the mouse and only over the panel, so the menu keeps working. Its order, 95, is above the map's town names
   (90; the first screenshots showed them drawn over the title) and below the menu (100). It shows whenever the arena's
   menu is open until the player hides it. It steps aside for the Esc menu, the encyclopedia, the tournament leaderboard
   and the game's other windows over the menu. Every row has a Track / Untrack button, any number of towns at once.
   *Tournaments elsewhere (N)* shows or hides the panel and is never greyed out. The setting keeps its 1.2.0 key, now
   labelled "Show the list in the arena's menu".
-- Commits: removal 3d899fe, its docs 7be7f59; arena f7c7b8f, its docs 6de5e0f; version 1.4.0 803e0ac.
+- Commits: removal 79955c3, its docs d3a89a0; arena f001a04, its docs 02033a9; version 1.4.0 8454cc7.
 - Checks on the final build (mod build ba2d1d45): 0 warnings; 1335 unit tests pass; check-patches 53 of 53 with
   Coop's folder; check-coop RESULT PASS (12 methods shared with Coop, none skippable by a prefix of ours). Autotests on
   2026-12-10, 1 in-game day each: `-UiShots` with 2 battles PASS, every arena check PASS; with Coop v0.1.8 loaded and
@@ -610,14 +610,14 @@ Done:
   deployment (Coop pauses the host's own troops, and the game its banner bearers, only while deploying), and that
   hideouts, dialogue fights, sieges and naval battles are not field battles.
 
-- The squad autotest (460ea0c) stays: `-Squad` makes every battle that fight, in three variants (Charge from the
+- The squad autotest (7596923) stays: `-Squad` makes every battle that fight, in three variants (Charge from the
   shield wall, line first, the men left unalerted), from both sides; a FAILED check fails the run. The forced
   horse-crash check now uses the crash logic's own look at the rider 1.5 s after the throw: an AI rider sometimes got
   back on the same horse before the slower campaign-side look, which read as STILL MOUNTED in 3 of 6 battles while
   the crash logic had seen every thrown rider on foot. The wake leaves the player's own character alone: the
   autotest hands it to the AI, and waking it (unalerted and paused there) changed the large battles.
-- Commits: fix 8c009c4, squad autotest and crash check 460ea0c, docs db4ffa0 (DECISIONS AT29-AT30, PLAYTEST "New in
-  1.3.1", COMPATIBILITY with the results, README, generated settings docs), version 1.3.1 3bd10de.
+- Commits: fix dc80854, squad autotest and crash check 7596923, docs 549e4ba (DECISIONS AT29-AT30, PLAYTEST "New in
+  1.3.1", COMPATIBILITY with the results, README, generated settings docs), version 1.3.1 a4a750b.
 - Checks on the final build (mod build 736f04d3): 0 warnings; 1442 unit tests pass; check-patches 56 of 56 with
   Coop's folder; check-coop RESULT PASS (13 methods shared with Coop, none skippable by a prefix of ours). Autotests
   on 2026-12-10: squad, 6 battles: PASS, 6 of 6 squad tests, both unalerted squads woken 1.0 s after deployment
@@ -638,27 +638,27 @@ two enemies above 250 Polearm/Two Handed.
 
 Done:
 
-- Horse crashes (c3c7ca8; DECISIONS CV15–CV19, `cav.crash.*`): a dead stop from a gallop with a cause (a spear,
+- Horse crashes (7e9283f; DECISIONS CV15–CV19, `cav.crash.*`): a dead stop from a gallop with a cause (a spear,
   pike or lance point on the horse, or an object within 2.5 m ahead) hurts the horse and may throw the rider through
   the game's own dismount. Only the game that simulates the rider decides, so Coop never applies a crash twice.
-- Cleave (075daa0; SK37–SK40, `skills.cleave.*`): more than 250 Polearm with a two-handed polearm, or more than 250
+- Cleave (ee203af; SK37–SK40, `skills.cleave.*`): more than 250 Polearm with a two-handed polearm, or more than 250
   Two Handed with a two-handed sword, axe or mace. The swing keeps 0.6 of its force after each man and slices on
-  into the next. Only the player's own agent; a damage-model decorator (shared base c3d3656), no Harmony patch.
-- Co-op review of the 1.2.0 features (a5b3a2c; CO24–CO29): *join clan* and skills after joining needed nothing; the
+  into the next. Only the player's own agent; a damage-model decorator (shared base 068ee8c), no Harmony patch.
+- Co-op review of the 1.2.0 features (9e4b296; CO24–CO29): *join clan* and skills after joining needed nothing; the
   march did. After `!march stop`, a war, the leader's army or siege or the leader going offline, the game kept the
   follow order. Now the march's own order is taken back in the first free frame, and a saved follow order on a
   player's party once that player joins; two parties never follow each other; the leader's battles are joined only
   while the march runs; the settlement check runs as the leader goes in; `!march stop` is named only when the chat
   hook is in place.
-- Found by the autotest (21d6ebf, S11): the game never calls `OnBehaviorInitialize` for logics a module adds, so
+- Found by the autotest (f965977, S11): the game never calls `OnBehaviorInitialize` for logics a module adds, so
   three older features never set themselves up in battle: control-group presets, the full-gallop speed of charging
   and *Follow Me* cavalry, and the lord's hall defenders. They now use `EarlyStart`; a unit test guards it. Also:
   the throw needs a blow with 1 damage (the game ignores the flags of a blow without damage); the first obstacle
   probe counted steep ground and reached 3.5 m, and 92 of 116 obstacle crashes in the test battles were horses
   stopped by ground, so it now counts objects only, within 2.5 m.
-- The autotest (47a9807) checks control-group presets and forces a worst-case crash in every battle; a failed check
-  fails the run. Docs 5d27bdd (DECISIONS, PLAYTEST "New in 1.3.0", COMPATIBILITY with the results, README,
-  generated settings docs); version 1.3.0 f5d849e.
+- The autotest (7b2436b) checks control-group presets and forces a worst-case crash in every battle; a failed check
+  fails the run. Docs a3b2041 (DECISIONS, PLAYTEST "New in 1.3.0", COMPATIBILITY with the results, README,
+  generated settings docs); version 1.3.0 00c08fd.
 - Checks on the final build (mod build 54fa683a): 0 warnings; 1425 unit tests pass; check-patches 56 of 56 with
   Coop's folder; check-coop RESULT PASS (13 methods shared with Coop, none skippable by a prefix of ours); autotest
   with Coop v0.1.8 loaded, 2 days and 3 battles: PASS, 0 errors, Harmony 56 ok, control groups and the forced crash
@@ -682,7 +682,7 @@ Compared section by section; only these differ, and all are built:
 - 3 (arrow logistics): one supply per soldier at exactly 1 denar; a half-used supply gives half a quiver next battle
   (single-player); 1.1 saves' crates become five supplies each on first load; leaving a running battle costs ammo;
   players' parties never auto-buy. Package "ammunition" plus lead fixes (AT17–AT28).
-- 5: Sturgian templates 75/20/0/5/0 and 60/5/0/35/0 (the document's Shock Army adds up to 105). Commit b8ede48,
+- 5: Sturgian templates 75/20/0/5/0 and 60/5/0/35/0 (the document's Shock Army adds up to 105). Commit e3e9965,
   DECISIONS CU19; the Sturgian noble share stays 10%.
 - Issues: perk descriptions on the skill tree cards, both perks of a tier for extra XP, a visible "Control groups"
   button in the party screen. Package "skills-ui" (SK25–SK35) plus SK36 (the button's place, below).
@@ -697,11 +697,11 @@ Compared section by section; only these differ, and all are built:
 
 Done:
 
-- Merged into main: Sturgia (b8ede48), arena-info (43c0467, da1d786), recruitment (906b9de), coop-march (2743724)
-  plus `!march stop` (0d7e8ed), clan-merge fixes (a491daa), ammunition (7c39975) plus AT26–AT28 (ab2c6b9),
-  skills-ui (eafdd7f), skills after *join clan* (1a2ff14), the party-screen button's place (571ea95). Docs:
-  e7d950c, d842b09 and 571ea95 (DECISIONS, PLAYTEST "New in 1.2.0", COMPATIBILITY, README, generated settings docs).
-  Version 1.2.0 (b400b22).
+- Merged into main: Sturgia (e3e9965), arena-info (d676a99, 413a39d), recruitment (389d8db), coop-march (21637f9)
+  plus `!march stop` (6e35b6e), clan-merge fixes (eb6bfbd), ammunition (1355c9e) plus AT26–AT28 (f1ffee5),
+  skills-ui (92aeb79), skills after *join clan* (b6a85e1), the party-screen button's place (e123524). Docs:
+  956af8e, 0f7ae04 and e123524 (DECISIONS, PLAYTEST "New in 1.2.0", COMPATIBILITY, README, generated settings docs).
+  Version 1.2.0 (257ca99).
 - Found by the autotest's new screenshots: the party-screen button sat in the bottom-right corner under the
   campaign's map bar (a global layer drawn above every screen), so only its top edge showed. It now sits at the
   bottom centre above Cancel/Done and hides while the upgrade or recruit popup is open (SK36). The autotest logs the
@@ -759,7 +759,7 @@ and branches were removed):
 |---|---|---|---|
 | Lead: infrastructure | co-op channel for player choices (SnsNet, DECISIONS CO10), Governance window sections (GovernancePanels), settings areas | main | merged |
 | Lead: towns | Imp #1 a tournament in every town; city projects as a counter on the map ("Pravend [12]"); Imp #2 culture into the town windows | main | merged (docs/features/towns.md) |
-| War and diplomacy | exhaustion from lost towns, claims (war goals), Reunify the Empire, AI peace and war, AI focus on claims | a645df131eb2823b1 | merged into main (903ec5c) |
+| War and diplomacy | exhaustion from lost towns, claims (war goals), Reunify the Empire, AI peace and war, AI focus on claims | a645df131eb2823b1 | merged into main (248e99f) |
 | Food and stockpiles | villages feed the towns, raid recovery, refugees, hoarding and requisition, livestock and slaughter | a7b55c8e50b513e7d | merged into main; peacetime food never below vanilla, villages at least 60%, 7 food per 100 hearths |
 | Government and approval | approval meter (Town.Loyalty), unrest and rebellion, fief tax sliders, noble tax, the Governance window | a96f79f9ccc2e23f3 | merged into main; window layout not yet seen in game |
 | Sieges and ammunition | defenders x2 health and damage, 1:2 auto-resolve, AI siege choices, Bug #2 player ammunition | a88db46c2d2f56f8a | merged into main |
@@ -840,7 +840,7 @@ and branches were removed):
     the administrator step (run without elevation) installs without making backups, and exits 1 without changing
     anything when its own check stops. Earlier, by hand: a read-only `Modules` with `--no-elevate` fails cleanly; the
     real download from GitHub matched the pinned size and SHA-256.
-  - An independent review of the first version (f9d2862) found these problems, fixed in the commit after it:
+  - An independent review of the first version (29442b1) found these problems, fixed in the commit after it:
     - a failed clean-up of the unpacked copy could turn a good install into a failure;
     - folder walks followed links;
     - the new module was unpacked in the player's data folder and copied in file by file. It is now unpacked next to
@@ -868,20 +868,20 @@ and branches were removed):
     The exe isn't signed, so SmartScreen may warn the first time.
 - **Merged:**
   - all Phase B packages (table below) and the A2 follow-up;
-  - harness H (battle smoke test) b4c629b;
-  - co-op manual skill-pool spending 042fb79 (`skills.pool.coop_requests`).
+  - harness H (battle smoke test) 085fa05;
+  - co-op manual skill-pool spending 445808c (`skills.pool.coop_requests`).
 - **Lead fixes after the merges:**
-  - 4d8ab80: the ammunition loot-sale skip uses the Coop-aware player check.
-  - 8aeab84 + a7e5a00: AI lords judge strength against the vanilla limit, and garrison sharing too (DECISIONS F5).
-  - aae68ed + 0ea74b4: troop-flow and prisoner counters in the soak snapshot.
-  - 8df7189 (from the docs review):
+  - 081da6a: the ammunition loot-sale skip uses the Coop-aware player check.
+  - d4381b2 + 402923f: AI lords judge strength against the vanilla limit, and garrison sharing too (DECISIONS F5).
+  - 2814518 + 2d3e4c6: troop-flow and prisoner counters in the soak snapshot.
+  - ab66b1f (from the docs review):
     - co-op role by Coop session (DECISIONS CO3);
     - template fill against the vanilla limit;
     - players' own ransom stays vanilla (RE19);
     - settings difference count and client message;
     - the partner-rights withdraw message.
-  - 8eed75e: readable partner-policy labels ("Relation based"); older labels still parse.
-  - 71fab18: CO3 had tied two things that are set once, at module load, to a running Coop session, which can't exist
+  - 6f4368e: readable partner-policy labels ("Relation based"); older labels still parse.
+  - b92e4b0: CO3 had tied two things that are set once, at module load, to a running Coop session, which can't exist
     yet then:
     - the five Coop hooks: requests between the players, skill spending by hand, the recruit fee pass-through.
       Both players' games would have run without them;
@@ -889,15 +889,15 @@ and branches were removed):
 
     Now the hooks are patched whenever Coop is loaded (CO6), and the log name follows Coop being enabled (CO7).
     Found with the new `check-patches.ps1 -CoopBin`; `PatchGateTests` guards the rule.
-- **Docs** (docs agent f97a610, 750648a, 46801f6; lead 8eed75e, 71fab18):
+- **Docs** (docs agent 29b9819, dd61cf9, c6976fa; lead 6f4368e, b92e4b0):
   - COMPATIBILITY, PLAYTEST, README (features and settings), DECISIONS per-feature rows, area docs;
   - docs/SETTINGS.md (203 settings in 14 areas);
   - Workshop description (7,591 of 8,000 characters).
-- **Workshop staged (2f486cd), not used since 2026-12-08 (DECISIONS ST13):**
+- **Workshop staged (43ce177), not used since 2026-12-08 (DECISIONS ST13):**
   - `workshop/WorkshopCreate.xml` (first upload, Friends Only);
   - `workshop/WorkshopUpdate.xml` (needs the item id after the first upload);
-  - `preview.png`, `description.bbcode` (unchanged by 71fab18);
-  - module at `artifacts\module\ScarcityAndSteel`, which a build rebuilds from source: it holds 71fab18 now. Run
+  - `preview.png`, `description.bbcode` (unchanged by b92e4b0);
+  - module at `artifacts\module\ScarcityAndSteel`, which a build rebuilds from source: it holds b92e4b0 now. Run
     `dotnet build ScarcityAndSteel.sln -c Release` again before uploading if anything changed since;
   - steps in UPLOAD.md.
 - **In-game soaks.** All single-player with every save blocked: 1 to 7 without Coop, 8 and 9 with Coop v0.1.8
@@ -905,15 +905,15 @@ and branches were removed):
 
   | Soak | Build | Run | Result |
   |---|---|---|---|
-  | 1 | 8aeab84 | 30 days | Passed, 0 errors. No armies formed and garrisons fell 35%, which led to the F5 fixes. |
-  | 2 | aae68ed | 30 days + 3 battles | Passed, 0 errors. Up to 7 armies, 12 fief owner changes, garrisons 21,014 → 19,447. |
-  | 3 | 0ea74b4 | 7 days + 1 battle | Passed, 0 errors. |
-  | 4 | 8df7189 | 30 days + 1 battle | Passed, 0 errors. Lord troops 23,237 → 9,820, garrisons 17,841, 10 fief owner changes, 3,914 volunteers recruited. |
-  | 5 | 8eed75e | 3 days + 1 battle | Passed, 0 errors. A settings.ini with the old label was read without a warning. |
-  | 6 | 71fab18's hook fix alone | 3 days + 1 battle | Passed, 0 errors, 0 warnings. |
-  | 7 | 71fab18 | 3 days + 1 battle | Passed, 0 errors, 0 warnings. The same files as the staged Workshop module. |
-  | 8 | 71fab18 with Coop v0.1.8 | 1 day | Passed, 0 errors, 0 warnings. Role local with Coop enabled, log `ScarcityAndSteel_client.log`, 35 patch classes applied through Coop's copy of 0Harmony. |
-  | 9 | 71fab18 with Coop v0.1.8 | 3 days + 1 battle | Passed, 0 errors, 0 warnings. The battle won (341 men against 256) with 0 mission errors. |
+  | 1 | d4381b2 | 30 days | Passed, 0 errors. No armies formed and garrisons fell 35%, which led to the F5 fixes. |
+  | 2 | 2814518 | 30 days + 3 battles | Passed, 0 errors. Up to 7 armies, 12 fief owner changes, garrisons 21,014 → 19,447. |
+  | 3 | 2d3e4c6 | 7 days + 1 battle | Passed, 0 errors. |
+  | 4 | ab66b1f | 30 days + 1 battle | Passed, 0 errors. Lord troops 23,237 → 9,820, garrisons 17,841, 10 fief owner changes, 3,914 volunteers recruited. |
+  | 5 | 6f4368e | 3 days + 1 battle | Passed, 0 errors. A settings.ini with the old label was read without a warning. |
+  | 6 | b92e4b0's hook fix alone | 3 days + 1 battle | Passed, 0 errors, 0 warnings. |
+  | 7 | b92e4b0 | 3 days + 1 battle | Passed, 0 errors, 0 warnings. The same files as the staged Workshop module. |
+  | 8 | b92e4b0 with Coop v0.1.8 | 1 day | Passed, 0 errors, 0 warnings. Role local with Coop enabled, log `ScarcityAndSteel_client.log`, 35 patch classes applied through Coop's copy of 0Harmony. |
+  | 9 | b92e4b0 with Coop v0.1.8 | 3 days + 1 battle | Passed, 0 errors, 0 warnings. The battle won (341 men against 256) with 0 mission errors. |
 
   - Every battle was won with 0 mission errors, and the game logs had no exceptions.
   - Attrition: after 30 days lords hold 42–51% of their starting troops, because there is no AI spawning by design.
@@ -924,7 +924,7 @@ and branches were removed):
 - **Coop v0.1.8 checked outside the game (2026-12-08, downloaded with the user's OK).** The GitHub release
   `BannerlordCoop-v0.1.8.zip` (13,351,745 bytes, sha256 `e04fa86aeb1f485fbaaf29f2d3263d9df22c2a857c49eceda38ddd92ced7bae8`) is unpacked in
   the session scratchpad (`coop-v0.1.8\extracted\Coop`). The user then asked for it to be installed (next item).
-  `check-coop.ps1` shows the Coop session check (8df7189) works against v0.1.7 and v0.1.8: the method is found; no
+  `check-coop.ps1` shows the Coop session check (ab66b1f) works against v0.1.7 and v0.1.8: the method is found; no
   session reads false, `SetContainer` true, `Clear` false. It has not run in a live session.
 - **Coop v0.1.8 installed by hand (2026-12-08, at the user's request).** The user unsubscribed from Coop's Workshop
   item, and Steam removed the v0.1.7 copy. The release's `Coop` folder was copied into `<game>\Modules\Coop`: 88
