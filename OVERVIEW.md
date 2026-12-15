@@ -60,7 +60,7 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 | COMPATIBILITY.md | How each feature behaves in co-op, plus the testing status per version |
 | LAG.md | Battle lag: the cause, measurements per setup and battle size, what changed and what is left |
 | PLAYTEST.md, PROGRESS.md | Checklists per version; the work log, newest first, ending in "Next" |
-| docs/DEV_GUIDE.md | Architecture, conventions and Coop facts |
+| docs/DEV_GUIDE.md | Setting up a new development PC (section 0), architecture, conventions and Coop facts |
 
 ## Behind the scenes
 
@@ -118,16 +118,24 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 
 ## Working rules (for Claude sessions)
 
-- Depend only on official modules. Never edit the game's or Coop's files. Coop's source may be read, never copied.
+- Depend only on official modules. Never edit the game's or Coop's files. Coop's source may be read, never copied. Patches
+  to the game's methods follow the rules that `check-coop.ps1` checks; patch nothing more in Coop's own code without the
+  user's go-ahead.
 - Never change the user's saves: test on copies (`autotest.ps1 -LoadSave NAME` copies and deletes them). Don't touch
   config files while Bannerlord runs; autotest lowers graphics and puts the user's settings back.
+- Clean up what builds, tests and sessions leave on the user's PCs (DECISIONS P11, ST19), but never saves or settings.
+- The user plays by hosting co-op, so read their reports as those of a Coop client first; by "singleplayer" they mean the
+  launcher's mode. They want battles of 800-1000 soldiers: don't suggest smaller ones.
 - After a mod change: bump `ModuleVersion` in Directory.Build.props and the version in SubModule.xml, run
   `dotnet build ScarcityAndSteel.sln -c Release` (this builds the setup exe), check it with
-  `ScarcityAndSteel-Setup.exe --check`, and give the user the version and mod build. No Workshop, no GitHub.
+  `ScarcityAndSteel-Setup.exe --check`, and give the user the version and mod build. No Workshop, no GitHub release.
 - After a change to the setup alone: raise `SetupRevision` in its csproj instead (back to 0 with the next `ModuleVersion`),
   build, and check that the mod build is still the same.
 - Record decisions in DECISIONS.md and keep PROGRESS.md current. Run `gen-docs.ps1` after the build (it reads the
   built DLL).
-- Commit locally; never push. Ask the user only for what needs them (a Steam sign-in, a missing path, a real choice).
-- Never write Steam IDs, IP addresses, player names or Windows account names from logs. Never approve UAC or Coop
-  prompts; stop only processes you started.
+- Commit to `main` and push it to GitHub (`origin`; the user's go-ahead of 2026-12-15, DECISIONS P12). The repository is
+  **public**: commits carry the GitHub account's no-reply address (docs/DEV_GUIDE.md, section 0), and no exe, save or log
+  goes in.
+- Ask the user only for what needs them (a Steam or GitHub sign-in, a download, a missing path, a real choice).
+- Never write Steam IDs, IP addresses, e-mail addresses, player names or Windows account names, from logs or elsewhere.
+  Never approve UAC or Coop prompts; stop only processes you started.

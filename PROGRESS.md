@@ -2,6 +2,25 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## The source is on GitHub; work moves to a new PC (2026-12-15, mod and setup unchanged: 1.8.0.1, build ea2fe0aa)
+
+The user: "Can you upload this whole project to: https://github.com/TelemanusPax/Bannerlord_Scarcity_coop ... So that I can
+continue working on this on another Opus Instance on my new computer", and then "you have full permission to manage that
+repo, git add, commit, and push".
+
+- **Uploaded:** branch `main` with its whole history (DECISIONS P12). The repository is public, so the commits carry the
+  GitHub account's no-reply identity instead of the user's own name and address. That changed every commit's id; the ids in
+  these documents are the new ones. The old PC keeps the former history as `refs/original/refs/heads/main`: never push it.
+- **Bannerlord was uninstalled from the old PC** on 2026-12-15. Nothing that needs the game works there any more: the
+  build of the mod and of the setup, `check-patches`, `check-coop` and the game tests.
+- **Checked on a fresh copy there, without the game:** all nine projects find the same files as in the old folder, none is
+  missing, and 1,780 unit tests pass. **Not seen:** a full build from a fresh copy. That is the new PC's first step.
+- **The setup packs a campaign without the game** too, but only with `--pack <save>`: answer M comes after the checks, which
+  now stop at the missing game. Tried with an invented save; README, "Moving the host to another PC", says so now.
+
+Next, on the new PC: docs/DEV_GUIDE.md, section 0, then build, test, `check-patches` and `check-coop`. The campaign is still
+on the old PC and has to be packed there. Then the list under 1.8.0 below.
+
 ## Setup 1.8.0.1: the setup clears up after itself (2026-12-15, mod still 1.8.0, build ea2fe0aa)
 
 The user, after 1.8.0, asked to delete eight crash reports of test games, and for the setup to delete leftover files and
@@ -990,5 +1009,5 @@ Each package writes `docs/features/<package>.md`. Those notes feed COMPATIBILITY
 
 1. Run `git log --oneline` to see what has been done. Every package branch is merged and deleted, so `main` holds everything.
 2. Build with `dotnet build ScarcityAndSteel.sln -c Release`, then test with `dotnet test tests/ScarcityAndSteel.Tests -c Release`.
-3. Read `docs/DEV_GUIDE.md` for the architecture and the Coop facts.
-4. Commits are local only and have never been pushed. The user hasn't asked for a remote.
+3. Read `docs/DEV_GUIDE.md` for the architecture and the Coop facts; its section 0 sets up a new PC.
+4. `main` is on GitHub (`origin`, DECISIONS P12): pull before you start, push when a piece of work is done.

@@ -3,6 +3,34 @@
 Everything a contributor (human or agent) needs to add or change a feature without re-researching the game or
 Coop. Read it fully before writing code.
 
+## 0. A new development PC
+
+The source is at <https://github.com/TelemanusPax/Bannerlord_Scarcity_coop>, branch `main`. The repository is public
+(DECISIONS P12).
+
+1. **Install** Git, the .NET SDK 10 (10.0.402 built 1.8.0; it also runs the tests and fetches .NET Framework's reference
+   files by itself) and Bannerlord v1.5.7 from Steam, started once. The mod compiles against the installed game. Without
+   it only the core library, the tests and the crash-report exe build: about 80 errors like "The type or namespace name
+   'Vec3' could not be found" mean that the build doesn't find the game.
+2. **Clone:** `git clone https://github.com/TelemanusPax/Bannerlord_Scarcity_coop.git`. Pushing needs a sign-in to that
+   GitHub account, which the user does.
+3. **Set the identity** in the cloned folder before the first commit, so that no private name or address gets into the
+   public history: `git config user.name "TelemanusPax"` and
+   `git config user.email "135677575+TelemanusPax@users.noreply.github.com"`.
+4. **If the game isn't in Steam's default folder**, give its path to the build
+   (`-p:GameFolder="D:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord"`) and to the scripts: `-GameFolder` for
+   `autotest.ps1` and `deploy.ps1`, `-Game` for `check-coop.ps1`, `check-patches.ps1` and `test-setup.ps1`. `dump-api.ps1`
+   has it in line 11.
+5. **Build and test** (section 3), then run `check-patches.ps1` and, with Coop installed, `check-coop.ps1`, before changing
+   anything.
+
+* **The first setup handed out from a new PC needs a new version number** (DECISIONS ST13). Its *mod build* isn't the old
+  one even when nothing was changed: a clone gives every text file Windows line endings, the old PC's folder had a mix,
+  and ten of those files are part of the mod. Until then both players use the exe from the old PC.
+* **Not in the repository:** `artifacts\` (all the build makes, the exes included; the 1.7.6 setup can be built again from
+  commit e86563e), Coop's files and source, and saves, settings and logs. Keep it that way: saves and logs hold Steam ids
+  and names.
+
 ## 1. Targets
 
 | Thing | Value |
@@ -61,14 +89,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/dump-api.ps1 -Type
 
 * dump-api patterns are PowerShell `-like` wildcards on full type names, `;`-separated in ONE string. `-ListOnly`
   lists matching types. Output: `F` fields, `P` properties, `C` constructors, `M` methods.
-* Method bodies (to learn vanilla formulas): ildasm is installed:
+* Method bodies (to learn vanilla formulas): ildasm, which comes with the Windows SDK's .NET Framework 4.8 tools:
   `& "C:\Program Files (x86)\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8 Tools\x64\ildasm.exe" /text /nobar /item="TaleWorlds.CampaignSystem.GameComponents.DefaultPartyWageModel::GetTroopRecruitmentCost" "<game>\bin\Win64_Shipping_Client\TaleWorlds.CampaignSystem.dll"`
   (SandBox types live in `Modules\SandBox\bin\Win64_Shipping_Client\SandBox.dll`.)
-* Coop source (v0.1.9, read-only reference, licence forbids copying code into this mod):
-  `C:\Users\USER\AppData\Local\Temp\claude\s\238381945201\scratchpad\c19\src\BannerlordCoop-0.1.9\source` (v0.1.8:
-  `...\s\868678640743\scratchpad\coop-src\v0.1.8\source`). These are temporary folders: if they are gone, ask the user and
-  download the tag's source archive again from the Coop team's GitHub page into an empty folder. Read it only to
-  check whether something is synchronised; never copy code from it or from any other mod.
+* Coop source (v0.1.9, read-only reference, licence forbids copying code into this mod): the tag's source archive on the
+  Coop team's GitHub page (`Bannerlord-Coop-Team/BannerlordCoop`). Ask the user before downloading it, unpack it into an
+  empty folder outside the repository, and never run anything from it. Read it only to check whether something is
+  synchronised; never copy code from it or from any other mod.
 * Never copy into the game folder, never launch the game, never touch saves. The lead deploys and runs launch tests.
 * The build stages the full module in `artifacts\module\ScarcityAndSteel`.
 * After changing or adding a Harmony patch, run
@@ -474,4 +501,5 @@ those flows. Design player-facing choices around this and document the gap where
    how its state reaches both players; save safety; co-op risks and limits; playtest checklist (what to do, what to
    expect); decisions taken (one line each with the reason).
 5. Committed on your branch: `git add -A && git commit -m "<area>: <summary>"` with the trailer
-   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push.
+   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Don't push it: the lead merges into `main` and pushes that
+   (DECISIONS P12).

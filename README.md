@@ -90,6 +90,8 @@ everything that belongs together (1.7.6, DECISIONS ST17):
 1. **On the old PC:** quit the game and wait until the server's window has closed. Start setup, answer **M** (move) and
    pick the save, normally the newest. It writes `ScarcityAndSteel-Campaign.zip` beside itself, or on the desktop: the
    save, Coop's player file, the mod's settings and control groups, and Coop's gameplay settings.
+   If Bannerlord is already gone from that PC, setup doesn't get as far as that question. Then open a terminal in
+   setup's folder and run `.\ScarcityAndSteel-Setup.exe --pack "<name of the save>"`, which doesn't need the game.
 2. **Copy two files** into one folder on the new PC: that package and `ScarcityAndSteel-Setup.exe`. The package names the
    players' Steam accounts, so keep it private.
 3. **On the new PC:** sign in to Steam, start Bannerlord from Steam once and close it again, then start setup. It finds
