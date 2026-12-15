@@ -22,7 +22,9 @@ namespace ScarcityAndSteel.Core.Recruitment
         /// The settlement belongs to the other human player, who refused in-game (or, while they haven't decided,
         /// the partner policy is "never grant").
         /// </summary>
-        PartnerRefuses = 4
+        PartnerRefuses = 4,
+        /// <summary>The owner keeps this fief to their own clan (the Clan screen's Fiefs page, DECISIONS RE45).</summary>
+        FiefClosed = 5
     }
 
     /// <summary>Order matches the choice list of recruit.rights.partner_policy.</summary>
@@ -53,6 +55,8 @@ namespace ScarcityAndSteel.Core.Recruitment
         public PartnerDecision PartnerDecision;
         /// <summary>The settlement lord's relation with the requester.</summary>
         public int Relation;
+        /// <summary>The owner keeps this fief to their own clan (<see cref="FiefRecruitingTable"/>).</summary>
+        public bool ClosedByOwner;
     }
 
     /// <summary>The rule settings.</summary>
@@ -109,6 +113,8 @@ namespace ScarcityAndSteel.Core.Recruitment
     /// faction leader unless that is the same person. Order of the rules:
     /// <list type="number">
     /// <item>the owner's clan always has rights at its own settlements;</item>
+    /// <item>a fief its owner keeps to their own clan is closed to everybody else, except a human player the owner has
+    ///   granted rights in-game;</item>
     /// <item>human players below the minimum clan tier can't recruit from towns or villages at all;</item>
     /// <item>a settlement without an owner has nobody to refuse;</item>
     /// <item>at war: refused;</item>
@@ -123,6 +129,7 @@ namespace ScarcityAndSteel.Core.Recruitment
         public static RightsDecision Decide(RightsRequest request, RightsRules rules)
         {
             if (request.RequesterClanOwnsSettlement) return RightsDecision.Free();
+            if (IsClosedTo(request, rules)) return RightsDecision.Refused(RightsRefusal.FiefClosed);
             if (request.RequesterIsPlayer && request.RequesterClanTier < rules.PlayerMinTier)
                 return RightsDecision.Refused(RightsRefusal.ClanTier);
             if (!request.HasOwner) return RightsDecision.Free();
@@ -144,6 +151,14 @@ namespace ScarcityAndSteel.Core.Recruitment
             if (request.Relation >= rules.PaidRelation) return RightsDecision.Paid(Math.Max(0, rules.FeePercent) / 100.0);
             return RightsDecision.Refused(RightsRefusal.Relation);
         }
+
+        /// <summary>
+        /// The owner keeps the fief to their own clan and this requester has no exception: only the owner's own in-game
+        /// answer to another human player makes one.
+        /// </summary>
+        private static bool IsClosedTo(RightsRequest request, RightsRules rules)
+            => request.ClosedByOwner && !(request.RequesterIsPlayer && request.OwnerIsOtherPlayer && rules.PartnerRequests
+                                          && request.PartnerDecision == PartnerDecision.Granted);
 
         /// <summary>The fee for one recruit whose normal price is <paramref name="recruitPrice"/>.</summary>
         public static int Fee(int recruitPrice, double feeFraction)
@@ -196,6 +211,8 @@ namespace ScarcityAndSteel.Core.Recruitment
                     return partnerAnswered
                         ? "Scarcity & Steel: " + he + " refused your request for recruiting rights."
                         : "Scarcity & Steel: the setting \"Rights at the other player's fiefs\" is \"Never grant\".";
+                case RightsRefusal.FiefClosed:
+                    return "Scarcity & Steel: " + he + " lets only " + his + " own clan recruit here.";
                 default:
                     return string.Empty;
             }

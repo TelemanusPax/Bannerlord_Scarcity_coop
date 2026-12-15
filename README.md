@@ -28,30 +28,65 @@ The launcher may ask you to confirm before "loading unverified code". It does th
 
 ## Co-op setup
 
-`ScarcityAndSteel-Setup.exe` gets one PC ready for co-op. The host sends their copy to the friend, and both run that
-same file: it carries Scarcity & Steel inside it, and its first line shows the **mod build**, which must match on
-both PCs. Each run:
+`ScarcityAndSteel-Setup.exe` gets one PC ready for co-op, also one that has nothing but Bannerlord. The host sends their
+copy to the friend, and both run that same file: it carries Scarcity & Steel inside it, and its first line shows the
+**mod build**, which must match on both PCs. Each run:
 
-1. **Checks** Steam, the game (the Steam version, v1.5.7), Bannerlord Coop (v0.1.8) and Scarcity & Steel. An
-   installed Coop or Scarcity & Steel passes only if every file matches, so a partial or different copy is caught too.
+1. **Checks** Steam (running and signed in), the game (the Steam version, v1.5.7, with all its official modules and the
+   Microsoft C++ files it needs), that the game's folder can be written to, Bannerlord Coop (v0.1.8) and Scarcity &
+   Steel. An installed Coop or Scarcity & Steel passes only if every file matches, so a partial or different copy is
+   caught too.
 2. **Fixes what it can**, after asking: it starts Steam; downloads Coop v0.1.8 from the Coop team's GitHub release and
    checks it against the release's SHA-256; installs Coop into the game's `Modules\Coop` and Scarcity & Steel into
    `Modules\ScarcityAndSteel`; and removes the "downloaded from the internet" block from their files. A module
-   folder it replaces is first copied to `%LOCALAPPDATA%\ScarcityAndSteelSetup\backup`. If the game is under
-   `Program Files`, Windows asks for administrator rights for this step only.
-3. **Lists what only you can do** and checks again when you press Enter: close the game; unsubscribe from a Steam
-   Workshop copy of Coop or Scarcity & Steel, because the game would find two copies (setup opens the Workshop page);
-   or bring the game to v1.5.7 in Steam.
+   folder it replaces is first copied to `%LOCALAPPDATA%\ScarcityAndSteelSetup\backup`, where the newest three copies
+   stay. It never asks for administrator rights.
+3. **Lists what only you can do** and checks again when you press Enter: sign in to Steam; start Bannerlord from Steam
+   once, so that Steam installs the C++ files; close the game; unsubscribe from a Steam Workshop copy of Coop or
+   Scarcity & Steel, because the game would find two copies (setup opens the Workshop page); bring the game to v1.5.7 in
+   Steam; or let Steam repair its library folder when the game's folder can't be written to (Steam → Settings → Storage →
+   the library's menu → *Repair Folder*).
 4. **Starts the game** once everything passes. You choose host or join. Setup starts Bannerlord with exactly `Native,
    SandBoxCore, Sandbox, StoryMode, CustomBattle, Coop, ScarcityAndSteel`, whatever the launcher has ticked (it
    doesn't change the launcher's list), and prints the steps for hosting or joining. Hosting starts Coop's server
-   from inside the game, so there is no separate server to set up.
+   from inside the game, so there is no separate server to set up. Setup's window stays open with the steps and closes
+   by itself a few seconds after the last Bannerlord window.
 
-Start co-op through setup each time; it checks again first. Run it as yourself, not with "Run as administrator": it
-asks for administrator rights itself when it needs them, and it won't start Steam or the game as administrator.
-Windows may warn that it protected your PC from an unrecognised app, because the exe isn't signed: choose More info →
-Run anyway. Its log is `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`. `ScarcityAndSteel-Setup.exe --check` only
+Start co-op through setup each time; it checks again first. Run it as yourself, not with "Run as administrator": then it
+won't start Steam or the game. Windows may warn that it protected your PC from an unrecognised app, because the exe isn't
+signed: choose More info → Run anyway. On a Windows 11 PC with **Smart App Control** on there is no such button, because
+it blocks every unsigned program and has no exceptions: it would have to be switched off in Windows Security → App &
+browser control. It protects the whole PC, so read what Windows says there first; an up-to-date Windows can switch it on
+again later. Setup's log is `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`. `ScarcityAndSteel-Setup.exe --check` only
 checks (exit code 0 means ready), and `--help` lists the other options.
+
+The host's PC runs Bannerlord twice, the player's own game and Coop's server, which takes about 6 GB by itself. Setup says
+so when the PC has less than 16 GB of memory.
+
+Setup downloads nothing but the one Coop file. Apart from its own log, backups and that download in
+`%LOCALAPPDATA%\ScarcityAndSteelSetup`, and a campaign you move, it writes only into the game's `Modules` folder: no
+service, no scheduled task, nothing that starts with Windows, no registry entry. To remove everything, delete
+`Modules\Coop`, `Modules\ScarcityAndSteel` and `%LOCALAPPDATA%\ScarcityAndSteelSetup`.
+
+### Moving the host to another PC
+
+A co-op campaign is more than its save: Coop keeps who plays which character in a second file beside it. Setup packs
+everything that belongs together (1.7.6, DECISIONS ST17):
+
+1. **On the old PC:** quit the game and wait until the server's window has closed. Start setup, answer **M** (move) and
+   pick the save, normally the newest. It writes `ScarcityAndSteel-Campaign.zip` beside itself, or on the desktop: the
+   save, Coop's player file, the mod's settings and control groups, and Coop's gameplay settings.
+2. **Copy two files** into one folder on the new PC: that package and `ScarcityAndSteel-Setup.exe`. The package names the
+   players' Steam accounts, so keep it private.
+3. **On the new PC:** sign in to Steam, start Bannerlord from Steam once and close it again, then start setup. It finds
+   the package, checks every file in it and asks whether to put the campaign on this PC. Files it replaces are backed up
+   first; if the save there is newer, the answer is No unless you type Y.
+4. Choose **H** (host), then *Host Co-op Sandbox* → that save.
+
+Coop knows players by their Steam account, so everyone keeps their character as long as they use the same account as
+before. If Coop asks someone who already has a character to create one, close the server without saving and check which
+account they use. One Steam account can't play on two PCs at the same time. From then on host from the new PC only: the
+old PC's copy doesn't get the progress made there.
 
 If a game crashes, `ScarcityAndSteel-CrashReport.exe` collects the files that explain it into one zip: see
 [Logs and troubleshooting](#logs-and-troubleshooting).
@@ -85,6 +120,11 @@ requires the **same module list in the same order** on every machine.
   untested there. If you try it anyway (untested): copy the module folder into the server's
   `DedicatedServer\engine\Modules` and add `ScarcityAndSteel` after `Coop` in the module list in
   `server-config.json`.
+- **When you stop** (1.7.6): just quit your game. Coop's server, the second Bannerlord window, saves the campaign and
+  closes by itself half a minute after the host has quit and nobody is connected any more. If the host's game crashed, or
+  a friend played on after the host had left, it waits ten minutes first, so people can come back
+  (`coop.server_close.*`). It saves as `coop_closed_1`, `_2` or `_3`; next time, host the newest save. After a crash,
+  answer the game's crash window: until then Windows keeps the crashed game in memory.
 - What runs where, how each feature's state reaches both players, save safety and known co-op limits:
   [COMPATIBILITY.md](COMPATIBILITY.md). The first-session checklist: [PLAYTEST.md](PLAYTEST.md).
 
@@ -121,6 +161,11 @@ session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
 - **Cheap recruits at home** (`recruit.own_fief.*`): in your clan's own towns and villages, recruits cost a quarter
   of the price, and nothing at all while your kingdom has the Serfdom or Noble Retinues policy. The same goes for AI
   lords.
+- **Keep your fiefs' recruits to yourself** (`recruit.lord_access.enabled`, 1.7.6): on the Clan screen's Fiefs page,
+  *Recruiting by lords* has **Allow** and **Deny** for all your fiefs at once and for each town and village of the
+  selected fief. Where you deny it, lords of other clans, your own realm's included, recruit nobody, and neither they nor
+  other clans' caravans hire in the tavern. Your own clan always recruits; the other player does once you grant them
+  recruiting rights. Everything is allowed until you deny it.
 - **Between the two co-op players:** *Ask {lord} for recruiting rights* in a town or village menu sends the other
   player a request. They answer in a pop-up, in their fief's menu, or by typing `!grant`, `!refuse` or `!withdraw` in
   a direct chat. Until they answer, `recruit.rights.partner_policy` decides (default: by relation, as with an AI
@@ -140,6 +185,11 @@ session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
   of a village. They patrol open country instead, don't chase anyone into those areas and spawn outside them.
   Castles, hideouts and other bandits are unchanged. 1.6.0 fixes a game crash this rule could cause (also in 1.5.0):
   its search for a new patrol point could start from a point in the sea, which the game's map pathfinding crashes on.
+- **Lords keep running from your army** (`ai.fleeing.enabled`, 1.7.6): a lord who sees that he can't beat a player's army
+  runs as soon as it is near and keeps running. In the game he could stop after a few steps, wait for his next decision,
+  or turn round on his way to a castle and walk into the army. He looks at the roads of the map, not only at the
+  direction, makes for a castle or town he can reach before you, and can still be caught by a faster party or in a dead
+  end. In co-op, parties near players also decide as quickly as in single-player again (`coop.map_reactions.*`).
 - **Captivity:** lords' ransoms ×5 (`captivity.ransom.mult`). Captured lords escape 3 times more slowly when held in a
   party and 10 times more slowly in a dungeon (`captivity.escape.party_mult`, `captivity.escape.dungeon_mult`).
   Players' own characters keep the usual ransom and escape as usual.
@@ -248,7 +298,7 @@ For every hero of a player's clan (player, companions, family):
   the first man as usual. In co-op each player's own character cleaves.
 - **XP for winning** (`skills.awards.*`): a won battle (field battle, siege, raid or hideout) gives each of your clan's
   heroes in the winning parties 400 XP per point of the defeated side's strength. A tournament win gives 6,000 and a
-  completed quest 4,000.
+  completed quest 4,000. Since 1.7.6 also in co-op battles you fight yourselves, which gave nothing before.
 - Companions' and family's pools can be spent automatically every hour (`skills.pool.auto_invest`), on the skill that
   earned the XP or on their best three skills (`skills.pool.auto_pick`).
 - **In co-op**, each player spends their own character's and clan's pools in the same window. Each click, perk picks
@@ -470,6 +520,11 @@ troop are for battles only; town, village and arena missions are shared with the
   from the piles. The game's own search for something to pick up crashed a player's game in a co-op siege: it read an
   item already taken off the ground while Coop was keeping both battles' items the same. That game was running the
   attackers, which is why they froze on the other player's screen (DECISIONS CO34).
+- **Parties near players react in time** (`coop.map_reactions.*`, 1.7.6): Coop let each party on the map decide only once
+  every second or two, which is two hours and more of campaign time on fast-forward, so lords stood still while an army
+  walked up to them. Parties within 30 map units of a player now decide as often as in single-player (DECISIONS CO35).
+- **The server closes by itself** (`coop.server_close.*`, 1.7.6) once the host has quit and everybody has left, after
+  saving the campaign (DECISIONS CO36).
 <!-- FEATURES:END -->
 
 ## Settings
@@ -528,6 +583,7 @@ Every setting, with its console key, default and range (generated from the mod's
 | Rights at the other player's fiefs | `recruit.rights.partner_policy` | Relation based | Relation based \| Always grant \| Never grant | How a human player's fiefs treat the other human player until that player answers in-game (see the next setting), or always when in-game answers are off. |
 | Ask the other player for rights | `recruit.rights.partner_requests` | on | on / off | Co-op: ask the other human player for recruiting rights at their town or village from its menu. They grant (here or at all their fiefs) or refuse in a pop-up, a fief menu or by typing !grant / !refuse in a direct chat; their answer replaces the setting above for you, and nobody waits: until they answer the setting above applies. |
 | AI respects recruiting rights | `recruit.rights.ai_respects` | on | on / off | AI lords only recruit where they hold rights, paying the recruiting premium and any fee as players do, and don't travel to settlements where they have none. |
+| Allow or deny lords in your fiefs | `recruit.lord_access.enabled` | on | on / off | A panel on the Clan screen's Fiefs page lets a clan's leader allow or deny everybody outside the clan recruiting in the clan's towns and villages, all at once or one by one (allowed until changed). Denied, lords of other clans get no volunteers there, and they and other clans' caravans hire nobody in the tavern; another player needs the leader's own answer (see the settings about rights). Off: the panel is hidden and nobody is denied; the choices stay in the save. |
 | Cheaper recruits in your own fiefs | `recruit.own_fief.enabled` | on | on / off | Recruits in your clan's own towns and villages (a village belongs to the owner of its town or castle) cost less, for players and AI lords alike (the next two settings). |
 | Own-fief recruit price (% of price) | `recruit.own_fief.price_percent` | 25 | 0 to 100 | What a recruit costs in your own fief, as a percentage of the normal price (0 = free). |
 | Free under Serfdom or Noble Retinues | `recruit.own_fief.free_by_policy` | on | on / off | Recruits in your own fiefs are free while your kingdom has the Serfdom or Noble Retinues policy (the game's laws about lords raising troops from their tenants). Clans without a kingdom pay the percentage above. |
@@ -690,6 +746,7 @@ Every setting, with its console key, default and range (generated from the mod's
 | Defend claimed towns priority | `ai.goals.defend_claimed_mult` | 1.4 | 0.1 to 5 | Score multiplier for defending or patrolling around own towns (and their villages) that an enemy at war claims. |
 | Overextension depth (days) | `ai.goals.overextension_days` | 1 | 0.1 to 10 | Enemy settlements further than this many days of travel from any of the realm's own settlements count as deep. |
 | Deep target penalty | `ai.goals.overextension_mult` | 0.6 | 0 to 1 | Score multiplier for besieging or raiding a deep enemy target the realm does not claim. Lower = less overextension; 1 = off. |
+| Lords keep running from players | `ai.fleeing.enabled` | on | on / off | A lord who runs from a player's army keeps running while it comes after him: he looks a few hours ahead on the map's roads and takes the way that leaves the army furthest behind, or the one to a castle or town he reaches first. In the base game he stopped or turned back again and again: he forgot the army as soon as he was a little ahead, walked towards it on his own errand even while he ran for a castle, or waited two hours where his way was blocked. Caravans and villagers do the same. Bandits still think less often and stay easy to catch, and how lords run from each other is unchanged. |
 | Looters keep away from settlements | `ai.looters.enabled` | on | on / off | Looters stay out of the area around every town, and around every village unless their party is large (below). They patrol open country instead, do not chase anyone into those areas and spawn outside them. Castles, hideouts and other bandits are not affected. |
 | Looter distance from towns | `ai.looters.town_radius` | 20 | 5 to 60 | Map distance looters keep from a town's gate, whatever their size. About 20 is 5 hours of looter travel (towns are about 50 apart). |
 | Looter distance from villages | `ai.looters.village_radius` | 10 | 0 to 40 | Map distance small looter parties keep from a village. About 10 is 2.5 hours of looter travel (villages are about 20 apart). 0 = villages are open to all looters. |
@@ -990,6 +1047,10 @@ Every setting, with its console key, default and range (generated from the mod's
 | Sieges: besiegers still assault | `coop.siege.free_besiegers` | on | on / off | Co-op only, decided by the host. A player who breaks into a besieged town before the assault restarts their encounter with the besieging lord, and Coop holds that lord as if in a conversation until the player leaves: the besiegers never decide to assault while the player waits inside, and a second player who breaks in is told another player is interacting with them. With this on that lord is not held for a player inside the walls, as in single-player: the besiegers assault when they are ready and every player inside defends together. |
 | Battles: troops that appear off the map | `coop.stray_spawns.enabled` | on | on / off | When a player's game leaves a co-op battle, Coop hands the battle to another player and sends in the reserves without a place to stand: the game puts them at the corner of the map, outside it, and the engine then drops them on whatever walkable ground it finds, which can be out of the fight. With this on, a soldier about to be built at the corner gets his side's reinforcement point instead (the base game never builds troops there). In sieges the log also says, once a minute, when nearly all the attackers have stopped moving, so a stalled assault shows in the log. |
 | Battles: AI soldiers leave items on the ground | `coop.pickup_guard.enabled` | on | on / off | Co-op only, decided by the host. In co-op battles the AI soldiers don't pick up weapons, arrows or shields lying on the ground. Players still pick things up, and soldiers still take stones and fire pots from the piles on the walls. The game's own search for something to pick up crashed a player's game in a co-op siege: it read an item that had already been taken off the ground, while Coop was removing, re-creating and taking back items to keep both players' battles the same. Off lets them pick up again, as in single-player. |
+| Map: parties near players react in time | `coop.map_reactions.enabled` | on | on / off | Co-op only, decided by the host. Coop lets each party on the map think only once every second or two, which is up to a few hours of campaign time on fast-forward. Lords then stood still while a large army walked up to them, or ran a short way and stopped. With this on, lords, caravans, villagers and bandits near a player decide as often as in single-player: they run from an army they can't beat and keep running, and they give chase as quickly. |
+| Map: distance from players | `coop.map_reactions.distance` | 30 | 10 to 100 | How near (map units) to a player's party that applies. Lords notice an enemy at 9; towns are about 50 apart. Higher covers more of the map and makes the host's server work harder. |
+| Host: the server closes after you | `coop.server_close.enabled` | on | on / off | Co-op only, on the host's PC. Coop runs the campaign in a second Bannerlord window, the server, and leaves it running when you close your own game. With this on the server saves and closes by itself when your game is closed and nobody is connected: half a minute after you quit, or after the wait below when your game crashed or your friend was the last to leave, so whoever it was can come back. The save is called coop_closed_1, 2 or 3, the oldest being replaced. If it can't save, the server stays open and says so. |
+| Host: minutes the server waits | `coop.server_close.wait_minutes` | 10 | 1 to 120 | How long the empty server waits after the host's game crashed, or after a friend who was playing on without the host has left, before it saves and closes. |
 
 ### Interface
 

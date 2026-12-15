@@ -47,7 +47,7 @@ namespace ScarcityAndSteel.Setup
 
         public static void Line(string text = "")
         {
-            Console.WriteLine(text);
+            Console.WriteLine(Fit(text));
             if (text.Length > 0) Log(text);
         }
 
@@ -59,7 +59,7 @@ namespace ScarcityAndSteel.Setup
             Console.ForegroundColor = color;
             Console.Write(label.PadRight(6));
             Console.ForegroundColor = previous;
-            Console.WriteLine(text);
+            Console.WriteLine(Fit(text, 8));
             Log("  " + label.PadRight(6) + text);
         }
 
@@ -97,7 +97,7 @@ namespace ScarcityAndSteel.Setup
         {
             var previous = Console.ForegroundColor;
             Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine(text);
+            Console.WriteLine(Fit(text));
             Console.ForegroundColor = previous;
             Log("ERROR " + text);
         }
@@ -106,7 +106,7 @@ namespace ScarcityAndSteel.Setup
         public static bool Confirm(string question, bool defaultYes)
         {
             if (!Interactive) return defaultYes;
-            Console.Write(question + (defaultYes ? " [Y/n] " : " [y/N] "));
+            Console.Write(Fit(question + (defaultYes ? " [Y/n]" : " [y/N]")) + " ");
             string answer = (Console.ReadLine() ?? string.Empty).Trim();
             Log(question + " -> " + (answer.Length == 0 ? "(default)" : answer));
             if (answer.Length == 0) return defaultYes;
@@ -117,7 +117,7 @@ namespace ScarcityAndSteel.Setup
         public static string Ask(string question)
         {
             if (!Interactive) return null;
-            Console.Write(question + " ");
+            Console.Write(Fit(question) + " ");
             string answer = Console.ReadLine();
             Log(question + " -> " + answer);
             return answer;
@@ -126,21 +126,51 @@ namespace ScarcityAndSteel.Setup
         public static void WaitForEnter(string text)
         {
             if (!Interactive) return;
-            Console.Write(text);
+            Console.Write(Fit(text));
             Console.ReadLine();
+        }
+
+        /// <summary>Waits up to the given time and says whether Enter was pressed meanwhile.</summary>
+        public static bool EnterPressed(TimeSpan wait)
+        {
+            var until = DateTime.UtcNow + wait;
+            while (true)
+            {
+                while (Console.KeyAvailable)
+                {
+                    if (Console.ReadKey(true).Key == ConsoleKey.Enter) return true;
+                }
+                if (DateTime.UtcNow >= until) return false;
+                System.Threading.Thread.Sleep(200);
+            }
+        }
+
+        /// <summary>
+        /// The text as it is when it fits the window, else broken between words, where the window would cut one in two.
+        /// What goes to a file or another program stays one line. <paramref name="indent"/>: how far the line is already.
+        /// </summary>
+        private static string Fit(string text, int indent = 0)
+        {
+            if (Console.IsOutputRedirected || indent + text.Length <= Width()) return text;
+            string words = text.TrimStart(' ');
+            return string.Join(Environment.NewLine, Wrap(words, indent + text.Length - words.Length)).Substring(indent);
+        }
+
+        private static int Width()
+        {
+            try
+            {
+                return Math.Max(60, Console.WindowWidth - 1);
+            }
+            catch (Exception)
+            {
+                return 100;
+            }
         }
 
         private static string[] Wrap(string text, int indent)
         {
-            int width;
-            try
-            {
-                width = Math.Max(60, Console.WindowWidth - 1);
-            }
-            catch (Exception)
-            {
-                width = 100;
-            }
+            int width = Width();
             var lines = new System.Collections.Generic.List<string>();
             var current = new StringBuilder(new string(' ', indent));
             foreach (var word in text.Split(' '))

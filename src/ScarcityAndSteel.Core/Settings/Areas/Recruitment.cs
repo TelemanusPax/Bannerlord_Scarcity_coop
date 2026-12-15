@@ -27,6 +27,8 @@ namespace ScarcityAndSteel.Core.Settings
         public const string RecruitRightsAiRespects = "recruit.rights.ai_respects";
         // Spec 1.7: the premium in other lords' fiefs (DECISIONS RE38, RE39).
         public const string RecruitRightsPremiumPercent = "recruit.rights.premium_percent";
+        // Who else may recruit in a player's own fiefs (DECISIONS RE45).
+        public const string RecruitLordAccess = "recruit.lord_access.enabled";
         // Spec 1.6: recruiting in one's own fiefs (DECISIONS RE36, RE37).
         public const string RecruitOwnFief = "recruit.own_fief.enabled";
         public const string RecruitOwnFiefPricePercent = "recruit.own_fief.price_percent";
@@ -77,6 +79,8 @@ namespace ScarcityAndSteel.Core.Settings
                 "Co-op: ask the other human player for recruiting rights at their town or village from its menu. They grant (here or at all their fiefs) or refuse in a pop-up, a fief menu or by typing !grant / !refuse in a direct chat; their answer replaces the setting above for you, and nobody waits: until they answer the setting above applies.");
             Bool(a, K.RecruitRightsAiRespects, true, "AI respects recruiting rights",
                 "AI lords only recruit where they hold rights, paying the recruiting premium and any fee as players do, and don't travel to settlements where they have none.");
+            Bool(a, K.RecruitLordAccess, true, "Allow or deny lords in your fiefs",
+                "A panel on the Clan screen's Fiefs page lets a clan's leader allow or deny everybody outside the clan recruiting in the clan's towns and villages, all at once or one by one (allowed until changed). Denied, lords of other clans get no volunteers there, and they and other clans' caravans hire nobody in the tavern; another player needs the leader's own answer (see the settings about rights). Off: the panel is hidden and nobody is denied; the choices stay in the save.");
             Bool(a, K.RecruitOwnFief, true, "Cheaper recruits in your own fiefs",
                 "Recruits in your clan's own towns and villages (a village belongs to the owner of its town or castle) cost less, for players and AI lords alike (the next two settings).");
             Float(a, K.RecruitOwnFiefPricePercent, 25, 0, 100, "Own-fief recruit price (% of price)",

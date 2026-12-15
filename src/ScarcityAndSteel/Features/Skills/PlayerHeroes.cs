@@ -3,6 +3,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
 
 namespace ScarcityAndSteel.Features.Skills
 {
@@ -17,7 +18,7 @@ namespace ScarcityAndSteel.Features.Skills
     internal static class PlayerHeroes
     {
         private static Func<object, bool> _coopLookup;
-        private static bool _coopLookupSearched;
+        private static volatile bool _coopLookupSearched;
 
         public static bool IsPlayerLike(Hero hero)
         {
@@ -77,10 +78,29 @@ namespace ScarcityAndSteel.Features.Skills
             }
         }
 
+        /// <summary>A party a human player leads: single-player the main party; co-op a party in Coop's player registry.</summary>
+        public static bool IsPlayerParty(MobileParty party)
+        {
+            if (party == null) return false;
+            if (!NetworkRole.CoopActive) return party == MobileParty.MainParty;
+            if (NetworkRole.IsCoopClient && party == MobileParty.MainParty) return true;
+            var lookup = CoopLookup();
+            if (lookup == null) return false;
+            try
+            {
+                return lookup(party);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("skills", ex, "Coop player lookup");
+                return false;
+            }
+        }
+
         private static Func<object, bool> CoopLookup()
         {
+            // The map's AI thread may ask as well (MapReactions), so "searched" is set only once the search is over.
             if (_coopLookupSearched) return _coopLookup;
-            _coopLookupSearched = true;
             try
             {
                 foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
@@ -104,6 +124,7 @@ namespace ScarcityAndSteel.Features.Skills
                     var info = Expression.Variable(parameters[1].ParameterType.GetElementType(), "info");
                     var body = Expression.Block(typeof(bool), new[] { info }, Expression.Call(method, obj, info));
                     _coopLookup = Expression.Lambda<Func<object, bool>>(body, obj).Compile();
+                    _coopLookupSearched = true;
                     Log.Info("Skills: using Coop's PlayerManager to find player clans.");
                     return _coopLookup;
                 }
@@ -113,6 +134,7 @@ namespace ScarcityAndSteel.Features.Skills
                 Log.Error("skills", ex, "binding Coop's PlayerManager");
             }
 
+            _coopLookupSearched = true;
             Log.Warn("Skills: Coop is active but its PlayerManager was not found; in co-op only the local player's clan counts as a player clan.");
             return null;
         }

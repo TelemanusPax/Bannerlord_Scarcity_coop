@@ -28,6 +28,19 @@ namespace ScarcityAndSteel.Tests.Skills
             Assert.Equal(expected, SkillAwards.BattleXp(strength, perStrength));
         }
 
+        [Theory]
+        [InlineData(45.1, 44.0, 11.0, 45.1)] // single-player: the game's total already holds the same men
+        [InlineData(0, 44.0, 0, 44.0)] // co-op, fought by the players: only the recorded losses know
+        [InlineData(0, 44.0, 11.0, 45.1)] // men who fled count a tenth
+        [InlineData(10.0, 44.0, 0, 44.0)] // co-op, first simulated, then fought: never both added up
+        [InlineData(0, 0, 0, 0)]
+        [InlineData(double.NaN, 5.0, double.NaN, 5.0)]
+        [InlineData(-3.0, -5.0, -1.0, 0)]
+        public void Defeated_strength_is_the_games_total_or_the_recorded_losses(double counted, double lost, double routed, double expected)
+        {
+            Assert.Equal(expected, SkillAwards.DefeatedStrength(counted, lost, routed), 6);
+        }
+
         [Fact]
         public void The_default_buys_a_few_levels_in_a_mid_level_skill_for_an_ordinary_battle()
         {

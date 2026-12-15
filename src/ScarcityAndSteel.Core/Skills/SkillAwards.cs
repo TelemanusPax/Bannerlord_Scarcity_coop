@@ -22,6 +22,24 @@ namespace ScarcityAndSteel.Core.Skills
         /// <summary>Largest single award (keeps the arithmetic far from overflow whatever the settings say).</summary>
         public const int MaxAward = 100_000_000;
 
+        /// <summary>The share of his strength a man who fled counts for (the game's own rule in MapEventSide.OnTroopRouted).</summary>
+        public const double RoutedShare = 0.1;
+
+        /// <summary>
+        /// The strength of the enemies defeated. <paramref name="counted"/> is the game's own running total
+        /// (MapEventSide.CasualtyStrength). Coop records the losses of a battle that players fight themselves party by
+        /// party and never adds to that total, so there it stays 0, or holds only a part that was simulated before. The
+        /// losses recorded for the beaten parties give the missing figure: the full strength of the killed and wounded and
+        /// <see cref="RoutedShare"/> of the routed. Both describe the same men, so the larger one counts, never the sum.
+        /// </summary>
+        public static double DefeatedStrength(double counted, double killedAndWounded, double routed)
+        {
+            var recorded = Positive(killedAndWounded) + Positive(routed) * RoutedShare;
+            return Math.Max(Positive(counted), recorded);
+        }
+
+        private static double Positive(double value) => double.IsNaN(value) || value <= 0 ? 0 : value;
+
         /// <summary>
         /// XP for a won battle: the strength of the enemies defeated (vanilla's troop power of every enemy killed,
         /// wounded or routed) times <paramref name="xpPerStrength"/>, rounded. 0 for anything not positive or not a

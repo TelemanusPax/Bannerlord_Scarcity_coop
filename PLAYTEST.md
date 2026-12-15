@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -29,8 +29,8 @@ Good to know:
 - Both A and B play in a Coop client. The campaign itself runs in Coop's server: a second Bannerlord window on A's
   PC, with the same name as A's own game, which nobody plays in. Its map stays paused until a player has joined. The
   server also saves the campaign, so players' Esc menus have no Save. So A sees
-  what B sees: campaign settings are read-only for both of you. To change them between sessions, A loads the save in
-  single-player, changes them and saves (see [Save, host again, rejoin](#save-host-again-rejoin)).
+  what B sees: campaign settings are read-only for both of you. To change them between sessions, A changes the main
+  menu's settings (*Scarcity & Steel*) and hosts again; since 1.7.2 they apply to every campaign A hosts.
 - Logs are in `C:\ProgramData\Mount and Blade II Bannerlord\logs`: `ScarcityAndSteel_client.log` on both PCs, and
   `ScarcityAndSteel_server.log` on A's PC. Each game start keeps only the previous run (as `.prev.log`), so copy the
   logs before you start the game a second time.
@@ -43,8 +43,8 @@ Both players:
   ([README](README.md#co-op-setup)). It checks the game (v1.5.7), Coop (v0.1.8) and Scarcity & Steel (v1.2.0), fixes
   what it can after asking, and lists as TODO what only you can do, such as unsubscribing from Coop's Workshop item.
   **Expect:** the same "mod build" in its first line on both PCs, then "Everything is ready". The first time, Windows
-  may say it protected your PC, because the exe isn't signed: More info → Run anyway. If the game is under Program
-  Files, Windows asks for administrator rights while setup installs. Right after you close the game, setup may still
+  may say it protected your PC, because the exe isn't signed: More info → Run anyway. Setup doesn't ask for
+  administrator rights. Right after you close the game, setup may still
   list Coop's crash reporter (`Coop.CrashReporter`) as running: it closes by itself within a couple of minutes, so
   wait and run setup again.
 - [ ] **S1** When setup asks whether you are hosting or joining, A answers H and B answers J. Setup starts the game
@@ -147,6 +147,27 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.7.6
+
+Version 1.7.6 continues your campaign (a 1.7.5 save loads); both of you need it.
+
+- [ ] **S1** If A hosts from another PC now: move the campaign with setup ([README](README.md#moving-the-host-to-another-pc)).
+  **Expect:** on the new PC setup finds the package beside itself, offers it once, and ends with "Everything is ready".
+  Hosting that save, both of you play your own characters again.
+- [ ] **S1** A walks a large army at an enemy lord who has a few dozen men, at normal speed and on fast-forward. **Expect:**
+  he turns away when you are about 9 map units from him and keeps running while you follow, without stopping or turning
+  back. Near one of his castles he runs inside if he can get there before you. B sees the same.
+- [ ] **S1** A: Clan screen → Fiefs. **Expect:** on the right, below the governor, *Recruiting by lords* with Allow and
+  Deny for all your fiefs and for each settlement of the selected one. Deny all. **Expect:** every row says denied, and
+  `ScarcityAndSteel_server.log` has "all fiefs kept to the clan's own recruiters." Over the next days no other lord takes
+  men in your villages and towns; yours are still there for you.
+- [ ] **S1** Win a battle that you both fight yourselves. **Expect:** your characters' skill pools grow by about 400 XP per
+  point of the enemy's strength lost, and the server log has "Skills: battle won ...".
+- [ ] **S1** When you stop, A quits the game first while B plays on for a few minutes, then B quits. **Expect:** the second
+  Bannerlord window on A's PC stays until B has left, waits ten minutes, saves ("Saving as coop_closed_1, then closing.")
+  and closes. The next time B quits first: then it takes half a minute. Hosting `coop_closed_1` brings back everything up
+  to the end.
 
 ## New in 1.7.5
 
@@ -1034,5 +1055,4 @@ When something fails, send:
 5. After a crash: the newest folder in `C:\ProgramData\Mount and Blade II Bannerlord\crashes`.
 6. For a campaign problem: the save (its `.sav` and `.json`). If you changed settings: A's `settings.ini` from
    `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel`.
-7. When setup itself fails: `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`, and `setup-admin.log` from the same
-   folder if Windows asked for administrator rights.
+7. When setup itself fails: `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`.

@@ -44,6 +44,8 @@ namespace ScarcityAndSteel.Features.Recruitment
         public override void OnCampaignGameStart(Game game, CampaignGameStarter starter)
             => starter.AddModel(new SnsMercenaryPriceModel());
 
+        public override void OnGameEnd(Game game) => TavernTroops.Forget();
+
         public override string Describe()
             => "rarity x" + Settings.Double(K.RecruitMercenaryRarity).ToString("0.##")
                + " (fresh group chance " + MercenarySupply.ChanceForRarity(Settings.Double(K.RecruitMercenaryRarity)).ToString("0.###") + ")"
@@ -108,6 +110,16 @@ namespace ScarcityAndSteel.Features.Recruitment
         private static readonly object Gate = new object();
         private static Campaign _campaign;
         private static HashSet<CharacterObject> _troops;
+
+        /// <summary>At the campaign's end, so nothing of it stays in memory (DECISIONS PF5).</summary>
+        internal static void Forget()
+        {
+            lock (Gate)
+            {
+                _campaign = null;
+                _troops = null;
+            }
+        }
 
         public static bool Contains(CharacterObject troop)
         {

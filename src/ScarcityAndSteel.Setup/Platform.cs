@@ -6,13 +6,12 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
-using System.Text;
 using System.Threading;
 using Microsoft.Win32;
 
 namespace ScarcityAndSteel.Setup
 {
-    /// <summary>Windows and Steam: the registry, running processes, links, administrator rights and download blocks.</summary>
+    /// <summary>Windows and Steam: the registry (read only), running processes, links, folders and download blocks.</summary>
     internal static class Platform
     {
         /// <summary>Steam's folder from the registry (HKCU first, as Steam writes it for the user), or null.</summary>
@@ -50,14 +49,45 @@ namespace ScarcityAndSteel.Setup
             return null;
         }
 
-        public static bool IsSteamRunning() => Process.GetProcessesByName("steam").Length > 0;
+        public static bool IsSteamRunning()
+        {
+            var running = Process.GetProcessesByName("steam");
+            foreach (var process in running) process.Dispose();
+            return running.Length > 0;
+        }
+
+        /// <summary>
+        /// Whether somebody is signed in to the running Steam. Steam keeps the account's number in the registry, 0 while
+        /// nobody is signed in. Without that value there is no telling, so this says yes. The number is never shown or logged.
+        /// </summary>
+        public static bool IsSteamSignedIn() =>
+            ReadRegistryNumber(RegistryHive.CurrentUser, RegistryView.Default, @"Software\Valve\Steam\ActiveProcess", "ActiveUser") != 0;
+
+        /// <summary>Waits up to the timeout until somebody is signed in to Steam.</summary>
+        public static void WaitForSteamSignIn(TimeSpan timeout)
+        {
+            var until = DateTime.UtcNow + timeout;
+            while (!IsSteamSignedIn() && DateTime.UtcNow < until) Thread.Sleep(1000);
+        }
+
+        /// <summary>Windows 11's Smart App Control is blocking unsigned programs and DLLs (1), not just watching (2) or off (0).</summary>
+        public static bool SmartAppControlIsOn() =>
+            ReadRegistryNumber(RegistryHive.LocalMachine, RegistryView.Registry64, @"SYSTEM\CurrentControlSet\Control\CI\Policy",
+                "VerifiedAndReputablePolicyState") == 1;
+
+        /// <summary>This PC's memory, or 0 when Windows doesn't say.</summary>
+        public static double MemoryGigabytes()
+        {
+            var status = new MemoryStatus { Length = (uint)Marshal.SizeOf(typeof(MemoryStatus)) };
+            return GlobalMemoryStatusEx(ref status) ? status.TotalPhysical / (1024.0 * 1024 * 1024) : 0;
+        }
 
         /// <summary>Starts Steam and waits up to the timeout for its process.</summary>
         public static bool StartSteam(string steamExe, TimeSpan timeout)
         {
             try
             {
-                if (steamExe != null) Process.Start(new ProcessStartInfo(steamExe) { UseShellExecute = true });
+                if (steamExe != null) Process.Start(new ProcessStartInfo(steamExe) { UseShellExecute = true })?.Dispose();
                 else OpenLink("steam://open/main");
             }
             catch (Exception ex)
@@ -109,12 +139,26 @@ namespace ScarcityAndSteel.Setup
         {
             try
             {
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
             }
             catch (Exception ex)
             {
                 Ui.Log("Opening " + url + " failed: " + ex.Message);
                 Ui.Detail("Open this yourself: " + url);
+            }
+        }
+
+        /// <summary>Opens the file's folder in Explorer with the file selected.</summary>
+        public static void ShowInExplorer(string file)
+        {
+            try
+            {
+                string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                Process.Start(new ProcessStartInfo(explorer, "/select,\"" + file + "\"") { UseShellExecute = true })?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Ui.Log("Showing " + file + " failed: " + ex.Message);
             }
         }
 
@@ -147,70 +191,6 @@ namespace ScarcityAndSteel.Setup
         }
 
         /// <summary>
-        /// Runs this setup again as administrator with the arguments and waits for it. Returns its exit code, or null when
-        /// Windows' prompt was declined or failed.
-        /// </summary>
-        public static int? RunElevated(IEnumerable<string> arguments)
-        {
-            var info = new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, JoinArguments(arguments))
-            {
-                UseShellExecute = true,
-                Verb = "runas",
-            };
-            try
-            {
-                using (var process = Process.Start(info))
-                {
-                    process.WaitForExit();
-                    return process.ExitCode;
-                }
-            }
-            catch (Win32Exception ex)
-            {
-                Ui.Log("Running as administrator failed: " + ex.Message + " (" + ex.NativeErrorCode + ")");
-                return null;
-            }
-        }
-
-        /// <summary>Quotes arguments the way CommandLineToArgvW reads them back.</summary>
-        public static string JoinArguments(IEnumerable<string> arguments)
-        {
-            var sb = new StringBuilder();
-            foreach (var argument in arguments)
-            {
-                if (sb.Length > 0) sb.Append(' ');
-                if (argument.Length > 0 && argument.IndexOfAny(new[] { ' ', '\t', '"' }) < 0)
-                {
-                    sb.Append(argument);
-                    continue;
-                }
-                sb.Append('"');
-                int backslashes = 0;
-                foreach (char c in argument)
-                {
-                    if (c == '\\')
-                    {
-                        backslashes++;
-                        continue;
-                    }
-                    if (c == '"')
-                    {
-                        sb.Append('\\', backslashes * 2 + 1);
-                    }
-                    else
-                    {
-                        sb.Append('\\', backslashes);
-                    }
-                    backslashes = 0;
-                    sb.Append(c);
-                }
-                sb.Append('\\', backslashes * 2);
-                sb.Append('"');
-            }
-            return sb.ToString();
-        }
-
-        /// <summary>
         /// True when Windows marked the file as downloaded from the internet (its Zone.Identifier stream), which makes
         /// the game refuse to load a DLL.
         /// </summary>
@@ -234,6 +214,25 @@ namespace ScarcityAndSteel.Setup
             return (drivePath ? @"\\?\" + full : full) + ":Zone.Identifier";
         }
 
+        /// <summary>Windows' MEMORYSTATUSEX.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MemoryStatus
+        {
+            public uint Length;
+            public uint MemoryLoad;
+            public ulong TotalPhysical;
+            public ulong AvailablePhysical;
+            public ulong TotalPageFile;
+            public ulong AvailablePageFile;
+            public ulong TotalVirtual;
+            public ulong AvailableVirtual;
+            public ulong AvailableExtendedVirtual;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
+
         private const uint InvalidFileAttributes = 0xFFFFFFFF;
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -243,14 +242,20 @@ namespace ScarcityAndSteel.Setup
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool DeleteFileW(string path);
 
-        private static string ReadRegistry(RegistryHive hive, RegistryView view, string key, string name)
+        private static string ReadRegistry(RegistryHive hive, RegistryView view, string key, string name) =>
+            ReadRegistryValue(hive, view, key, name) as string;
+
+        private static int? ReadRegistryNumber(RegistryHive hive, RegistryView view, string key, string name) =>
+            ReadRegistryValue(hive, view, key, name) as int?;
+
+        private static object ReadRegistryValue(RegistryHive hive, RegistryView view, string key, string name)
         {
             try
             {
                 using (var baseKey = RegistryKey.OpenBaseKey(hive, view))
                 using (var subKey = baseKey.OpenSubKey(key))
                 {
-                    return subKey?.GetValue(name) as string;
+                    return subKey?.GetValue(name);
                 }
             }
             catch (Exception)

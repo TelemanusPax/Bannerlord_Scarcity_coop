@@ -30,6 +30,8 @@ namespace ScarcityAndSteel.Features.Skills
 
         public override void OnApplicationTick(float dt) => SkillTreeScreen.Tick();
 
+        public override void OnGameEnd(Game game) => SkillPerks.Forget();
+
         public override string Describe()
         {
             return "pool " + (Settings.On(K.SkillsPool) ? "on" : "off") +

@@ -2,6 +2,66 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.7.6: lords run, fiefs closed to other recruiters, a host PC from scratch (2026-12-15, mod build 74f50ea4)
+
+The user, after 1.7.5: "Yes fix it" (the missing victory XP), "can you fix the NPC Ai in the main map. I am running to them
+with a large army and they arejust staying still and letting me catch them", "Add a menu in Clan>Fiefs section where I can
+allow/deny lords to recruit from my villages and towns", and then: "I will be transferring hosting to another computer, It
+has the Latest version of Bannerlord installed on it but nothing else ... Just make sure the executable is safe, the stuff
+that its downloads is safe and no memory leaks, no lingering background processes when Bannerlord is closed."
+
+- **Lords keep running** (DECISIONS CO35, CA19; `coop.map_reactions.*`, `ai.fleeing.enabled`). Causes, found by logging every
+  decision of lords chased in a copy of the user's campaign: Coop's server lets each party decide only every two hours and
+  more of campaign time on fast-forward; the game itself puts the road to the party's own errand in place of the road it is
+  fleeing on, so lords turned round on the way to a castle and walked into the army; and it forgets an army at the very
+  distance at which it notices it. The last two are there in single-player too.
+  Measured with `autotest.ps1 -Chase` on Coop servers with a copy of the user's save: 1,124 men sent at 56 lords caught
+  35 as the game and Coop do it and none with the mod (more frequent decisions alone: 6 of 24 caught, where Coop had
+  16). Lords stood still 0 to 1.7% of the time with the army near, before 4 to 33%. Single-player, fresh campaign: 12 of
+  36 caught by the game's own rules, none of 36 with the mod.
+- **Allow or deny lords in your fiefs** (RE45, `recruit.lord_access.enabled`): Clan screen, Fiefs page. Allow and Deny
+  for all fiefs at once and for each town and village, in a panel below the governor. Denied, lords of other clans (the
+  player's own realm too) and other clans' caravans recruit nobody there; the other player needs the owner's grant.
+  Tested on a Coop server through the game's own methods (`-Recruit`): a lord of the same realm got 71 and 118 men while
+  allowed and none while denied, one of another realm 65 and 62 and none, and single places work on their own. Left
+  alone, lords recruited 11 men there in 2 days allowed and none in 2 days denied.
+- **Victory XP in co-op battles you fight yourselves** (SK42). Coop's server records such losses for each party and
+  leaves the side's total, which the award read, at 0; the award now adds up the parties' losses. `-Victory`: 12,305 XP
+  for each hero for 30.76 strength, the same rate as in battles the game resolves itself.
+- **The Coop server closes itself** after the host has quit and everybody has left, after saving through Coop (CO36,
+  `coop.server_close.*`). `-CloseServer`: it stayed while a player (simulated) was connected, called the countdown off
+  when one came back, then saved and quit 32 s after the last one left; that save loaded with the same parties and
+  garrisons and both players.
+- **Memory** (PF5): every static list and cache of the mod is emptied when a campaign ends. `-Leaks`: after leaving a
+  campaign for the menu nothing of the mod leads to it any more (1,540 static fields followed), and .NET memory is back
+  at 76 MB (67 MB before the campaign, 212 MB in it). A test server stayed level for 29 in-game days: 5.9 to 6.1 GB,
+  handles and threads constant.
+- **Setup** (ST15-ST18): no administrator step any more; checks for a PC that only has Bannerlord (Steam sign-in,
+  official modules, a writable game folder, the C++ runtime files, Smart App Control); moving a campaign to another PC
+  (answer M); its window closes after the game; only the newest three backups are kept. It notes when a PC has less than
+  16 GB of memory, since whoever hosts runs two Bannerlords. `test-setup.ps1`: 47 checks pass. Also walked through with
+  key presses in test folders: packing on the old PC, and the complete first run on a PC with nothing but Bannerlord and
+  the package beside setup. The download code was tried against a small server on this PC (redirect, a changed byte, a
+  missing file, a cut connection) and without a connection; from GitHub only the headers were read (the pinned size).
+- **Safety of the exe and its download:** the pinned size and SHA-256 of Coop v0.1.8 are the ones GitHub publishes for
+  that release. Microsoft Defender finds nothing in the final exe, the mod, the installed Coop and its zip (2026-12-15).
+  The exe is still unsigned (Windows warns; Smart App Control would block it).
+- **Checks on the final build:** 1,750 unit tests pass; check-patches and check-coop PASS (81 patch classes, 16 methods
+  shared with Coop, the new one is `Campaign.PartiesThink`); setup `--check` passes on this PC. New for tests:
+  `autotest.ps1 -Chase`, `-Recruit`, `-Victory`, `-CloseServer`, `-Leaks`, the Fiefs page in `-UiShots`, and
+  `tools/dev/stacks.ps1` for a hung game (docs/DEV_GUIDE.md).
+- Saves: one new text key, `sns_fief_recruiting_v1`. 1.7.5 saves load: the runs above began from one. A campaign saved by
+  1.7.6 and then loaded without the mod is untested, as before.
+
+Next:
+
+- The user plays on with 1.7.6 (both players need it) and moves the host to the new PC: PLAYTEST.md, "New in 1.7.6". Not
+  seen yet with two real players: the recruiting buttons from a co-op client, the server closing after a real session, and
+  the campaign moved to another PC and Steam account.
+- Coop v0.1.9 is out (2026-12-09). Setup stays on v0.1.8, which the mod is checked against; moving is a task of its own
+  (check-coop, every hook found by name, a test session).
+- From 1.7.4, still open: the second PC's `[perf]` lines and processor model, and how the lag looked to each player.
+
 ## Version 1.7.5: mercenary players keep the castles they take (2026-12-14, mod build b4e0f890)
 
 The user: "Make so that when mercenaries (The player) take castles by themselves, they take it for themselves and not the
@@ -33,7 +93,7 @@ Next:
 - The user plays on with 1.7.5 (both players need it): PLAYTEST.md, "New in 1.7.5". Not seen yet: the castle on both
   players' screens, and a siege won by two real players under the rule.
 - From 1.7.4, still open: the second PC's `[perf]` lines and processor model, and how the lag looked to each player.
-- **Found, not fixed (the user decides):** no victory XP (`skills.awards.*`) for battles the players fight in person in
+- **Found, fixed in 1.7.6 (SK42):** no victory XP (`skills.awards.*`) for battles the players fight in person in
   co-op. The award is the enemy's `MapEventSide.CasualtyStrength`, which only `MapEventSide.OnTroopKilled/Wounded/Routed`
   raise; Coop's server counts the casualties of a fought battle with `MapEventParty.OnTroopKilled/Wounded`, so it stays 0
   and nothing is given or logged. The server log of 2026-12-14 has the award for 18 other fights and none for the field

@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using HarmonyLib;
 using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Core.Skills;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.MapEvents;
+using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
@@ -18,7 +20,9 @@ namespace ScarcityAndSteel.Features.Skills
     ///  * Battles (field battles, sieges, raids, hideouts, any map event with a winner): MapEventEnded fires in
     ///    MapEvent.FinalizeEventAux before the sides release their parties, so the winning side's parties and the
     ///    defeated side's casualty strength (vanilla's troop power of every enemy killed or wounded, a tenth for the
-    ///    routed) are still there. Every alive hero of a player clan in a winning party gets the full award.
+    ///    routed) are still there. Every alive hero of a player clan in a winning party gets the full award. Coop doesn't
+    ///    keep that total for battles players fight themselves, only each party's losses; then those are added up
+    ///    (<see cref="DefeatedStrength"/>, DECISIONS SK42).
     ///  * Tournaments: the winner, if a hero of a player clan.
     ///  * Quests: a successful quest's hero, Hero.MainHero at that moment. Single-player that is the player; on the Coop
     ///    server Coop completes a player's quest with its main hero swapped for that player's hero, so it is the owner.
@@ -28,6 +32,9 @@ namespace ScarcityAndSteel.Features.Skills
     internal sealed class SkillAwardBehavior : CampaignBehaviorBase
     {
         private const int NamesShown = 4;
+
+        private static AccessTools.FieldRef<MapEventSide, float> _leaderModifier;
+        private static bool _leaderModifierSearched;
 
         public override void RegisterEvents()
         {
@@ -48,8 +55,8 @@ namespace ScarcityAndSteel.Features.Skills
             try
             {
                 if (!mapEvent.HasWinner || mapEvent.DiplomaticallyFinished) return;
-                var defeated = mapEvent.GetMapEventSide(mapEvent.DefeatedSide);
-                var xp = SkillAwards.BattleXp(defeated?.CasualtyStrength ?? 0, Settings.Double(K.SkillsAwardXpPerStrength));
+                var strength = DefeatedStrength(mapEvent, mapEvent.GetMapEventSide(mapEvent.DefeatedSide));
+                var xp = SkillAwards.BattleXp(strength, Settings.Double(K.SkillsAwardXpPerStrength));
                 if (xp <= 0) return;
 
                 var heroes = new List<Hero>();
@@ -73,7 +80,7 @@ namespace ScarcityAndSteel.Features.Skills
 
                 if (given.Count == 0) return;
                 Log.Info("Skills: battle won (" + mapEvent.EventType + ", enemy strength "
-                         + defeated.CasualtyStrength.ToString("0.#", CultureInfo.InvariantCulture) + "): " + xp.ToString(CultureInfo.InvariantCulture)
+                         + strength.ToString("0.#", CultureInfo.InvariantCulture) + "): " + xp.ToString(CultureInfo.InvariantCulture)
                          + " skill XP each for " + Ids(given) + ".");
                 Tell("Victory: +" + Number(xp) + " skill XP" + (given.Count > 1 ? " each" : string.Empty) + " for " + Names(given) + ".", given);
             }
@@ -81,6 +88,58 @@ namespace ScarcityAndSteel.Features.Skills
             {
                 Log.Error("skills", ex, "battle award");
             }
+        }
+
+        /// <summary>
+        /// The strength of the enemies defeated: the game's running total, or the losses recorded for the beaten parties
+        /// when that is more (<see cref="SkillAwards.DefeatedStrength"/>). The same troop power as the total uses.
+        /// </summary>
+        private static double DefeatedStrength(MapEvent mapEvent, MapEventSide defeated)
+        {
+            if (defeated == null) return 0;
+            double lost = 0, routed = 0;
+            var leader = LeaderModifier(defeated);
+            foreach (var party in defeated.Parties)
+            {
+                if (party == null) continue;
+                lost += Power(party.DiedInBattle, mapEvent, defeated, leader) + Power(party.WoundedInBattle, mapEvent, defeated, leader);
+                routed += Power(party.RoutedInBattle, mapEvent, defeated, leader);
+            }
+
+            return SkillAwards.DefeatedStrength(defeated.CasualtyStrength, lost, routed);
+        }
+
+        private static double Power(TroopRoster losses, MapEvent mapEvent, MapEventSide side, float leader)
+        {
+            if (losses == null) return 0;
+            var model = Campaign.Current.Models.MilitaryPowerModel;
+            double power = 0;
+            for (var i = 0; i < losses.Count; i++)
+            {
+                var element = losses.GetElementCopyAtIndex(i);
+                if (element.Character != null && element.Number > 0)
+                    power += element.Number * (double)model.GetTroopPower(element.Character, side.MissionSide, mapEvent.SimulationContext, leader);
+            }
+
+            return power;
+        }
+
+        private static float LeaderModifier(MapEventSide side)
+        {
+            if (!_leaderModifierSearched)
+            {
+                _leaderModifierSearched = true;
+                try
+                {
+                    _leaderModifier = AccessTools.FieldRefAccess<MapEventSide, float>("LeaderSimulationModifier");
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("skills", ex, "finding MapEventSide.LeaderSimulationModifier");
+                }
+            }
+
+            return _leaderModifier == null ? 0f : _leaderModifier(side);
         }
 
         private static void OnTournamentFinished(CharacterObject winner, MBReadOnlyList<CharacterObject> participants, Town town, ItemObject prize)

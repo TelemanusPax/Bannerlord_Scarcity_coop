@@ -48,6 +48,47 @@ namespace ScarcityAndSteel.Tests.Recruitment
             Assert.Equal(RightsOutcome.Free, Decide(request).Outcome);
         }
 
+        [Theory]
+        [InlineData(100)]
+        [InlineData(0)]
+        [InlineData(-100)]
+        public void A_fief_kept_to_its_own_clan_refuses_every_other_lord(int relation)
+        {
+            var request = Ai(relation);
+            request.ClosedByOwner = true;
+            Assert.Equal(RightsOutcome.Refused, Decide(request).Outcome);
+            Assert.Equal(RightsRefusal.FiefClosed, Decide(request).Refusal);
+
+            request.RequesterClanOwnsSettlement = true;
+            Assert.Equal(RightsOutcome.Free, Decide(request).Outcome);
+        }
+
+        [Theory]
+        [InlineData(PartnerDecision.None, true, RightsOutcome.Refused)]
+        [InlineData(PartnerDecision.Refused, true, RightsOutcome.Refused)]
+        [InlineData(PartnerDecision.Granted, true, RightsOutcome.Free)]
+        [InlineData(PartnerDecision.Granted, false, RightsOutcome.Refused)]
+        public void A_closed_fief_opens_for_the_other_player_only_by_the_owners_own_answer(PartnerDecision answer,
+            bool answersCount, RightsOutcome expected)
+        {
+            var request = Player(100);
+            request.ClosedByOwner = true;
+            request.OwnerIsOtherPlayer = true;
+            request.PartnerDecision = answer;
+            var rules = RightsRules.Defaults;
+            rules.PartnerRequests = answersCount;
+            rules.Partner = PartnerPolicy.AlwaysGrant; // the campaign's default never opens a closed fief
+            Assert.Equal(expected, RecruitingRights.Decide(request, rules).Outcome);
+        }
+
+        [Fact]
+        public void The_refusal_at_a_closed_fief_says_why()
+        {
+            Assert.Equal("Lord Derthert has not granted you the rights to recruit from this village. "
+                         + "Scarcity & Steel: he lets only his own clan recruit here.",
+                RecruitingRights.RefusalMessage(RightsRefusal.FiefClosed, "Derthert", false, true, 50, RightsRules.Defaults, 3, false));
+        }
+
         [Fact]
         public void Players_need_clan_tier_two()
         {

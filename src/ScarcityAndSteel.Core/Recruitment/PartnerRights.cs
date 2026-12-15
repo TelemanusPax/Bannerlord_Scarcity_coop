@@ -273,7 +273,7 @@ namespace ScarcityAndSteel.Core.Recruitment
             return true;
         }
 
-        private static string Escape(string id)
+        internal static string Escape(string id)
         {
             var sb = new StringBuilder(id.Length);
             foreach (var c in id)
@@ -287,7 +287,7 @@ namespace ScarcityAndSteel.Core.Recruitment
             return sb.ToString();
         }
 
-        private static bool TryUnescape(string text, out string id)
+        internal static bool TryUnescape(string text, out string id)
         {
             id = null;
             if (string.IsNullOrEmpty(text)) return false;

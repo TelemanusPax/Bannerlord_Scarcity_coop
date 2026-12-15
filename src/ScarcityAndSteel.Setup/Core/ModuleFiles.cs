@@ -37,6 +37,18 @@ namespace ScarcityAndSteel.Setup.Core
             return singleplayer == null ? null : Attribute(singleplayer, "value");
         }
 
+        /// <summary>
+        /// Below 0 when the first version ("v1.5.6") is older than the second, above 0 when it is newer, 0 when they are
+        /// equal; null when either isn't a version.
+        /// </summary>
+        public static int? CompareVersions(string a, string b)
+        {
+            return Version.TryParse((a ?? string.Empty).TrimStart('v', 'e'), out var first) &&
+                   Version.TryParse((b ?? string.Empty).TrimStart('v', 'e'), out var second)
+                ? first.CompareTo(second)
+                : (int?)null;
+        }
+
         private static XElement Load(string xml)
         {
             if (string.IsNullOrWhiteSpace(xml)) return null;

@@ -55,6 +55,8 @@ namespace ScarcityAndSteel.Features.Recruitment
             starter.AddBehavior(new RecruitingRightsBehavior());
         }
 
+        public override void OnGameEnd(Game game) => SnsRightsRecruitCostModel.Forget();
+
         public override string Describe()
         {
             var rules = RightsService.CurrentRules();
@@ -86,12 +88,10 @@ namespace ScarcityAndSteel.Features.Recruitment
             var index = BaseModel.MaximumIndexHeroCanRecruitFromHero(buyerHero, sellerHero, useValueAsRelation);
             try
             {
-                if (index < 0 || buyerHero == null || sellerHero == null || !Settings.On(K.RecruitRights)) return index;
+                if (index < 0 || buyerHero == null || sellerHero == null) return index;
                 var settlement = sellerHero.CurrentSettlement;
                 if (settlement == null) return index;
-                var isPlayer = PlayerHeroes.IsHumanPlayer(buyerHero);
-                if (!RightsService.Applies(isPlayer)) return index;
-                if (!RightsService.Decide(buyerHero, settlement, isPlayer).CanRecruit) return -1;
+                if (!RightsService.Check(buyerHero, settlement, PlayerHeroes.IsHumanPlayer(buyerHero)).CanRecruit) return -1;
             }
             catch (Exception ex)
             {
@@ -117,6 +117,8 @@ namespace ScarcityAndSteel.Features.Recruitment
 
         /// <summary>The decorator of the running campaign (used to price a recruit without the mod's adjustments).</summary>
         internal static SnsRightsRecruitCostModel Instance { get; private set; }
+
+        internal static void Forget() => Instance = null;
 
         public SnsRightsRecruitCostModel()
         {
@@ -231,8 +233,9 @@ namespace ScarcityAndSteel.Features.Recruitment
             {
                 if (!result || disableOption || settlementAction != SettlementAction.RecruitTroops) return result;
                 var main = Hero.MainHero;
-                if (main == null || settlement == null || !Settings.On(K.RecruitRights)) return result;
-                var decision = RightsService.Decide(main, settlement, true);
+                if (main == null || settlement == null) return result;
+                FiefRecruiting.KeepCurrent(settlement);
+                var decision = RightsService.Check(main, settlement, true);
                 if (decision.CanRecruit) return result;
                 disableOption = true;
                 disabledText = new TextObject("{=!}" + RefusalMessage(decision, settlement, main));
@@ -272,11 +275,11 @@ namespace ScarcityAndSteel.Features.Recruitment
         {
             try
             {
-                if (__instance == null || __instance.PlayerHasEnoughRelation || !Settings.On(K.RecruitRights)) return;
+                if (__instance == null || __instance.PlayerHasEnoughRelation) return;
                 var main = Hero.MainHero;
                 var settlement = __instance.Owner?.OwnerHero?.CurrentSettlement;
-                if (main == null || settlement == null || !RightsService.Applies(true)) return;
-                var decision = RightsService.Decide(main, settlement, true);
+                if (main == null || settlement == null) return;
+                var decision = RightsService.Check(main, settlement, true);
                 if (decision.CanRecruit) return; // a real relation lock: vanilla's hint is right
                 var reason = SnsRecruitAccessModel.RefusalMessage(decision, settlement, main);
                 var name = __instance.Character?.Name?.ToString();
@@ -375,8 +378,8 @@ namespace ScarcityAndSteel.Features.Recruitment
             if (__result.Item1 <= 0 || hero == null || settlement == null) return;
             try
             {
-                if (!RightsService.Applies(false) || PlayerHeroes.IsHumanPlayer(hero)) return;
-                if (!RightsService.Decide(hero, settlement, false).CanRecruit) __result = new ValueTuple<int, float>(0, 0f);
+                if (PlayerHeroes.IsHumanPlayer(hero)) return;
+                if (!RightsService.Check(hero, settlement, false).CanRecruit) __result = new ValueTuple<int, float>(0, 0f);
             }
             catch (Exception ex)
             {

@@ -29,7 +29,7 @@ v1.5.7 the game reads them only for the learning rate and limit), and nothing as
 | `skills.tree.both_perks` | true | Once one perk of a tier is taken, the other one can be taken as well on the skill tree ("Also take (N XP)"), paid with skill XP from the hero's pool; both perks then work (the game keeps both of a pair active). Player, companions and family; needs the pool. The game's own character screen (Classic view) still allows one perk per tier. |
 | `skills.tree.second_perk_percent` | 10 (0–100) | Price of that second perk: this percentage of the XP a skill needs from level 0 to the tier's level, at least 1 XP. At 10%: 635 XP for a tier at 25, 3,458 at 50, 385,110 at 275. Taken from the hero's pool, the perk's own skill's unspent XP first, then the skills holding the most; no skill loses a level. |
 | `skills.awards.enabled` | true | Skill XP into the pool for won battles (field battles, sieges, raids, hideouts: any map event with a winner), won tournaments and finished quests. Needs the pool. |
-| `skills.awards.xp_per_enemy_strength` | 400 (0–5000) | Battle award for **every** hero of a player clan in the winning parties: the strength of the enemies defeated (the game's casualty strength: troop power of every enemy killed or wounded, a tenth of it for those who fled; a recruit about 0.7, a tier-3 soldier 1.3, a tier-6 elite 2.6) times this. About 50 ordinary troops beaten give 15,000 to 25,000 XP. Not multiplied by the XP multiplier. |
+| `skills.awards.xp_per_enemy_strength` | 400 (0–5000) | Battle award for **every** hero of a player clan in the winning parties: the strength of the enemies defeated (troop power of every enemy killed or wounded, a tenth of it for those who fled; a recruit about 0.7, a tier-3 soldier 1.3, a tier-6 elite 2.6) times this. It is the game's casualty strength or, when larger, what the battle recorded as each defeated party's losses (1.7.6, DECISIONS SK42). About 50 ordinary troops beaten give 15,000 to 25,000 XP. Not multiplied by the XP multiplier. |
 | `skills.awards.tournament_xp` | 6000 (0–1,000,000) | For a hero of a player clan who wins a tournament. |
 | `skills.awards.quest_xp` | 4000 (0–1,000,000) | For the player's character when a quest ends successfully. |
 | `skills.xp_boost.enabled` | true | Skill XP multiplier for their skill XP ... |
@@ -179,7 +179,9 @@ did not show.
 * Victory awards: the server's listeners on `MapEventEnded`, `TournamentFinished` and `OnQuestCompletedEvent` put the
   XP in with `SetSkillXp` (`SkillPoolService.Deposit`). Clients see a bigger pool in the skill tree; the server logs
   one line per award ("Skills: battle won (FieldBattle, enemy strength 31.5): 12600 skill XP each for ..."). The green
-  chat line is single-player only.
+  chat line is single-player only. Until 1.7.5 a co-op battle that the players fought themselves gave nothing: Coop
+  records its losses per party, and the game's total, which the award read, stayed 0. Since 1.7.6 the award adds up the
+  parties' recorded losses when the total is lower (DECISIONS SK42).
 * Requests travel over Coop's own chat, like the recruiting-rights messages. The client's skill tree sends
   `[sns:skill:<hero id>:<skill id>:<levels>]` ("+1 level", "+5 levels", "Up to N"; 1–2334 levels),
   `[sns:skill:<hero id>:*]` ("Spend automatically") or `[sns:skill:<hero id>:+<perk id>]` (a card's "Take"; '+' never
@@ -381,8 +383,8 @@ did not show.
     automatically" answers "spent automatically, N levels". A companion works the same. Host log: one
     `[skills.pool.requests]` line per click. The other player's character is not listed. Your own character is not
     spent hourly (Companions and family).
-18. Co-op awards: the client's party wins a battle: the client's pool grows in the tree (no chat line on the client);
-    host log "Skills: battle won ...". With `skills.pool.coop_requests` off before the session: the tree is read-only
+18. Co-op awards: the client's party wins a battle, once one you fight yourselves and once one the game resolves: the
+    client's pool grows in the tree both times (no chat line on the client); host log "Skills: battle won ...". With `skills.pool.coop_requests` off before the session: the tree is read-only
     on the client with the note, the host spends everyone hourly, and a perk taken in the Classic view arrives on the
     host and shows as taken in the tree.
 19. Co-op second perk (host + client): the client takes one perk of a tier, then "Also take (N XP)" on the other:
@@ -425,8 +427,10 @@ did not show.
   skills and perks show without a list; the families are the game's attributes, names only.
 * Only the level-up alert goes (the tracker's own `OnHeroLevelledUp` keeps the flag it had, main hero only): the points it asks
   for do nothing. The perk alert stays, since perks are what the tree is for; the "gained a level" line stays.
-* Battle awards scale with the defeated side's casualty strength, read at `MapEventEnded` (before the parties are
-  released), and every player-clan hero in a winning party gets the full amount, so bringing companions pays. Awards
+* Battle awards scale with the defeated side's losses, read at `MapEventEnded` (before the parties are released): the
+  game's casualty strength or the sum over the losses recorded for each party, whichever is larger. In co-op the former
+  is 0 for a battle the players fought themselves, because Coop records the losses without the step that adds them up;
+  until 1.7.5 such battles gave nothing (SK42); and every player-clan hero in a winning party gets the full amount, so bringing companions pays. Awards
   land in the pool spread over the skills by level, so "skill that earned it" spending follows what the hero uses.
 * Automatic spending no longer uses focus ("By focus points" removed): "Skill that earned it" (vanilla-like, default)
   or "Best three skills". The key was renamed so an old saved choice can't map onto the wrong mode.

@@ -37,6 +37,8 @@ namespace ScarcityAndSteel.Features.Armour
             starter.AddModel(new ArmourSimulationModel());
         }
 
+        public override void OnGameEnd(Game game) => ArmourSimulationModel.Forget();
+
         public override string Describe()
         {
             if (!Settings.On(K.Armour)) return "armour buffs off, auto-resolve unchanged";
@@ -49,6 +51,10 @@ namespace ScarcityAndSteel.Features.Armour
     internal sealed class ArmourSimulationModel : CombatSimulationModel
     {
         private static readonly Dictionary<CharacterObject, double> Factors = new Dictionary<CharacterObject, double>();
+
+        /// <summary>At the campaign's end, so nothing of it stays in memory (DECISIONS PF5).</summary>
+        internal static void Forget() => Factors.Clear();
+
         private static int _factorsGeneration = int.MinValue;
         private static double _factorsStrength = double.NaN;
 

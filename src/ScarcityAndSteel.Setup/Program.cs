@@ -18,14 +18,17 @@ namespace ScarcityAndSteel.Setup
         public string GameDir { get; set; }
         public string CoopZip { get; private set; }
         public bool IgnoreGameVersion { get; set; }
+        public string PackSave { get; private set; }
+        public string CampaignZip { get; private set; }
         public bool Help { get; private set; }
 
-        // For testing and for setup's own administrator step; not in the help text.
+        // For testing; not in the help text.
         public string SteamRoot { get; private set; }
         public string DataDir { get; private set; }
         public string GameArgs { get; private set; }
-        public bool NoElevate { get; private set; }
-        public bool ElevatedChild { get; private set; }
+        public string SystemDir { get; private set; }
+        public string Documents { get; private set; }
+        public double? MemoryGigabytes { get; private set; }
 
         public static Options Parse(string[] args)
         {
@@ -49,8 +52,11 @@ namespace ScarcityAndSteel.Setup
                     case "--steam-root": o.SteamRoot = Next(); break;
                     case "--data-dir": o.DataDir = Next(); break;
                     case "--game-args": o.GameArgs = Next(); break;
-                    case "--no-elevate": o.NoElevate = true; break;
-                    case "--elevated-child": o.ElevatedChild = true; break;
+                    case "--system-dir": o.SystemDir = Next(); break;
+                    case "--documents": o.Documents = Path.GetFullPath(Next()); break;
+                    case "--memory-gb": o.MemoryGigabytes = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
+                    case "--pack": o.PackSave = Next(); break;
+                    case "--campaign": o.CampaignZip = Next(); break;
                     case "--help":
                     case "-h":
                     case "/?": o.Help = true; break;
@@ -62,6 +68,7 @@ namespace ScarcityAndSteel.Setup
 
         public const string Usage =
             "ScarcityAndSteel-Setup [--check] [--yes] [--no-launch] [--role host|join] [--game <folder>] [--coop-zip <file>]\n" +
+            "                       [--pack <save>] [--campaign <file>]\n" +
             "\n" +
             "  (no options)       Check, offer to fix what's wrong, then start Bannerlord for co-op.\n" +
             "  --check            Only check; change nothing. Exit code 0 means ready.\n" +
@@ -70,7 +77,9 @@ namespace ScarcityAndSteel.Setup
             "  --role host|join   Host or join without being asked.\n" +
             "  --game <folder>    The Bannerlord folder, if setup doesn't find it in Steam.\n" +
             "  --coop-zip <file>  Use this " + Pins.CoopZipName + " instead of downloading it.\n" +
-            "  --ignore-game-version  Go on even though the game isn't " + Pins.GameVersion + ".";
+            "  --ignore-game-version  Go on even though the game isn't " + Pins.GameVersion + ".\n" +
+            "  --pack <save>      Only pack this co-op campaign for another PC (" + CampaignPack.FileName + ").\n" +
+            "  --campaign <file>  Put this packed campaign on this PC. Without this, setup offers one that lies beside it.";
     }
 
     internal static class Program
@@ -102,17 +111,17 @@ namespace ScarcityAndSteel.Setup
 
             var paths = new SetupPaths(options.DataDir ?? SetupPaths.Default());
             Ui.Interactive = !options.CheckOnly && !Console.IsInputRedirected && Environment.UserInteractive;
-            Ui.OpenLog(paths.DataDir, options.ElevatedChild ? "setup-admin.log" : "setup.log");
+            Ui.OpenLog(paths.DataDir, "setup.log");
             Ui.Log("Setup " + Version + " " + string.Join(" ", args));
             try
             {
-                if (!options.ElevatedChild && !TakeSingleInstance())
+                if (!TakeSingleInstance())
                 {
                     Ui.Error("Setup is already running in another window. Finish there or close it, then start setup again.");
                     Ui.WaitForEnter("Press Enter to close.");
                     return 1;
                 }
-                return options.ElevatedChild ? RunAdministratorStep(options) : Run(options, paths);
+                return options.PackSave != null ? PackOnly(options, paths) : Run(options, paths);
             }
             catch (Exception ex)
             {
@@ -129,11 +138,14 @@ namespace ScarcityAndSteel.Setup
             }
         }
 
+        /// <summary>How many backups of replaced modules stay in setup's data folder.</summary>
+        private const int BackupsKept = 3;
+
         private static Mutex _singleInstance;
 
         /// <summary>
         /// Two setups at once would share downloads and backups and could replace the same folder together, so a second
-        /// one stops. The administrator step doesn't take this: its own setup holds it while waiting.
+        /// one stops.
         /// </summary>
         private static bool TakeSingleInstance()
         {
@@ -199,7 +211,7 @@ namespace ScarcityAndSteel.Setup
 
                 var findings = Checks.Evaluate(state, options);
                 Show(findings);
-                if (options.CheckOnly) return findings.All(f => f.Level == Level.Ok) ? 0 : 1;
+                if (options.CheckOnly) return findings.All(f => f.Level == Level.Ok || f.Level == Level.Note) ? 0 : 1;
 
                 var stops = findings.Where(f => f.Level == Level.Stop).ToList();
                 if (stops.Count > 0)
@@ -217,10 +229,9 @@ namespace ScarcityAndSteel.Setup
                 if (todos.Count > 0)
                 {
                     if (!Ui.Interactive) return 1;
-                    var links = todos.Where(f => f.Link != null).Select(f => f.Link).Distinct().ToList();
-                    if (links.Count > 0 && Ui.Confirm("Open the Workshop page" + (links.Count == 1 ? "" : "s") + " in Steam?", true))
+                    foreach (var todo in todos.Where(f => f.Link != null))
                     {
-                        links.ForEach(Platform.OpenLink);
+                        if (Ui.Confirm(todo.LinkQuestion, true)) Platform.OpenLink(todo.Link);
                     }
                     Ui.WaitForEnter("Do what's listed above, then press Enter to check again.");
                     continue;
@@ -250,57 +261,49 @@ namespace ScarcityAndSteel.Setup
             }
 
             Ui.Line("Everything is ready.");
+            if (Platform.IsElevated())
+            {
+                // As administrator, Documents can be another user's, and the game has to run as the player.
+                if (options.NoLaunch && options.CampaignZip == null) return 0;
+                Ui.Line();
+                Ui.Line("Setup is running as administrator, so it stops here: the game has to run as you, like Steam does. " +
+                        "Close this window and start setup again without \"Run as administrator\".");
+                Ui.WaitForEnter("Press Enter to close.");
+                return options.CampaignZip == null ? 0 : 1;
+            }
+
+            if (!Campaigns.TakeIn(options, paths))
+            {
+                Ui.WaitForEnter("Press Enter to close.");
+                return 1;
+            }
             if (options.NoLaunch) return 0;
 
             string role = options.Role ?? AskRole();
             if (role == null) return 0;
-
-            if (Platform.IsElevated())
+            if (role == "move")
             {
-                Ui.Line();
-                Ui.Line("Setup is running as administrator, so it won't start the game: the game has to run as you, like " +
-                        "Steam does. Close this window and start setup again without \"Run as administrator\".");
+                bool packed = Campaigns.AskAndPack(options, paths);
                 Ui.WaitForEnter("Press Enter to close.");
-                return 0;
+                return packed ? 0 : 1;
             }
 
             Launch(state.GameDir, options.GameArgs);
             ShowInstructions(role);
             ReleaseSingleInstance();
-            Ui.WaitForEnter("Press Enter to close this window; the game keeps running.");
+            StayUntilTheGameCloses();
             return 0;
         }
 
-        /// <summary>
-        /// The part that needs administrator rights, when the game folder isn't writable: install the modules and
-        /// unblock files. Runs in its own window, started by Run through Windows' administrator prompt.
-        /// </summary>
-        private static int RunAdministratorStep(Options options)
+        /// <summary>--pack: no checks of the game, but it must be closed, so the save isn't written meanwhile.</summary>
+        private static int PackOnly(Options options, SetupPaths paths)
         {
-            Ui.Line(Pins.ModName + " co-op setup " + Version + ": the administrator step.");
-            var state = Checks.Gather(options, options.GameDir);
-            var findings = Checks.Evaluate(state, options);
-            var stops = findings.Where(f => f.Level == Level.Stop).ToList();
-            bool ok = false;
-            if (stops.Count > 0)
+            if (Platform.RunningGameProcesses().Count > 0)
             {
-                // For example a game on a mapped network drive, which an administrator doesn't see.
-                Show(stops);
-                Ui.Error("The administrator step changed nothing.");
+                Ui.Error("Close every Bannerlord window first, so the save isn't changing while setup packs it.");
+                return 1;
             }
-            else
-            {
-                ok = ApplyFiles(state, findings.Where(f => f.Level == Level.Fix && f.Fix != FixKind.StartSteam).ToList(),
-                                options.CoopZip);
-            }
-            if (ok)
-            {
-                Ui.Line("Done. This window closes in a few seconds.");
-                Thread.Sleep(3000);
-                return 0;
-            }
-            Ui.WaitForEnter("Press Enter to close.");
-            return 1;
+            return Campaigns.Pack(options.PackSave, options, paths) ? 0 : 1;
         }
 
         private static bool ApplyFixes(SetupState state, List<Finding> fixes, Options options, SetupPaths paths)
@@ -320,21 +323,13 @@ namespace ScarcityAndSteel.Setup
                     return false;
                 }
                 Ui.Detail("Steam started. Sign in if it asks you to.");
+                Platform.WaitForSteamSignIn(TimeSpan.FromSeconds(60));
             }
 
             var fileFixes = fixes.Where(f => f.Fix != FixKind.StartSteam).ToList();
             if (fileFixes.Count == 0) return true;
 
-            string modules = Path.Combine(state.GameDir, "Modules");
-            bool writable = Platform.CanWrite(modules);
-            if (!writable && (Platform.IsElevated() || options.NoElevate))
-            {
-                Ui.Error("Setup can't change files in " + modules + ".");
-                return false;
-            }
-
-            // Download and back up as the player, before anything in the game folder changes. An administrator step then
-            // only works inside the game's Modules folder.
+            // Download and back up before anything in the game folder changes.
             string zip;
             try
             {
@@ -347,26 +342,8 @@ namespace ScarcityAndSteel.Setup
                 Ui.Log(ex.ToString());
                 return false;
             }
-            if (writable) return ApplyFiles(state, fileFixes, zip);
-
-            Ui.Line("Windows needs administrator rights to change files in " + modules + ". It asks you now.");
-            var args = new List<string> { "--elevated-child", "--yes", "--no-launch", "--game", state.GameDir, "--data-dir", paths.DataDir };
-            if (zip != null) args.AddRange(new[] { "--coop-zip", zip });
-            // Always passed: an administrator who isn't this Windows user wouldn't find this user's Steam.
-            if (state.SteamRoot != null) args.AddRange(new[] { "--steam-root", state.SteamRoot });
-            if (options.IgnoreGameVersion) args.Add("--ignore-game-version");
-            int? code = Platform.RunElevated(args);
-            if (code == null)
-            {
-                Ui.Error("Administrator rights weren't given, so nothing changed. Run setup again and answer Yes, " +
-                         "or right-click it and choose Run as administrator.");
-                return false;
-            }
-            if (code != 0)
-            {
-                Ui.Error("The administrator step failed; its log is " + Path.Combine(paths.DataDir, "setup-admin.log"));
-                return false;
-            }
+            if (!ApplyFiles(state, fileFixes, zip)) return false;
+            ModuleInstaller.PruneBackups(paths, BackupsKept);
             return true;
         }
 
@@ -424,6 +401,7 @@ namespace ScarcityAndSteel.Setup
                 switch (f.Level)
                 {
                     case Level.Ok: Ui.Status("OK", ConsoleColor.Green, f.Text); break;
+                    case Level.Note: Ui.Status("NOTE", ConsoleColor.Yellow, f.Text); break;
                     case Level.Fix: Ui.Status("FIX", ConsoleColor.Cyan, f.Text); break;
                     case Level.Todo: Ui.Status("TODO", ConsoleColor.Yellow, f.Text); break;
                     default: Ui.Status("STOP", ConsoleColor.Red, f.Text); break;
@@ -448,11 +426,13 @@ namespace ScarcityAndSteel.Setup
             Ui.Line();
             while (true)
             {
-                string answer = Ui.Ask("Are you hosting (H) or joining your friend's game (J)? Press Enter to close without starting the game:");
+                string answer = Ui.Ask("Are you hosting (H) or joining your friend's game (J)? M moves a campaign you host to another PC. " +
+                                       "Press Enter to close without starting the game:");
                 if (answer == null || answer.Trim().Length == 0) return null;
                 char c = char.ToLowerInvariant(answer.Trim()[0]);
                 if (c == 'h') return "host";
                 if (c == 'j') return "join";
+                if (c == 'm') return "move";
             }
         }
 
@@ -471,6 +451,39 @@ namespace ScarcityAndSteel.Setup
                 UseShellExecute = true,
             })?.Dispose();
             Ui.Line("The game takes a minute to show its menu.");
+        }
+
+        /// <summary>
+        /// Keeps the steps on screen while the game runs and closes the window after it, so nothing of setup stays behind.
+        /// Coop's server counts too: it can still be saving when the player's own game has closed.
+        /// </summary>
+        private static void StayUntilTheGameCloses()
+        {
+            if (!Ui.Interactive) return;
+            Ui.Line("This window closes by itself once every Bannerlord window is closed. Press Enter to close it now; the game keeps running.");
+            var started = DateTime.UtcNow;
+            DateTime? closed = null;
+            bool seen = false;
+            while (!Ui.EnterPressed(TimeSpan.FromSeconds(5)))
+            {
+                var now = DateTime.UtcNow;
+                if (Platform.RunningGameProcesses().Count > 0)
+                {
+                    seen = true;
+                    closed = null;
+                }
+                else if (seen)
+                {
+                    closed = closed ?? now;
+                    if (now - closed > TimeSpan.FromSeconds(8)) return;
+                }
+                else if (now - started > TimeSpan.FromMinutes(2))
+                {
+                    Ui.Error("Bannerlord didn't start. Try starting it from Steam once, then run setup again.");
+                    Ui.WaitForEnter("Press Enter to close.");
+                    return;
+                }
+            }
         }
 
         private static void ShowInstructions(string role)

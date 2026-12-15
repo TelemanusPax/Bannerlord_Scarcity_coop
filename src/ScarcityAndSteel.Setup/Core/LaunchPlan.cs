@@ -34,8 +34,24 @@ namespace ScarcityAndSteel.Setup.Core
             "If your game stops waiting or loses the server: Join Co-op Sandbox -> Direct -> " +
                 "Server Address 127.0.0.1 -> Join.",
             "Tell your friend to join now (Join Co-op Sandbox -> Steam Lobbies).",
-            "To save: Esc -> Save in the server's window (your own game has no Save in co-op). When you're done, " +
-                "exit your game, then close the server's window too: closing your game doesn't stop it.",
+            "To save: Esc -> Save in the server's window (your own game has no Save in co-op).",
+            "When you're done, exit your game. Once nobody is connected any more, the server saves the campaign by itself " +
+                "(coop_closed_1, 2 or 3) and closes: half a minute after you, or ten minutes after a friend who played on. " +
+                "Next time, host the newest save: it is at the top of the list.",
+        };
+
+        /// <summary>After packing a campaign for another PC.</summary>
+        public static readonly string[] MoveSteps =
+        {
+            "Copy two files into one folder on the other PC: this package and ScarcityAndSteel-Setup.exe. The package " +
+                "names the campaign's players and their Steam accounts, so keep it to yourself.",
+            "On the other PC, sign in to Steam and start Bannerlord from there once, so Steam finishes installing it; then " +
+                "close it.",
+            "Start the setup from that folder. It asks whether to put the campaign on that PC; say yes, then choose H to host.",
+            "In the game: Host Co-op Sandbox -> this save. Everyone plays their own character again as long as they use the " +
+                "same Steam account as before. If Coop asks someone who already has a character to create one, close the " +
+                "server without saving and tell them to check their account.",
+            "Host from that PC from then on. This PC's copy stays as it is and doesn't get the progress made there.",
         };
 
         /// <summary>The friend's steps in the game.</summary>
@@ -57,6 +73,7 @@ namespace ScarcityAndSteel.Setup.Core
                 "the newest one (the host sends it). Each update of Scarcity & Steel raises its version.",
             "Start the game with this setup each time you play co-op. It loads the same mods on both PCs, " +
                 "whatever the launcher has ticked.",
+            "If the game crashes, answer the crash window that appears: until then Windows keeps the crashed game in memory.",
         };
     }
 }

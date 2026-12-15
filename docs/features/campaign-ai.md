@@ -2,7 +2,8 @@
 
 Feature id `campaign_ai`, settings area "Campaign AI" (`ai.*`). Code: `src/ScarcityAndSteel/Features/CampaignAi/`
 (game side) and `src/ScarcityAndSteel.Core/CampaignAi/` (pure rules, unit-tested). Since 1.5.0 the area also holds a
-second feature, id `ai.looters`: looters keep away from settlements (section 5; DECISIONS CA17).
+second feature, id `ai.looters`: looters keep away from settlements (section 5; DECISIONS CA17). Version 1.7.6 adds a
+third, id `ai.fleeing`: lords keep running from a player's army (section 6; DECISIONS CA19).
 
 Soldiers are scarce, so AI lords should campaign like careful commanders: in wartime they keep together, hold the
 border villages, do not send small parties alone into enemy land, and fight for their realm's war goals instead of
@@ -20,7 +21,7 @@ before the party picks. It does two things:
 * **Adds** up to two "escort" options: follow an army, or regroup with a friendly lord.
 
 Vanilla then picks and applies the option as usual. We never move a lord's party ourselves. (The looter rule,
-section 5, does move looters.)
+section 5, does move looters, and section 6 corrects where a party runs that the game lets flee.)
 
 Facts come from a map snapshot taken once per in-game hour. It records:
 
@@ -173,6 +174,48 @@ gates. The rule acts in four places:
 `sns.status` shows "looters keep 20 from towns and 10 from villages (below 50 troops); moved N, options dropped N,
 chases refused N, spawns moved N".
 
+### 6. Lords keep running from a player's army (`ai.fleeing.enabled`)
+
+New in 1.7.6 (DECISIONS CA19). The user walked up to lords with a far larger army and they stood still, or ran for a
+moment and stopped. *Whether* a party runs is still the game's decision: it looks for enemies within 9 map units and
+weighs strength, distance and speed. What it then does is full of holes, in single-player too, and in co-op each party
+got a turn to decide only every second or two (see `coop.map_reactions` in [coop](coop.md), DECISIONS CO35). When the
+pursuer is a player's party, or an army a player marches in, this rule corrects the flight:
+
+| What the game does | Since 1.7.6 |
+|---|---|
+| **He turns round.** While it decides, the game works out the party's road to its own destination (`MobileParty.RecalculateLongTermPath`) and stores it over the road the party is walking. When the place he runs to is the same as before, as a castle's gate is, nobody works out the right road again: he walks to his own errand, through the army if need be. | After every decision the party looks its road up again before its next step. |
+| **He forgets.** He notices an army at 9 units and forgets it at 9 units, so as soon as he is ahead he stops or turns back to his errand, then runs again. | He runs on until the army is more than 12 units behind or comes after him no longer. |
+| **He stops on the way.** A party faster than the army, even by a hair, works its way round it towards its own destination in steps that can be shorter than what it walks until its next decision. With the ground in the way blocked it gets its own position as the place to run to. With both ways round blocked it goes 10 units to one side, possibly towards the army, and decides again only about two hours later. | He looks three hours ahead on the map's own roads, in seven directions from straight away to square off to either side, and takes the one that leaves the army furthest behind. He goes on with his journey only while the army can't get near him there, and round the army only when he is half as fast again. When every direction ends in a corner (a road that ends more than an hour too soon, with the army soon upon him) he tries to get out past the army, on either side, as long as it can't cut him off there. |
+| **He runs to a castle he can't reach.** A castle or town nearby is taken for a refuge without a look at the road, and he doesn't look again for about two hours. | Only a refuge he reaches before the army can cut him off counts, and he looks again at every decision. |
+| **He patrols on.** A party that patrols a place keeps patrolling, or waits, while the army is right there. | He runs. |
+| **He hovers.** A lord on his way to defend a place never runs from the party that attacked it last, for a day after the raid or siege is over. | While the place is under attack nothing changes: he waits nearby for others, as in the game. Afterwards he runs when that army comes at him and is too strong. |
+
+How parties run from anybody but a player is unchanged, except that a party near a hostile player's party (25 units) is
+never left without a decision for two hours and looks its road up again too. Bandits are left as they are: the game
+makes them think less often on purpose, so that they can be caught. Land only; parties at sea follow the game.
+
+Measured on a Coop server with a copy of the user's campaign: a player's party of 1,124 men, strengthened for the test,
+was sent at 56 lords one after another as Coop and the game do it, and at 56 as 1.7.6 does it.
+
+| The army | Caught before | Caught with 1.7.6 |
+|---|---|---|
+| a quarter slower than the lord, fast-forward | 8 of 12 | 0 of 12 |
+| as fast as the lord, fast-forward | 8 of 12 | 0 of 12 |
+| an army of four parties, slower, fast-forward | 9 of 12 | 0 of 12 |
+| slower, has just raided the lord's village, fast-forward | 8 of 12 | 0 of 12 |
+| slower, normal speed | 2 of 8 | 0 of 8 |
+
+Before, lords near the army stood still for up to a third of the time and walked towards it for up to half of it; with
+1.7.6 they stand still for less than 2% of the time.
+
+In a fresh single-player campaign, on fast-forward and with a slower army, the game alone let 12 of 36 lords be caught (4
+of 12 by a party, 3 by an army of four, 5 by one that had just raided their village), with 1.7.6 none of 36.
+
+A lord can still be caught: in a dead end between mountains, a river or the coast, by a faster party, or when he is in
+a battle or siege. `sns.status` shows on the line `ai.fleeing` how often each case came up and what looking up the
+roads costs.
+
 ## Settings
 
 All of them live in the "Campaign AI" area. Change them with `sns.set <key> <value>`, list them with
@@ -208,9 +251,11 @@ All of them live in the "Campaign AI" area. Change them with `sns.set <key> <val
 | `ai.looters.town_radius` | 20 | 5–60 | Town distance, in map units from the gate (about 5 hours of looter travel). |
 | `ai.looters.village_radius` | 10 | 0–40 | Village distance for small looter parties (0 = villages open to all looters). |
 | `ai.looters.large_party` | 50 | 0–1000 | Large party size, in healthy troops (0 = no looter party is large). |
+| `ai.fleeing.enabled` | true | | Toggle: lords keep running from players (1.7.6). |
 
 With the four lord-rule toggles off, the receiver returns at once and vanilla AI is untouched; with
-`ai.looters.enabled` off, the looter receiver, model and spawn postfix leave everything to the game as well.
+`ai.looters.enabled` off, the looter receiver, model and spawn postfix leave everything to the game as well, and with
+`ai.fleeing.enabled` off the four flight patches do.
 `general.debug_log` = true adds (lord rules):
 
 * one log line per follow or regroup option added;
@@ -227,6 +272,7 @@ With the four lord-rule toggles off, the receiver returns at once and vanilla AI
 | Pure rules (Core) | wherever called | No game state, no randomness. |
 | Looter receiver (`AiHourlyTick`) and party AI model decorator (1.5.0) | registered on every machine; act on the authority only | Both check `NetworkRole.IsAuthority` (with the toggle); elsewhere the model passes everything to the previous one. The receiver sets new patrols with the game's `SetMovePatrolAroundPoint`. |
 | Looter spawn postfix on `BanditSpawnCampaignBehavior.GetSpawnPositionAroundSettlement` (private, found by name; 1.5.0) | authority only | Checks the same switch. The game's spawn sight radius is read by reflection. |
+| Flight postfixes (1.7.6) on `DefaultMobilePartyAIModel.GetBestInitiativeBehavior` and `MobilePartyAi.CalculateFleePosition`, `GetFleeBehavior` and `GetDefendSettlementBehavior` (the last two private, found by name) | authority only, inside one party's decision on the game's AI thread | They change only the answer of the decision the game is making: the place, the refuge, or that it runs. The roads are asked of the map with the game's own arguments, into a path of our own. |
 
 Coop's server party-AI batch runner only replaces the per-frame party AI tick (`Campaign.PartiesThink`, i.e.
 `MobilePartyAi.Tick`). It runs parties one after another on the calling thread and does not touch the hourly think.
@@ -244,6 +290,9 @@ The looter rule (1.5.0) also works only on the server: it drops looters' options
 looter a new patrol with the game's own `SetMovePatrolAroundPoint` and moves the spawn point of new looters. Coop
 sends the looters' movements to the players, as for every party the server's AI moves. Nothing of ours is sent.
 
+The flight rule (1.7.6) changes decisions the server makes anyway, before they are applied. Coop sends the resulting
+movement to the players as before; nothing of ours is sent.
+
 The settings in force are the campaign's copy: stored in the save, and in co-op the server's. The AI runs only on the
 server, so only the server's settings matter. Clients' local settings do not affect this feature.
 
@@ -258,6 +307,7 @@ server, so only the server's settings matter. Clients' local settings do not aff
 * The looter rule (1.5.0) saves nothing either: the zones are rebuilt from the settlements and the counters start at
   0. A patrol centre it set is ordinary vanilla AI state, so such a save loads fine without the mod. A campaign saved
   with 1.4.0 loads as before; its looters leave the zones within an hour of loading.
+* The flight rule (1.7.6) saves nothing. The list of players' parties is let go of at the campaign's end.
 
 ## Co-op risks and limits
 
@@ -288,6 +338,11 @@ server, so only the server's settings matter. Clients' local settings do not aff
   them, and the hourly check moves them out too.
 * **Other AI mods and looters:** a mod whose party AI model is added after ours and doesn't call the previous one
   removes the chase and wander parts; the hourly check still sends looters back out of the zones.
+* **Flight (1.7.6).** Two of the four patched methods are private and found by name. A game version without one fails
+  that patch class at load (check-patches reports it), and that case is left to the game. Coop patches none of the
+  four. The rule logs its first error and then stays quiet; on an error the game's own decision stands. Lords who run
+  well are harder to catch: bring a faster party (cavalry, spare horses, less baggage), trap them against water or
+  mountains, or besiege the place they ran to.
 
 ## Playtest checklist
 
@@ -318,14 +373,18 @@ regroup options. On a Coop client the counters stay 0. That is expected: the ser
 | 18 | (1.5.0) Find a looter party of 50 or more healthy troops. | It may patrol near villages, never near towns. |
 | 19 | (1.5.0) `sns.set ai.looters.village_radius 0`, then `sns.set ai.looters.enabled false`. | First, looters of any size go near villages again, still not near towns. Then they behave as in vanilla (patrolling around the settlement they spawned at) and the counters stop growing. |
 | 20 | (1.5.0) Co-op: both players watch the same town. | Both see looters keep away from it and its villages, and the same looters in the same places. On a client the looter counters stay 0: the server does the work. |
+| 21 | (1.7.6) Walk a large army at an enemy lord with a few dozen men, at normal speed and on fast-forward. | He turns away as soon as you are about 9 units from him and keeps running while you follow, without stopping or turning back. Stop following, and he goes back to his business. |
+| 22 | (1.7.6) The same near one of his castles or towns. | He runs inside when he can get there before you, otherwise away from it. He never comes back towards you on the way. |
+| 23 | (1.7.6) Raid a village and wait for its owner; when the raid is over, walk at him. | He comes near, waits, and runs once you come at him. |
+| 24 | (1.7.6) Chase a lord with a faster, equally strong party; then one against a coast or a mountain. | You can still catch him. |
 
 ## Decisions
 
 * **Use an appended `CampaignEventReceiver`, not a behaviour listener.** Behaviour listeners run newest-first, so ours
   would score before vanilla. A receiver runs after all of them, so we see every option.
 * **Only reweight scores or add options.** Vanilla's own selection, army logic and `SetPartyAiAction` stay in charge,
-  and Coop already replicates their effects. The lord rules have no Harmony patches (the looter spawn postfix is the
-  area's only one).
+  and Coop already replicates their effects. These rules have no Harmony patches (the area's only ones are the looter
+  spawn postfix and, since 1.7.6, the four for the flight).
 * **Define "safe" as no enemy forces near, not just distance from the border.** A front line needs lone lords at the
   border. Holding back every border trip stopped lines forming in design checks. Danger is enemy troops.
 * **Compare force ratios, own plus friendly against enemy.** A careful commander fights only where he is not
@@ -376,3 +435,10 @@ regroup options. On a Coop client the counters stay 0. That is expected: the ser
   spawn behaviour picks near a settlement's gate, and only a postfix there keeps them out of the zones from the start.
 * **Looters only.** Castles, hideouts and other bandits are not affected, and boss and quest parties are left alone:
   the request was about looters.
+* **Correct the flight, don't replace it (CA19, 1.7.6).** The game's judgement of when to run is sound; what fails is
+  the way out. Postfixes on its own decision keep everything else (battles, sieges, armies, quests) as it is.
+* **Only for players' armies.** Wars between the AI lords would change if they all escaped each other better, and the
+  cost stays small: roads are looked up only for parties near a player.
+* **Look at roads, not at straight lines.** A run straight away from the army can end between mountains or at the coast:
+  the last lords still caught while this was built had both run into the same dead end. Three hours is as far as the
+  game's own straight run.

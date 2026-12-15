@@ -38,7 +38,12 @@ namespace ScarcityAndSteel.Features.SettingsUi
         {
             Close();
             var screen = ScreenManager.TopScreen;
-            if (screen == null || viewModel == null) return false;
+            if (screen == null || viewModel == null)
+            {
+                viewModel?.OnFinalize();
+                return false;
+            }
+
             GauntletLayer layer = null;
             try
             {
@@ -74,6 +79,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
                 _layer = null;
                 _viewModel = null;
                 _onClosed = null;
+                viewModel.OnFinalize(); // nobody else will: it was made for this window
                 return false;
             }
         }

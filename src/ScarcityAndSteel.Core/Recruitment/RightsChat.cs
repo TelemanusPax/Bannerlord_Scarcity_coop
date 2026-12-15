@@ -277,6 +277,9 @@ namespace ScarcityAndSteel.Core.Recruitment
             }
         }
 
+        /// <summary>What applies without the owner's answer at a fief they keep to their own clan, in words.</summary>
+        public const string ClosedFiefText = "only the owner's own clan recruits there (the Fiefs page of their Clan screen)";
+
         /// <summary>What applies while the owner hasn't answered (the partner policy setting), in words.</summary>
         public static string FallbackText(PartnerPolicy policy)
         {

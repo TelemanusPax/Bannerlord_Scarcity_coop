@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: one row of the "Recruiting by lords" panel (SnsFiefRecruiting.xml). Data source:
+     ScarcityAndSteel.Features.Recruitment.FiefRecruitingRowVM. The name and how it stands now, under them Allow and Deny;
+     the one that applies is lit (neither while some fiefs differ). -->
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="68" MarginBottom="4">
+      <Children>
+        <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Row" />
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="26" MarginTop="3" MarginLeft="8" MarginRight="84" Brush="Sns.Text" Text="@NameText" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="26" HorizontalAlignment="Right" MarginTop="3" MarginRight="8" Brush="Sns.Text.Small.Right" Text="@StateText" />
+        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="114" SuggestedHeight="29" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="8" MarginBottom="6" Brush="Sns.Button.Allow" UpdateChildrenStates="true" IsSelected="@IsAllowed" IsEnabled="@CanChange" Command.Click="ExecuteAllow">
+          <Children>
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@AllowText" />
+          </Children>
+        </ButtonWidget>
+        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="114" SuggestedHeight="29" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="8" MarginBottom="6" Brush="Sns.Button.Deny" UpdateChildrenStates="true" IsSelected="@IsDenied" IsEnabled="@CanChange" Command.Click="ExecuteDeny">
+          <Children>
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@DenyText" />
+          </Children>
+        </ButtonWidget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

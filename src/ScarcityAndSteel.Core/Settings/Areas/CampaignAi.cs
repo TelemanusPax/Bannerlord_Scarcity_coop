@@ -38,6 +38,9 @@ namespace ScarcityAndSteel.Core.Settings
         public const string AiLootersTownRadius = "ai.looters.town_radius";
         public const string AiLootersVillageRadius = "ai.looters.village_radius";
         public const string AiLootersLargeParty = "ai.looters.large_party";
+
+        // Parties that run from a player's army don't stop on the way.
+        public const string AiFleeing = "ai.fleeing.enabled";
     }
 
     public static partial class SettingsCatalog
@@ -97,6 +100,14 @@ namespace ScarcityAndSteel.Core.Settings
                 "Enemy settlements further than this many days of travel from any of the realm's own settlements count as deep.");
             Float(a, K.AiGoalsOverextensionMult, 0.6, 0, 1, "Deep target penalty",
                 "Score multiplier for besieging or raiding a deep enemy target the realm does not claim. Lower = less overextension; 1 = off.");
+            Bool(a, K.AiFleeing, true, "Lords keep running from players",
+                "A lord who runs from a player's army keeps running while it comes after him: he looks a few hours ahead on the " +
+                "map's roads and takes the way that leaves the army furthest behind, or the one to a castle or town he reaches " +
+                "first. In the base game he stopped or turned back again and again: he forgot the army as soon as he was a little " +
+                "ahead, walked towards it on his own errand even while he ran for a castle, or waited two hours where his way was " +
+                "blocked. Caravans and villagers do the same. Bandits still think less often and stay easy to catch, and how " +
+                "lords run from each other is unchanged.");
+
             Bool(a, K.AiLooters, true, "Looters keep away from settlements",
                 "Looters stay out of the area around every town, and around every village unless their party is large (below). They patrol open country instead, do not chase anyone into those areas and spawn outside them. Castles, hideouts and other bandits are not affected.");
             Float(a, K.AiLootersTownRadius, 20, 5, 60, "Looter distance from towns",

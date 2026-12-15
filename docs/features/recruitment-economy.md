@@ -2,7 +2,8 @@
 
 Spec sections 1 (recruitment scarcity), 2 (ransom, escape) and 8 (party size, wages, upgrades, workshops). 1.5.0 adds
 a larger companion limit for the players' clans and every sandbox start unlocked (DECISIONS RE41, RE42). 1.6.0 makes
-tavern mercenaries five times rarer (RE43).
+tavern mercenaries five times rarer (RE43). 1.7.6 lets a player keep the recruits of their fiefs to their own clan, with a
+switch in the Clan screen's Fiefs section (RE45).
 Code: `src/ScarcityAndSteel/Features/Recruitment/`, `src/ScarcityAndSteel/Features/Economy/`,
 `src/ScarcityAndSteel/Features/Starts/`; pure maths in `src/ScarcityAndSteel.Core/Recruitment/` and
 `src/ScarcityAndSteel.Core/Economy/` (tests in `tests/ScarcityAndSteel.Tests/Recruitment/` and `/Economy/`). Vanilla
@@ -19,6 +20,7 @@ formulas below were read from the v1.5.7 IL.
 | Recruiting rights (`recruit.rights`) | The settlement's own lord (owner clan leader) decides, never the faction leader unless that is the owner. Order: own clan → always; player below clan tier → refused; no owner → granted; at war → refused; other human player's fief → their in-game answer (granted, or refused), with no answer the partner policy (unless relation based); relation ≥ 10 → granted without a fee; ≥ −10 → granted for a fee (fee = 100% of the recruit price); else refused. **Recruiting premium (spec 1.7):** wherever another lord grants the rights (by relation, the other player's answer or the partner policy, or for a fee) the recruit costs `premium_percent` (50%) more; in the fee band the fee comes on top (250% of the price by default). Premium and fee are added to the price (tooltip lines "Recruiting premium (Scarcity & Steel)" and "Recruiting rights fee") and passed to the lord: AI purchases via the troop-recruited event, single-player purchases via the recruit screen, co-op player purchases around Coop's server purchase. None at settlements without an owner or in one's own fiefs. Player: the town/village *Recruit troops* option is shown disabled with the reason in plain words: "Lord/Lady X has not granted you the rights to recruit from this fief/village." followed by the reason ("Scarcity & Steel: you are at war with his realm." / "...your relation with him is −15; he sells recruiting rights from −10 and grants them without a fee from 10." / "...she refused your request for recruiting rights." / the partner policy), or "Scarcity & Steel: your clan needs tier 2 to recruit in towns and villages; it is tier 0 now (renown raises the clan tier)."; the notables' slots are locked, and a rights-locked slot's hint gives the same reason (instead of vanilla's relation text). AI (with `ai_respects`): no slot without rights, premium and fee in the price, and settlements without rights score no volunteers when AI parties choose where to go; with `ai_respects` off AI lords pay neither. | `recruit.rights.enabled` (true), `.player_min_tier` (2), `.free_relation` (10; label now "Relation for rights without a fee", key unchanged), `.paid_relation` (−10), `.fee_percent` (100), `.premium_percent` (50, 0 to 500, new), `.partner_policy` (Relation based / Always grant / Never grant; the fallback until the owner answers), `.partner_requests` (true), `.ai_respects` (true) |
 | Own-fief price (`recruit.own_fief`) | Spec 1.6: a recruit in the buyer's own fief (the buyer's clan owns the town; a village belongs to the owner of its town or castle) costs `price_percent` (25%) of the price, at least 1 gold; nothing at all while the owner clan's kingdom has the **Serfdom** or **Noble Retinues** policy (`free_by_policy`; the mod adds no laws, so these game laws about lords raising their tenants stand in for the spec's "government policies / laws"). Clans without a kingdom pay the percentage. Players and AI lords alike (the same PartyWageModel decorator as the premium, tooltip line "Own fief (Scarcity & Steel)"; a free price lifts the game's 1-gold minimum). Works with recruiting rights on or off; nobody receives the discount. | `recruit.own_fief.enabled` (true, new), `.price_percent` (25, 0 to 100, new; 0 = free), `.free_by_policy` (true, new) |
 | In-game partner rights (`recruit.rights.partner`, co-op) | The other human player grants or refuses rights in-game. Requester: town/village menu option *Ask {LORD} for recruiting rights* sends a direct chat message to the lord's player (natural text plus a short tag such as `[sns:ask:town_V1:lord_1:Created_17]`, hidden in the chat box). Owner: a pop-up offers *Grant rights at {fief}* / *Grant rights at all my fiefs* / *Refuse rights at {fief}*; closing it (*Later*) changes nothing. Later changes: owner's fief menu option *Recruiting rights for other players* (grant / refuse here or at all fiefs, withdraw one or all answers) or typing `!grant`, `!refuse` or `!withdraw` with an optional fief name (unique prefix is enough) or `all` in a direct chat with that player. A fief answer beats the all-fiefs answer; a new all-fiefs answer replaces the earlier fief answers to that player. Withdrawing one fief removes only that fief's own answer, so an all-fiefs answer (`!grant all` / `!refuse all`) still applies there; the withdraw message says which answer now applies. Nobody waits: until an answer is confirmed, `partner_policy` applies, and the requester's menu tooltip says what applies now. | `recruit.rights.partner_requests` (true) |
+| Allow or deny lords in your fiefs (`recruit.lord_access`, 1.7.6) | DECISIONS RE45. A panel *Recruiting by lords* on the right of the Clan screen's Fiefs page, below the governor, has **Allow** and **Deny** for *All my fiefs* and, below it, for the selected town and each village of the selected town or castle. Nothing is denied until the player does it. Where it is denied, lords of every other clan (the player's own realm included) get no volunteers and don't count any when they choose where to go, and neither they nor other clans' caravans hire in the tavern. The owner's clan always recruits there. The other human player may only where the owner has granted them recruiting rights in-game; the tavern menu stays open to them. The choice for all fiefs replaces earlier choices for single ones and also holds for fiefs won later; a fief that changes hands follows its new owner's choice. Works with the recruiting rights rules on or off | `recruit.lord_access.enabled` (true) |
 | Ransom (`captivity.ransom`) | Lords' ransom value ×5 (`RansomValueCalculationModel`): ransom barters, selling lords, AI "let them go" scoring, prison-break prices. Human players' own characters, companions and regular troops unchanged. | `captivity.ransom.enabled` (true), `.mult` (5) |
 | Escape (`captivity.escape`) | Vanilla rolls a captured hero's escape once a day (base 4%, party size and perk modifiers). For captured lords the roll now happens only with probability 1/mult: daily chance p/mult, expected captivity ×mult (×3 in a party, ×10 in a town or castle dungeon). Human players' own captivity and the over-capacity escape of excess prisoners stay vanilla. | `captivity.escape.enabled` (true), `.party_mult` (3), `.dungeon_mult` (10) |
 | Party size (`party.size`) | Replaces vanilla's clan-tier bonus (25/tier for the clan leader, 15/tier for members). Leader base size (20 + tier bonus) follows a geometric curve 20, 47, 109, 255, 596, 1391, **3250** at tiers 0–6 (exactly the setting at `ClanTierModel.MaxClanTier`); other clan members get the member share of the leader's bonus, except human players' heroes, who count as leaders (a co-op player who joined the other player's clan keeps a leader's party size; DECISIONS CO20). Steward skill, perks and the faction-leader bonus stay additive on top. Players and AI; garrisons, caravans, villagers, prisoners, battle size and reinforcements unchanged. Vanilla during new-campaign creation so starting armies keep vanilla size. | `party.size.enabled` (true), `.top_tier_limit` (3250), `.member_share` (0.6, new) |
@@ -52,6 +54,8 @@ sit in captivity ×3 / ×10 longer and cost ×5 to ransom.
 | Partner rights, server: prefix on Coop's `ServerChatHandler.RouteMessage` | Coop server. Checks every tagged message (sender plays the hero who may send it, recipient plays the other hero, the fief exists and the owner still holds it, or holds at least one fief for "all"; a client-made confirmation stamp is forged); records answers in the server's table and stamps the message (`:d{day}`) before Coop routes it to both players; drops anything else and tells the sender why in a system chat line (only logged if Coop's `SendSystemMessage` is missing). Tagged messages outside direct chat are dropped too. Messages without a tag pass untouched. Skill pool requests (`[sns:skill:...]`, see [skills-ui.md](skills-ui.md)) are handled by the same prefix first and never reach this check. |
 | Partner rights, both clients: prefix on Coop's `ChatService.Receive` | Co-op clients. Hides the tag, records stamped answers in the local table (same entry as the server), queues stamped requests for the owner's pop-up. Unstamped tags never count. |
 | Partner rights, owner client: pop-up, fief menu option, typed `!grant` / `!refuse` / `!withdraw` (prefix on Coop's `ChatVM.ActionSend`) | Co-op client of the fief's lord. Sends the answer as a tagged direct message; it counts when the stamped copy comes back. |
+| Fiefs closed to lords: the rule in `RightsService.Check`, and a prefix on `RecruitmentCampaignBehavior.ApplyRecruitMercenary` (1.7.6) | The authority decides for AI lords and caravans; a player's game shows the same answer from its copy of the choices |
+| Fiefs closed to lords: panel `FiefRecruitingPanel` (own small layer on the Clan screen, movie `SnsFiefRecruiting`) | Players' games, while the Fiefs page is in front. Takes the mouse only over the panel itself |
 | Partner rights in the rules (`RightsService.Decide`) | Every machine, from its copy of the answers table; the server's copy decides the price Coop charges. |
 | Who is a human player | Single-player: the main hero. Co-op: Coop's player registry (`HeroExtensions.IsPlayerHero`, by reflection). |
 | Companion limit: `ClanTierModel` decorator over `GetCompanionLimit` (1.5.0); every other `ClanTierModel` member goes straight to the previous model | Every machine; deterministic (clan leader, clan tier, perks, settings), so every machine gives a clan the same limit. A client counts its own main hero as a player directly and the other player through Coop's registry. |
@@ -82,13 +86,17 @@ sit in captivity ×3 / ×10 longer and cost ×5 to ransom.
   a player who joins later gets the server's table with the save. The table is the only custom save data.
 * Co-op premiums and rights fees: the lord's gold is changed on the server with `GiveGoldAction`, which Coop
   replicates.
+* Fiefs closed to lords (1.7.6): the server keeps the choices. A player's press of Allow or Deny is a `recruit.access`
+  request over `SnsNet`; the server takes it only from the leader of the clan that owns the fief. The player's own game
+  shows it at once and then reads the clan's choices back. A joining player has everybody's choices with the save, and a
+  game that shows another player's fief asks for that player's choices again, at most every 15 s.
 * Companion limit (1.5.0): nothing travels. Each machine computes the limit from the synchronised clan (leader, tier,
   perks) and the host's settings. Hiring itself is unchanged: the game's own hiring, which Coop handles as before.
 * All sandbox starts (1.5.0): nothing to send; the screen exists only before a campaign is created.
 
 ## Save safety
 
-Two strings are saved, each by its own campaign behaviour, no saveable types:
+Three strings are saved, each by its own campaign behaviour, no saveable types:
 
 * the partner-rights answers table, key `sns_partner_rights_v1` (`v1;owner|requester|settlement|G or R|day;...`,
   hero and settlement StringIds, `*` for all fiefs). Single-player saves hold an empty table. An unknown format or
@@ -100,7 +108,11 @@ Two strings are saved, each by its own campaign behaviour, no saveable types:
   get a full window at the next daily update. A save from before this version has no such string: every empty slot
   gets a full window at the first daily update. The host's save holds the lists in co-op.
 
-Without the mod both strings are simply ignored, so the save stays loadable (the game's own daily refill resumes
+* the fiefs closed to lords (1.7.6), key `sns_fief_recruiting_v1` (`v1;clan|settlement|C or O;...`, `*` for all fiefs). A
+  save from before this version has none: every fief is open. Unreadable entries are skipped with a log warning; those
+  fiefs are open again.
+
+Without the mod these strings are simply ignored, so the save stays loadable (the game's own daily refill resumes
 for the empty slots). Values already applied (smaller mercenary stock, emptier garrisons and parties, paid fees and
 premiums, filled slots) simply stay as they are. Turning a toggle off takes effect immediately
 (`partner_requests` off ignores the recorded answers without deleting them; `slow_refill` off returns to the
@@ -196,6 +208,11 @@ its limit.
   the new-campaign screen, so it changes nothing in a co-op session. A game version whose start list has another id
   than `StartType` keeps its locks (the patch finds nothing to unlock).
 
+* **Fiefs closed to lords (1.7.6).** Lords hardly visit closed places any more, because the men waiting there were what they
+  came for. That also takes volunteers away from the player's own realm: its armies refill elsewhere. Garrisons and
+  militia don't depend on it. A press in a player's game that can't reach the server (Coop's chat not ready) says so and
+  changes nothing.
+
 ## Playtest checklist
 
 | Do | Expect |
@@ -238,11 +255,17 @@ its limit.
 | Co-op host log (`ScarcityAndSteel_server.log`). | No "was not found" warnings for Coop's chat, player registry or recruitment purchase; each confirmed answer is logged. |
 | (1.5.0) Clan screen and tavern companions at clan tier 0 and after the clan reaches tier 1. | Companion limit 15 at tier 0, 20 at tier 1 (plus the perks' bonus, times 5), and you can hire companions up to it. `sns.status`: "companion limit x5 for players' clans (your clan: 15 at tier 0)". AI clans keep the vanilla limit. Co-op: both players' clans get the larger limit, and each player can hire up to it; the host's log has no "Coop's IsPlayerHero not found" warning. |
 | (1.5.0) Start a new sandbox campaign. | The king, vassal and mercenary starts (and the naval DLC's fleet admiral, if installed) can all be picked, none greyed out; the chosen start is applied. With `economy.starts.unlock_all` off (main-menu settings) the game's locks are back. |
+| (1.7.6) Clan screen, Fiefs, a fief of yours: *Deny* on *All my fiefs*; wait some days near one of your villages. | The panel shows every row denied. Lords of other clans, your realm's too, take no men there; the volunteers stay for you. The host log has "[recruit.lord_access] <clan>: all fiefs kept to the clan's own recruiters." |
+| (1.7.6) Then *Allow* on one village. | That row allows, the top row says the fiefs differ; lords recruit in that village again, nowhere else. |
+| (1.7.6) Co-op: A denies all; B opens the village's menu. | *Recruit troops* is greyed out for B; its hint ends with "lets only his own clan recruit here" ("her" for a lady). It works again once A grants B recruiting rights. |
 
 ## Decisions
 
 | Decision | Reason |
 |---|---|
+| (RE45) Closing a fief is the owner's choice per town and village, open by default, and shuts out every other clan, the own realm's too. | The user: "I dont want anyone but me to be able to recruit from my villages/towns". Open by default: closing every fief starves the realm's armies, so it should be pressed, not found. |
+| (RE45) Lords don't count closed volunteers when they choose where to go. | Otherwise they would keep riding there for nothing. |
+| (RE45) The panel is the mod's own layer on the Clan screen, not a change of the game's screen. | The game's own screen file stays untouched, so other mods and game updates don't clash with it. |
 | (RE31) Refill window: an empty slot refills on a uniformly random whole day between `min_days` (84) and `max_days` (126) after it emptied; replaces the scaled daily roll and its `days_per_slot`. | Playtest 1.1 / Imp: "minimum 1 year up to 1/2 years". A daily chance, however small, can refill a slot the next day and leaves a long tail; a window bounds both ends. |
 | (RE32) One list of due days per notable on the authority, reconciled with the empty active slots before the game's daily update (a newly empty slot gets a due day, surplus goes earliest first); the volunteer model then allows exactly the due fills (chance 1, else 0). | The game reorders a notable's recruits after every fill, so per-slot timers would follow the wrong slot; empty slots are interchangeable. The game's own fill code (recruit type, ordering) and Coop's transpiler and snapshot on it keep running, so no sync code is needed. |
 | (RE33) The game's own modifiers of an empty slot's chance scale the window (factor = the game's chance ÷ the plain vanilla chance of the same slot, kept within 0.05 to 20). | Keeps the campaign's recruitment-rate option (−90% → ten times longer) and other mods' modifiers relative, as the old setting did. |

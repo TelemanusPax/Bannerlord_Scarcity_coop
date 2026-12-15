@@ -23,7 +23,14 @@ namespace ScarcityAndSteel.Setup
         public string DataDir { get; }
         public string Stamp { get; }
         public string Downloads => Path.Combine(DataDir, "downloads");
-        public string Backups => Path.Combine(DataDir, "backup", Stamp);
+        public string BackupRoot => Path.Combine(DataDir, "backup");
+        public string Backups => Path.Combine(BackupRoot, Stamp);
+
+        /// <summary>Saves and settings a campaign from another PC replaced. Never deleted by setup.</summary>
+        public string CampaignBackup => Path.Combine(DataDir, "campaign-backup", Stamp);
+
+        /// <summary>The checksums of the campaign packages already put on this PC, or made on it, one per line.</summary>
+        public string KnownPackages => Path.Combine(DataDir, "campaign-packages.txt");
 
         public static string Default() => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScarcityAndSteelSetup");
@@ -134,21 +141,29 @@ namespace ScarcityAndSteel.Setup
             Directory.CreateDirectory(paths.Downloads);
             string part = target + ".part";
             Ui.Detail("Downloading " + Pins.CoopZipUrl);
+            bool complete = false;
             try
             {
                 Download(Pins.CoopZipUrl, part);
                 if (!IsPinnedZip(part))
                 {
                     throw new InvalidDataException("The downloaded file doesn't match Coop " + Pins.CoopVersion +
-                                                   "'s checksum, so setup won't use it. Try again later, or download it from " +
-                                                   Pins.CoopReleasePage + " and pass it with --coop-zip.");
+                                                   "'s checksum, so setup won't use it.");
                 }
                 if (File.Exists(target)) File.Delete(target);
                 File.Move(part, target);
+                complete = true;
             }
             finally
             {
                 if (File.Exists(part)) File.Delete(part);
+                if (!complete)
+                {
+                    Ui.Detail("Without this download: a PC that already has the co-op setup keeps the same file in " +
+                              "%LOCALAPPDATA%\\ScarcityAndSteelSetup\\downloads. Copy " + Pins.CoopZipName + " from there into " +
+                              paths.Downloads + " here, or download it from " + Pins.CoopReleasePage + " into that folder, and run " +
+                              "setup again. Setup checks it either way.");
+                }
             }
             Ui.Detail("Downloaded and checked: " + target);
             return target;
@@ -253,8 +268,7 @@ namespace ScarcityAndSteel.Setup
         public static string WorkFolder(string gameDir) => Path.Combine(gameDir, "Modules", WorkFolderName);
 
         /// <summary>
-        /// Copies the module folders about to be replaced to the backup folder. Runs as the player, before anything in the
-        /// game folder changes and before any administrator step.
+        /// Copies the module folders about to be replaced to the backup folder, before anything in the game folder changes.
         /// </summary>
         public static void BackUp(string gameDir, IEnumerable<string> ids, SetupPaths paths)
         {
@@ -265,6 +279,16 @@ namespace ScarcityAndSteel.Setup
                 string backup = FolderOps.UnusedPath(Path.Combine(paths.Backups, id));
                 FolderOps.CopyDirectory(folder, backup);
                 Ui.Detail("Your old copy is backed up in " + backup);
+            }
+        }
+
+        /// <summary>Keeps the newest backups of replaced modules and deletes older ones: each copy of Coop takes 30 MB.</summary>
+        public static void PruneBackups(SetupPaths paths, int keep)
+        {
+            if (!Directory.Exists(paths.BackupRoot) || FolderOps.IsLink(paths.BackupRoot)) return;
+            foreach (var name in FileManifest.OldBackups(Directory.GetDirectories(paths.BackupRoot).Select(Path.GetFileName), keep))
+            {
+                if (FolderOps.TryDelete(Path.Combine(paths.BackupRoot, name))) Ui.Log("Deleted the old backup " + name + ".");
             }
         }
 
@@ -312,11 +336,6 @@ namespace ScarcityAndSteel.Setup
         private static void Install(string gameDir, string id, Dictionary<string, string> expected, Action<string> unpack,
                                     string markerText, string mismatch)
         {
-            string modules = Path.Combine(gameDir, "Modules");
-            if (FolderOps.IsLink(modules))
-            {
-                throw new InvalidOperationException(modules + " is a link to another folder, so setup leaves it alone.");
-            }
             string staged = FolderOps.UnusedPath(Path.Combine(WorkFolder(gameDir), id + "-new"));
             Directory.CreateDirectory(staged);
             try

@@ -4,11 +4,11 @@ A one-page map of the mod for reviewing features and for new sessions. The detai
 
 **What it is:** an overhaul for Mount & Blade II: Bannerlord **v1.5.7**, built for a two-player campaign with
 **Bannerlord Coop v0.1.8** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
-campaigns like a real commander. Every feature has an on/off switch and every number is a setting (498 settings in
+campaigns like a real commander. Every feature has an on/off switch and every number is a setting (504 settings in
 21 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
 bundled).
 
-**Status (2026-12-14):** version **1.7.5**, mod build b4e0f890. Players get it only through
+**Status (2026-12-15):** version **1.7.6**, mod build 74f50ea4. Players get it only through
 `artifacts\setup\ScarcityAndSteel-Setup.exe`. The game runs are automated; most two-player co-op features have
 never been played: see COMPATIBILITY.md, "Testing status".
 
@@ -16,8 +16,8 @@ never been played: see COMPATIBILITY.md, "Testing status".
 
 | Area | What it does | Settings | Spec |
 |---|---|---|---|
-| Recruitment | 5x recruit slots that refill over a year or more; no free troops for AI lords; tavern mercenaries 5x rarer; recruiting in others' fiefs needs the lord's goodwill or a fee; cheap recruits in your own fiefs | `recruit.*` | recruitment-economy.md |
-| Campaign AI, captivity | Vassals keep together in war, defend a front line, small parties stay out of enemy land, looters avoid settlements; captive lords escape slower; ransoms x5 | `ai.*`, `captivity.*` | campaign-ai.md |
+| Recruitment | 5x recruit slots that refill over a year or more; no free troops for AI lords; tavern mercenaries 5x rarer; recruiting in others' fiefs needs the lord's goodwill or a fee; cheap recruits in your own fiefs; Allow/Deny for lords recruiting in your fiefs on the Clan screen's Fiefs page (1.7.6) | `recruit.*` | recruitment-economy.md |
+| Campaign AI, captivity | Vassals keep together in war, defend a front line, small parties stay out of enemy land, looters avoid settlements; lords keep running from a player's larger army (1.7.6); captive lords escape slower; ransoms x5 | `ai.*`, `captivity.*` | campaign-ai.md |
 | Armour | Armour values grow with quality (25 becomes 35, 57 becomes 87); thrown javelins wreck shields; auto-resolve counts armour | `armour.*` | armour-tactics.md |
 | Culture armies, tactics | Each AI clan follows one of its culture's two army templates; AI armies fight by a culture battle plan; spears first; veteran infantry keep together | `army.*`, `tactics.*` | armour-tactics.md |
 | Cavalry | Better cavalry AI, Follow Me column, harder charges, horses vulnerable to spears and arrows, horse crashes; charge fear (off) | `cav.*` | cavalry.md |
@@ -29,7 +29,7 @@ never been played: see COMPATIBILITY.md, "Testing status".
 | War, diplomacy | War exhaustion, claims, reunifying the Empire, AI peace from 60 exhaustion, AI war goals | `war.*`, `ai.goals.*` | diplomacy.md |
 | Sieges | Assault defenders x1.25 health and x1.1 damage; auto-resolve at 1:2; patient AI besiegers; defenders' ammunition x4-x8 by wall level; gentler hand stones; mercenary players keep the castles and towns they take on their own (1.7.5) | `siege.*` | siege.md |
 | Towns | A tournament in every town, the arena's tournament list, three prizes, bigger bets, trade tips, building levels on nameplates | `towns.*` | towns.md |
-| Co-op | March together, merged families, tournament duels, sieges together, fixes for stray spawns and AI item pickups in co-op battles; recruiting rights and skill requests between players | `coop.*` | coop.md |
+| Co-op | March together, merged families, tournament duels, sieges together, fixes for stray spawns and AI item pickups in co-op battles; parties near players decide as often as in single-player and the server saves and closes by itself after the host (1.7.6); recruiting rights and skill requests between players | `coop.*` | coop.md |
 | RTS camera (1.7.4) | RTS Camera and its Command System built in (MIT, Li Zhenhuan): free camera, orders from it, taking over a troop, time controls (single-player), hide the interface; when your character falls you keep commanding your formations from the camera, in co-op too | `rts.*` (personal) | DECISIONS RT1-RT7 |
 | Battle performance (1.7.4) | A `[perf]` line per battle in the log (fps, slow frames, soldiers, the game's own tick); an optional profile of the mod's own cost. LAG.md has the measurements | `general.perf_*` | DECISIONS PF1-PF4, LAG.md |
 | Settings, interface | Settings window (main menu, Esc menu, Ctrl+F10). Your settings apply to every campaign you play or host; in someone else's co-op game the host's apply (DECISIONS S14) | `ui.*` (personal) | skills-ui.md |
@@ -49,7 +49,7 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 
 | Path | What |
 |---|---|
-| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,624 tests) |
+| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,750 tests) |
 | `src/ScarcityAndSteel` | The game module: `Features/<Area>/` (Harmony patches, campaign behaviours, mission logic, Gauntlet windows), `Infrastructure/` (FeatureHost, SettingsService, NetworkRole, Log, console commands) |
 | `src/ScarcityAndSteel.Rts` | RTS Camera, its Command System and MissionLibrary (MIT, from upstream commit e383f3c; changes marked "Scarcity & Steel"), built as four `ScarcityAndSteel.Rts*.dll`; `ScarcityAndSteel/RtsHost.cs` is the seam the mod configures (`Features/Rts/RtsBridge.cs`) |
 | `module/ScarcityAndSteel` | SubModule.xml, GUI prefabs, ModuleData |
@@ -66,11 +66,13 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 
 - **Setup exe** (`artifacts\setup\ScarcityAndSteel-Setup.exe`), the only way players get the mod (DECISIONS ST13).
   It carries the mod inside, and its first line shows the *mod build* (an 8-character fingerprint), which must match
-  on both PCs. Each run checks Steam, the game (Steam v1.5.7), Coop v0.1.8 and the mod file by file. After asking, it
-  fixes what it can: it starts Steam, downloads Coop's pinned GitHub release and checks its SHA-256, installs Coop and
-  the mod, clears Windows' "downloaded" block and backs up any module folder it replaces. Then it lists what only
-  you can do (close the game, drop Workshop copies, update the game) and starts Bannerlord with exactly the co-op
-  module list. `--check` only checks. Log: `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`.
+  on both PCs. Each run checks Steam (signed in), the game (Steam v1.5.7, official modules, C++ runtime files, a
+  writable folder), Coop v0.1.8 and the mod file by file. After asking, it fixes what it can: it starts Steam, downloads
+  Coop's pinned GitHub release and checks its SHA-256, installs Coop and the mod, clears Windows' "downloaded" block and
+  backs up any module folder it replaces (the newest three stay). Then it lists what only you can do (close the game, drop
+  Workshop copies, update the game) and starts Bannerlord with exactly the co-op module list; its window closes after the
+  game. It never asks for administrator rights. Answer M packs a co-op campaign for another PC, and setup there offers to
+  put it in place (ST15-ST18). `--check` only checks. Log: `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`.
 - **Crash-report exe** (`artifacts\crash-report\ScarcityAndSteel-CrashReport.exe`, 1.0.1, ST14). Run it after a
   crash: it puts the game's, the mod's and Coop's logs, the crash folders, what Windows recorded, the setup log and
   the module list in one zip on the Desktop. Steam ids, addresses, account and PC names and the machine id become
@@ -85,9 +87,12 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
   saves: it checks the save folder and puts back anything changed. It also lowers the graphics for the run and puts
   them back afterwards. A field battle also checks the RTS camera (an order from the free camera, then the
   character falls and command must carry on). `-Perf -BattleSizes 800,1000` fights measured battles at normal speed
-  (`-Vanilla` with the mod's features off, `-Profile` with the mod's cost, `-NoRts` without the RTS camera).
-- **Offline checks:** `tools/dev/check-patches.ps1` applies all 75 Harmony patch classes and the RTS camera's 59
-  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 15 methods both Coop and the mod patch,
+  (`-Vanilla` with the mod's features off, `-Profile` with the mod's cost, `-NoRts` without the RTS camera). `-Chase`
+  walks an army at lords and measures whether they run, `-Recruit` checks closed fiefs, `-Victory` the XP for battles
+  fought in co-op, `-CloseServer` the server's save and exit, `-Leaks` what stays in memory after a campaign
+  (docs/DEV_GUIDE.md).
+- **Offline checks:** `tools/dev/check-patches.ps1` applies all 81 Harmony patch classes and the RTS camera's 59
+  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 16 methods both Coop and the mod patch,
   and confirms that no prefix of ours (RTS camera included) can skip Coop's patch.
 - **Settings system:** one catalogue (key, default, range, label, help) drives the settings window, `settings.ini`
   (rewritten at start-up with every description), the `sns.*` console commands, the docs (`tools/gen-docs.ps1`

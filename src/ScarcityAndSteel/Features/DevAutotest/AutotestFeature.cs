@@ -27,7 +27,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// /sns_autotest_sieges:N (default 0) N siege assaults follow them (<see cref="AutotestSiege"/>).
     /// With /sns_autotest_load:NAME it loads the save NAME (a copy the script makes of a real campaign) instead of starting
     /// a new campaign, to check that an ongoing campaign carries on under this build. With /sns_autotest_capture it checks
-    /// who gets a castle that a mercenary player takes (<see cref="AutotestCapture"/>).
+    /// who gets a castle that a mercenary player takes (<see cref="AutotestCapture"/>), and with /sns_autotest_chase whether
+    /// lords run from a much larger army (<see cref="AutotestChase"/>); with /sns_autotest_recruit whether lords recruit in a
+    /// player's fiefs only while the player lets them (<see cref="AutotestRecruit"/>), and with /sns_autotest_victory whether
+    /// a battle fought by players gives its skill XP on a Coop server (<see cref="AutotestVictory"/>). With
+    /// /sns_autotest_leaks a single-player run ends in the main menu, where nothing of the campaign may be left in the
+    /// mod's memory (<see cref="AutotestLeaks"/>).
     /// It never saves. In a Coop server process it only observes (Coop creates the campaign, no battles) and quits after
     /// N days.
     /// </summary>
@@ -60,6 +65,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private float _phaseSeconds;
         private DateTime _startedUtc;
         private double _startDay = -1;
+        private double _daysRun;
         private int _lastLoggedDay = -1;
         private int _creationSteps;
         private int _inquiriesClosed;
@@ -99,6 +105,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             StartingGame,
             Battles,
             Running,
+            Leaving,
             Done
         }
 
@@ -106,6 +113,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         public override string Describe() =>
             IsActive ? "soak test active, phase " + _phase + (_battles != null ? ", battles " + _battles.Summary : string.Empty) : null;
+
+        /// <summary>The chase check sets the pace of its own army; no other run has this model.</summary>
+        public override void OnCampaignGameStart(Game game, CampaignGameStarter starter)
+        {
+            if (AutotestChase.Requested) starter.AddModel(new ChaseSpeedModel());
+        }
 
         /// <summary>Adds the battle statistics logic to the missions the battle smoke test opens (and to no other).</summary>
         public override void OnMissionBehaviorInitialize(Mission mission)
@@ -126,6 +139,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (!IsActive || _phase == Phase.Done) return;
             if (_startedUtc == default) _startedUtc = DateTime.UtcNow;
             _phaseSeconds += dt;
+            if (_phase == Phase.Running && _startDay >= 0)
+            {
+                AutotestChase.Tick();
+                AutotestServerClose.Tick();
+            }
+
             _cooldown -= dt;
             if (_cooldown > 0) return;
             _cooldown = StepInterval;
@@ -150,11 +169,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     }
                     else if (state is InitialState && _phaseSeconds > 3 && LoadSaveName != null)
                     {
+                        AutotestLeaks.AtMenu();
                         Enter(Phase.StartingGame, "loading the save " + LoadSaveName);
                         LoadSave(LoadSaveName);
                     }
                     else if (state is InitialState && _phaseSeconds > 3)
                     {
+                        AutotestLeaks.AtMenu();
                         Enter(Phase.StartingGame, "starting a new sandbox campaign");
                         MBGameManager.StartNewGame(new SandBox.SandBoxGameManager(
                             () => new Campaign(CampaignGameMode.Campaign, new TaleWorlds.CampaignSystem.AdvancedStartOptions.AdvancedStartOptionsData())));
@@ -186,6 +207,19 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
                 case Phase.Running:
                     TickRunning(state);
+                    break;
+
+                case Phase.Leaving:
+                    if (state is InitialState && Campaign.Current == null && _phaseSeconds > 5)
+                    {
+                        AutotestLeaks.Check();
+                        Finish(null);
+                    }
+                    else if (_phaseSeconds > 300)
+                    {
+                        Finish("STUCK leaving the campaign (state " + state?.GetType().Name + ")");
+                    }
+
                     break;
             }
         }
@@ -290,10 +324,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private void TickRunning(GameState state)
         {
             var campaign = Campaign.Current;
-            // A UI shot step can have the party screen or a market's trade screen open: the game's PartyState or
-            // InventoryState sits on top of the map.
+            // A UI shot step can have the party screen, a market's trade screen or the Clan screen open: the game's
+            // PartyState, InventoryState or ClanState sits on top of the map.
             if (campaign != null && _ui != null && !_ui.IsDone &&
-                (state is TaleWorlds.CampaignSystem.GameState.PartyState || state is TaleWorlds.CampaignSystem.GameState.InventoryState))
+                (state is TaleWorlds.CampaignSystem.GameState.PartyState || state is TaleWorlds.CampaignSystem.GameState.InventoryState ||
+                 state is TaleWorlds.CampaignSystem.GameState.ClanState))
             {
                 _ui.Tick();
                 _lastProgressUtc = DateTime.UtcNow;
@@ -354,9 +389,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
             CloseInterruptions();
             if (CheckStall(state)) return;
 
-            if (NetworkRole.IsCoopServer) KeepCoopServerTimeRunning(campaign);
-            else if (campaign.TimeControlMode != CampaignTimeControlMode.UnstoppableFastForward)
-                campaign.TimeControlMode = CampaignTimeControlMode.UnstoppableFastForward;
+            var mode = AutotestChase.TimeMode ?? CampaignTimeControlMode.UnstoppableFastForward;
+            if (NetworkRole.IsCoopServer) KeepCoopServerTimeRunning(campaign, mode);
+            else if (campaign.TimeControlMode != mode) campaign.TimeControlMode = mode;
 
             var elapsed = CampaignTime.Now.ToDays - _startDay;
             var day = (int)Math.Floor(elapsed);
@@ -367,8 +402,30 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (day > 0 && day % 10 == 0) LogWars();
             }
 
-            if (elapsed > 0.2) AutotestCapture.Run();
-            if (elapsed >= TargetDays) Finish(null);
+            if (elapsed > 0.2)
+            {
+                AutotestCapture.Run();
+                AutotestVictory.Run();
+            }
+
+            AutotestRecruit.Tick(elapsed, TargetDays);
+            if (elapsed >= TargetDays && !AutotestChase.Busy)
+            {
+                if (AutotestLeaks.Requested && !NetworkRole.CoopActive)
+                {
+                    _daysRun = elapsed;
+                    LogEnd(elapsed);
+                    Enter(Phase.Leaving, "back to the main menu");
+                    _ui = null; // the test's own hold on the campaign
+                    AutotestFiefPanel.Forget();
+                    AutotestLeaks.Leave();
+                }
+                else
+                {
+                    Finish(null);
+                }
+            }
+            else if (AutotestChase.Stuck) Finish("the chase check found no more lords to chase");
         }
 
         /// <summary>
@@ -722,20 +779,27 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Log.Info("[autotest] " + phase + ": " + why);
         }
 
-        private void Finish(string failure)
+        /// <summary>What the log has at the end of the days.</summary>
+        private void LogEnd(double days)
         {
+            LogSnapshot("end");
+            LogWars();
+            LogStatus();
+            AutotestRetiredAmmo.CheckAtEnd();
+            AutotestCapture.CheckAtEnd();
+            AutotestRecruit.CheckAtEnd(days);
+            AutotestSaveCheck.Run("end");
+        }
+
+        /// <param name="failure">What went wrong, or null.</param>
+        /// <param name="quit">False when the game is being closed already by what the run checks.</param>
+        private void Finish(string failure, bool quit = true)
+        {
+            var left = _phase == Phase.Leaving;
             _phase = Phase.Done;
-            var days = _startDay >= 0 ? CampaignTime.Now.ToDays - _startDay : 0;
+            var days = left ? _daysRun : _startDay >= 0 ? CampaignTime.Now.ToDays - _startDay : 0;
             var minutes = (DateTime.UtcNow - _startedUtc).TotalMinutes;
-            if (_startDay >= 0)
-            {
-                LogSnapshot("end");
-                LogWars();
-                LogStatus();
-                AutotestRetiredAmmo.CheckAtEnd();
-                AutotestCapture.CheckAtEnd();
-                AutotestSaveCheck.Run("end");
-            }
+            if (_startDay >= 0 && !left) LogEnd(days);
             var battlesFailed = _battles != null && (_battles.Failed > 0 || _battles.ChecksFailed > 0);
             var verdict = failure == null && Log.ErrorCount == 0 && !battlesFailed ? "PASS" : "FAIL";
             Log.Info("[autotest] RESULT " + verdict + ": " + days.ToString("0.0", CultureInfo.InvariantCulture) + " in-game days in " +
@@ -743,6 +807,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                      DescribeBattles() + _inquiriesClosed + " pop-ups closed, " + _escapeMenusClosed + " Esc menus closed, " + _blockedSaves +
                      " save attempts blocked, Harmony " + FeatureHost.PatchClassesApplied + " ok / " +
                      FeatureHost.PatchClassesFailed + " failed" + (failure != null ? ", " + failure : string.Empty) + ".");
+            if (!quit) return;
             try
             {
                 TaleWorlds.Engine.Utilities.QuitGame();
@@ -822,6 +887,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
         public override void OnLoad(Harmony harmony)
         {
             if (!IsActive) return;
+            AutotestExceptions.Watch();
+            AutotestServerClose.Prepare(failure => Finish(failure, failure != null));
             Log.Info("[autotest] enabled: " + TargetDays + " days" + (TargetBattles > 0 ? " after " + TargetBattles + " field battle(s)" : string.Empty) +
                      (TargetSieges > 0 ? (TargetBattles > 0 ? " and " : " after ") + TargetSieges + " siege assault(s)" : string.Empty) +
                      ". All saving is blocked in this session.");
@@ -851,9 +918,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// unpausing needs a connected player) and ignores the TimeControlMode setter. For the soak of a server run, set
         /// it through Coop's own TimePatches.OverrideTimeControlMode (reflection; test runs only, never in play).
         /// </summary>
-        private static void KeepCoopServerTimeRunning(Campaign campaign)
+        private static void KeepCoopServerTimeRunning(Campaign campaign, CampaignTimeControlMode mode)
         {
-            if (campaign.TimeControlMode == CampaignTimeControlMode.UnstoppableFastForward) return;
+            if (campaign.TimeControlMode == mode) return;
             if (!_coopTimeLooked)
             {
                 _coopTimeLooked = true;
@@ -863,7 +930,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                          (_coopOverrideTime != null ? "running it at fast-forward through Coop's TimePatches.OverrideTimeControlMode (test only)." : "Coop's TimePatches.OverrideTimeControlMode was not found, so time stays paused."));
             }
 
-            _coopOverrideTime?.Invoke(null, new object[] { CampaignTimeControlMode.UnstoppableFastForward });
+            _coopOverrideTime?.Invoke(null, new object[] { mode });
         }
 
         private static bool _saveBlockFailed;
@@ -872,6 +939,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private static bool BlockSave()
         {
+            // The save a closing server makes is what that check is about; it goes to a name of the test's own.
+            if (AutotestServerClose.Requested && Coop.ServerClose.IsSaving) return true;
             if (System.Threading.Interlocked.Increment(ref _blockedSaves) == 1)
                 Log.Info("[autotest] blocked the first save attempt (later ones are only counted).");
             return false;

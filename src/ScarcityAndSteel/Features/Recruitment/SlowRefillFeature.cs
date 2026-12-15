@@ -43,7 +43,11 @@ namespace ScarcityAndSteel.Features.Recruitment
             starter.AddBehavior(new RefillWindowBehavior());
         }
 
-        public override void OnGameEnd(Game game) => RefillWindowState.Reset();
+        public override void OnGameEnd(Game game)
+        {
+            RefillWindowState.Reset();
+            SnsVolunteerRefillModel.Forget();
+        }
 
         public override string Describe()
         {
@@ -69,6 +73,8 @@ namespace ScarcityAndSteel.Features.Recruitment
     {
         /// <summary>The decorator of the running campaign: its base model gives the game's chance for the window factor.</summary>
         internal static SnsVolunteerRefillModel Instance { get; private set; }
+
+        internal static void Forget() => Instance = null;
 
         public SnsVolunteerRefillModel()
         {

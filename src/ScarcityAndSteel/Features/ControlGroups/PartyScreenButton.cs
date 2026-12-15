@@ -116,6 +116,8 @@ namespace ScarcityAndSteel.Features.ControlGroups
         {
             Remove();
             _failed = false;
+            _reportedState = null;
+            _reported = null;
         }
 
         /// <summary>Why the button is not wanted on this screen, or null when it is.</summary>

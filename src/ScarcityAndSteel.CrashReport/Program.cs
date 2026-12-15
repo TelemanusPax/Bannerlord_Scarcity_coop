@@ -214,7 +214,8 @@ namespace ScarcityAndSteel.CrashReport
         {
             try
             {
-                Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"") { UseShellExecute = true });
+                string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                Process.Start(new ProcessStartInfo(explorer, "/select,\"" + path + "\"") { UseShellExecute = true })?.Dispose();
                 return true;
             }
             catch (Exception)

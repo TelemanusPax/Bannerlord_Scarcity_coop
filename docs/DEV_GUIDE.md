@@ -43,6 +43,7 @@ tools/dev/check-patches.ps1       applies every Harmony patch class to the insta
 tools/dev/rts-patches.ps1         applies the RTS camera's patches the way its submodules do (used by both checks)
 tools/dev/check-coop.ps1          checks the module against a Coop build's DLLs (lookups, session check, shared methods)
 tools/dev/coop-manifest.ps1       writes a Coop release zip's per-file SHA-256 list for the setup
+tools/dev/stacks.ps1              .NET call stacks of a running or hung Bannerlord, with what Windows has on board
 ```
 
 Rules: only edit files in your own area. Do not edit Infrastructure, SubModule.cs, csproj files,
@@ -138,13 +139,35 @@ day soak; the days are counted after them.
   battle is fought. On a Coop server it needs a copy of a save with a mercenary player
   (`-CoopServer -NoStoryMode -LoadSave NAME`). Every run, with or without it, logs the castles and towns that players own or
   took last (`[autotest] captures (start|end): ...`).
+* `-Chase` (`/sns_autotest_chase`, DECISIONS CO35, CA19) walks a player's party, strengthened to about 1,100 men and
+  slowed to three quarters of the lord's speed (or exactly as fast), at enemy lords on the map, 12 chases a round, and
+  logs for each how soon he ran, how long he stood still or came back, and how it ended. On a Coop server
+  (`-CoopServer -NoStoryMode -LoadSave NAME`) each round runs as Coop does it and with the mod's help; single-player
+  runs need a fresh campaign. `-ChaseQuick` runs the rounds with the mod's help only. A round with the mod's help fails
+  the run when a lord never ran or lords stood still for more than 5% of the time. For a lord who was caught the log has
+  every decision he made and a map of the ground around him.
+* `-Recruit` (`/sns_autotest_recruit`, DECISIONS RE45): the player denies and allows lords in a town and a village of
+  theirs, and the check has lords of the same realm and of another one, and a caravan, recruit there through the game's own
+  methods; then the campaign runs half of `-Days` allowed and half denied and counts visits and recruits.
+* `-Victory` (`/sns_autotest_victory`, DECISIONS SK42, Coop server only): two staged battles, one whose losses are
+  recorded the way Coop does it for battles that players fight, one the way the game counts a battle it resolves itself;
+  both must give the same victory XP for the same losses.
+* `-CloseServer` (`/sns_autotest_close`, DECISIONS CO36, with `-CoopServer -LoadSave NAME`): a hidden PowerShell stands
+  in for the host's game. The server must stay while somebody is connected and close by itself afterwards. The save it
+  makes is copied to `%TEMP%\sns_autotest_closed`; load that with `-LoadSave` (under a name that starts with
+  `SnsAutotest_`) to check that it is whole.
+* `-Leaks` (`/sns_autotest_leaks`, DECISIONS PF5, single-player with or without `-WithCoop`): after the days the campaign is
+  left for the main menu, and every static field of the mod's assemblies is followed; anything that still leads to the
+  campaign, a party, a hero, a settlement or a battle is an error. New features with static lists or caches must empty
+  them in `Feature.OnGameEnd`.
 * Switching between runs with and without Coop changes the game's module list, so the game's next start shows an
   OK-only "Mod change detected" box (it clears its runtime shader cache) and waits. The script presses OK on that
   exact box and prints a "Game start-up:" line (DECISIONS P9).
+* When a run stops logging while the game's process keeps a core busy, `tools/dev/stacks.ps1` shows the method it is in.
 
 ### Co-op setup (ScarcityAndSteel-Setup.exe)
 
-What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST13.
+What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST13 and ST15–ST18.
 
 * `dotnet build ScarcityAndSteel.sln -c Release` builds the mod, then the setup: it zips the staged module
   (`artifacts\module\ScarcityAndSteel`) into the exe and copies the exe to `artifacts\setup`. The banner's
@@ -152,15 +175,18 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   build, so it changes only when a module file does.
 * Options for testing, not in `--help`: `--steam-root <folder>` (a fake Steam folder), `--data-dir <folder>`
   (instead of `%LOCALAPPDATA%\ScarcityAndSteelSetup`), `--game-args "<arguments>"` (added to the game's command
-  line, such as `/sns_autotest /sns_autotest_days:1`) and `--no-elevate` (report a read-only `Modules` folder instead
-  of asking for administrator rights). `--elevated-child` is setup's own administrator step.
+  line, such as `/sns_autotest /sns_autotest_days:1`), `--system-dir <folder>` (where the C++ runtime files are looked
+  for), `--documents <folder>` (instead of the user's Documents, for moving a campaign) and `--memory-gb <number>`
+  (instead of the PC's memory).
 * Never test the fixes against the real game folder casually: they replace `Modules\Coop` and
   `Modules\ScarcityAndSteel` (backups go to the data folder). Instead, after a build run
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/test-setup.ps1 -CoopZip <BannerlordCoop-v0.1.8.zip>`.
-  It builds a fake Steam folder and game under `%TEMP%\sns-setup-test` and runs 31 checks against
+  It builds a fake Steam folder and game under `%TEMP%\sns-setup-test` and runs 47 checks against
   `artifacts\setup\ScarcityAndSteel-Setup.exe`: installs, replaces and backups, a Workshop duplicate, a file in use,
   links in and in place of module folders, leftovers in the work folder, blocked files, the game version, a non-Steam
-  copy, a second setup, and the administrator step (run without elevation). To try something by hand afterwards,
+  copy, a second setup, a PC without the C++ runtime files or with a folder that can't be written to, and packing a
+  campaign on one PC and putting it on another (a newer save there, a changed, foreign or half package). To try something
+  by hand afterwards,
   point setup at the fake: `ScarcityAndSteel-Setup.exe --yes --no-launch --steam-root %TEMP%\sns-setup-test\steam
   --data-dir %TEMP%\sns-setup-test\data` (`--coop-zip <zip>` saves the download). The fake game is a library holding
   `steamapps\appmanifest_261550.acf` and `steamapps\common\Mount & Blade II Bannerlord` with

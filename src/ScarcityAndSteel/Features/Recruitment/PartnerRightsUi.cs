@@ -78,7 +78,10 @@ namespace ScarcityAndSteel.Features.Recruitment
             => NetworkRole.IsCoopClient && Settings.On(K.RecruitRights) && Settings.On(K.RecruitRightsPartnerRequests)
                && CoopChat.ClientHooked;
 
-        private static string Fallback() => RightsChat.FallbackText(Policy());
+        /// <summary>What applies at the fief without its owner's answer: closed by the owner, else the campaign's default.</summary>
+        private static string Fallback(Settlement settlement) => Fallback(FiefRecruiting.IsClosed(settlement));
+
+        private static string Fallback(bool closed) => closed ? RightsChat.ClosedFiefText : RightsChat.FallbackText(Policy());
 
         private static PartnerPolicy Policy() => RecruitingRights.PolicyFromSetting(Settings.Int(K.RecruitRightsPartnerPolicy));
 
@@ -87,9 +90,11 @@ namespace ScarcityAndSteel.Features.Recruitment
         /// one fief leaves the owner's all-fiefs answer in force there; withdrawing all leaves the policy.
         /// </summary>
         private static string AfterWithdraw(RightsChatTag tag)
-            => tag.IsAllFiefs
-                ? Fallback()
-                : RightsChat.AfterWithdrawText(PartnerRights.Table.Get(tag.OwnerId, tag.RequesterId, PartnerRightsTable.AllFiefs), Policy());
+        {
+            if (tag.IsAllFiefs) return Fallback(FiefRecruiting.IsClosedByDefault(Hero.Find(tag.OwnerId)?.Clan));
+            var allFiefs = PartnerRights.Table.Get(tag.OwnerId, tag.RequesterId, PartnerRightsTable.AllFiefs);
+            return allFiefs == PartnerDecision.None ? Fallback(Settlement.Find(tag.SettlementId)) : RightsChat.AfterWithdrawText(allFiefs, Policy());
+        }
 
         // ---------------------------------------------------------------- menus
 
@@ -148,14 +153,14 @@ namespace ScarcityAndSteel.Features.Recruitment
                 if (clanTier < minTier) return Disabled(args, RecruitingRights.ClanTierMessage(minTier, clanTier));
                 if (AtWar(main, settlement))
                     return Disabled(args, "You are at war with " + ownerName + "'s realm: nobody grants an enemy recruiting rights.");
-                if (!CoopChat.ClientReady) return Disabled(args, "Coop's chat isn't ready yet; until then " + Fallback() + ".");
+                if (!CoopChat.ClientReady) return Disabled(args, "Coop's chat isn't ready yet; until then " + Fallback(settlement) + ".");
                 if (CoolingDown(settlement))
-                    return Disabled(args, "Request sent. " + ownerName + " answers in a pop-up; until then " + Fallback() + ".");
+                    return Disabled(args, "Request sent. " + ownerName + " answers in a pop-up; until then " + Fallback(settlement) + ".");
 
                 var now = DescribeNow(RightsService.Decide(main, settlement, true));
                 Tooltip(args, answer == PartnerDecision.Refused
                     ? ownerName + " refused you recruiting rights here (now: " + now + "). You can ask again."
-                    : "Until " + ownerName + " answers, " + Fallback() + " (now: " + now + "). Nobody waits for the answer.");
+                    : "Until " + ownerName + " answers, " + Fallback(settlement) + " (now: " + now + "). Nobody waits for the answer.");
                 return true;
             }
             catch (Exception ex)
@@ -176,7 +181,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                 var controller = CoopChat.ControllerOf(owner);
                 if (string.IsNullOrEmpty(controller))
                 {
-                    Say(owner.Name + " isn't a player any more; " + Fallback() + ".", Colors.Yellow);
+                    Say(owner.Name + " isn't a player any more; " + Fallback(settlement) + ".", Colors.Yellow);
                     return;
                 }
 
@@ -190,7 +195,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                 var text = RightsChat.Compose(RightsChat.AskText(settlement.Name?.ToString()), tag);
                 if (text == null || !CoopChat.TrySendDirect(controller, text))
                 {
-                    Say("The request couldn't be sent; " + Fallback() + ".", Colors.Yellow);
+                    Say("The request couldn't be sent; " + Fallback(settlement) + ".", Colors.Yellow);
                     return;
                 }
 
@@ -201,7 +206,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                     _cooldownEnds = now + AskCooldown;
                 }
 
-                Say("Request sent to " + owner.Name + ". Until they answer, " + Fallback() + ".", Colors.Green);
+                Say("Request sent to " + owner.Name + ". Until they answer, " + Fallback(settlement) + ".", Colors.Green);
                 _refreshMenu = true;
             }
             catch (Exception ex)
@@ -303,7 +308,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             var description = (asked ? requesterName + " asks for the rights to recruit at " + fief + ".\n\n" : string.Empty)
                               + "Your answer at " + fief + ": " + State(hasHere ? here.Decision : PartnerDecision.None)
                               + ". At all your fiefs: " + State(hasAll ? all.Decision : PartnerDecision.None) + ".\n"
-                              + "Without an answer " + Fallback() + ".\n\n"
+                              + "Without an answer " + Fallback(settlement) + ".\n\n"
                               + (asked ? "Closing this changes nothing. " : string.Empty)
                               + "You can change your answer later in the fief's menu or by typing !grant, !refuse or !withdraw "
                               + "(with a fief name or 'all') in a direct chat with " + requesterName + ".";
@@ -528,7 +533,7 @@ namespace ScarcityAndSteel.Features.Recruitment
 
             Say(PartnerRights.NameOf(Hero.Find(tag.RequesterId), tag.RequesterId) + " asks for recruiting rights at "
                 + PartnerRights.NameOfSettlement(tag.SettlementId) + ". Answer in the pop-up (on the map), in the fief's menu, "
-                + "or type !grant / !refuse in a direct chat. Until you answer, " + Fallback() + ".", Colors.Yellow);
+                + "or type !grant / !refuse in a direct chat. Until you answer, " + Fallback(Settlement.Find(tag.SettlementId)) + ".", Colors.Yellow);
         }
 
         private static void Feedback(RightsChatTag tag, Hero main)
@@ -558,7 +563,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             _unconfirmedReported = true;
             Log.Warn("[" + FeatureId + "] the host returned a recruiting-rights message without confirming it; its chat check isn't running.");
             Say("The host didn't confirm your recruiting-rights message (Scarcity & Steel's chat check isn't running there, "
-                + "e.g. another mod version), so nothing was recorded: " + Fallback() + ".", Colors.Yellow);
+                + "e.g. another mod version), so nothing was recorded: " + Fallback(false) + ".", Colors.Yellow);
         }
 
         // ---------------------------------------------------------------- tick
@@ -618,7 +623,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             ShowAnswerChoice(requester, settlement, true);
         }
 
-        private static void RefreshMenu()
+        internal static void RefreshMenu()
         {
             if (!(Game.Current?.GameStateManager?.ActiveState is MapState)) return;
             var context = Campaign.Current?.CurrentMenuContext;

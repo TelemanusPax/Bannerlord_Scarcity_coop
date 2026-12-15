@@ -27,6 +27,8 @@ namespace ScarcityAndSteel.Features.CultureArmies
         {
             starter.AddModel(new SnsTroopUpgradeModel());
         }
+
+        public override void OnGameEnd(Game game) => TroopCatalog.Forget();
     }
 
     /// <summary>Template recruit rarities (spec section 5): which recruit types notables offer.</summary>
@@ -39,6 +41,12 @@ namespace ScarcityAndSteel.Features.CultureArmies
         public override void OnCampaignGameStart(Game game, CampaignGameStarter starter)
         {
             starter.AddModel(new SnsVolunteerModel());
+        }
+
+        public override void OnGameEnd(Game game)
+        {
+            RecruitRarity.Forget();
+            TroopCatalog.Forget();
         }
 
         public override string Describe() => Campaign.Current == null ? null : "noble recruit shares " + RecruitRarity.DescribeShares();
@@ -139,6 +147,17 @@ namespace ScarcityAndSteel.Features.CultureArmies
         private static Campaign _campaign;
         private static long _day = long.MinValue;
         private static Dictionary<string, double> _castleVillageFraction = new Dictionary<string, double>(StringComparer.Ordinal);
+
+        /// <summary>At the campaign's end, so nothing of it stays in memory (DECISIONS PF5).</summary>
+        internal static void Forget()
+        {
+            lock (Gate)
+            {
+                _campaign = null;
+                _day = long.MinValue;
+                _castleVillageFraction = new Dictionary<string, double>(StringComparer.Ordinal);
+            }
+        }
 
         public static CharacterObject Choose(Hero hero, CharacterObject gameChoice)
         {

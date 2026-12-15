@@ -85,11 +85,21 @@ namespace ScarcityAndSteel.Features.CultureArmies
         private static void EnsureCampaign()
         {
             var campaign = Campaign.Current;
-            if (ReferenceEquals(campaign, _campaign)) return;
+            if (!ReferenceEquals(campaign, _campaign)) Start(campaign);
+        }
+
+        private static void Start(Campaign campaign)
+        {
             _campaign = campaign;
             _graph = new TroopGraph();
             Characters.Clear();
             _mainCultures = null;
+        }
+
+        /// <summary>At the campaign's end, so nothing of it stays in memory (DECISIONS PF5).</summary>
+        internal static void Forget()
+        {
+            lock (Gate) Start(null);
         }
 
         private static List<CultureObject> MainCultures()

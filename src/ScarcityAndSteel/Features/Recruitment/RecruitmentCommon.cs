@@ -95,6 +95,18 @@ namespace ScarcityAndSteel.Features.Recruitment
             => Settings.On(K.RecruitRights) && (requesterIsPlayer || Settings.On(K.RecruitRightsAiRespects));
 
         /// <summary>
+        /// Whether <paramref name="requester"/> may recruit there, and on which terms: the recruiting rights where they
+        /// apply to this requester, and the owner's own closed fiefs (<see cref="FiefRecruiting"/>) always.
+        /// </summary>
+        public static RightsDecision Check(Hero requester, Settlement settlement, bool requesterIsPlayer)
+        {
+            if (Applies(requesterIsPlayer)) return Decide(requester, settlement, requesterIsPlayer);
+            if (!FiefRecruiting.IsClosed(settlement)) return RightsDecision.Free();
+            var decision = Decide(requester, settlement, requesterIsPlayer);
+            return decision.Refusal == RightsRefusal.FiefClosed ? decision : RightsDecision.Free();
+        }
+
+        /// <summary>
         /// Recruiting rights of <paramref name="requester"/> at a town, castle or village. At the other human player's
         /// fief their in-game answer (this machine's copy of the answers table) comes before the partner policy.
         /// </summary>
@@ -119,7 +131,8 @@ namespace ScarcityAndSteel.Features.Recruitment
                 PartnerDecision = requesterIsPlayer && ownerIsOtherPlayer && Settings.On(K.RecruitRightsPartnerRequests)
                     ? PartnerRights.Lookup(owner, requester, settlement)
                     : PartnerDecision.None,
-                Relation = owner != null && owner != requester ? owner.GetRelation(requester) : 0
+                Relation = owner != null && owner != requester ? owner.GetRelation(requester) : 0,
+                ClosedByOwner = FiefRecruiting.IsClosed(settlement)
             };
             return RecruitingRights.Decide(request, CurrentRules());
         }

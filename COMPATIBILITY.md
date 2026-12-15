@@ -14,6 +14,11 @@ v0.1.8's source, not from play. The mod's hooks into Coop were also checked outs
 v0.1.8, the build for v1.5.7, and of Steam's v0.1.7 (table below). The co-op checks move to the first two-player
 playtest: [PLAYTEST.md](PLAYTEST.md).
 
+**Version 1.7.6** makes lords run from a player's larger army and keep running, lets players close their fiefs to other
+clans' recruiters, gives victory XP for co-op battles the players fight themselves, and has Coop's server save and close
+after the host. All of it was checked on Coop servers with copies of the user's campaign, where nobody was connected; the
+recruiting buttons, the server's closing and the new flight have not been seen in a session of two real players yet.
+
 **Version 1.7.5** lets players who serve a kingdom as mercenaries keep the castles and towns they take on their own
 (section 13). It was checked on a Coop server with a copy of the campaign, and on 2026-12-14 it handed over the castle in
 the user's own hosted campaign; a siege won by two real players under the rule has not been played yet.
@@ -63,7 +68,8 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.7.3: new defaults: siege assault defenders x1.25 health and x1.1 damage (DECISIONS SG9), workshops x10 (RE44) | Defaults only; no code path changed. Unit tests updated for the new defaults. Not run in the game: the user tests it in play. |
 | 1.7.4: battle cost cut (DECISIONS PF1-PF4) and RTS Camera with its Command System built in (RT1-RT7) | Unit tests (1,617). Outside the game: check-patches 71 of 71 mod classes and 59 RTS patches (the 2 for The Old Realms skipped); check-coop PASS (15 methods shared with Coop, none skippable by a prefix of ours; with Coop loaded the 2 RTS prefixes that could skip one are left out, RT6). In game on 2026-12-14: the RTS check in a field battle passed in single-player and with Coop v0.1.8 loaded, no session (the free camera, an order from it reaching all 6 formations, then the character killed: a troop stood in under AI control and all 5 formations with men stayed the player's and took orders, 8 s later too), alongside the control-group, horse-crash and stray-spawn checks; RESULT PASS, 0 errors, both. Measured battles at 800 and 1000: LAG.md. Loading a 1.7.3 save was not tried in the game (the user playtests next); 1.7.4 adds no save data, so 1.7.3 saves should load. Not played with two players: the RTS camera in co-op, going down mid-battle in co-op, and a co-op battle's frame rate are in PLAYTEST.md (1.7.4). Follow Me with the RTS camera is not covered by the autotest. |
 | 1.7.5: mercenary players keep what they take (DECISIONS SG10) | Unit tests (1,624). Outside the game: check-patches and check-coop PASS (all 75 mod patch classes apply; 15 methods shared with Coop, as before). In game on 2026-12-14, on a copy of the user's newest co-op save (made with 1.7.4), hosted on a Coop server (unlisted, nobody joined) for 2 in-game days: the castle their two parties had taken before the update went from the kingdom's ruler to the captor's clan 3 seconds after the campaign was ready and stayed theirs, with no vote open. A castle that a mercenary player's party then took alone was theirs at once; one taken with a lord's party in the camp went to the kingdom, whose vote gave it to a lord. These two sieges were set up and won by the test, not fought. RESULT PASS, 0 errors. Not tested: a siege won by two real players, and what each of them sees. |
-| Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result, but no run writes a save file and loads it back, and removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
+| 1.7.6: lords keep running from players (DECISIONS CA19, CO35), fiefs closed to other recruiters (RE45), victory XP in co-op (SK42), the server closes itself (CO36), memory (PF5), setup for a PC from scratch (ST15-ST18) | Unit tests (1,750). Outside the game: check-patches and check-coop PASS (all 81 mod patch classes apply; 16 methods shared with Coop, the new one is `Campaign.PartiesThink`). In game on 2026-12-15, on Coop servers (unlisted, nobody joined) with copies of the user's newest save: an army of 1,124 men sent at 56 lords caught 35 as the game and Coop do it and none with the mod. In a fresh single-player campaign the game alone let 12 of 36 lords be caught, the mod none of 36. Recruiting, through the game's own methods: lords of the same realm and of another one, and a caravan, recruited in the player's town and village while allowed and got nobody while denied, at all fiefs and at single ones; left to itself the campaign had 11 men recruited there in 2 days allowed and none in 2 days denied; requests from strangers were refused. Victory XP: the same for losses recorded as Coop does it for fought battles and as the game counts its own. The server's closing: it stayed while a player (simulated) was connected, called the countdown off when one came back, then saved through Coop and quit 32 s after the last one left; that save loaded on a new server with the same parties, garrisons and both players. The panel was pressed in a campaign with Coop loaded but no session: only on the Fiefs page, all fiefs and single ones, a castle's villages, gone with the page. Memory: after a campaign was left for the menu nothing of the mod led to it any more (1,540 static fields followed). Not tested: two real players, the buttons pressed in a player's co-op game. |
+| Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result. 1.7.6: the save a closing Coop server wrote was loaded on a new server and held the same campaign. Removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens the Governance window, the skill tree, the settings window, the control-group editor and the recruitment screen for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested, and so are the hotkeys pressed by hand. In the user's co-op game (as a client) on 2026-12-13 neither the Esc entry nor Ctrl+F10 opened the settings, and the logs did not say why; 1.7.2 logs it ("[settings-ui] ...") |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | Not tested; first playtest ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
 
@@ -137,11 +143,13 @@ Each feature has four items:
 | 1 Tavern mercenaries: 3× the price, 5× rarer (1.6.0) | `recruit.mercenaries.*` | every machine (price); supply on authority | same price model; Coop's mercenary sync | – | Low |
 | 1 Recruiting rights, premium, fee, clan tier | `recruit.rights.*` | every machine; UI local; AI and payments to lords on authority | same rule; gold via Coop | – | Medium |
 | 1 Rights between the two players | `recruit.rights.partner_*` | both clients and the Coop server | Coop's direct chat, server-stamped | `sns_partner_rights_v1` | High (fails safe) |
+| 1 Allow or deny lords in your fiefs (1.7.6) | `recruit.lord_access.enabled` | who may recruit: every machine asks the same rule; decided and stored on authority; buttons local | the owner's choice by SnsNet request, read back by query; the save | `sns_fief_recruiting_v1` | Medium |
 | 1 Cheaper recruits in your own fiefs | `recruit.own_fief.*` | every machine (price) | same rule (ownership, clan, kingdom policies; Coop syncs policy changes) | – | Low |
 | 2 Campaign AI | `ai.cohesion.*`, `ai.frontline.*`, `ai.small_party.*` | authority | Coop's sync of vanilla AI actions | – | Low |
 | 2 Ransom ×5 | `captivity.ransom.*` | every machine | same model; gold via Coop | – | Low |
 | 2 Slower lord escapes | `captivity.escape.*` | authority | Coop's captivity sync | – | Low |
 | 2 Looters keep away from settlements (1.5.0) | `ai.looters.*` | authority (option filter, new patrols, chase model, spawn postfix) | Coop's sync of party movement | – | Low |
+| 2 Lords keep running from players (1.7.6) | `ai.fleeing.enabled` | authority (four postfixes on the game's own decision to flee) | Coop's sync of party movement | – | Low |
 | 3 Arrow logistics (removed in 1.4.0) | – | authority: old supplies taken out of the world when a session starts | players get the cleared world | old `sns_ammo_*` keys left unread; item `sns_ammunition_supplies` still defined | Low |
 | 4 Armour curve | `armour.*` | every machine | same settings everywhere | – | Low |
 | 4 Heavy throwables break shields (1.5.0) | `armour.shield_damage.*` | every machine (attacker's machine per hit) | Coop's handling of the hit (deterministic multiplier) | – | Low |
@@ -191,6 +199,8 @@ Each feature has four items:
 | Co-op: player duels in tournaments (1.5.0) | `towns.tournament_duels.enabled` | authority (Coop's server draws the bracket) | Coop's shared tournament (bracket and live matches) | – | Medium |
 | Co-op: troops that appear off the map (1.7.0) | `coop.stray_spawns.*` | mission: a prefix on `Mission.SpawnAgent` on every machine | nothing to send: Coop's postfix announces the soldier at the place the prefix gave | – | Low |
 | Co-op: AI soldiers leave items on the ground (1.7.1) | `coop.pickup_guard.*` | mission: every machine, co-op battles only (the game's own switch on each soldier's AI; no patch) | nothing to send: each game stops its own AI soldiers' pickup search; players' pickups go through Coop as before | – | Low |
+| Co-op: parties near players react in time (1.7.6) | `coop.map_reactions.*` | Coop's server (a postfix on `Campaign.PartiesThink`, after Coop's own round) | Coop's sync of party movement | – | Low |
+| Co-op: the server closes after the host (1.7.6) | `coop.server_close.*` | Coop's server, only one that a host's game started | nothing to share; Coop's own save | saves `coop_closed_1` to `_3` | Medium |
 | Co-op: sieges together (1.6.0) | `coop.siege.*` | the break-in menu on players' games; the besieger hold on Coop's server | Coop's own break-in, battle join, siege mission and assault start | – | High (relies on Coop's private code; not tried with two players) |
 | 15 RTS camera and command system (1.7.4) | `rts.camera.*`, `rts.command.*` | local UI and mission, on a machine with a player; only agents this machine runs | nothing sent: each player commands their own troops, which Coop's battle sync carries | `settings.ini` (personal) | Medium |
 | Battle performance log (1.7.4) | `general.perf_log`, `general.perf_profile` | every machine, in battles | not shared (each machine's own log) | – | Low |
@@ -255,8 +265,8 @@ Each feature has four items:
 New in 1.1.0: one channel for players' choices and for the numbers only the host's game keeps (DECISIONS CO10).
 
 - **Where it runs:** a player's game sends *requests*, which are choices (`gov.tax`, `gov.noble_tax`,
-  `food.requisition`, `food.slaughter`; `ammo.restock` until 1.4.0), and *queries*, which ask for a window's numbers
-  (`gov.state`, `food.state`, `war.state`). The authority checks each request against the hero who sent it and
+  `food.requisition`, `food.slaughter`, `recruit.access` since 1.7.6; `ammo.restock` until 1.4.0), and *queries*, which
+  ask for a window's numbers (`gov.state`, `food.state`, `war.state`, `recruit.access`). The authority checks each request against the hero who sent it and
   applies it, or answers the query. In single-player both run at once, inside the call.
 - **How state reaches both players:** in co-op each message is a tagged line `[snsnet:…]` of at most 256 characters
   in Coop's chat. A player's game sends it as a direct message with no recipient. On the Coop server the prefix on
@@ -403,6 +413,28 @@ mercenaries five times rarer (RE43).
   hide their requests; answers belong to the owner, so when a fief changes hands the new lord's answers (or the
   policy) apply.
 
+### Allow or deny lords in your fiefs (`recruit.lord_access.enabled`)
+
+New in 1.7.6 (DECISIONS RE45). The Clan screen's Fiefs page has Allow and Deny buttons, on the right below the
+governor, for all the clan's fiefs and for the selected one's town and villages; nothing is closed until the player closes
+it.
+
+- **Where it runs:** the rule "this place is closed to other clans" is asked on every machine wherever the recruiting
+  rights are asked (menus, the recruitment screen) and, on the authority, when a lord recruits, when the game counts the
+  volunteers he could get somewhere, and in a prefix on `RecruitmentCampaignBehavior.ApplyRecruitMercenary` for lords
+  and caravans in the tavern. The panel is a Gauntlet layer of its own over the Clan screen, local to the player.
+- **How state reaches both players:** the owner's game sends the choice as an SnsNet request (`recruit.access`, key = the
+  settlement or `*`, value `closed` or `open`); the authority takes it only from the leader of the clan that owns the
+  place. The owner's game shows it at once and reads the clan's choices back with the query of the same name; a game that
+  shows the other player's fief asks for that player's choices again, at most every 15 s. A joining player has them all
+  with the save. Volunteers and lords' parties reach the players through Coop as before.
+- **Save safety:** key `sns_fief_recruiting_v1`, format `v1;clan|settlement|C;…` (`*` for all fiefs). Without the mod the
+  string is ignored and everybody recruits everywhere again. An unreadable entry is skipped with a warning; the place is
+  then open.
+- **Co-op risk: Medium.** It needs Coop's chat like every request; without it a press says so in red and nothing changes.
+  Denied places see hardly any visits by lords, the realm's own included, so its armies refill elsewhere. The buttons have
+  not been used in a live co-op session yet.
+
 ### Cheaper recruits in your own fiefs (`recruit.own_fief.*`)
 
 - **Where it runs:** every machine (the same `PartyWageModel` decorator as the premium; deterministic).
@@ -472,6 +504,20 @@ CA17).
   off the walkable map (face -1); the engine then crashed (`TaleWorlds.Native.dll`, 0xc0000005 at offset 0x4fd478).
   Every search now starts only from valid land, and the refusals are counted in `sns.status`. The looter rules run on
   Coop's server, so there the crash would end the session for both players.
+
+### Lords keep running from players (`ai.fleeing.enabled`)
+
+New in 1.7.6 (see [campaign-ai](docs/features/campaign-ai.md), section 6, DECISIONS CA19).
+
+- **Where it runs:** authority. Postfixes on `DefaultMobilePartyAIModel.GetBestInitiativeBehavior` and on
+  `MobilePartyAi.CalculateFleePosition`, `GetFleeBehavior` and `GetDefendSettlementBehavior` (the last two private) change
+  the answer the game is about to use when a party runs from a human player's party, or from an army a player marches in.
+  Land only. Roads are asked of the map scene with the game's own arguments, into a path of our own, never from or to a
+  place off the walkable map (CA18). After its decision the party's `PathLastFace` is cleared, so it looks up its road
+  again before its next step, the way the game does when a target moves.
+- **How state reaches both players:** parties' movements come from Coop's server as before.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** Coop patches none of the four methods. On an error the game's own decision stands (one log line).
 
 ## 3. Arrow logistics (removed in 1.4.0)
 
@@ -765,9 +811,10 @@ cuts through up to three men per swing (DECISIONS SK37 to SK40).
 - **Co-op risk: Low.** Quest awards go to the hero Coop makes the main hero while it completes that player's quest,
   and tournament awards need Coop to raise the tournament-finished event on the server; both are read from Coop's
   source, not seen in a live session.
-- **Known gap (found 2026-12-14, not fixed):** in co-op, battles that the players fight in person give no victory XP,
-  while simulated ones do. Coop's server counts the casualties of a fought battle party by party, which doesn't raise
-  the side's casualty strength that the award is computed from (from its source and one session's log).
+- **Fixed in 1.7.6 (DECISIONS SK42):** in co-op, battles that the players fight in person gave no victory XP, while
+  simulated ones did. Coop's server records the casualties of a fought battle party by party, which doesn't raise the
+  side's casualty strength that the award was computed from. The award now uses the larger of that number and the
+  strength of the recorded losses.
 
 ### Companion and family XP ×5 (`skills.companion_xp.*`)
 
@@ -1319,6 +1366,32 @@ the AI's pickup search (`HumanAIComponent.SelectPickableItem`) calls; it read an
   item removals left the item listed is not known; if a co-op battle still crashes in `TaleWorlds.Native.dll`, the
   crash report shows whether it is the same place (offset 0x4c4730).
 
+## Co-op: parties near players react in time (`coop.map_reactions.*`)
+
+New in 1.7.6 (see [coop](docs/features/coop.md), DECISIONS CO35).
+
+- **Where it runs:** Coop's server only. Coop replaces the game's `Campaign.PartiesThink` with a round of its own, 100
+  parties at most every tenth of a second. A postfix on the same method then gives each active party within 30 map units
+  of a player's party on the map the game's own `MobilePartyAi.Tick`, on the same worker thread; the party's own timer
+  decides whether it is time for a decision, as in single-player. Players' parties are never offered a turn.
+- **How state reaches both players:** Coop's sync of party movement.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** Coop's own rules on who may think sit on `MobilePartyAi.Tick` itself and apply here too. If a
+  party's turn fails, it is left to Coop's round for the rest of the session and the log says so once.
+
+## Co-op: the server closes after the host (`coop.server_close.*`)
+
+New in 1.7.6 (see [coop](docs/features/coop.md), DECISIONS CO36).
+
+- **Where it runs:** only in a server process that a host's game started (Coop's `/coopowner` argument). It watches that
+  game's process and Coop's list of connected players once a second. Dedicated servers are left alone.
+- **How state reaches both players:** not needed; it acts only when nobody is connected. The save is made by Coop's
+  `IServerShutdownCoordinator`, the code behind its own save-and-stop, which also writes the players' `.json`.
+- **Save safety:** up to three saves, `coop_closed_1` to `_3`, the oldest replaced; no other save is touched. An ironman
+  campaign is saved under its own name.
+- **Co-op risk: Medium.** Three types of Coop's are found by name (checked against v0.1.8). If one is missing, or the save
+  fails three times, the server stays open, as without the feature, and the log and the server's window say why.
+
 ## 15. RTS camera and command system (`rts.camera.*`, `rts.command.*`)
 
 New in 1.7.4 (DECISIONS RT1-RT7): RTS Camera and RTS Camera Command System v5.5.5 by Li Zhenhuan (MIT licence), built
@@ -1394,7 +1467,10 @@ What that means for this mod:
 - The host's PC writes two logs, `ScarcityAndSteel_server.log` (the server) and `ScarcityAndSteel_client.log` (the
   host's own game); the other player's PC writes `ScarcityAndSteel_client.log`.
 - Keep each save's `.sav` and `.json` files together. Coop keeps the players' characters in the `.json`, and Steam
-  Cloud copies only the `.sav`.
+  Cloud copies only the `.sav`. To move a campaign to another PC use the setup's own step for it
+  ([README](README.md#moving-the-host-to-another-pc)).
+- Since 1.7.6 the server's window closes by itself once the host has quit and nobody is connected, after saving the
+  campaign as `coop_closed_1`, `_2` or `_3`.
 - Coop applies its own campaign difficulty at every start, from `Documents\Mount and Blade II
   Bannerlord\CoopData\mod-config.json` on the host's PC (created the first time you host). Its default
   `recruitmentDifficulty` is `VeryEasy`, which lets players recruit from two more of the game's six slots per notable

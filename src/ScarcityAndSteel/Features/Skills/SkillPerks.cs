@@ -24,6 +24,14 @@ namespace ScarcityAndSteel.Features.Skills
         private static readonly Dictionary<string, PerkObject> ById = new Dictionary<string, PerkObject>(StringComparer.Ordinal);
         private static Game _builtFor;
 
+        /// <summary>At the campaign's end, so nothing of it stays in memory (DECISIONS PF5).</summary>
+        internal static void Forget()
+        {
+            TiersBySkill.Clear();
+            ById.Clear();
+            _builtFor = null;
+        }
+
         /// <summary>The skill's tiers (empty for a skill without perks). Rebuilt once per game.</summary>
         public static IReadOnlyList<PerkTier> TiersOf(SkillObject skill)
         {

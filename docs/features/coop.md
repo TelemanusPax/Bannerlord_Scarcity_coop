@@ -34,6 +34,14 @@ copies on the other game stood still once it was gone, which was the freeze of t
 soldiers now leave items on the ground. Code: `src/ScarcityAndSteel/Features/Coop/CoopPickupGuardFeature.cs`; setting
 in the Coop area.
 
+1.7.6 brings two changes on the server. Parties near a player decide as often as in single-player again (DECISIONS CO35),
+one of the causes of the user's report that lords stood still while a large army walked up to them; where they then run
+to is the Campaign AI area's part ([campaign-ai](campaign-ai.md), section 6). And the server closes itself after the
+host has quit and everybody has left, after saving the campaign (DECISIONS CO36), at the request "no lingering background
+processes when Bannerlord is closed". Code: `src/ScarcityAndSteel/Features/Coop/MapReactionsFeature.cs`,
+`ServerCloseFeature.cs` and `src/ScarcityAndSteel.Core/Coop/ServerCloseRule.cs` (tests in
+`tests/ScarcityAndSteel.Tests/Coop/ServerCloseRuleTests.cs`); settings in the Coop area.
+
 ## What two players can do
 
 | Goal | How | Who builds it |
@@ -59,6 +67,8 @@ in the Coop area.
 | Troops that appear off the map (`coop.stray_spawns`, 1.7.0) | DECISIONS CO33. Every battle, every machine. When the place the game is about to give a soldier is within a metre of the scene's corner (0, 0) and outside the battle area, the soldier gets instead his side's reinforcement point for his troop's formation (the game's own spawn frame), or failing that the place a soldier of his side was last built on the map, or where one stands. The base game never builds troops there. Coop's reserves were sent there on the machine that takes a battle over: its fielding sets neither a place nor a formation, so the game asks the side's deployment plan, which that machine never made, and its centre is (0, 0). The engine then puts such a soldier on the nearest walkable ground it finds (in the autotest's scenes some 700 and 1,300 m from the corner), which in the user's siege was apparently out of the fight. Log: "[coop.stray_spawns] N soldier(s) the game would have put at the map's corner given their side's reinforcement point instead." In sieges, once a minute after deployment, when at least four in five of 20 or more attackers moved less than 2 m in that minute, the log says so, separately for the soldiers this machine runs (with how many of them wait at ladders or use engines, piles or ladders) and those another machine runs (at most 30 lines a battle): "[coop.stray_spawns] siege watch: ...". | `coop.stray_spawns.enabled` (true) |
 | AI soldiers leave items on the ground (`coop.pickup_guard`, 1.7.1) | DECISIONS CO34. Co-op battles only (field battles, sieges, sally-outs), decided by the host, on every machine. Each human soldier's AI gets the game's own switch, `HumanAIComponent.ForceDisablePickUpForAgent()`, when the soldier is built and, every 2 s, if his AI was made anew since (the game makes a new one when a soldier's controller changes, as in Coop's hand-over). The switch only stops the AI's search for weapons, arrows and shields on the ground and the walk to one: players pick things up as before, and the stone piles and siege engines are used through their own machines. No patch. Log at the start: "[coop.pickup_guard] co-op siege: AI soldiers leave items on the ground (N so far)."; at the end: "[coop.pickup_guard] co-op siege: ground pickups switched off for N AI soldier(s) (M after the start); pickups after: 0 by them, X by other AI soldiers, Y by players; Z stone(s) or fire pot(s) taken from the piles." The cost: AI soldiers don't re-arm from the ground in co-op battles (siege defenders have had 4x-8x their ammunition since 1.7.0). |
 | Player duels in tournaments (`towns.tournament_duels`, 1.5.0) | DECISIONS CO30. When two or more players enter the same tournament, round one becomes matches of two (eight for the game's field of 16, a format the game's own draw also produces by chance) and the players are drawn first, so the first two players meet in match one, the next two in match two, and an odd player out faces the first fighter drawn after them. The rest of the tournament is the game's own. Only with at least two players and an even field of four or more, and only while round one is still the empty round the game just built for that field; otherwise the game's draw stands. The log line: "[towns.tournament_duels] 2 players entered the tournament in <town>: round one is one against one and the players are drawn against each other." Single-player is unchanged (one player). `sns.status`: "co-op tournaments entered by two or more players open with one-against-one matches between the players". | `towns.tournament_duels.enabled` (true) |
+| Parties near players react in time (`coop.map_reactions`, 1.7.6) | DECISIONS CO35. In single-player the game offers every party a turn each frame, and the party's own timer makes that a new decision every 5 to 10 in-game minutes. Coop's server visits 100 parties at most every tenth of a second, in turn, so each party of a campaign decides once every one to two seconds: two hours and more of campaign time on fast-forward (measured: 2.1 to 3.3 hours between two decisions of a lord being chased). After Coop's round, every party within the distance of a player's party on the map now gets the game's own turn (`MobilePartyAi.Tick`) again; its timer still decides whether that is a decision. That goes for lords, caravans, villagers and bandits, so those who hunt players react as quickly too. | `coop.map_reactions.enabled` (true), `coop.map_reactions.distance` (30 map units, 10-100) |
+| The server closes after the host (`coop.server_close`, 1.7.6) | DECISIONS CO36. Only in a server that a host's game started (Coop passes it that game's process id). While the host's game runs, or anybody is connected, nothing happens, so a friend can play on after the host has left. Host quit and nobody connected: half a minute later it saves the campaign as `coop_closed_1`, `_2` or `_3` through Coop's own save-and-stop, then quits. Host's game crashed, or the friend was the last to leave: it waits the minutes of the setting first, so people can come back. Somebody connects: it stays. Nobody ever played: it quits without saving. The save fails three times: it stays open and says so in its window and log. | `coop.server_close.enabled` (true), `coop.server_close.wait_minutes` (10, 1-120) |
 
 ## Where each part runs
 
@@ -73,6 +83,8 @@ in the Coop area.
 | Besiegers still assault: prefix on Coop's `ConversationPartyHold.TryEngage` (found by name, 1.6.0) | Coop's server, where it holds parties. If the method can't be found the log says so once and the besiegers stay held as before. |
 | Troops off the map: a prefix on the game's `Mission.SpawnAgent` and the siege watch (`StraySpawnLogic`), 1.7.0 | Every machine, in field battles, sieges and sally-outs, for every soldier it builds (Coop builds a copy of another machine's soldier where that machine says, so the prefix leaves it alone). Coop's two postfixes on `SpawnAgent` announce the soldier after it is built, at the place the prefix gave. |
 | Player duels: prefix on the game's `TournamentBehavior.FillParticipants` (1.5.0) | Acts only on the authority: Coop's server for a shared tournament (Coop builds the bracket there with the game's own `CreateTournamentTree` and `FillParticipants`), or single-player, where there is one player and nothing changes. Players are told apart with Coop's `HeroExtensions.IsPlayerHero` (by reflection, the recruiting rights' lookup). The game then fills the new round one in the order the prefix leaves. |
+| Parties near players react in time: a postfix on the game's `Campaign.PartiesThink`, 1.7.6 | Coop's server only, on the worker thread the game runs that step on. Coop's own prefix on the same method runs its round first. An error in one party's turn leaves that party to Coop's round and is logged once. |
+| The server closes after the host, 1.7.6 | Coop's server only, checked once a second on its main thread. No patch. Coop's list of connected players and its save-and-stop are found by name (reflection); without them the server stays open, as before, and the log says so. |
 
 ## How state reaches both players
 
@@ -89,6 +101,9 @@ own fighter, as for every shared tournament.
 Co-op sieges (1.6.0) send nothing of ours. The break-in option is a menu condition on the player's own game; what
 follows is Coop's own break-in, join and mission start. Not holding the besieging lord is a decision on the server,
 which owns the AI; the lord's assault then reaches the players through Coop's assault start, as any assault does.
+
+The two server features of 1.7.6 send nothing of ours. Where parties go reaches the players through Coop's own movement
+sync, and the closing save is an ordinary Coop save of the whole campaign.
 
 ## When a march ends (1.3.0, DECISIONS CO24–CO29)
 
@@ -119,6 +134,10 @@ loads as before, and its next tournament that two players enter opens with their
 
 Co-op sieges (1.6.0) save nothing: a menu condition and a hold that is skipped. A campaign saved with 1.5.0 (PreDef)
 loads as before and gets both settings at their default, on.
+
+The server's closing (1.7.6) writes an ordinary co-op save (`.sav` and Coop's `.json`) under its own three names, so no
+save of the player's is replaced; an ironman campaign is saved under its own name, the only one it has. Quicker decisions
+save nothing.
 
 ## Co-op risks and limits
 
@@ -158,6 +177,11 @@ loads as before and gets both settings at their default, on.
   as a player there (logged once) and the tournament uses the game's own draw.
 - The draw follows what Coop v0.1.8 does with a shared tournament (its server draws the bracket with the game's own
   methods), read from Coop's source; not yet seen in a two-player session.
+- Quicker decisions (1.7.6) cost the server a little time per party near a player; the tests had at most 47 of them at
+  once. They work for everybody: a stronger lord near you also sees his chance sooner.
+- The server closes itself only when it can count the players and Coop's save is done. It can't tell a short break from
+  the end of the session: if the host quits and comes back, hosting again offers the newest save,
+  `coop_closed_N`. To keep the server running without the host's game, switch `coop.server_close.enabled` off.
 
 ### After *join clan*: places that assume each player leads their own clan (CO19)
 
@@ -203,6 +227,9 @@ Two players on the map, not at war, neither in an army. "B" follows, "A" leads.
 | (1.6.0) A player besieges a town; B arrives at it. | B's "Break in" and "Assault the siege camp" stay greyed out as before (a player among the besiegers). |
 | (1.7.0) A and B defend a siege assault together; when the attackers' reserves are coming in, B quits the game (or loses the connection). | On A's machine the attackers' later reserves come onto the field at their reinforcement point and join the assault; none stand still away from the fight. A's log: "[coop.stray_spawns] N soldier(s) the game would have put at the map's corner given their side's reinforcement point instead." If the attackers on the ladders stop, A's log has "[coop.stray_spawns] siege watch: ..." lines a minute apart. Both run `ScarcityAndSteel-CrashReport.exe` (B before starting the game again) and send its zips. |
 | (1.7.1) A and B defend a siege assault together, then fight a field battle together. | Neither game crashes. At each battle's start both logs have "[coop.pickup_guard] co-op siege: AI soldiers leave items on the ground (N so far)." ("co-op battle" for the field battle), and at its end "... ground pickups switched off for N AI soldier(s) ...; pickups after: 0 by them ...". Arrows, javelins and dropped weapons stay on the ground unless a player takes them; the defenders still throw stones and fire pots from the piles. If a game crashes anyway, both run `ScarcityAndSteel-CrashReport.exe` 1.0.1 (the player whose game crashed before starting the game again) and send the zips. |
+| (1.7.6) The host walks a large army at an enemy lord with a few dozen men, at normal speed and on fast-forward. | The lord turns away at about 9 map units and keeps running; both players see the same. See also rows 21-24 of the [campaign AI checklist](campaign-ai.md#playtest-checklist). |
+| (1.7.6) Play a while together. The host quits the game first, the friend a few minutes later. | While the friend plays nothing changes. About ten minutes after the friend left, the server's window saves ("Saving as coop_closed_1, then closing.") and closes. |
+| (1.7.6) The friend leaves first, then the host quits. | The server's window saves and closes about half a minute later. Hosting again: `coop_closed_1` is the newest save, and it holds everything up to the end. |
 
 ## Decisions
 
@@ -222,3 +249,5 @@ Two players on the map, not at war, neither in an army. "B" follows, "A" leads.
 | Soldiers the game would build at the map's corner get their side's reinforcement point; a siege watch logs stalled attackers (CO33, 1.7.0). | The user's report of attackers frozen after a player's game crashed in a co-op siege. The game's log showed reserves sent to (0, 0), outside the walkable area, after the hand-over, while Coop's log showed the battle still running. The place is fixed before the soldier is built because the engine moves a soldier built there at once, to ground of its own choosing (the first version moved soldiers found at the corner and never acted: the autotest showed none stays there). It uses the game's own reinforcement point and touches only soldiers the base game never builds there. The ladder freeze could not be reproduced on one PC (it needs a player's game to leave a running siege battle), so the watch is there to show what the next one looks like, counting apart the soldiers another machine runs, whose movement only copies that machine's. |
 | In co-op battles the AI soldiers don't pick up items from the ground, through the game's own switch for it (CO34, 1.7.1). | The friend's crash report from the co-op siege: an access violation in the engine's box search for items near a soldier, which only the AI's pickup search calls, reading an item that was already gone. Coop removes and re-creates items on the ground and takes back pickups it cannot match (43 in the two minutes before the crash); the mod touches none. Which removal left the item listed is unknown, so the search that read it is switched off in co-op, where Coop was taking most of those pickups back anyway. |
 | Co-op sieges, besiegers still assault: Coop's party hold is skipped for a player inside the settlement the party besieges (CO32). | The hold froze the besieging lord's AI, where the game decides assaults, for as long as a player who broke in waited inside, and it let only one player hold the lord. Found in Coop's source and the game's code; not seen in play. |
+| Parties near players get the game's own turn to decide every frame again; the rest of the map keeps Coop's round (CO35, 1.7.6). | The user's report: lords "just staying still and letting me catch them". Measured on a Coop server with a copy of the user's campaign, see COMPATIBILITY.md. Only the parties players can see need it; giving all of them a turn would undo the saving Coop's round was made for. |
+| The server saves through Coop and closes itself once the host has quit and everybody has left (CO36, 1.7.6). | The user's request for no lingering processes. Coop's own save-and-stop writes the players' file too and refuses new joins while it saves; ending the process from outside would lose whatever was played since the last save. |

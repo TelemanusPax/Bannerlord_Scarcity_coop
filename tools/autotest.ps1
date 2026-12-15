@@ -39,6 +39,9 @@
   Coop keeps time paused without a player, and the harness sets it running through Coop's own time control. The
   server is not listed (every -CoopServer run passes /coopvisibility None). Add -NoStoryMode when the save was made
   without StoryMode (co-op saves are).
+  With -CloseServer (and -CoopServer -LoadSave NAME) the run checks that the server closes after the host
+  (/sns_autotest_close): a hidden stand-in plays the host's game, "a friend" plays on, leaves, comes back and leaves,
+  then the server must save and quit by itself. Its save and session are copied to %TEMP%\sns_autotest_closed.
   Before every run the script fingerprints each file in the game's save folder (and, for -LoadSave and -CoopServer
   runs, copies them aside); afterwards it compares them, puts back any file the run changed or deleted, deletes the
   copies it made and lists any other new file.
@@ -76,6 +79,15 @@
   -NoRts keeps the built-in RTS camera and command system off (DECISIONS RT1); -Vanilla already does.
   -Capture checks who gets a castle that a mercenary player takes (DECISIONS SG10): a siege won by a player's party alone,
   and one won with a lord of the kingdom in the camp. Every run lists the castles and towns that players own or took last.
+  -Chase walks a player's party, made much stronger than the lord, at enemy lords on the map and measures whether and how
+  soon they run and whether they keep running (DECISIONS CO35, CA19): on a Coop server as Coop does it, with the quicker
+  turns alone and with all of the mod's help, in single-player without and with it. -ChaseQuick runs only the last kind.
+  -Recruit checks whether other clans recruit in a player's fiefs only while the player lets them (DECISIONS RE45): at once
+  through the game's own recruiting, then with half of -Days allowed and half denied while the campaign runs by itself.
+  -Victory checks the skill XP for a battle that players fight themselves in co-op (DECISIONS SK42, only with -CoopServer):
+  its losses are recorded the way Coop does it, then once more the way the game counts a battle it resolves itself.
+  -Leaks (single-player, with or without -WithCoop) leaves the campaign for the main menu after the days and checks that
+  nothing of it is left in the mod's memory (DECISIONS PF5).
   With -WithCoop it measures Coop loaded outside a session. The graphics are lowered as for every run, so the numbers
   are for comparing runs, not the frame rate on your settings.
 #>
@@ -96,6 +108,12 @@ param(
     [switch]$Profile,
     [switch]$NoRts,
     [switch]$Capture,
+    [switch]$Chase,
+    [switch]$ChaseQuick,
+    [switch]$Recruit,
+    [switch]$Victory,
+    [switch]$Leaks,
+    [switch]$CloseServer,
     [int]$TimeoutMinutes = 75,
     [switch]$KeepGraphics,
     [switch]$RestoreGraphics,
@@ -184,6 +202,17 @@ if ($Vanilla) { $gameArgs += '/sns_autotest_vanilla' }
 if ($Profile) { $gameArgs += '/sns_autotest_profile' }
 if ($NoRts) { $gameArgs += '/sns_rts_off' }
 if ($Capture) { $gameArgs += '/sns_autotest_capture' }
+if ($Chase) { $gameArgs += '/sns_autotest_chase' }
+if ($ChaseQuick) { $gameArgs += '/sns_autotest_chase_quick' }
+if ($Recruit) { $gameArgs += '/sns_autotest_recruit' }
+if ($Victory) { $gameArgs += '/sns_autotest_victory' }
+if ($Leaks) { $gameArgs += '/sns_autotest_leaks' }
+$hostSignal = $null
+if ($CloseServer) {
+    if (-not $CoopServer -or -not $LoadSave) { throw '-CloseServer needs -CoopServer and -LoadSave.' }
+    $hostSignal = Join-Path $env:TEMP ('sns_autotest_host_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt')
+    $gameArgs += @('/sns_autotest_close', "/sns_autotest_close_signal:$hostSignal")
+}
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
 
 # The save folder before the run: every file's size and hash, and for -LoadSave / -CoopServer runs a copy of each, so a
@@ -269,7 +298,15 @@ public static class SnsGameNotice {
 
 $graphicsLowered = $false
 $p = $null
+$hostStandIn = $null
 try {
+    if ($CloseServer) {
+        # Plays the host's game: it ends with the exit code written into the signal file, or after the run's time limit.
+        $wait = "`$end = (Get-Date).AddMinutes($waitMinutes); while ((Get-Date) -lt `$end -and -not (Test-Path -LiteralPath '$hostSignal')) { Start-Sleep -Milliseconds 200 }; exit [int](Get-Content -LiteralPath '$hostSignal' -ErrorAction SilentlyContinue)"
+        $hostStandIn = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-EncodedCommand', [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($wait))) -WindowStyle Hidden -PassThru
+        $gameArgs = @('/coopowner', $hostStandIn.Id) + $gameArgs
+        "Host's game: a stand-in (process $($hostStandIn.Id)) that ends when the check says so."
+    }
     if (-not $KeepGraphics -and (Test-Path -LiteralPath $engineConfig)) {
         New-Item -ItemType Directory -Path $graphicsBackup -Force | Out-Null
         foreach ($name in 'engine_config.txt', 'BannerlordConfig.txt') {
@@ -317,10 +354,26 @@ try {
     }
     "Game exited after $([int]((Get-Date) - $started).TotalMinutes) minutes with code $($p.ExitCode)."
 } finally {
+    if ($hostStandIn -and -not $hostStandIn.HasExited) { Stop-Process -Id $hostStandIn.Id -Force -ErrorAction SilentlyContinue }
+    if ($hostSignal -and (Test-Path -LiteralPath $hostSignal)) { Remove-Item -LiteralPath $hostSignal -Force }
     if ($graphicsLowered) {
         if ($p -and -not $p.HasExited) { "Graphics: the game is still running, so your settings stay copied in $graphicsBackup; the next run or -RestoreGraphics puts them back." }
         else { Restore-UserGraphics 'the run is over' }
     }
+}
+if ($CloseServer) {
+    # What the closing server saved, kept aside for a run that loads it (-LoadSave): the campaign and Coop's session.
+    $closed = @(Get-ChildItem -LiteralPath $saveDir -File -Filter 'SnsAutotest_closed_*')
+    $keep = Join-Path $env:TEMP 'sns_autotest_closed'
+    if (Test-Path -LiteralPath $keep) { Remove-Item -LiteralPath $keep -Recurse -Force }
+    New-Item -ItemType Directory -Path $keep -Force | Out-Null
+    foreach ($file in $closed) {
+        Copy-Item -LiteralPath $file.FullName -Destination $keep
+        "Saved by the closing server: $($file.Name), $([Math]::Round($file.Length / 1KB)) KB."
+    }
+    $names = @($closed | ForEach-Object { $_.Name })
+    if ($names -contains 'SnsAutotest_closed_1.sav' -and $names -contains 'SnsAutotest_closed_1.json') { "CLOSE CHECK: the campaign and its co-op session were saved (copies in $keep)." }
+    else { 'CLOSE CHECK FAILED: the closing server left no complete save.' }
 }
 foreach ($copy in $saveCopies) {
     if (Test-Path -LiteralPath $copy) {

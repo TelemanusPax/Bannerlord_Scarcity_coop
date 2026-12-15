@@ -1,7 +1,8 @@
 namespace ScarcityAndSteel.Core.Settings
 {
     // Owner: co-op march package (docs/features/coop.md, decisions CO11-CO19), co-op sieges (CO31-CO32), the reserve
-    // repair (CO33) and the pickup guard (CO34).
+    // repair (CO33), the pickup guard (CO34), parties near players reacting in time (CO35) and the server that closes after
+    // the host (CO36).
     // Co-op uses the host's settings.
     public static partial class K
     {
@@ -14,6 +15,10 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CoopSiegeFreeBesiegers = "coop.siege.free_besiegers";
         public const string CoopStraySpawns = "coop.stray_spawns.enabled";
         public const string CoopPickupGuard = "coop.pickup_guard.enabled";
+        public const string CoopMapReactions = "coop.map_reactions.enabled";
+        public const string CoopMapReactionsDistance = "coop.map_reactions.distance";
+        public const string CoopServerClose = "coop.server_close.enabled";
+        public const string CoopServerCloseWait = "coop.server_close.wait_minutes";
     }
 
     public static partial class SettingsCatalog
@@ -64,6 +69,23 @@ namespace ScarcityAndSteel.Core.Settings
                 "piles on the walls. The game's own search for something to pick up crashed a player's game in a co-op " +
                 "siege: it read an item that had already been taken off the ground, while Coop was removing, re-creating " +
                 "and taking back items to keep both players' battles the same. Off lets them pick up again, as in single-player.");
+            Bool(a, K.CoopMapReactions, true, "Map: parties near players react in time",
+                "Co-op only, decided by the host. Coop lets each party on the map think only once every second or two, which is " +
+                "up to a few hours of campaign time on fast-forward. Lords then stood still while a large army walked up to them, " +
+                "or ran a short way and stopped. With this on, lords, caravans, villagers and bandits near a player decide as " +
+                "often as in single-player: they run from an army they can't beat and keep running, and they give chase as quickly.");
+            Float(a, K.CoopMapReactionsDistance, 30f, 10f, 100f, "Map: distance from players",
+                "How near (map units) to a player's party that applies. Lords notice an enemy at 9; towns are about 50 apart. " +
+                "Higher covers more of the map and makes the host's server work harder.");
+            Bool(a, K.CoopServerClose, true, "Host: the server closes after you",
+                "Co-op only, on the host's PC. Coop runs the campaign in a second Bannerlord window, the server, and leaves it " +
+                "running when you close your own game. With this on the server saves and closes by itself when your game is " +
+                "closed and nobody is connected: half a minute after you quit, or after the wait below when your game crashed " +
+                "or your friend was the last to leave, so whoever it was can come back. The save is called coop_closed_1, 2 or 3, " +
+                "the oldest being replaced. If it can't save, the server stays open and says so.");
+            Int(a, K.CoopServerCloseWait, 10, 1, 120, "Host: minutes the server waits",
+                "How long the empty server waits after the host's game crashed, or after a friend who was playing on without " +
+                "the host has left, before it saves and closes.");
         }
     }
 }

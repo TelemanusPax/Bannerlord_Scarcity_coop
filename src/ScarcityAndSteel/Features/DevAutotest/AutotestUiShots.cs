@@ -19,8 +19,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
 {
     /// <summary>
     /// /sns_autotest_ui: before the day soak, opens the mod's windows one after another on the campaign map (the
-    /// Governance window's settlement and realm pages, the skill tree, the party screen, and the recruitment screen and the arena's tournament list in a town the main
-    /// party is moved into) and saves a screenshot of each next to the log (sns_ui_*.png), so a run shows the layouts without anyone clicking. A window
+    /// Governance window's settlement and realm pages, the skill tree, the party screen, the recruitment screen and the arena's tournament list in a town the main
+    /// party is moved into, and the Clan screen's Fiefs page with the recruiting panel) and saves a screenshot of each next to the log (sns_ui_*.png), so a run shows the layouts without anyone clicking. A window
     /// that fails to open logs an error, which fails the run like any other; so does a failed check of the tournament list (AutotestArenaPanel).
     /// </summary>
     internal sealed class AutotestUiShots
@@ -100,6 +100,25 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Add("trade_close", AutotestTradePanel.Close, 2, false);
             Add("trade_gone", AutotestTradePanel.CheckGone, 0.5, false);
             Add("town_leave", LeaveTown, 2, false);
+            // Who recruits in the clan's fiefs (RE45), on the Clan screen's Fiefs page.
+            Add("fiefs_give", AutotestFiefPanel.GiveFiefs, 1, false);
+            Add("fiefs_open_screen", AutotestFiefPanel.OpenClanScreen, 3, false);
+            Add("fiefs_page", AutotestFiefPanel.ShowFiefs, 1, false);
+            Add("fiefs_town", AutotestFiefPanel.SelectTown, 1, false);
+            Add("fiefs_open", AutotestFiefPanel.CheckOpen, 0.5, true);
+            Add("fiefs_deny_all", AutotestFiefPanel.DenyAll, 1, false);
+            Add("fiefs_denied", AutotestFiefPanel.CheckDenied, 0.5, true);
+            Add("fiefs_allow_one", AutotestFiefPanel.AllowFirst, 1, false);
+            Add("fiefs_mixed", AutotestFiefPanel.CheckMixed, 0.5, true);
+            Add("fiefs_castle_select", AutotestFiefPanel.SelectCastle, 1, false);
+            Add("fiefs_castle", AutotestFiefPanel.CheckCastle, 0.5, true);
+            Add("fiefs_members", AutotestFiefPanel.ShowMembers, 1, false);
+            Add("fiefs_members_page", AutotestFiefPanel.CheckGone, 0.5, true);
+            Add("fiefs_back", AutotestFiefPanel.ShowFiefs, 1, false);
+            Add("fiefs_allow_all", AutotestFiefPanel.AllowAll, 1, false);
+            Add("fiefs_allowed", AutotestFiefPanel.CheckAllowed, 0.5, false);
+            Add("fiefs_close", AutotestFiefPanel.CloseClanScreen, 2, false);
+            Add("fiefs_gone", AutotestFiefPanel.CheckGone, 0.5, false);
             Log.Info("[autotest] UI shots: " + _steps.Count + " step(s) in " + (settlement?.Name?.ToString() ?? "no town") + ", saving to " + folder);
         }
 

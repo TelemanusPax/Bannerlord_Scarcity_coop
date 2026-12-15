@@ -92,6 +92,32 @@ namespace ScarcityAndSteel.Tests.Setup
             Assert.Null(ModuleFiles.ParseSubModule("not xml"));
         }
 
+        [Theory]
+        [InlineData("v1.5.6", "v1.5.7", -1)]
+        [InlineData("v1.5.7", "v1.5.7", 0)]
+        [InlineData("v1.5.10", "v1.5.7", 1)]
+        [InlineData("v1.6.0", "v1.5.7", 1)]
+        [InlineData("e1.9.0", "v1.5.7", 1)]
+        public void Game_versions_compare_as_numbers(string a, string b, int expected)
+        {
+            Assert.Equal(expected, Math.Sign(ModuleFiles.CompareVersions(a, b).Value));
+        }
+
+        [Fact]
+        public void An_unreadable_version_compares_to_nothing()
+        {
+            Assert.Null(ModuleFiles.CompareVersions(null, "v1.5.7"));
+            Assert.Null(ModuleFiles.CompareVersions("v1.5.7", "latest"));
+        }
+
+        [Fact]
+        public void Only_dated_backups_beyond_the_newest_are_old()
+        {
+            var names = new[] { "20261208-200000", "20261210-090000", "mine", "20261209-101010", "20261214-230000", "20261209-10101", "2026120x-101010" };
+            Assert.Equal(new[] { "20261208-200000" }, FileManifest.OldBackups(names, 3));
+            Assert.Empty(FileManifest.OldBackups(names, 4));
+        }
+
         [Fact]
         public void Manifest_compare_finds_missing_changed_and_extra_files_and_ignores_markers()
         {
