@@ -208,7 +208,7 @@ if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { throw 'Ste
 
 # Earlier runs' screenshots and crash reports go. Coop's crash reporter writes a report whenever a game is stopped by
 # force; a test's reports get a folder of their own (COOP_CRASH_OUTPUT, below) instead of the player's Documents.
-Get-ChildItem -LiteralPath $logDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'sns_ui_*.png' -or $_.Name -eq 'sns_world.txt' } | Remove-Item -Force
+Get-ChildItem -LiteralPath $logDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'sns_ui_*.png' -or $_.Name -like 'sns_recruits_*.txt' -or $_.Name -eq 'sns_world.txt' } | Remove-Item -Force
 $crashReports = Join-Path $env:TEMP 'sns_autotest_crash_reports'
 if (Test-Path -LiteralPath $crashReports) { Remove-Item -LiteralPath $crashReports -Recurse -Force }
 

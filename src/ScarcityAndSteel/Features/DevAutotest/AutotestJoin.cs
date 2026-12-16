@@ -29,7 +29,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// one from the character creation that Coop opens), and checks what a player depends on: the host's settings apply, the mod's own messages reach the server and come back, a choice about the
     /// clan's fiefs arrives there, the party walks where it is sent and time runs for both. With /sns_autotest_battles:N it
     /// also fights N real co-op battles (<see cref="AutotestBattles"/>). After the days it breaks into a besieged town
-    /// (<see cref="AutotestBreakIn"/>). Then it quits as a player does.
+    /// (<see cref="AutotestBreakIn"/>), visits a tournament and buys recruits (<see cref="AutotestRecruits"/>). Then it quits
+    /// as a player does.
     /// The server (/sns_autotest_serve, <see cref="AutotestServe"/>) must see it come and go in Coop's own list of players,
     /// save and close.
     /// </summary>
@@ -66,6 +67,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Comparing2,
             BreakingIn,
             Visiting,
+            Recruiting,
             Comparing3,
             Done
         }
@@ -113,7 +115,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (!string.IsNullOrEmpty(signal)) File.WriteAllText(signal, "joining");
                 SnsNet.StateReceived += (topic, key) =>
                 {
-                    if (topic == AutotestServe.StateTopic || topic == AutotestBesieger.Topic || topic == WarState.QueryTopic) _answer = topic;
+                    if (topic == AutotestServe.StateTopic || topic == AutotestBesieger.Topic || topic == AutotestRecruits.Topic || topic == WarState.QueryTopic) _answer = topic;
                 };
                 return null;
             }
@@ -316,6 +318,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 case Step.Visiting:
                     if (!AutotestPrizes.Tick(campaign, party)) return false;
                     SetSpeed(campaign, 0);
+                    Next(Step.Recruiting, null);
+                    return false;
+
+                case Step.Recruiting:
+                    if (!AutotestRecruits.Tick(campaign, party)) return false;
+                    SetSpeed(campaign, 0);
                     Next(Step.Comparing3, null);
                     return false;
 
@@ -505,6 +513,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             SnsNet.OnQuery(StateTopic, Describe);
             SnsNet.OnQuery(BattleTopic, PrepareBattle);
             SnsNet.OnQuery(AutotestBesieger.Topic, AutotestBesieger.Answer);
+            SnsNet.OnQuery(AutotestRecruits.Topic, AutotestRecruits.Answer);
         }
 
         /// <summary>The answer this game has had to a question, split into its values; empty when none came yet.</summary>

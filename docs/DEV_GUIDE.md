@@ -205,8 +205,10 @@ day soak; the days are counted after them.
   compares itself with the server (settings, clock, men, place, number of parties), uses the mod's own messages (war
   ledger, closing and opening the clan's fiefs to other recruiters), walks on the map, fights `-Battles` field battles
   as a co-op player with the same checks as in single-player, lets `-Days` pass, breaks into a besieged town, reads
-  Coop's tournament menu, and quits. The server must then save and close by itself (CO36). Both logs are in the report.
-  It needs about 12 GB of memory and 8 minutes. What it can't do is play two people: there is one player, so nothing
+  Coop's tournament menu, compares the recruits of every place in the world with the server's, buys three (in
+  Middle-earth in a castle), and quits. `sns_recruits_player.txt` and `sns_recruits_server.txt` beside the log show who
+  waits where. The server must then save and close by itself (CO36). Both logs are in the report.
+  It needs about 12 GB of memory and 8 minutes (with TAOM about 18 GB; add `-Taom -Patience 5`). What it can't do is play two people: there is one player, so nothing
   that needs a second person's game (battle lag, both in one battle, duels, hand-overs) is covered.
 * `-Leaks` (`/sns_autotest_leaks`, DECISIONS PF5, single-player with or without `-WithCoop`): after the days the campaign is
   left for the main menu, and every static field of the mod's assemblies is followed; anything that still leads to the
@@ -238,8 +240,8 @@ day soak; the days are counted after them.
 
 ### Co-op setup (ScarcityAndSteel-Setup.exe)
 
-What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST13 and ST15–ST20, and ME2 and ME3 for
-`ScarcityAndSteel-MiddleEarth-Setup.exe`, which is the same program for the other edition. Everything below holds for both.
+What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST13 and ST15–ST20, and ME2, ME3, ME12 and
+ME13 for `ScarcityAndSteel-MiddleEarth-Setup.exe`, which is the same program for the other edition. Everything below holds for both.
 
 * `dotnet build ScarcityAndSteel.sln -c Release` builds the mod, then the setup: it zips the staged module
   (`artifacts\module\ScarcityAndSteel`) into the exe and copies the exe to `artifacts\setup`. The banner's
@@ -269,9 +271,11 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   `bin\Win64_Shipping_Client\Version.xml`, empty `Bannerlord.exe` and `steam_api64.dll` files and the official
   modules' `SubModule.xml` files. A Workshop duplicate is `steamapps\workshop\content\261550\<item>\SubModule.xml`
   in any library.
-* `tools/dev/test-setup-middle-earth.ps1 -CoopZip <zip> -CompatZip <TAOM.CoopCompat zip>` does the same for the other exe:
-  TAOM missing, half installed, too old and too new, the terrain quality, the co-op module, the module order the game gets,
-  the clean-up and a campaign moved to another PC. No file of TAOM is needed: the modules are made up. Both scripts need a
+* `tools/dev/test-setup-middle-earth.ps1 -CoopZip <zip> -CompatZip <TAOM-Tools-Source zip>` does the same for the other exe
+  (49 checks): TAOM missing, half installed, changed, too old and too new, its download with lost connections, expired
+  addresses, a busy server and a new build in the middle, the terrain quality, the co-op module, the module order the game
+  gets, the clean-up and a campaign moved to another PC. No file of TAOM is needed: the modules are made up, and
+  `taom-test-server.cs` stands in for its makers' server (hidden option `--taom-server <address on this PC|none>`). Both scripts need a
   setup that is newer than the released ones they make up; with an unchanged version build it with
   `-p:ModuleVersion=<a higher one>` into a folder of its own.
 * Setup unpacks into `Modules\.sns-setup-temp` and swaps module folders by renaming (DECISIONS ST5). A finished run
@@ -289,8 +293,7 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   and SHA-256) and write its file list with
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/release-manifest.ps1 -Zip <zip> -Version <vX> -OutFile src/ScarcityAndSteel.Setup/Payload/coop-<vX>.sha256`,
   and point the `EmbeddedResource` in `Setup.props` and `SetupCoreTests` at it. `TAOM.CoopCompat` works the same way
-  (`-Name TAOM.CoopCompat -Folder TAOM.CoopCompat`, `Core/TaomPins.cs`); its version must be TAOM's. A new version of TAOM
-  itself is only a number and the launcher's checksum in `TaomPins.cs`, after `autotest.ps1 -Taom -World` and the tests. A new game version: `Pins.GameVersion` and
+  (`-Name TAOM.CoopCompat -Folder TAOM.CoopCompat`, `Core/TaomPins.cs`); its version must be TAOM's. A new version of TAOM: the section after this one. A new game version: `Pins.GameVersion` and
   the module's `SubModule.xml` (a unit test keeps them in step).
 * Releasing a change (DECISIONS ST13). Players get the mod only through the setup exe. After any change to the mod,
   raise the version in both `Directory.Build.props` (`ModuleVersion`) and `module/ScarcityAndSteel/SubModule.xml`
@@ -302,6 +305,31 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   mod files.
 * `tools/deploy.ps1` replaces a module folder that setup installed (`.sns-setup`), and setup replaces a dev deploy
   whose files differ from its own copy.
+
+### A new version of TAOM
+
+TAOM's makers publish only their newest build, and it changes every few weeks, so this comes up often. Nothing of TAOM may
+get into this repository or the exe (DECISIONS ME3).
+
+1. **Get it** through the Middle-earth setup's `--check` and a run in the app's Terminal panel: it compares the installed files
+   with the list on TAOM's server and fetches what differs. Its log (`%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`) has
+   the build's name, size and *fingerprint*, the checksum over the list of its files.
+2. **Get the matching `TAOM.CoopCompat`**: it fits only TAOM's version of the same number. TAOM's makers publish it inside
+   `TAOM-Tools-Source-<version>.zip` of <https://github.com/haterade22/TAOM-CoopTools-Releases/releases>, folder
+   `TAOM-Tools-Source/compat`. Without one for the new version, stay with the old TAOM.
+3. **Look at what changed for this mod:** `check-patches.ps1` (a method of TAOM that this mod changes and that has gone is
+   logged by name, see `TaomMethods`), then `autotest.ps1 -Days 2 -Taom -World` and compare `sns_world.txt` with the last
+   one: new peoples and troops, rules that TAOM now answers itself, methods that both mods patch. A system that TAOM has
+   gained and this mod has too goes to TAOM: `Settings/Editions.cs`, and a line in docs/features/middle-earth.md.
+   New troop trees may need new armies: `ArmyTemplates.MiddleEarth.cs`.
+4. **Test it in co-op:** a campaign with `-MakeSave`, then `-Join` with it (above).
+5. **Update the pins** in `src/ScarcityAndSteel.Setup/Core/TaomPins.cs`: `Version`, `BuildFingerprint`, `Compat` (address, size,
+   SHA-256, folder), `Gigabytes`, and the launcher; write the module's file list with `release-manifest.ps1` (as for Coop);
+   then `$pinned` in `test-setup-middle-earth.ps1`, section 1 of this guide, and the versions in the README.
+
+A setup with the old pins goes on working after TAOM's server has moved on. Somebody without TAOM gets the new build, and
+somebody with the old one is asked. With the new one setup says that it was made for the other version, and starts the game
+without `TAOM.CoopCompat`, which wouldn't fit.
 
 ### Crash report (ScarcityAndSteel-CrashReport.exe)
 

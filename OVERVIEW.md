@@ -8,6 +8,9 @@ campaigns like a real commander. Every feature has an on/off switch and every nu
 21 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
 bundled).
 
+**Two worlds, two setups (since 1.9.0):** the same mod plays in Calradia and, beside *Tales from the Age of Men* (TAOM, the
+overhaul by Haterade and Team TAOM), in Middle-earth. Each world has its own setup exe; see "Middle-earth" below.
+
 **Status (2026-12-15):** version **1.8.0**, mod build ea2fe0aa, with Coop v0.1.9. Players get it only through
 `artifacts\setup\ScarcityAndSteel-Setup.exe`. The game runs are automated, since 1.8.0 with a co-op player too; most
 features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing status".
@@ -37,13 +40,28 @@ features that need two people have never been tried on purpose: see COMPATIBILIT
 
 Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 
+## Middle-earth (1.9.0)
+
+The mod sees at start-up whether TAOM is loaded (`GameWorld.MiddleEarth`). Nearly everything in the table above then works in
+TAOM's world too; docs/features/middle-earth.md goes through it feature by feature, and the README has it for players.
+
+- **TAOM goes first** where both change the same thing (`Settings/Editions.cs`): cleave, settlement culture, reunifying the
+  Empire, the culture armies' recruit rarities, knockdowns, body weight in charges and tournament bets give way.
+- **Fitted to it:** recruits in castles too, with the same slow refill; TAOM's alliances of the War of the Ring, which can't
+  make peace; 40 army templates and battle plans for its 30 peoples; the skill tree beside TAOM's careers; upgrades cost 4
+  times as much instead of 7, because TAOM's troop trees are longer.
+- **TAOM itself is never changed, copied or passed on** (DECISIONS ME3). The setup downloads it from its makers' own server
+  to the player's PC (ME12).
+
 ## Changing things
 
 - **A value:** in the game (main menu → *Scarcity & Steel*, or Ctrl+F10), or in
   `Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini` with the game closed. Every
   setting with its default and range: docs/SETTINGS.md.
-- **A default or a behaviour:** ask Claude. Defaults are in `src/ScarcityAndSteel.Core/Settings/Areas/*.cs`. Every
-  change to the mod ends with a version bump and a new setup exe, which both players need.
+- **Middle-earth has a settings file of its own**, `settings-middle-earth.ini` in the same folder.
+- **A default or a behaviour:** ask Claude. Defaults are in `src/ScarcityAndSteel.Core/Settings/Areas/*.cs`, Middle-earth's
+  own in `Settings/Editions.cs`. Every change to the mod ends with a version bump and two new setup exes, which both players
+  need.
 
 ## Where things are
 
@@ -60,7 +78,8 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 | COMPATIBILITY.md | How each feature behaves in co-op, plus the testing status per version |
 | LAG.md | Battle lag: the cause, measurements per setup and battle size, what changed and what is left |
 | PLAYTEST.md, PROGRESS.md | Checklists per version; the work log, newest first, ending in "Next" |
-| docs/DEV_GUIDE.md | Setting up a new development PC (section 0), architecture, conventions and Coop facts |
+| docs/features/middle-earth.md | The mod beside TAOM: what is kept, fitted or gives way, and what is known of TAOM's own systems |
+| docs/DEV_GUIDE.md | Setting up a new development PC (section 0), a new version of Coop or TAOM (section 3), architecture, conventions and Coop facts |
 
 ## Behind the scenes
 
@@ -76,6 +95,10 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
   a co-op campaign for another PC, and setup there offers to put it in place (ST15-ST18). `--check` only checks. Log:
   `%LOCALAPPDATA%\ScarcityAndSteelSetup\setup.log`. The setup has a fourth version number for changes of its own: 1.8.0.1
   carries the same mod as 1.8.0, so PCs with either play together (ST20).
+- **Middle-earth setup exe** (`artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe`, ME2, ME12): the same program for the
+  other world. It also downloads TAOM v2.0.42.3 (26 GB) from its makers, compares each file with their list, goes on where an
+  interrupted download stopped, gets the module that carries TAOM's systems through Coop (`TAOM.CoopCompat`), raises Terrain
+  Quality to the Medium that TAOM's map needs, and starts the game with TAOM's modules in their order.
 - **Crash-report exe** (`artifacts\crash-report\ScarcityAndSteel-CrashReport.exe`, 1.0.1, ST14). Run it after a
   crash: it puts the game's, the mod's and Coop's logs, the crash folders, what Windows recorded, the setup log and
   the module list in one zip on the Desktop. Steam ids, addresses, account and PC names and the machine id become
@@ -95,7 +118,8 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
   fought in co-op, `-CloseServer` the server's save and exit, `-Leaks` what stays in memory after a campaign
   (docs/DEV_GUIDE.md). `-Join` (1.8.0) hosts a copy of a save and plays in it as a co-op player, with two copies of the game
   on one PC: it compares the player's game with the server, walks, fights a co-op battle, breaks into a besieged town,
-  quits, and waits for the server to save and close.
+  quits, and waits for the server to save and close. Since 1.9.0 it also compares every recruit in the world with the
+  server's and buys some. `-Taom` runs any of this in Middle-earth.
 - **Offline checks:** `tools/dev/check-patches.ps1` applies all 81 Harmony patch classes and the RTS camera's 59
   to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 17 methods both Coop and the mod patch,
   confirms that no prefix of ours (RTS camera included) can skip Coop's patch, and runs the mod's code on Coop's own lists
@@ -118,7 +142,9 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 
 ## Working rules (for Claude sessions)
 
-- Depend only on official modules. Never edit the game's or Coop's files. Coop's source may be read, never copied. Patches
+- Depend only on official modules; TAOM is there only in Middle-earth, and nothing may need it. Never edit the game's, Coop's
+  or TAOM's files, never put TAOM's files into this repository or an exe, and copy none of its code or data: its makers
+  forbid passing it on, and want to be asked before anybody changes it with AI (ME3). Coop's source may be read, never copied. Patches
   to the game's methods follow the rules that `check-coop.ps1` checks; patch nothing more in Coop's own code without the
   user's go-ahead.
 - Never change the user's saves: test on copies (`autotest.ps1 -LoadSave NAME` copies and deletes them). Don't touch
@@ -127,8 +153,8 @@ Retired: arrow logistics (removed in 1.4.0). Spec files are in `docs/features/`.
 - The user plays by hosting co-op, so read their reports as those of a Coop client first; by "singleplayer" they mean the
   launcher's mode. They want battles of 800-1000 soldiers: don't suggest smaller ones.
 - After a mod change: bump `ModuleVersion` in Directory.Build.props and the version in SubModule.xml, run
-  `dotnet build ScarcityAndSteel.sln -c Release` (this builds the setup exe), check it with
-  `ScarcityAndSteel-Setup.exe --check`, and give the user the version and mod build. No Workshop, no GitHub release.
+  `dotnet build ScarcityAndSteel.sln -c Release` (this builds both setup exes), check them with `--check`, and give the user
+  the version and mod build. No Workshop, no GitHub release.
 - After a change to the setup alone: raise `SetupRevision` in its csproj instead (back to 0 with the next `ModuleVersion`),
   build, and check that the mod build is still the same.
 - Record decisions in DECISIONS.md and keep PROGRESS.md current. Run `gen-docs.ps1` after the build (it reads the
