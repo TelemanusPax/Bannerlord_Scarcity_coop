@@ -233,12 +233,12 @@ namespace ScarcityAndSteel.Features.Cavalry
                 var taomLeads = TaomBattles.SmartCavalry;
                 for (var ti = 0; ti < teams.Count; ti++)
                 {
-                    if (taomLeads && teams[ti] == mission.PlayerTeam) continue;
+                    var ownCharges = !taomLeads || teams[ti] != mission.PlayerTeam;
                     var formations = teams[ti].FormationsIncludingSpecialAndEmpty;
                     for (var fi = 0; fi < formations.Count; fi++)
                     {
                         var f = formations[fi];
-                        if (f != null && f.CountOfUnits > 0 && f.HasAnyMountedUnit) TickFormation(mission, f, now, open);
+                        if (f != null && f.CountOfUnits > 0 && f.HasAnyMountedUnit) TickFormation(mission, f, now, open, ownCharges);
                     }
                 }
 
@@ -260,7 +260,8 @@ namespace ScarcityAndSteel.Features.Cavalry
             TickFear(mission, now, live && _t.Fear);
         }
 
-        private void TickFormation(Mission mission, Formation f, float now, bool open)
+        /// <param name="ownCharges">False where TAOM leads this formation's charges: then only its lances and Follow Me are ours.</param>
+        private void TickFormation(Mission mission, Formation f, float now, bool open, bool ownCharges)
         {
             var s = GetSession(f);
             s.SeenTick = _tick;
@@ -303,7 +304,7 @@ namespace ScarcityAndSteel.Features.Cavalry
             s.Following = false;
             s.Leader = null;
 
-            var isCharge = kind == MovementOrder.MovementOrderEnum.Charge || kind == MovementOrder.MovementOrderEnum.ChargeToTarget;
+            var isCharge = ownCharges && (kind == MovementOrder.MovementOrderEnum.Charge || kind == MovementOrder.MovementOrderEnum.ChargeToTarget);
             var orderTarget = kind == MovementOrder.MovementOrderEnum.ChargeToTarget ? order.TargetFormation : null;
             UpdateGallopGate(s, f, isCharge, orderTarget);
 

@@ -9,6 +9,9 @@ namespace ScarcityAndSteel.Setup
     {
         private static StreamWriter _log;
 
+        /// <summary>The threads of the download write into the log too.</summary>
+        private static readonly object LogGate = new object();
+
         public static bool Interactive { get; set; }
 
         public static string LogPath { get; private set; }
@@ -39,11 +42,27 @@ namespace ScarcityAndSteel.Setup
 
         public static void CloseLog()
         {
-            _log?.Dispose();
-            _log = null;
+            lock (LogGate)
+            {
+                _log?.Dispose();
+                _log = null;
+            }
         }
 
-        public static void Log(string text) => _log?.WriteLine(DateTime.Now.ToString("HH:mm:ss") + " " + text);
+        public static void Log(string text)
+        {
+            lock (LogGate)
+            {
+                try
+                {
+                    _log?.WriteLine(DateTime.Now.ToString("HH:mm:ss") + " " + text);
+                }
+                catch (IOException)
+                {
+                    _log = null; // a full drive, say; setup works without its log
+                }
+            }
+        }
 
         public static void Line(string text = "")
         {

@@ -30,11 +30,15 @@ namespace ScarcityAndSteel.Features.Diplomacy
         /// <summary>Ended wars older than this are left out of "war.state" answers (bounds the answer's size).</summary>
         private const double AnswerEndedHours = 30 * 24;
 
+        /// <summary>When the answer grows too long with them, only the wars that ended within these many hours.</summary>
+        private static readonly double[] AnswerEndedSteps = { AnswerEndedHours, 10 * 24, 3 * 24 };
+
         /// <summary>
-        /// Longest answer sent with ended wars included: a third of what one SnsNet message carries (200 chat lines of
-        /// about 200 escaped characters), leaving room for escaping.
+        /// Longest answer sent with ended wars included. One SnsNet message carries about 42,000 escaped characters (200
+        /// chat lines), and only the line breaks need escaping here. Middle-earth's great war alone, 74 wars at once,
+        /// takes about 12,000.
         /// </summary>
-        private const int MaxAnswerLength = 12000;
+        private const int MaxAnswerLength = 30000;
 
         /// <summary>A co-op player's game drops a war message still waiting for the host's answer after this long.</summary>
         private const double PendingHours = 24;
@@ -247,8 +251,9 @@ namespace ScarcityAndSteel.Features.Diplomacy
         private void TellWars()
         {
             if (_untold.Count == 0) return;
-            WarNews.AnnounceWars(_untold);
+            var wars = _untold.ToArray();
             _untold.Clear();
+            WarNews.AnnounceWars(wars);
         }
 
         // ------------------------------------------------------------------ authority
@@ -363,8 +368,8 @@ namespace ScarcityAndSteel.Features.Diplomacy
         }
 
         /// <summary>
-        /// Authority: the "war.state" answer (ongoing wars and those ended in the last 30 days; only the ongoing ones
-        /// if that would not fit in one SnsNet message).
+        /// Authority: the "war.state" answer (ongoing wars and those ended in the last 30 days; fewer of the ended ones, or
+        /// none, if that would not fit in one SnsNet message).
         /// </summary>
         internal static string AnswerState(SnsRequest request)
         {
@@ -373,9 +378,13 @@ namespace ScarcityAndSteel.Features.Diplomacy
             var now = CampaignTime.Now.ToHours;
             foreach (var record in behavior._ledger.Wars)
                 if (record.IsActive) record.Endless = EndlessWars.Between(WarState.FindKingdom(record.Declarer), WarState.FindKingdom(record.Defender));
-            var text = WarLedgerCodec.Write(behavior._ledger, now - AnswerEndedHours);
-            if (text.Length > MaxAnswerLength) text = WarLedgerCodec.Write(behavior._ledger, double.PositiveInfinity);
-            return text;
+            foreach (var hours in AnswerEndedSteps)
+            {
+                var text = WarLedgerCodec.Write(behavior._ledger, now - hours);
+                if (text.Length <= MaxAnswerLength) return text;
+            }
+
+            return WarLedgerCodec.Write(behavior._ledger, double.PositiveInfinity);
         }
 
         // ------------------------------------------------------------------ co-op player's game

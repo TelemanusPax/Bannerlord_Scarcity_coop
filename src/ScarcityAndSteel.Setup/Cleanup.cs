@@ -70,9 +70,11 @@ namespace ScarcityAndSteel.Setup
             foreach (var file in List(paths.Downloads, d => d.GetFiles()).Where(f => CleanupRules.IsDownload(f.Name)))
                 yield return new Leftover(file.FullName, "download", "downloads");
 
-            string modules = Path.Combine(gameDir, "Modules");
-            foreach (var path in CleanupRules.FormerDataNames.Select(n => Path.Combine(paths.DataDir, n))
-                         .Concat(new[] { ModuleInstaller.WorkFolder(gameDir), TaomDownload.PartsFolder(gameDir), Path.Combine(modules, CleanupRules.FormerAsideFolder) }))
+            var former = CleanupRules.FormerDataNames.Select(n => Path.Combine(paths.DataDir, n))
+                .Concat(new[] { ModuleInstaller.WorkFolder(gameDir), Path.Combine(gameDir, "Modules", CleanupRules.FormerAsideFolder) });
+            // Only the setup that downloads TAOM knows that nothing of it is missing any more.
+            if (Program.Edition.NeedsTaom) former = former.Concat(new[] { TaomDownload.PartsFolder(gameDir) });
+            foreach (var path in former)
             {
                 if (Directory.Exists(path) || File.Exists(path))
                     yield return new Leftover(path, "leftover of an earlier setup", "leftovers of earlier setups");

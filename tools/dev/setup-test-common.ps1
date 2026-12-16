@@ -94,6 +94,19 @@ function Get-Tree([string]$folder) {
     (Get-ChildItem -LiteralPath $folder -Recurse -File | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($folder.Length) + '=' + (Get-FileHash -LiteralPath $_.FullName).Hash }) -join "`n"
 }
 
+# What this run put into the Recycle Bin, by the folder it was deleted from; the bin's own names are $R... and $I...
+function Get-Recycled {
+    $shell = New-Object -ComObject Shell.Application
+    @($shell.NameSpace(0xA).Items() | Where-Object { "$($_.ExtendedProperty('System.Recycle.DeletedFrom'))".StartsWith($Root, [StringComparison]::OrdinalIgnoreCase) })
+}
+function Clear-Recycled {
+    foreach ($item in Get-Recycled) {
+        $inBin = $item.Path
+        $index = Join-Path (Split-Path $inBin) ('$I' + (Split-Path $inBin -Leaf).Substring(2))
+        foreach ($part in $inBin, $index) { if ($part -match '\\\$Recycle\.Bin\\' -and (Test-Path -LiteralPath $part)) { Remove-Item -LiteralPath $part -Recurse -Force } }
+    }
+}
+
 # At the end of a script: removes the test's folder unless something failed, and says how it went.
 function Complete-SetupTest([string]$root, [bool]$keep) {
     if ($script:failures -eq 0 -and -not $keep) { cmd /c rmdir /s /q "`"$root`"" }

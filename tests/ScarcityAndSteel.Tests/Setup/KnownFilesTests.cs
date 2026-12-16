@@ -21,6 +21,8 @@ namespace ScarcityAndSteel.Tests.Setup
             Assert.Null(files.ChecksumOf("Modules/TAOM/a b  c.xml", 5000000001, Then));
             Assert.Null(files.ChecksumOf("Modules/TAOM/a b  c.xml", 5000000000, Then.AddTicks(1)));
             Assert.Null(files.ChecksumOf("Modules/TAOM/a b c.xml", 5000000000, Then));
+            files.Remove("MODULES/TAOM/a b  c.xml");
+            Assert.Null(files.ChecksumOf("Modules/TAOM/a b  c.xml", 5000000000, Then));
         }
 
         [Fact]

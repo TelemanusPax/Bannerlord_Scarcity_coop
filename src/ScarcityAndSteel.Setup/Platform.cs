@@ -83,24 +83,51 @@ namespace ScarcityAndSteel.Setup
         }
 
         /// <summary>
-        /// Keeps Windows from going to sleep by itself until the result is disposed, on the same thread: a long download with
-        /// nobody at the PC would stop there. The screen may still go dark.
+        /// For a long download with nobody at the PC, until the result is disposed, on the same thread: Windows doesn't go to
+        /// sleep by itself (the screen may still go dark), and a click into the window doesn't hold setup up. Windows' old
+        /// console window takes a click for the start of a selection and lets nothing be written until a key is pressed.
         /// </summary>
-        public static IDisposable StayAwake()
+        public static IDisposable KeepGoing()
         {
             SetThreadExecutionState(ExecutionContinuous | ExecutionSystemRequired);
-            return new Awake();
+            return new Going();
         }
 
-        private sealed class Awake : IDisposable
+        private sealed class Going : IDisposable
         {
-            public void Dispose() => SetThreadExecutionState(ExecutionContinuous);
+            private readonly IntPtr _input = GetStdHandle(StandardInput);
+            private readonly uint _mode;
+            private readonly bool _changed;
+
+            public Going()
+            {
+                _changed = GetConsoleMode(_input, out _mode) && (_mode & QuickEdit) != 0 && SetConsoleMode(_input, _mode & ~QuickEdit | ExtendedFlags);
+            }
+
+            public void Dispose()
+            {
+                if (_changed) SetConsoleMode(_input, _mode | ExtendedFlags);
+                SetThreadExecutionState(ExecutionContinuous);
+            }
         }
 
         private const uint ExecutionContinuous = 0x80000000, ExecutionSystemRequired = 1;
+        private const int StandardInput = -10;
+        private const uint QuickEdit = 0x40, ExtendedFlags = 0x80;
 
         [DllImport("kernel32.dll")]
         private static extern uint SetThreadExecutionState(uint flags);
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetStdHandle(int which);
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetConsoleMode(IntPtr console, out uint mode);
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetConsoleMode(IntPtr console, uint mode);
 
         /// <summary>Free space on the drive of this folder, or 0 when Windows doesn't say.</summary>
         public static double FreeGigabytes(string folder)

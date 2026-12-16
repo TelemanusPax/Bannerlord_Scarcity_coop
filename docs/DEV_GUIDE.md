@@ -272,10 +272,11 @@ ME13 for `ScarcityAndSteel-MiddleEarth-Setup.exe`, which is the same program for
   modules' `SubModule.xml` files. A Workshop duplicate is `steamapps\workshop\content\261550\<item>\SubModule.xml`
   in any library.
 * `tools/dev/test-setup-middle-earth.ps1 -CoopZip <zip> -CompatZip <TAOM-Tools-Source zip>` does the same for the other exe
-  (49 checks): TAOM missing, half installed, changed, too old and too new, its download with lost connections, expired
-  addresses, a busy server and a new build in the middle, the terrain quality, the co-op module, the module order the game
-  gets, the clean-up and a campaign moved to another PC. No file of TAOM is needed: the modules are made up, and
-  `taom-test-server.cs` stands in for its makers' server (hidden option `--taom-server <address on this PC|none>`). Both scripts need a
+  (NNN checks): TAOM missing, half installed, changed, too old and too new, its download with lost connections, expired
+  addresses, a busy server and a new build in the middle, updates with and without a yes, builds for another Bannerlord, a full
+  drive, graphics settings that can't be changed, the co-op module, the module order the game gets, the clean-up and a campaign
+  moved to another PC. No file of TAOM is needed: the modules are made up, and `taom-test-server.cs` stands in for its makers'
+  server (hidden options `--taom-server <address on this PC|none>` and `--free-gb <number>`). Both scripts need a
   setup that is newer than the released ones they make up; with an unchanged version build it with
   `-p:ModuleVersion=<a higher one>` into a folder of its own.
 * Setup unpacks into `Modules\.sns-setup-temp` and swaps module folders by renaming (DECISIONS ST5). A finished run
@@ -317,19 +318,21 @@ get into this repository or the exe (DECISIONS ME3).
 2. **Get the matching `TAOM.CoopCompat`**: it fits only TAOM's version of the same number. TAOM's makers publish it inside
    `TAOM-Tools-Source-<version>.zip` of <https://github.com/haterade22/TAOM-CoopTools-Releases/releases>, folder
    `TAOM-Tools-Source/compat`. Without one for the new version, stay with the old TAOM.
-3. **Look at what changed for this mod:** `check-patches.ps1` (a method of TAOM that this mod changes and that has gone is
+3. **Look at which Bannerlord it is for:** the `Native` line among the `DependedModuleMetadatas` of `Modules\TAOM\SubModule.xml`. For
+   another version than `Pins.GameVersion` setup refuses it, and a new Bannerlord needs a new Coop and this mod's own work first.
+4. **Look at what changed for this mod:** `check-patches.ps1` (a method of TAOM that this mod changes and that has gone is
    logged by name, see `TaomMethods`), then `autotest.ps1 -Days 2 -Taom -World` and compare `sns_world.txt` with the last
    one: new peoples and troops, rules that TAOM now answers itself, methods that both mods patch. A system that TAOM has
    gained and this mod has too goes to TAOM: `Settings/Editions.cs`, and a line in docs/features/middle-earth.md.
    New troop trees may need new armies: `ArmyTemplates.MiddleEarth.cs`.
-4. **Test it in co-op:** a campaign with `-MakeSave`, then `-Join` with it (above).
-5. **Update the pins** in `src/ScarcityAndSteel.Setup/Core/TaomPins.cs`: `Version`, `BuildFingerprint`, `Compat` (address, size,
+5. **Test it in co-op:** a campaign with `-MakeSave`, then `-Join` with it (above).
+6. **Update the pins** in `src/ScarcityAndSteel.Setup/Core/TaomPins.cs`: `Version`, `BuildFingerprint`, `Compat` (address, size,
    SHA-256, folder), `Gigabytes`, and the launcher; write the module's file list with `release-manifest.ps1` (as for Coop);
    then `$pinned` in `test-setup-middle-earth.ps1`, section 1 of this guide, and the versions in the README.
 
-A setup with the old pins goes on working after TAOM's server has moved on. Somebody without TAOM gets the new build, and
-somebody with the old one is asked. With the new one setup says that it was made for the other version, and starts the game
-without `TAOM.CoopCompat`, which wouldn't fit.
+A setup with the old pins goes on working after TAOM's server has moved on, as long as the new build is for the same Bannerlord.
+Somebody without TAOM gets the new build, and somebody with the old one is asked. With the new one setup says that it was made
+for the other version, and starts the game without `TAOM.CoopCompat`, which wouldn't fit.
 
 ### Crash report (ScarcityAndSteel-CrashReport.exe)
 

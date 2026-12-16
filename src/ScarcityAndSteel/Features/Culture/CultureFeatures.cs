@@ -7,7 +7,11 @@ using TaleWorlds.Library;
 
 namespace ScarcityAndSteel.Features.Culture
 {
-    /// <summary>"Culture is a mixture" (spec section 9): registers the behaviour that owns and advances the mixture.</summary>
+    /// <summary>
+    /// "Culture is a mixture" (spec section 9): registers the behaviour that owns and advances the mixture. Switched off it
+    /// still holds every settlement at its builders' culture, so in a world whose own mod changes cultures (DECISIONS ME4)
+    /// it isn't registered at all: it would take back every conversion a day later.
+    /// </summary>
     public sealed class CultureMixtureFeature : Feature
     {
         public override string Id => CultureMixtureBehavior.FeatureId;
@@ -16,7 +20,7 @@ namespace ScarcityAndSteel.Features.Culture
 
         public override void OnCampaignGameStart(Game game, CampaignGameStarter starter)
         {
-            starter.AddBehavior(new CultureMixtureBehavior());
+            if (GameWorld.Edition.Uses(K.CultureMixture)) starter.AddBehavior(new CultureMixtureBehavior());
         }
 
         public override void OnGameEnd(Game game)
@@ -69,7 +73,7 @@ namespace ScarcityAndSteel.Features.Culture
         public static string Culture(List<string> args)
         {
             var behavior = CultureMixtureBehavior.Instance;
-            if (behavior == null) return "No campaign is running.";
+            if (behavior == null) return GameWorld.Edition.ReplacedBy(K.CultureMixture) ?? "No campaign is running.";
             return behavior.Report(args == null ? null : string.Join(" ", args));
         }
     }

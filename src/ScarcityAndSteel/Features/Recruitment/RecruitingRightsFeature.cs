@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using ScarcityAndSteel.Core.Recruitment;
 using ScarcityAndSteel.Core.Settings;
@@ -355,6 +356,31 @@ namespace ScarcityAndSteel.Features.Recruitment
     [HarmonyPatch(typeof(DefaultRansomValueCalculationModel), "PrisonerRansomValue")]
     internal static class RansomNoFeePatch
     {
+        private static void Prefix() => RecruitContext.Suppress();
+
+        private static void Finalizer() => RecruitContext.Unsuppress();
+    }
+
+    /// <summary>
+    /// TAOM's supply orders (Middle-earth, single-player) sell soldiers of other places and parties at a price of TAOM's own
+    /// that starts from the recruitment price. The player may stand in a town whose notables offer the same troop, and that
+    /// town's own-fief price, premium or fee has nothing to do with them.
+    /// </summary>
+    [HarmonyPatch]
+    internal static class SupplyOrderNoFeePatch
+    {
+        private static MethodBase _target;
+
+        private static bool Prepare()
+        {
+            if (!GameWorld.MiddleEarth) return false;
+            _target = _target ?? TaomMethods.Find("TAOM.Features.SupplyLines.SupplySourceService", "TroopUnitPrice",
+                "soldiers ordered from elsewhere cost what the town the player stands in would ask");
+            return _target != null;
+        }
+
+        private static MethodBase TargetMethod() => _target;
+
         private static void Prefix() => RecruitContext.Suppress();
 
         private static void Finalizer() => RecruitContext.Unsuppress();

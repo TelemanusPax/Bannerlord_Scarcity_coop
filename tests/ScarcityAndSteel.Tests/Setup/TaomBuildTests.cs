@@ -25,7 +25,7 @@ namespace ScarcityAndSteel.Tests.Setup
             var build = TaomBuild.Parse(List(File("Modules/TAOM/SubModule.xml"), File("Modules/TAOM_Map/AssetPackages/big one.tpac", B, "4221225472")));
             Assert.Equal("2026-12-15-232246", build.Id);
             Assert.Equal("15 December 2026", build.Published);
-            Assert.Equal(new[] { "TAOM", "TAOM_Map" }, build.Modules);
+            Assert.Equal(new[] { "TAOM", "TAOM_Map" }, build.Files.Select(f => f.Module));
             Assert.Equal(4221225477, build.Bytes);
             Assert.True(build.Files[0].IsModuleFile);
             Assert.False(build.Files[1].IsModuleFile);
@@ -48,7 +48,6 @@ namespace ScarcityAndSteel.Tests.Setup
 
         [Theory]
         [InlineData("Modules/TAOM/SubModule.xml", true)]
-        [InlineData("Modules/Bannerlord.Harmony/SubModule.xml", true)]
         [InlineData("Modules/TAOM/ModuleData/Languages/BR/a b.xml", true)]
         [InlineData("Modules/TAOM/../Native/SubModule.xml", false)]
         [InlineData("Modules/TAOM/./x.xml", false)]
@@ -64,17 +63,41 @@ namespace ScarcityAndSteel.Tests.Setup
         [InlineData("Modules/TAOM/com1", false)]
         [InlineData("Modules/TAOM/x.xml ", false)]
         [InlineData("Modules/TAOM./x.xml", false)]
-        [InlineData("Modules/Native/x.xml", false)]
-        [InlineData("Modules/sandbox/x.xml", false)]
-        [InlineData("Modules/Coop/bin/x.dll", false)]
-        [InlineData("Modules/ScarcityAndSteel/bin/x.dll", false)]
-        [InlineData("Modules/TAOM.CoopCompat/bin/x.dll", false)]
         [InlineData("", false)]
-        public void Only_paths_inside_TAOMs_own_modules_are_taken(string path, bool taken)
+        public void A_list_with_a_path_that_leaves_its_module_is_refused(string path, bool taken)
         {
-            Assert.Equal(taken, TaomBuild.IsTaoms(path));
+            Assert.Equal(taken, TaomBuild.IsModulePath(path));
             if (taken) Assert.Single(TaomBuild.Parse(List(File(path))).Files);
             else Assert.Throws<FormatException>(() => TaomBuild.Parse(List(File("Modules/TAOM/SubModule.xml"), File(path))));
+        }
+
+        [Theory]
+        [InlineData("Bannerlord.Harmony")]
+        [InlineData("DualWield")]
+        [InlineData("Native")]
+        [InlineData("SANDBO~1")]
+        [InlineData("Coop")]
+        [InlineData("ScarcityAndSteel")]
+        [InlineData("TAOM.CoopCompat")]
+        public void Files_of_other_modules_are_none_of_setups_business(string module)
+        {
+            string own = File("Modules/TAOM/SubModule.xml"), other = File("Modules/" + module + "/SubModule.xml", B);
+            var build = TaomBuild.Parse(List(own, other));
+            Assert.Equal("TAOM", build.Files.Single().Module);
+            Assert.NotEqual(TaomBuild.Parse(List(own)).Fingerprint, build.Fingerprint); // it is another build all the same
+            Assert.Throws<FormatException>(() => TaomBuild.Parse(List(other)));
+        }
+
+        [Fact]
+        public void A_build_fits_this_setup_when_it_is_for_its_game_and_needs_nothing_else()
+        {
+            string[] own = TaomPins.Modules.Select(id => File("Modules/" + id + "/SubModule.xml")).ToArray();
+            var build = TaomBuild.Parse(List(own));
+            Assert.Null(build.WhyNot(new ModuleInfo { MadeFor = Pins.GameVersion + ".*", Needs = new[] { "native", "Sandbox", "TAOM.Dependencies" } }));
+            Assert.Null(build.WhyNot(new ModuleInfo()));
+            Assert.Equal("which is made for Bannerlord v9.0.1", build.WhyNot(new ModuleInfo { MadeFor = "v9.0.1.*" }));
+            Assert.Equal("which needs BirthAndDeath too", build.WhyNot(new ModuleInfo { Needs = new[] { "Native", "BirthAndDeath" } }));
+            Assert.Equal("which has no TAOM_Map any more", TaomBuild.Parse(List(own.Where(f => !f.Contains("TAOM_Map")).ToArray())).WhyNot(new ModuleInfo()));
         }
 
         [Fact]

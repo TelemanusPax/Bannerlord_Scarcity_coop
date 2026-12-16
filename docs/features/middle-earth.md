@@ -1,7 +1,7 @@
 # Middle-earth: Scarcity & Steel with Tales from the Age of Men
 
 The same mod, played in the world of *Tales from the Age of Men* (TAOM), with the same co-op. Made for TAOM v2.0.42.3,
-Bannerlord v1.5.7 and Coop v0.1.9. Decisions ME1 to ME13 in DECISIONS.md; README.md has the setup and the list of features
+Bannerlord v1.5.7 and Coop v0.1.9. Decisions ME1 to ME15 in DECISIONS.md; README.md has the setup and the list of features
 for players.
 
 ## How the mod knows the world
@@ -72,7 +72,8 @@ brings a career point.
 **Battles (ME11).** Trolls' skin isn't scaled as armour. Bites of wargs and spiders meet the armour TAOM reckons with. Only
 horses, camels and mules take this mod's damage to horses; wargs, rams, elk and elephants have TAOM's. Simulated sieges weigh
 better troops as TAOM does. The battles TAOM stages itself (the Long Defeat, the story's) are left alone. With TAOM's "Culture
-doctrine" or "Smart cavalry charge" switched on in its options, this mod's battle plans or cavalry charges step back.
+doctrine" or "Smart cavalry charge" switched on in its options, this mod's battle plans or the charges of the player's cavalry
+step back; Follow Me and couched lances stay.
 
 **Camera.** This mod's RTS camera and command system run; TAOM's Seat of Seeing and Marshal's Word switch themselves off
 beside an RTS camera. Switch `rts.enabled` off to have TAOM's.
@@ -162,13 +163,23 @@ With TAOM's option for these announcements off on the host's PC, nobody gets the
   game's folder and downloads what is missing: six files at a time, each into `Modules\.sns-setup-taom` first, checked by
   SHA-256 and then moved to its place; each module's `SubModule.xml` last. Reading all 26 GB takes a minute on a fast drive,
   so setup remembers every file's checksum with its size and time (`taom-files.txt` in its data folder) and reads a file again
-  only when it changed. The game writes into the shader cache of TAOM's map, which is no fault. The empty stand-ins TAOM has
-  for Harmony, ButterLib, UIExtenderEx and MCM never replace the real libraries.
-- **Offers a newer TAOM** when its makers publish one. Both players need the same version.
+  only when it changed. The game writes into the shader cache of TAOM's map, which is no fault. Only the files of TAOM's four
+  modules are taken (`TaomPins.Modules`). The list also has *Dual Wield* and empty stand-ins for Harmony, ButterLib,
+  UIExtenderEx and MCM; in the game's folder those would come before the real libraries a player has from the Workshop.
+- **Keeps trying.** A connection that breaks off is waited for, up to three hours, and an interrupted run goes on where it
+  stopped, with `Modules\.sns-setup-taom` as its mark. When the makers publish another build in the middle, that one is taken,
+  and nothing of the first stays. Setup keeps the PC awake meanwhile.
+- **Looks whom a build is for.** TAOM's server only has the newest build, and TAOM switches itself off in a Bannerlord it wasn't
+  made for. So setup reads the build's own `SubModule.xml` first. One for another Bannerlord, or one that needs other modules, isn't
+  installed: with a TAOM in place the player keeps that and gets a note, without one setup stops and says that a newer setup is needed.
+- **Offers a newer TAOM** when its makers publish one that fits, and never takes it without a yes: there is no way back, and both
+  players need the same version. (`--update-taom` says yes for a run without questions.) What the new build no longer has goes
+  afterwards: files TAOM had installed are deleted, all others go to the Recycle Bin. Repairing the same version removes nothing.
 - **Installs `TAOM.CoopCompat`** from its release on GitHub, for the TAOM version it was made for.
 - **Changes two values of the game's `engine_config.txt` (ME14):** `terrain_quality` to 2 (Medium) if it is lower, which TAOM's
   map needs, and `keep_shader_cache_on_module_change` to 1. When an update of TAOM brings other shaders of its own, setup
-  deletes what the game had built (`%ProgramData%\Mount and Blade II Bannerlord\Shaders\CoreShaders`).
+  deletes what the game had built (`%ProgramData%\Mount and Blade II Bannerlord\Shaders\CoreShaders`). A file that can't be
+  changed is a note and holds nothing up.
 - **Starts the game** with `TAOM.Dependencies, Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, TAOM_Map, LOTRLOME_Armory,
   TAOM, Coop, TAOM.CoopCompat, ScarcityAndSteel` (ME13).
 

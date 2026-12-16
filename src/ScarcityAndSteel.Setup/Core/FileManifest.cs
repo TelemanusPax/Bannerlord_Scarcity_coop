@@ -74,16 +74,22 @@ namespace ScarcityAndSteel.Setup.Core
         public static IEnumerable<string> FilesOf(string folder)
         {
             var start = new DirectoryInfo(folder);
-            if (!start.Exists || (start.Attributes & FileAttributes.ReparsePoint) != 0) yield break;
+            return !start.Exists || (start.Attributes & FileAttributes.ReparsePoint) != 0 ? Enumerable.Empty<string>() : Under(start).Select(f => f.FullName);
+        }
+
+        /// <summary>The same for a folder that may be a link itself.</summary>
+        public static IEnumerable<FileInfo> Under(DirectoryInfo folder)
+        {
+            if (!folder.Exists) yield break;
             var pending = new Stack<DirectoryInfo>();
-            pending.Push(start);
+            pending.Push(folder);
             while (pending.Count > 0)
             {
                 foreach (var entry in pending.Pop().EnumerateFileSystemInfos())
                 {
                     if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) continue;
                     if (entry is DirectoryInfo directory) pending.Push(directory);
-                    else yield return entry.FullName;
+                    else yield return (FileInfo)entry;
                 }
             }
         }

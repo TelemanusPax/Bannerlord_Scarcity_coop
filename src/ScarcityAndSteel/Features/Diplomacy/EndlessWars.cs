@@ -43,15 +43,23 @@ namespace ScarcityAndSteel.Features.Diplomacy
                 pairs.Add(new ValueTuple<IFaction, IFaction>(b, a));
             }
 
+            var before = _told;
             _told = pairs.Count > 0 ? pairs : NoPairs;
+            foreach (var pair in before)
+                if (!pairs.Contains(pair)) pair.Item1.UpdateFactionsAtWarWith();
         }
 
-        /// <summary>The host ended such a war after all (TAOM's final victory): until its ledger arrives, it counts as ended.</summary>
+        /// <summary>
+        /// The host ended such a war after all (TAOM's final victory): until its ledger arrives, it counts as ended. The game
+        /// made its lists of who fights whom while the war still counted as one without end, so they are made again.
+        /// </summary>
         internal static void Ended(IFaction a, IFaction b)
         {
             if (!HostSaysSo(a, b)) return;
             _told.Remove(new ValueTuple<IFaction, IFaction>(a, b));
             _told.Remove(new ValueTuple<IFaction, IFaction>(b, a));
+            a.UpdateFactionsAtWarWith();
+            b.UpdateFactionsAtWarWith();
         }
 
         internal static void Forget() => _told = NoPairs;

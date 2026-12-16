@@ -119,6 +119,42 @@ namespace ScarcityAndSteel.Tests.Setup
         }
 
         [Fact]
+        public void A_module_says_which_game_it_is_for_and_what_it_needs()
+        {
+            var info = ModuleFiles.ParseSubModule(
+                "<Module><Id value=\"A\"/><Version value=\"v2.0\"/><DependedModules><DependedModule Id=\"Native\"/><DependedModule Id=\"Sandbox\"/>" +
+                "<DependedModule Id=\"Maybe\" Optional=\"true\"/></DependedModules><DependedModuleMetadatas>" +
+                "<DependedModuleMetadata id=\"Native\" order=\"LoadBeforeThis\" version=\"v1.5.7.*\"/><DependedModuleMetadata id=\"Library\" order=\"LoadBeforeThis\"/>" +
+                "<DependedModuleMetadata id=\"Other\" order=\"LoadBeforeThis\" optional=\"true\"/><DependedModuleMetadata id=\"Later\" order=\"LoadAfterThis\"/>" +
+                "</DependedModuleMetadatas></Module>");
+            Assert.Equal("v1.5.7.*", info.MadeFor);
+            Assert.Equal(new[] { "Native", "Sandbox", "Library" }, info.Needs);
+
+            info = ModuleFiles.ParseSubModule("<Module><Id value=\"B\"/><DependedModules><DependedModule Id=\"Native\" DependentVersion=\"v1.5.7\"/></DependedModules></Module>");
+            Assert.Equal("v1.5.7", info.MadeFor);
+            info = ModuleFiles.ParseSubModule("<Module><Id value=\"C\"/></Module>");
+            Assert.Null(info.MadeFor);
+            Assert.Empty(info.Needs);
+        }
+
+        [Theory]
+        [InlineData("v1.5.7", true)]
+        [InlineData("v1.5.7.*", true)]
+        [InlineData("v1.5.7.12345", true)]
+        [InlineData("v1.5.*", true)]
+        [InlineData("v1", true)]
+        [InlineData("*", true)]
+        [InlineData("", true)]
+        [InlineData(null, true)]
+        [InlineData("v1.5.8.*", false)]
+        [InlineData("v1.5.6", false)]
+        [InlineData("v1.6.0.*", false)]
+        [InlineData("v2.*", false)]
+        [InlineData("e1.4.3.*", false)]
+        public void A_module_is_for_the_game_whose_first_three_numbers_it_names(string madeFor, bool expected) =>
+            Assert.Equal(expected, ModuleFiles.IsFor(madeFor, "v1.5.7"));
+
+        [Fact]
         public void An_unreadable_version_compares_to_nothing()
         {
             Assert.Null(ModuleFiles.CompareVersions(null, "v1.5.7"));

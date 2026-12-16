@@ -23,6 +23,7 @@ public sealed class TaomTestServer : IDisposable
     private string _id = "none";
     private int _switchAfter = -1;
     private string _switchTo;
+    private string _switchWithout;
     private int _ticket;
     private int _expiredBefore;
 
@@ -75,8 +76,11 @@ public sealed class TaomTestServer : IDisposable
     /// <summary>The file arrives with a wrong byte that many times.</summary>
     public void Corrupt(string path, int times) { lock (_gate) _corrupt[path] = times; }
 
-    /// <summary>After that many files another build is published: every file that is asked for from then on has other content.</summary>
-    public void SwitchAfter(int files, string id) { lock (_gate) { _switchAfter = files; _switchTo = id; } }
+    /// <summary>
+    /// After that many files another build is published: every file that is asked for from then on has other content, and
+    /// those whose path has the given text in it are gone.
+    /// </summary>
+    public void SwitchAfter(int files, string id, string without) { lock (_gate) { _switchAfter = files; _switchTo = id; _switchWithout = without; } }
 
     /// <summary>The files of the build that the game's folder doesn't have, or has otherwise.</summary>
     public string[] Differences(string game)
@@ -88,6 +92,18 @@ public sealed class TaomTestServer : IDisposable
                 string path = Path.Combine(game, f.Key.Replace('/', '\\'));
                 return !File.Exists(path) || !File.ReadAllBytes(path).SequenceEqual(f.Value);
             }).Select(f => f.Key).ToArray();
+        }
+    }
+
+    /// <summary>The files in the folders of these modules that the build doesn't have, but for those directly in a module's folder.</summary>
+    public string[] Extras(string game, string[] modules)
+    {
+        lock (_gate)
+        {
+            int start = game.TrimEnd('\\').Length + 1;
+            return modules.Select(m => Path.Combine(game, "Modules", m)).Where(Directory.Exists)
+                .SelectMany(f => Directory.GetFiles(f, "*", SearchOption.AllDirectories)).Select(f => f.Substring(start).Replace('\\', '/'))
+                .Where(f => f.Split('/').Length > 3 && !_files.ContainsKey(f)).ToArray();
         }
     }
 
@@ -147,7 +163,7 @@ public sealed class TaomTestServer : IDisposable
             if (_switchAfter == 0)
             {
                 _id = _switchTo;
-                _files = _files.ToDictionary(f => f.Key, f => f.Key.EndsWith("SubModule.xml") || f.Value.Length == 0 ? f.Value : f.Value.Select(b => (byte)(b ^ 1)).ToArray(), StringComparer.OrdinalIgnoreCase);
+                _files = _files.Where(f => !f.Key.Contains(_switchWithout)).ToDictionary(f => f.Key, f => f.Key.EndsWith("SubModule.xml") || f.Value.Length == 0 ? f.Value : f.Value.Select(b => (byte)(b ^ 1)).ToArray(), StringComparer.OrdinalIgnoreCase);
             }
             if (_switchAfter >= 0) _switchAfter--;
             if (!_files.TryGetValue(file, out content)) { context.Response.StatusCode = 404; context.Response.Close(); return; }

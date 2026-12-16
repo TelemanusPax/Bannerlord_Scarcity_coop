@@ -42,45 +42,68 @@ namespace ScarcityAndSteel.Setup
         private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
         private const int Tries = 4;
 
+        /// <summary>The list has about 1 MB. An answer without end mustn't fill the memory.</summary>
+        private const int LargestAnswer = 64 * 1024 * 1024;
+
         /// <summary>Another address, on this PC only, for the scripted tests; "none" stands for a server that is away.</summary>
         private static string _address = PublicBuild;
+        private static bool _test;
 
         private static TaomBuild _build;
-        private static string _version;
         private static bool _asked;
 
         public static void UseForTests(string address)
         {
             if (address != "none" && !new Uri(address).IsLoopback) throw new ArgumentException("--taom-server is for tests on this PC only.");
             _address = address.TrimEnd('/');
+            _test = true;
         }
 
-        /// <summary>The newest public build, or null. Once there is an answer it stays, until <see cref="Forget"/>.</summary>
+        /// <summary>The version of the newest public build; null without an answer.</summary>
+        public static string Version { get; private set; }
+
+        /// <summary>The checksum of its list, whether setup can use the build or not.</summary>
+        public static string Fingerprint { get; private set; }
+
+        /// <summary>The newest public build when this setup can't play it: "v2.1.0, which is made for Bannerlord v1.6.0".</summary>
+        public static string Unfit { get; private set; }
+
+        /// <summary>The newest public build if this setup can play it, or null. Once there is an answer it stays, until <see cref="Forget"/>.</summary>
         public static TaomBuild Build()
         {
             if (_asked) return _build;
             _build = null;
-            _version = null;
+            Version = Fingerprint = Unfit = null;
             if (_address == "none") return null;
             for (int attempt = 1; ; attempt++)
             {
                 try
                 {
-                    var build = TaomBuild.Parse(Ask("/manifest.json", null));
-                    Ui.Log("TAOM's public build " + build.Id + ": " + build.Files.Count + " files, " + build.Bytes + " bytes, fingerprint " + build.Fingerprint);
-                    _version = build.Fingerprint == TaomPins.BuildFingerprint ? TaomPins.Version : VersionOf(build);
-                    if (ModuleFiles.CompareVersions(_version, TaomPins.Version) < 0) Ui.Log("Version " + _version + " is older than " + TaomPins.Version + ", so setup doesn't use it.");
-                    else if (_version != null) _build = build;
+                    Judge(TaomBuild.Parse(Ask("/manifest.json", null)));
                     _asked = true;
                     return _build;
                 }
-                catch (Exception ex) when (ex is WebException || ex is IOException || ex is FormatException)
+                catch (Exception ex)
                 {
+                    // Whatever is wrong with the answer, there is still TAOM's launcher.
                     Ui.Log("TAOM's file list couldn't be had, try " + attempt + ": " + Program.Describe(ex));
                     if (attempt == Tries || !MayPass(ex)) return null;
                 }
                 Thread.Sleep(500 << attempt);
             }
+        }
+
+        /// <summary>Takes the build if it is the one this setup was made for, or a later one it can play.</summary>
+        private static void Judge(TaomBuild build)
+        {
+            Ui.Log("TAOM's public build " + build.Id + ": " + build.Files.Count + " files, " + build.Bytes + " bytes, fingerprint " + build.Fingerprint);
+            var main = build.Fingerprint == TaomPins.BuildFingerprint ? null : MainModule(build);
+            string why = main == null ? null : build.WhyNot(main);
+            Version = main == null ? TaomPins.Version : main.Version;
+            Fingerprint = build.Fingerprint;
+            if (ModuleFiles.CompareVersions(Version, TaomPins.Version) < 0) Ui.Log("Version " + Version + " is older than " + TaomPins.Version + ", so setup doesn't use it.");
+            else if (why != null) Ui.Log("This setup can't play it: " + (Unfit = Version + ", " + why));
+            else _build = build;
         }
 
         /// <summary>A busy server, an address that ran out or a line that broke. A PC that is offline, or a server that is gone, hears so at once.</summary>
@@ -95,9 +118,6 @@ namespace ScarcityAndSteel.Setup
                    web.Status == WebExceptionStatus.ReceiveFailure || web.Status == WebExceptionStatus.SendFailure;
         }
 
-        /// <summary>The version of the build that <see cref="Build"/> gave last.</summary>
-        public static string Version => _build == null ? null : _version;
-
         public static void Forget() => _asked = false;
 
         /// <summary>Download addresses for these files.</summary>
@@ -106,19 +126,40 @@ namespace ScarcityAndSteel.Setup
             var addresses = TaomBuild.ParseAddresses(Ask("/download-urls", TaomBuild.AskForAddresses(files)));
             foreach (var pair in addresses)
             {
-                if (!Uri.TryCreate(pair.Value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps && !uri.IsLoopback)
+                if (!Uri.TryCreate(pair.Value, UriKind.Absolute, out var uri) || !IsSafe(uri))
                     throw new FormatException("TAOM's server gave an address without encryption for " + pair.Key + ".");
             }
             return addresses;
         }
 
-        public static HttpWebRequest Request(string address)
+        /// <summary>Encrypted. Only a scripted test's server, on this PC, may do without.</summary>
+        private static bool IsSafe(Uri address) =>
+            address.Scheme == Uri.UriSchemeHttps || _test && address.Scheme == Uri.UriSchemeHttp && address.IsLoopback;
+
+        /// <summary>Asks for a file, from this byte on.</summary>
+        public static HttpWebResponse Open(string address, long from)
+        {
+            var request = Request(address);
+            if (from > 0) request.AddRange(from);
+            return Answer(request);
+        }
+
+        private static HttpWebRequest Request(string address)
         {
             Web.Prepare();
             var request = (HttpWebRequest)WebRequest.Create(address);
             request.UserAgent = Web.Agent;
             request.Timeout = request.ReadWriteTimeout = (int)Patience.TotalMilliseconds;
             return request;
+        }
+
+        /// <summary>The answer, if it doesn't come from somewhere without encryption that the server sent setup on to.</summary>
+        private static HttpWebResponse Answer(HttpWebRequest request)
+        {
+            var response = (HttpWebResponse)request.GetResponse();
+            if (IsSafe(response.ResponseUri)) return response;
+            response.Dispose();
+            throw new FormatException(request.RequestUri.Host + " sent setup on to an address without encryption.");
         }
 
         private static byte[] Ask(string what, byte[] question)
@@ -131,27 +172,37 @@ namespace ScarcityAndSteel.Setup
                 request.ContentLength = question.Length;
                 using (var body = request.GetRequestStream()) body.Write(question, 0, question.Length);
             }
-            using (var response = request.GetResponse())
+            using (var response = Answer(request)) return ReadAll(response);
+        }
+
+        private static byte[] ReadAll(HttpWebResponse response)
+        {
             using (var input = response.GetResponseStream())
             using (var answer = new MemoryStream())
             {
-                input.CopyTo(answer);
+                var buffer = new byte[81920];
+                int read;
+                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    if (answer.Length + read > LargestAnswer) throw new FormatException("TAOM's server answered with more than setup takes.");
+                    answer.Write(buffer, 0, read);
+                }
                 return answer.ToArray();
             }
         }
 
-        /// <summary>The version in the build's own SubModule.xml, which the list doesn't say.</summary>
-        private static string VersionOf(TaomBuild build)
+        /// <summary>The build's own SubModule.xml, for what the list doesn't say: its version, and the Bannerlord it is made for.</summary>
+        private static ModuleInfo MainModule(TaomBuild build)
         {
-            var file = build.Files.FirstOrDefault(f => f.IsModuleFile && f.Module == TaomPins.MainId);
-            if (file == null || !Addresses(new[] { file }).TryGetValue(file.Path, out string address)) return null;
-            using (var response = Request(address).GetResponse())
-            using (var input = response.GetResponseStream())
-            using (var text = new MemoryStream())
+            var file = build.Files.FirstOrDefault(f => f.IsModuleFile && f.Module.Equals(TaomPins.MainId, StringComparison.OrdinalIgnoreCase))
+                       ?? throw new FormatException("TAOM's file list has no module " + TaomPins.MainId + ".");
+            if (!Addresses(new[] { file }).TryGetValue(file.Path, out string address)) throw new IOException("TAOM's server has no address for " + file.Path + ".");
+            using (var response = Open(address, 0))
             {
-                input.CopyTo(text);
-                byte[] bytes = text.ToArray();
-                return FileManifest.Sha256(bytes) == file.Sha256 ? ModuleFiles.ParseSubModule(Encoding.UTF8.GetString(bytes))?.Version : null;
+                byte[] bytes = ReadAll(response);
+                if (FileManifest.Sha256(bytes) != file.Sha256) throw new IOException(file.Path + " arrived with another checksum than its makers give for it.");
+                var module = ModuleFiles.ParseSubModule(Encoding.UTF8.GetString(bytes));
+                return string.IsNullOrEmpty(module?.Version) ? throw new FormatException(file.Path + " has no version.") : module;
             }
         }
     }

@@ -38,24 +38,20 @@ namespace ScarcityAndSteel.Setup.Core
     }
 
     /// <summary>
-    /// A public build of TAOM, as its makers' server lists it: every file with its size and SHA-256. A list with a path that
-    /// leaves TAOM's own modules is refused as a whole, whoever sent it.
+    /// A public build of TAOM, as its makers' server lists it: every file with its size and SHA-256. Only the files of the
+    /// modules setup starts the game with count. The list has a few more, which setup leaves alone: DualWield, and empty
+    /// stand-ins for libraries that TAOM has built in. The game would take a stand-in before the library itself from the
+    /// Steam Workshop, and other mods would miss theirs.
     /// </summary>
     public sealed class TaomBuild
     {
-        /// <summary>What else lives in the game's Modules folder and is never TAOM's: the game's own, Coop's and this mod's.</summary>
-        private static readonly string[] NotTaoms = Pins.OfficialModules.Concat(new[]
-        {
-            "BirthAndDeath", "DedicatedCustomServerHelper", "FastMode", "Multiplayer", "NavalDLC", Pins.CoopId, Pins.ModId, TaomPins.CompatId,
-        }).ToArray();
-
         private static readonly string[] Devices = { "CON", "PRN", "AUX", "NUL" };
         private const string NotInNames = "<>:\"|?*\\";
 
         private TaomBuild(string id, List<TaomFile> files)
         {
             Id = id;
-            Files = files;
+            Files = files.Where(f => TaomPins.Modules.Contains(f.Module, StringComparer.OrdinalIgnoreCase)).ToList();
             var map = FileManifest.NewMap();
             foreach (var file in files)
             {
@@ -63,16 +59,14 @@ namespace ScarcityAndSteel.Setup.Core
                 map[file.Path] = file.Sha256;
             }
             Fingerprint = FileManifest.Sha256(Encoding.UTF8.GetBytes(FileManifest.Format(map)));
-            Modules = files.Select(f => f.Module).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         /// <summary>Its makers' own name for the build: the time it was published ("2026-12-15-232246").</summary>
         public string Id { get; }
 
         public IReadOnlyList<TaomFile> Files { get; }
-        public IReadOnlyList<string> Modules { get; }
 
-        /// <summary>One checksum over all paths and checksums: two builds with the same one are the same.</summary>
+        /// <summary>One checksum over all paths and checksums of the list: two builds with the same one are the same.</summary>
         public string Fingerprint { get; }
 
         public long Bytes => Files.Sum(f => f.Size);
@@ -91,22 +85,36 @@ namespace ScarcityAndSteel.Setup.Core
             var files = new List<TaomFile>(list.Files.Count);
             foreach (var file in list.Files)
             {
-                if (!IsTaoms(file.Path)) throw new FormatException("TAOM's file list has a path setup doesn't accept: " + file.Path);
+                if (!IsModulePath(file.Path)) throw new FormatException("TAOM's file list has a path setup doesn't accept: " + file.Path);
                 if (file.Size < 0 || file.Sha256 == null || file.Sha256.Length != 64 || !file.Sha256.All(Uri.IsHexDigit))
                     throw new FormatException("TAOM's file list has no size or checksum for " + file.Path + ".");
                 files.Add(new TaomFile(file.Path, file.Size, file.Sha256.ToLowerInvariant()));
             }
-            return new TaomBuild(list.Version, files);
+            var build = new TaomBuild(list.Version, files);
+            return build.Files.Count > 0 ? build : throw new FormatException("This list has none of TAOM's files.");
         }
 
-        /// <summary>A path inside a module's folder, in names Windows takes as they are, and not in a module that isn't TAOM's.</summary>
-        public static bool IsTaoms(string path)
+        /// <summary>
+        /// Why this setup can't play the build, as the end of a sentence ("... v2.1.0, "); null when it can. What its makers
+        /// change in it one day may need another Bannerlord or other modules than this setup starts.
+        /// </summary>
+        /// <param name="main">What the build's own SubModule.xml of <see cref="TaomPins.MainId"/> says.</param>
+        public string WhyNot(ModuleInfo main)
+        {
+            if (!ModuleFiles.IsFor(main.MadeFor, Pins.GameVersion)) return "which is made for Bannerlord " + main.MadeFor.Replace(".*", string.Empty);
+            var gone = TaomPins.Modules.Where(id => !Files.Any(f => f.IsModuleFile && f.Module.Equals(id, StringComparison.OrdinalIgnoreCase))).ToList();
+            if (gone.Count > 0) return "which has no " + string.Join(", ", gone) + " any more";
+            var more = main.Needs.Except(TaomPins.LoadOrder, StringComparer.OrdinalIgnoreCase).ToList();
+            return more.Count > 0 ? "which needs " + string.Join(", ", more) + " too" : null;
+        }
+
+        /// <summary>A path inside a module's folder, in names Windows takes as they are.</summary>
+        public static bool IsModulePath(string path)
         {
             if (string.IsNullOrEmpty(path) || path.Any(c => c < ' ' || NotInNames.IndexOf(c) >= 0)) return false;
             string[] parts = path.Split('/');
             return parts.Length >= 3 && parts[0] == "Modules" &&
-                   parts.All(p => p.Length > 0 && !p.EndsWith(".", StringComparison.Ordinal) && !p.EndsWith(" ", StringComparison.Ordinal) && !IsDevice(p)) &&
-                   !NotTaoms.Contains(parts[1], StringComparer.OrdinalIgnoreCase);
+                   parts.All(p => p.Length > 0 && !p.EndsWith(".", StringComparison.Ordinal) && !p.EndsWith(" ", StringComparison.Ordinal) && !IsDevice(p));
         }
 
         /// <summary>CON, NUL, COM1 and the like, which Windows takes for devices even with an ending.</summary>

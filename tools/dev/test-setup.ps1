@@ -186,16 +186,6 @@ $out = & { $ErrorActionPreference = 'Continue'; & $exePath --elevated-child --ye
 Check 'the administrator step is gone' (($LASTEXITCODE -eq 2) -and ($out -match 'Unknown option')) $out
 
 # --- Cleaning up: everything earlier setups and Coop left, beside things that must stay ------------------------------
-$shell = New-Object -ComObject Shell.Application
-# What this run put into the Recycle Bin, by the folder it was deleted from; the bin's own names are $R... and $I...
-function Get-Recycled { @($shell.NameSpace(0xA).Items() | Where-Object { "$($_.ExtendedProperty('System.Recycle.DeletedFrom'))".StartsWith($Root, [StringComparison]::OrdinalIgnoreCase) }) }
-function Clear-Recycled {
-    foreach ($item in Get-Recycled) {
-        $inBin = $item.Path
-        $index = Join-Path (Split-Path $inBin) ('$I' + (Split-Path $inBin -Leaf).Substring(2))
-        foreach ($part in $inBin, $index) { if ($part -match '\\\$Recycle\.Bin\\' -and (Test-Path -LiteralPath $part)) { Remove-Item -LiteralPath $part -Recurse -Force } }
-    }
-}
 Clear-Recycled
 
 $reports = Join-Path $documents 'Coop Crash Reports'
@@ -219,6 +209,7 @@ $stays = @(
     (Join-Path $data 'campaign-backup\20250101-000000\Game Saves\mine.sav'),
     (Join-Path $data 'campaign-packages.txt'),
     (Join-Path $fake 'Modules\RTSCamera\SubModule.xml'),
+    (Join-Path $fake 'Modules\.sns-setup-taom\0123456789abcdef-0123456789abcdef.part'),
     (Join-Path $reports "$fresh\shareable.zip"),
     (Join-Path $reports 'the one to send\shareable.zip'),
     (Join-Path $documents 'Game Saves\2025-01-01_00-00-00_server_100_deadbeef\mine.sav'),

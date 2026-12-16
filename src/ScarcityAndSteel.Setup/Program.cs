@@ -19,6 +19,7 @@ namespace ScarcityAndSteel.Setup
         public string CoopZip { get; private set; }
         public string CompatZip { get; private set; }
         public bool IgnoreGameVersion { get; set; }
+        public bool UpdateTaom { get; private set; }
         public string PackSave { get; private set; }
         public string CampaignZip { get; private set; }
         public bool Help { get; private set; }
@@ -30,8 +31,12 @@ namespace ScarcityAndSteel.Setup
         public string SystemDir { get; private set; }
         public string Documents { get; private set; }
         public double? MemoryGigabytes { get; private set; }
+        public double? FreeGigabytes { get; private set; }
         public string TaomServer { get; private set; }
         public string ProgramData { get; private set; }
+
+        /// <summary>Not an option but found out on the way: why setup can't change the game's graphics settings.</summary>
+        public string GraphicsLocked { get; set; }
 
         public static Options Parse(string[] args)
         {
@@ -53,12 +58,14 @@ namespace ScarcityAndSteel.Setup
                     case "--coop-zip": o.CoopZip = Next(); break;
                     case "--compat-zip": o.CompatZip = Next(); break;
                     case "--ignore-game-version": o.IgnoreGameVersion = true; break;
+                    case "--update-taom": o.UpdateTaom = true; break;
                     case "--steam-root": o.SteamRoot = Next(); break;
                     case "--data-dir": o.DataDir = Next(); break;
                     case "--game-args": o.GameArgs = Next(); break;
                     case "--system-dir": o.SystemDir = Next(); break;
                     case "--documents": o.Documents = Path.GetFullPath(Next()); break;
                     case "--memory-gb": o.MemoryGigabytes = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
+                    case "--free-gb": o.FreeGigabytes = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                     case "--taom-server": o.TaomServer = Next(); break;
                     case "--program-data": o.ProgramData = Path.GetFullPath(Next()); break;
                     case "--pack": o.PackSave = Next(); break;
@@ -86,7 +93,8 @@ namespace ScarcityAndSteel.Setup
             "  --game <folder>    The Bannerlord folder, if setup doesn't find it in Steam.\n" +
             "  --coop-zip <file>  Use this " + Pins.Coop.Zip.Name + " instead of downloading it.\n" +
             (Program.Edition.NeedsTaom
-                ? "  --compat-zip <file>  Use this " + TaomPins.Compat.Zip.Name + " instead of downloading it.\n"
+                ? "  --compat-zip <file>  Use this " + TaomPins.Compat.Zip.Name + " instead of downloading it.\n" +
+                  "  --update-taom      Bring TAOM up to date, without asking, if its makers have a newer one.\n"
                 : string.Empty) +
             "  --ignore-game-version  Go on even though the game isn't " + Pins.GameVersion + ".\n" +
             "  --pack <save>      Only pack this co-op campaign for another PC (" + CampaignPack.FileName(Program.Edition) + ").\n" +
@@ -245,7 +253,7 @@ namespace ScarcityAndSteel.Setup
                     if (!Ui.Interactive) return 1;
                     foreach (var todo in todos.Where(f => f.Help != null))
                     {
-                        if (Ui.Confirm(todo.HelpQuestion, true)) todo.Help(paths);
+                        if (Ui.Confirm(todo.HelpQuestion, todo.HelpByDefault)) todo.Help(paths);
                     }
                     Ui.WaitForEnter("Do what's listed above, then press Enter to check again.");
                     continue;
@@ -253,7 +261,7 @@ namespace ScarcityAndSteel.Setup
 
                 // What the player may do but needn't: asked once, and no unless they say yes.
                 var offer = findings.FirstOrDefault(f => f.Level == Level.Note && f.Help != null && asked.Add(f.HelpQuestion));
-                if (offer != null && Ui.Confirm(offer.HelpQuestion, false))
+                if (offer != null && (offer.Accepted || Ui.Confirm(offer.HelpQuestion, false)))
                 {
                     offer.Help(paths);
                     continue;
@@ -352,14 +360,9 @@ namespace ScarcityAndSteel.Setup
 
             var fileFixes = fixes.Where(f => f.Fix != FixKind.StartSteam && f.Fix != FixKind.InstallTaom).ToList();
             if (fileFixes.Count > 0 && !InstallFiles(state, fileFixes, options, paths)) return false;
-            if (!fixes.Any(f => f.Fix == FixKind.InstallTaom)) return true;
-
-            // The game would go on using what it built from the old sources.
-            if (state.Taom[TaomPins.MainId] != null && state.TaomDifferences.Any(f => f.IsShaderSource)) BuiltShaders.Clear(options);
 
             // The long one last: the rest is in place by then.
-            Ui.Status("FIX", ConsoleColor.Cyan, "Getting TAOM " + state.TaomNewest + " from its makers...");
-            return TaomDownload.Run(state.GameDir, state.TaomBuild, state.TaomDifferences, paths);
+            return !fixes.Any(f => f.Fix == FixKind.InstallTaom) || TaomDownload.Run(state, options, paths);
         }
 
         private static bool InstallFiles(SetupState state, List<Finding> fileFixes, Options options, SetupPaths paths)
@@ -382,14 +385,30 @@ namespace ScarcityAndSteel.Setup
                 FolderOps.TryDelete(paths.Backups); // half a copy, when the drive is full
                 return false;
             }
-            return ApplyFiles(state, fileFixes, zips);
+            return ApplyFiles(state, fileFixes, zips, options);
         }
 
-        private static void ChangeGraphics(SetupState state, string key, int value) =>
-            File.WriteAllText(state.EngineConfig, EngineConfig.With(File.ReadAllText(state.EngineConfig), key, value));
+        /// <summary>
+        /// Changes one of the game's graphics settings. Where the file can't be written (it is read-only, or Windows guards the
+        /// folder), that mustn't hold up the rest: the next round of checks says what to look for in the game.
+        /// </summary>
+        private static void ChangeGraphics(SetupState state, Options options, string key, int value, string done)
+        {
+            if (options.GraphicsLocked != null) return;
+            try
+            {
+                File.WriteAllText(state.EngineConfig, EngineConfig.With(File.ReadAllText(state.EngineConfig), key, value));
+                Ui.Status("FIX", ConsoleColor.Cyan, done);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Ui.Log("Changing " + state.EngineConfig + " failed: " + ex.Message);
+                options.GraphicsLocked = ex.Message;
+            }
+        }
 
         /// <summary>The file work: install the modules and unblock their files. The backups are already made.</summary>
-        private static bool ApplyFiles(SetupState state, List<Finding> fixes, Dictionary<PinnedModule, string> zips)
+        private static bool ApplyFiles(SetupState state, List<Finding> fixes, Dictionary<PinnedModule, string> zips, Options options)
         {
             try
             {
@@ -407,15 +426,9 @@ namespace ScarcityAndSteel.Setup
                     Ui.Detail("Installed in " + ModuleInstaller.ModuleFolder(state.GameDir, Pins.ModId));
                 }
                 if (fixes.Any(f => f.Fix == FixKind.TerrainQuality))
-                {
-                    ChangeGraphics(state, TaomPins.TerrainQualityKey, TaomPins.LeastTerrainQuality);
-                    Ui.Status("FIX", ConsoleColor.Cyan, "Set the game's Terrain Quality to Medium.");
-                }
+                    ChangeGraphics(state, options, TaomPins.TerrainQualityKey, TaomPins.LeastTerrainQuality, "Set the game's Terrain Quality to Medium.");
                 if (fixes.Any(f => f.Fix == FixKind.KeepShaders))
-                {
-                    ChangeGraphics(state, TaomPins.KeepShadersKey, 1);
-                    Ui.Status("FIX", ConsoleColor.Cyan, "The game now keeps the shaders it builds.");
-                }
+                    ChangeGraphics(state, options, TaomPins.KeepShadersKey, 1, "The game now keeps the shaders it builds.");
                 int unblocked = ModuleInstaller.UnblockModules(state.GameDir);
                 if (unblocked > 0) Ui.Status("FIX", ConsoleColor.Cyan, "Unblocked " + unblocked + " file(s).");
                 return true;

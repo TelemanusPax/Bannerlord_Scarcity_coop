@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -35,24 +36,12 @@ namespace ScarcityAndSteel.Setup
 
         private static List<TaomFile> Compare(TaomBuild build, string gameDir, SetupPaths paths, Dictionary<string, FileInfo> found)
         {
-            var skipped = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var listed = new HashSet<string>(build.Files.Select(f => f.Path), StringComparer.OrdinalIgnoreCase);
-            foreach (var module in build.Modules)
-            {
-                bool others = false;
-                foreach (var pair in FilesOf(gameDir, module))
-                {
-                    found[pair.Key] = pair.Value;
-                    others |= !listed.Contains(pair.Key);
-                }
-                // TAOM brings empty stand-ins for four libraries that it has built in. Where the library itself is, it stays.
-                if (others && module.StartsWith("Bannerlord.", StringComparison.OrdinalIgnoreCase)) skipped.Add(module);
-            }
+            foreach (var pair in TaomPins.Modules.SelectMany(module => FilesOf(gameDir, module))) found[pair.Key] = pair.Value;
 
             var known = Known(paths);
             var wrong = new List<TaomFile>();
             var unknown = new List<TaomFile>();
-            foreach (var file in build.Files.Where(f => !skipped.Contains(f.Module)))
+            foreach (var file in build.Files)
             {
                 if (!found.TryGetValue(file.Path, out var info) || info.Length != file.Size)
                 {
@@ -76,14 +65,16 @@ namespace ScarcityAndSteel.Setup
             return wrong;
         }
 
-        /// <summary>The files under a module's folder, by their path as TAOM's list has it; also when the folder is a link, as TAOM's launcher can make it.</summary>
+        /// <summary>
+        /// The files under a module's folder, by their path as TAOM's list has it. The folder may be a link, as TAOM's launcher
+        /// can make it; links inside it are passed over.
+        /// </summary>
         public static IEnumerable<KeyValuePair<string, FileInfo>> FilesOf(string gameDir, string module)
         {
             var folder = new DirectoryInfo(ModuleInstaller.ModuleFolder(gameDir, module));
-            if (!folder.Exists) yield break;
             int start = folder.FullName.TrimEnd('\\').Length + 1;
-            foreach (var file in folder.EnumerateFiles("*", SearchOption.AllDirectories))
-                yield return new KeyValuePair<string, FileInfo>("Modules/" + module + "/" + file.FullName.Substring(start).Replace('\\', '/'), file);
+            return FileManifest.Under(folder).Select(file =>
+                new KeyValuePair<string, FileInfo>("Modules/" + module + "/" + file.FullName.Substring(start).Replace('\\', '/'), file));
         }
 
         /// <summary>The checksums of these files, null for one that can't be read. The first time that is all of TAOM, which takes a minute or a few.</summary>
@@ -191,6 +182,10 @@ namespace ScarcityAndSteel.Setup
         /// <summary>For the half files, next to the modules: on the same drive, so a whole one moves to its place in one step. While it exists, TAOM isn't complete.</summary>
         private const string PartsFolderName = ".sns-setup-taom";
 
+        /// <summary>In that folder: which build the half files are for, and whether files of another one may still be in TAOM's folders.</summary>
+        private const string NoteName = "build.txt";
+        private const string Others = "others";
+
         private const int Workers = 6;
         private const int AddressesAtOnce = 60;
         private const int Attempts = 10;
@@ -198,8 +193,12 @@ namespace ScarcityAndSteel.Setup
         /// <summary>The addresses are good for 15 minutes.</summary>
         private static readonly TimeSpan AddressAge = TimeSpan.FromMinutes(10);
 
+        /// <summary>How long a line that has worked may be gone before setup gives up: a router starting again, or a night's work on the line.</summary>
+        private static readonly TimeSpan Patience = TimeSpan.FromHours(3);
+
         private readonly string _gameDir;
         private readonly string _parts;
+        private readonly TaomBuild _build;
         private readonly SetupPaths _paths;
         private readonly KnownFiles _known;
         private readonly object _gate = new object();
@@ -210,15 +209,17 @@ namespace ScarcityAndSteel.Setup
         private List<TaomFile> _queue = new List<TaomFile>();
         private int _next;
         private long _received;
+        private long _lastArrival;
         private int _shown = -1;
         private DateTime _remembered = DateTime.UtcNow;
         private volatile Exception _failure;
         private volatile bool _waiting;
 
-        private TaomDownload(string gameDir, long bytes, SetupPaths paths)
+        private TaomDownload(string gameDir, TaomBuild build, long bytes, SetupPaths paths)
         {
             _gameDir = gameDir;
             _parts = PartsFolder(gameDir);
+            _build = build;
             _bytes = bytes;
             _paths = paths;
             _known = TaomFiles.Known(paths);
@@ -229,20 +230,43 @@ namespace ScarcityAndSteel.Setup
         /// <summary>An earlier run started to download TAOM and didn't finish.</summary>
         public static bool IsUnfinished(string gameDir) => Directory.Exists(PartsFolder(gameDir));
 
-        /// <summary>
-        /// Gets these files of the build. Returns false, with the reason on the screen, when it couldn't; what did arrive stays.
-        /// </summary>
-        public static bool Run(string gameDir, TaomBuild build, List<TaomFile> files, SetupPaths paths)
+        /// <summary>The half file's name: one for each path and content.</summary>
+        private static string PartName(TaomFile file) =>
+            FileManifest.Sha256(Encoding.UTF8.GetBytes(file.Path)).Substring(0, 16) + "-" + file.Sha256.Substring(0, 16) + ".part";
+
+        /// <summary>What these files will take on the drive, and how much of them earlier runs already got.</summary>
+        public static long RoomFor(string gameDir, IEnumerable<TaomFile> files, out long arrived)
         {
-            bool update = build.Modules.Any(m => File.Exists(Path.Combine(ModuleInstaller.ModuleFolder(gameDir, m), "SubModule.xml")));
-            var download = new TaomDownload(gameDir, files.Sum(f => f.Size), paths);
+            string parts = PartsFolder(gameDir);
+            var all = files.Select(f => new FileToGet(f.Size, Math.Min(f.Size, Length(Path.Combine(parts, PartName(f)))), Length(TaomFiles.PathOf(gameDir, f)))).ToList();
+            arrived = all.Sum(f => f.Arrived);
+            return DownloadRoom.Needed(all, Workers);
+        }
+
+        private static long Length(string path)
+        {
+            var file = new FileInfo(path);
+            return file.Exists ? file.Length : 0;
+        }
+
+        /// <summary>
+        /// Gets what is missing of TAOM. Returns false, with the reason on the screen, when it couldn't; what did arrive stays.
+        /// </summary>
+        public static bool Run(SetupState state, Options options, SetupPaths paths)
+        {
+            var files = state.TaomDifferences;
+            Ui.Status("FIX", ConsoleColor.Cyan, "Getting TAOM " + state.TaomNewest + " from its makers...");
+            var download = new TaomDownload(state.GameDir, state.TaomBuild, files.Sum(f => f.Size), paths);
             try
             {
-                using (Platform.StayAwake())
+                using (Platform.KeepGoing())
                 {
-                    Directory.CreateDirectory(download._parts);
+                    bool others = download.Begin(files, TaomPins.Modules.Any(id =>
+                        Directory.Exists(ModuleInstaller.ModuleFolder(state.GameDir, id)) && state.Taom[id]?.Version != state.TaomNewest));
+                    // The game would go on using what it built from the old sources.
+                    if (state.Taom[TaomPins.MainId] != null && files.Any(f => f.IsShaderSource)) BuiltShaders.Clear(options);
                     download.Get(files.Where(f => !f.IsModuleFile));
-                    if (update) RemoveLeftovers(gameDir, build);
+                    if (others) download.RemoveLeftovers();
                     download.Get(files.Where(f => f.IsModuleFile));
                 }
                 if (!FolderOps.TryDelete(download._parts)) throw new IOException("Windows doesn't let go of " + download._parts + ".");
@@ -257,7 +281,7 @@ namespace ScarcityAndSteel.Setup
                 TaomServer.Forget();
                 return true;
             }
-            catch (Exception ex) when (ex is WebException || ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is FormatException)
+            catch (Exception ex)
             {
                 Ui.EndProgress();
                 Ui.Error("The download of TAOM stopped: " + Program.Describe(ex));
@@ -274,6 +298,27 @@ namespace ScarcityAndSteel.Setup
         /// <summary>The list changed while setup was downloading.</summary>
         private sealed class BuildChangedException : Exception
         {
+        }
+
+        /// <summary>
+        /// Writes down which build this is, removes half files nobody needs any more, and says whether files of another build
+        /// may be in TAOM's folders: because another version is there, or an earlier run got files of a build that has been
+        /// replaced since, or it was bringing another version up to date when it was closed.
+        /// </summary>
+        private bool Begin(List<TaomFile> files, bool otherVersion)
+        {
+            string note = Path.Combine(_parts, NoteName);
+            bool others = otherVersion;
+            if (Directory.Exists(_parts))
+            {
+                string[] earlier = File.Exists(note) ? File.ReadAllLines(note) : new string[0];
+                others = earlier.Length < 2 || earlier[0] != _build.Fingerprint || earlier[1] == Others;
+            }
+            Directory.CreateDirectory(_parts);
+            File.WriteAllLines(note, new[] { _build.Fingerprint, others ? Others : "no " + Others });
+            var wanted = new HashSet<string>(files.Select(PartName).Concat(new[] { NoteName }), StringComparer.OrdinalIgnoreCase);
+            foreach (var file in Directory.GetFiles(_parts).Where(f => !wanted.Contains(Path.GetFileName(f)))) FolderOps.TryDelete(file);
+            return others;
         }
 
         private void Get(IEnumerable<TaomFile> files)
@@ -301,7 +346,7 @@ namespace ScarcityAndSteel.Setup
                 if ((DateTime.UtcNow - _remembered).TotalSeconds > 60) Remember();
                 Thread.Sleep(250);
             }
-            if (_failure != null) throw _failure;
+            if (_failure != null) ExceptionDispatchInfo.Capture(_failure).Throw();
         }
 
         private void Remember()
@@ -337,12 +382,13 @@ namespace ScarcityAndSteel.Setup
 
         private void Get(TaomFile file)
         {
-            string part = Path.Combine(_parts, FileManifest.Sha256(Encoding.UTF8.GetBytes(file.Path)).Substring(0, 16) + "-" + file.Sha256.Substring(0, 16) + ".part");
+            string part = Path.Combine(_parts, PartName(file));
             long counted = 0, best = 0;
-            int failures = 0, wrong = 0;
+            int tries = 0, failures = 0, wrong = 0;
             while (true)
             {
                 Exception problem;
+                bool offline = false;
                 try
                 {
                     if (Receive(file, part, ref counted))
@@ -351,34 +397,48 @@ namespace ScarcityAndSteel.Setup
                         _waiting = false;
                         return;
                     }
-                    File.Delete(part);
+                    FolderOps.TryDelete(part);
                     wrong++;
-                    if (wrong == 2) CheckTheListIsTheSame();
                     problem = new InvalidDataException(file.Path + " arrived " + wrong + " times with another checksum than its makers give for it.");
                     if (wrong == 4) throw problem;
                 }
                 catch (WebException ex)
                 {
-                    var answer = ex.Response as HttpWebResponse;
-                    // An address that ran out, or a file that isn't there any more: ask again.
-                    if (answer != null && (int)answer.StatusCode >= 400 && (int)answer.StatusCode < 500) ForgetAddress(file);
-                    if (answer?.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) File.Delete(part);
-                    answer?.Dispose();
+                    using (var answer = ex.Response as HttpWebResponse)
+                    {
+                        offline = answer == null;
+                        // An address that ran out, or a file that isn't there any more: ask again.
+                        if (answer != null && (int)answer.StatusCode >= 400 && (int)answer.StatusCode < 500) ForgetAddress(file);
+                        if (answer?.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) FolderOps.TryDelete(part);
+                    }
                     problem = ex;
                 }
-                catch (IOException ex) when (!IsFull(ex))
+                catch (Exception ex) when (ex is IOException io && !IsFull(io) || ex is UnauthorizedAccessException || ex is FormatException)
                 {
-                    problem = ex;
+                    problem = ex; // a virus scanner may hold the file, or the answer was garbled
                 }
 
                 // A line that drops again and again still gets there as long as each try brings something.
-                if (counted > best + 1024 * 1024) failures = 0;
+                if (counted > best + 1024 * 1024) tries = failures = 0;
                 best = Math.Max(best, counted);
-                if (++failures >= Attempts || _failure != null) throw problem;
-                Ui.Log(file.Path + ", try " + failures + ": " + problem.Message);
-                _waiting = failures > 2;
-                for (int i = 0; i < Math.Min(60, 1 << failures) * 4 && _failure == null; i++) Thread.Sleep(250);
+                if (_failure != null) throw problem;
+                if (!(offline && MayComeBack()))
+                {
+                    if (++failures >= Attempts) throw problem;
+                    // The server answers, but not with this file: maybe its makers have published another build meanwhile.
+                    if (failures == 2 && !offline) CheckTheListIsTheSame();
+                }
+                Ui.Log(file.Path + ", try " + ++tries + ": " + problem.Message);
+                _waiting = tries > 2;
+                for (int i = 0; i < Math.Min(60, 1 << Math.Min(tries, 6)) * 4 && _failure == null; i++) Thread.Sleep(250);
             }
+        }
+
+        /// <summary>Something arrived in this run, and not long ago: a line that has worked may well come back.</summary>
+        private bool MayComeBack()
+        {
+            long last = Interlocked.Read(ref _lastArrival);
+            return last != 0 && DateTime.UtcNow.Ticks - last < Patience.Ticks;
         }
 
         /// <summary>The drive is full: trying again doesn't help.</summary>
@@ -403,9 +463,7 @@ namespace ScarcityAndSteel.Setup
                 Count(counted);
                 if (counted < file.Size)
                 {
-                    var request = TaomServer.Request(AddressOf(file));
-                    if (counted > 0) request.AddRange(counted);
-                    using (var response = (HttpWebResponse)request.GetResponse())
+                    using (var response = TaomServer.Open(AddressOf(file), counted))
                     using (var input = response.GetResponseStream())
                     {
                         if (counted > 0 && response.StatusCode != HttpStatusCode.PartialContent)
@@ -416,8 +474,9 @@ namespace ScarcityAndSteel.Setup
                             Count(-counted);
                             counted = 0;
                         }
-                        while (counted < file.Size && (read = input.Read(buffer, 0, (int)Math.Min(buffer.Length, file.Size - counted))) > 0)
+                        while (counted < file.Size && (read = FromTheLine(input, buffer, (int)Math.Min(buffer.Length, file.Size - counted))) > 0)
                         {
+                            Interlocked.Exchange(ref _lastArrival, DateTime.UtcNow.Ticks);
                             if (_failure != null) throw new IOException("Stopped.");
                             output.Write(buffer, 0, read);
                             sha.TransformBlock(buffer, 0, read, null, 0);
@@ -429,6 +488,19 @@ namespace ScarcityAndSteel.Setup
                 }
                 sha.TransformFinalBlock(buffer, 0, 0);
                 return FileManifest.ToHex(sha.Hash) == file.Sha256;
+            }
+        }
+
+        /// <summary>A line that breaks while the file arrives is told apart from trouble with the file on the drive.</summary>
+        private static int FromTheLine(Stream input, byte[] buffer, int most)
+        {
+            try
+            {
+                return input.Read(buffer, 0, most);
+            }
+            catch (IOException ex)
+            {
+                throw new WebException(ex.Message, ex, WebExceptionStatus.ReceiveFailure, null);
             }
         }
 
@@ -480,37 +552,40 @@ namespace ScarcityAndSteel.Setup
         {
             lock (_addressGate)
             {
-                string before = TaomServer.Build()?.Fingerprint;
                 TaomServer.Forget();
-                string now = TaomServer.Build()?.Fingerprint;
-                if (now != null && now != before) throw new BuildChangedException();
+                TaomServer.Build();
+                if (TaomServer.Fingerprint != null && TaomServer.Fingerprint != _build.Fingerprint) throw new BuildChangedException();
             }
         }
 
         /// <summary>
-        /// Removes what an earlier build left in TAOM's folders and this one doesn't have, as TAOM's launcher does: the game would
-        /// go on loading it. Files directly in a module's folder stay, such as the logs TAOM writes, and so does everything of
+        /// Removes what another build left in TAOM's folders and this one doesn't have, as TAOM's launcher does: the game would
+        /// go on loading it. What setup doesn't know as TAOM's may be the player's own, such as a translation, so that goes to
+        /// the Recycle Bin. Files directly in a module's folder stay, such as the logs TAOM writes, and so does everything of
         /// somebody who makes mods there (AssetSources).
         /// </summary>
-        private static void RemoveLeftovers(string gameDir, TaomBuild build)
+        private void RemoveLeftovers()
         {
-            var listed = new HashSet<string>(build.Files.Select(f => f.Path), StringComparer.OrdinalIgnoreCase);
-            int removed = 0;
+            var listed = new HashSet<string>(_build.Files.Select(f => f.Path), StringComparer.OrdinalIgnoreCase);
+            int removed = 0, recycled = 0;
             foreach (var module in TaomPins.Modules)
             {
-                if (Directory.Exists(Path.Combine(ModuleInstaller.ModuleFolder(gameDir, module), "AssetSources"))) continue;
-                foreach (var pair in TaomFiles.FilesOf(gameDir, module).ToList())
+                if (Directory.Exists(Path.Combine(ModuleInstaller.ModuleFolder(_gameDir, module), "AssetSources"))) continue;
+                foreach (var pair in TaomFiles.FilesOf(_gameDir, module).ToList())
                 {
                     if (listed.Contains(pair.Key) || pair.Key.Split('/').Length < 4) continue;
-                    Ui.Log("Not in this build any more: " + pair.Key);
-                    if (FolderOps.TryDelete(pair.Value.FullName)) removed++;
+                    bool known = _known.ChecksumOf(pair.Key, pair.Value.Length, pair.Value.LastWriteTimeUtc) != null;
+                    bool bin = !known && Platform.Recycle(pair.Value.FullName);
+                    Ui.Log("Not in this build: " + pair.Key + (bin ? ", now in the Recycle Bin" : string.Empty));
+                    if (bin) recycled++;
+                    else if (FolderOps.TryDelete(pair.Value.FullName)) removed++;
+                    _known.Remove(pair.Key);
                 }
             }
-            if (removed > 0)
-            {
-                Ui.EndProgress();
-                Ui.Detail("Removed " + removed + " file(s) of the earlier TAOM that this one doesn't have.");
-            }
+            if (removed + recycled == 0) return;
+            Ui.EndProgress();
+            if (removed > 0) Ui.Detail("Removed " + removed + " file(s) of another TAOM that this one doesn't have.");
+            if (recycled > 0) Ui.Detail("Moved " + recycled + " other file(s) in TAOM's folders that this TAOM doesn't have to the Recycle Bin.");
         }
 
         private void Count(long bytes) => Interlocked.Add(ref _received, bytes);

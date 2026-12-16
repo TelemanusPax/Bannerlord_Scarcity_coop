@@ -50,10 +50,17 @@ namespace ScarcityAndSteel.Setup
         public Action<SetupPaths> Help { get; private set; }
         public string HelpQuestion { get; private set; }
 
-        public Finding Offer(string question, Action<SetupPaths> help)
+        /// <summary>The answer when the player just presses Enter. For a Note that is always no.</summary>
+        public bool HelpByDefault { get; private set; }
+
+        /// <summary>The player has said yes on the command line.</summary>
+        public bool Accepted { get; set; }
+
+        public Finding Offer(string question, Action<SetupPaths> help, bool byDefault = true)
         {
             HelpQuestion = question;
             Help = help;
+            HelpByDefault = byDefault;
             return this;
         }
 
@@ -125,8 +132,15 @@ namespace ScarcityAndSteel.Setup
         public TaomBuild TaomBuild { get; set; }
         public string TaomNewest { get; set; }
 
+        /// <summary>What their server has when this setup can't play it, and why; null otherwise.</summary>
+        public string TaomUnfit { get; set; }
+
         /// <summary>The files of that build that aren't here, or not like that; null without the build.</summary>
         public List<TaomFile> TaomDifferences { get; set; }
+
+        /// <summary>What is still to download of them, and the free space they need on the drive.</summary>
+        public long TaomBytes { get; set; }
+        public double TaomGigabytes { get; set; }
 
         /// <summary>An earlier run of setup began to download TAOM and didn't finish.</summary>
         public bool TaomUnfinished { get; set; }
@@ -251,17 +265,35 @@ namespace ScarcityAndSteel.Setup
             foreach (var id in TaomPins.Modules) state.Taom[id] = ReadModule(ModuleInstaller.ModuleFolder(state.GameDir, id));
             state.TaomUnfinished = TaomDownload.IsUnfinished(state.GameDir);
             state.TaomBuild = TaomServer.Build();
+            state.TaomUnfit = TaomServer.Unfit;
             if (state.TaomBuild != null)
             {
                 state.TaomNewest = TaomServer.Version;
                 state.TaomDifferences = TaomFiles.Differences(state.TaomBuild, state.GameDir, paths);
+                long room = TaomDownload.RoomFor(state.GameDir, state.TaomDifferences, out long arrived);
+                state.TaomBytes = state.TaomDifferences.Sum(f => f.Size) - arrived;
+                state.TaomGigabytes = room / (1024.0 * 1024 * 1024) + 1;
             }
             state.Compat = Look(state.GameDir, TaomPins.CompatId, () => ModuleRelease.Manifest(TaomPins.Compat));
             state.EngineConfig = Path.Combine(Campaigns.Documents(options), EngineConfig.RelativePath);
-            string graphics = File.Exists(state.EngineConfig) ? File.ReadAllText(state.EngineConfig) : null;
+            string graphics = ReadGraphics(state.EngineConfig, options);
             state.TerrainQuality = EngineConfig.Read(graphics, TaomPins.TerrainQualityKey);
             state.KeepShaders = EngineConfig.Read(graphics, TaomPins.KeepShadersKey);
-            state.FreeGigabytes = Platform.FreeGigabytes(state.GameDir);
+            state.FreeGigabytes = options.FreeGigabytes ?? Platform.FreeGigabytes(state.GameDir);
+        }
+
+        private static string ReadGraphics(string file, Options options)
+        {
+            try
+            {
+                return File.Exists(file) ? File.ReadAllText(file) : null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Ui.Log("Reading " + file + " failed: " + ex.Message);
+                options.GraphicsLocked = ex.Message;
+                return null;
+            }
         }
 
         /// <summary>What is in the folder of a module setup installs. The list of its files is only asked for when it is there.</summary>
@@ -367,7 +399,7 @@ namespace ScarcityAndSteel.Setup
             }
 
             findings.Add(ReleaseFinding(Pins.Coop, state.Coop));
-            if (Program.Edition.NeedsTaom) findings.AddRange(TaomFindings(state));
+            if (Program.Edition.NeedsTaom) findings.AddRange(TaomFindings(state, options));
             findings.Add(ModFinding(state));
 
             if (state.BlockedFiles.Count > 0)
@@ -475,9 +507,9 @@ namespace ScarcityAndSteel.Setup
         }
 
         /// <summary>TAOM itself, the module that carries it through Coop, and the one graphics setting it can't do without.</summary>
-        private static IEnumerable<Finding> TaomFindings(SetupState state)
+        private static IEnumerable<Finding> TaomFindings(SetupState state, Options options)
         {
-            var taom = TaomFinding(state);
+            var taom = TaomFinding(state, options);
             yield return taom;
             if (taom.Level == Level.Todo || taom.Level == Level.Stop) yield break;
 
@@ -511,6 +543,17 @@ namespace ScarcityAndSteel.Setup
                                   "TAOM needs the settings the game writes on the way.");
                 yield return never;
             }
+            if (options.GraphicsLocked != null && !(state.TerrainQuality >= TaomPins.LeastTerrainQuality && state.KeepShaders != 0))
+            {
+                var locked = new Finding(Level.Note, "Setup can't change the game's graphics settings: " + options.GraphicsLocked);
+                if (!(state.TerrainQuality >= TaomPins.LeastTerrainQuality))
+                    locked.Details.Add("Look in the game's Options that Terrain Quality is Medium or higher. Below that, TAOM's map has no ground.");
+                if (state.KeepShaders != 1)
+                    locked.Details.Add("After a switch between Calradia and Middle-earth the first battles load for minutes, because the game throws away " +
+                                       "the shaders it has built.");
+                yield return locked;
+                yield break;
+            }
             if (state.TerrainQuality < TaomPins.LeastTerrainQuality)
             {
                 yield return new Finding(Level.Fix, "The game's Terrain Quality is below Medium, and TAOM's map needs Medium or higher. " +
@@ -524,43 +567,61 @@ namespace ScarcityAndSteel.Setup
             }
         }
 
-        private static Finding TaomFinding(SetupState state)
+        private static Finding TaomFinding(SetupState state, Options options)
         {
             string version = state.TaomVersion, problem = TaomProblem(state);
+            bool interrupted = problem == null && state.TaomUnfinished && state.TaomDifferences?.Count != 0;
+            if (interrupted) problem = "TAOM isn't complete: its download was interrupted.";
+
+            if (state.TaomUnfit != null)
+            {
+                if (problem != null) return new Finding(Level.Stop, problem + " Its makers' server only has " + state.TaomUnfit + ", so you need a newer version of this setup.");
+                var gone = new Finding(Level.Note, "TAOM is " + version + ", and its makers have published " + state.TaomUnfit + ".");
+                gone.Details.Add("Stay with " + version + " until there is a version of this setup for the new one, and don't let TAOM's launcher bring it up to date.");
+                return gone;
+            }
             if (state.TaomBuild == null)
             {
-                if (problem != null || state.TaomUnfinished) return AskForTaom(state, problem ?? "TAOM isn't complete: its download was interrupted.");
+                return interrupted ? AskWhetherComplete(state, problem) : problem != null ? AskForTaom(state, problem) : Installed(version, "is installed");
             }
-            else
+
+            int differences = state.TaomDifferences.Count;
+            if (differences == 0)
             {
-                int differences = state.TaomDifferences.Count;
-                if (problem != null) return GetTaom(state, problem);
-                if (differences > 0 && state.TaomUnfinished) return GetTaom(state, "TAOM isn't complete: its download was interrupted.");
-
-                int? behind = ModuleFiles.CompareVersions(version, state.TaomNewest);
-                if (differences > 0 && behind == 0) return GetTaom(state, differences + " file(s) of TAOM are missing or not as its makers have them.");
-                if (differences > 0 && behind < 0)
-                {
-                    var update = new Finding(Level.Note, "TAOM's makers have published " + state.TaomNewest + " (" + state.TaomBuild.Published + "). You have " +
-                                                         version + (version == TaomPins.Version ? ", which this setup was made for." : "."))
-                        .Offer("Bring TAOM up to date now (" + TaomDownload.Size(state.TaomDifferences.Sum(f => f.Size)) + ")?",
-                            paths => TaomDownload.Run(state.GameDir, state.TaomBuild, state.TaomDifferences, paths));
-                    update.Details.Add("Both of you need the same TAOM, and someone who installs it now gets the new one. If you both have " + version +
-                                       ", you can stay with it.");
-                    return update;
-                }
-                if (differences == 0 && version == TaomPins.Version)
-                {
-                    return new Finding(Level.Ok, TaomPins.Name + " " + version + ": all " + state.TaomBuild.Files.Count +
-                                                 " files are there, as its makers published them on " + state.TaomBuild.Published + ".");
-                }
+                // As its makers have it, whatever the versions of its modules say.
+                return Installed(version, "has all " + state.TaomBuild.Files.Count + " files, as its makers published them on " + state.TaomBuild.Published);
             }
+            if (problem != null) return GetTaom(state, problem);
+            int? behind = ModuleFiles.CompareVersions(version, state.TaomNewest);
+            if (behind == 0) return GetTaom(state, differences + " file(s) of TAOM are missing or not as its makers have them.");
+            return behind < 0 ? OfferUpdate(state, options) : Installed(version, "is installed");
+        }
 
-            if (version == TaomPins.Version) return new Finding(Level.Ok, TaomPins.Name + " " + version + " is installed.");
-            var newer = new Finding(Level.Note, "TAOM is " + version + ". This setup was made for " + TaomPins.Version + " and tested with that.");
-            newer.Details.Add("It will most likely work. If something goes wrong, look for a newer version of this setup first. Both of you " +
+        private static Finding Installed(string version, string how)
+        {
+            if (version == TaomPins.Version) return new Finding(Level.Ok, TaomPins.Name + " " + version + " " + how + ".");
+            var other = new Finding(Level.Note, "TAOM is " + version + ". This setup was made for " + TaomPins.Version + " and tested with that.");
+            other.Details.Add("It will most likely work. If something goes wrong, look for a newer version of this setup first. Both of you " +
                               "need the same TAOM.");
-            return newer;
+            return other;
+        }
+
+        private static Finding OfferUpdate(SetupState state, Options options)
+        {
+            string version = state.TaomVersion;
+            var update = new Finding(Level.Note, "TAOM's makers have published " + state.TaomNewest + " (" + state.TaomBuild.Published + "). You have " +
+                                                 version + (version == TaomPins.Version ? ", which this setup was made for." : "."));
+            update.Details.Add("Both of you need the same TAOM, and someone who installs it now gets the new one. If you both have " + version +
+                               ", you can stay with it.");
+            update.Details.Add("There is no way back from an update: their server only has the newest one. And this setup has no " + TaomPins.CompatId + " for it, so " +
+                               "your games won't tell each other about TAOM's own systems, such as the careers.");
+            if (!HasRoom(state))
+            {
+                update.Details.Add("An update needs " + Math.Ceiling(state.TaomGigabytes) + " GB of free space in the game's drive, which has " + Math.Floor(state.FreeGigabytes) + ".");
+                return update;
+            }
+            update.Accepted = options.UpdateTaom;
+            return update.Offer("Bring TAOM up to date now (" + TaomDownload.Size(state.TaomBytes) + ")?", paths => TaomDownload.Run(state, options, paths));
         }
 
         /// <summary>Why the modules of TAOM that are there can't be played; null when they can.</summary>
@@ -581,16 +642,17 @@ namespace ScarcityAndSteel.Setup
                 : null;
         }
 
+        private static bool HasRoom(SetupState state) => state.FreeGigabytes <= 0 || state.FreeGigabytes >= state.TaomGigabytes;
+
         /// <summary>Setup downloads TAOM, or what is missing of it, once the drive has room.</summary>
         private static Finding GetTaom(SetupState state, string problem)
         {
-            long bytes = state.TaomDifferences.Sum(f => f.Size);
-            double needed = bytes / (1024.0 * 1024 * 1024) + 1;
-            if (state.FreeGigabytes > 0 && state.FreeGigabytes < needed)
+            long bytes = state.TaomBytes;
+            if (!HasRoom(state))
             {
                 var room = new Finding(Level.Todo, problem);
                 room.Details.Add("Setup can download it, but the game's drive has only " + Math.Floor(state.FreeGigabytes) + " GB free, and this takes " +
-                                 Math.Ceiling(needed) + " GB. Make room there first.");
+                                 Math.Ceiling(state.TaomGigabytes) + " GB. Make room there first.");
                 return room;
             }
 
@@ -603,6 +665,19 @@ namespace ScarcityAndSteel.Setup
                                     "between: the next run goes on where it stopped.");
                 finding.Details.Add("If you would rather use their launcher, install TAOM with it (" + TaomPins.DownloadPage + "), then run setup again.");
             }
+            return finding;
+        }
+
+        /// <summary>
+        /// Without the server, after a download of setup's that didn't finish: every module is there, but the files may be of two
+        /// builds. Only the player knows whether TAOM's launcher has put that right since.
+        /// </summary>
+        private static Finding AskWhetherComplete(SetupState state, string text)
+        {
+            var finding = new Finding(Level.Todo, text + " Its makers' server doesn't answer now, or not in the way setup knows.")
+                .Offer("Has TAOM's own launcher installed all of it since then?", _ => FolderOps.TryDelete(TaomDownload.PartsFolder(state.GameDir)), false);
+            finding.Details.Add("Look whether this PC is online, then check again. If that doesn't help, install TAOM with its makers' own launcher (" +
+                                TaomPins.DownloadPage + "): let it finish, don't press Play there, come back here and answer the question with y.");
             return finding;
         }
 

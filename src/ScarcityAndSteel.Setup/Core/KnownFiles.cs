@@ -29,6 +29,8 @@ namespace ScarcityAndSteel.Setup.Core
         public void Set(string path, long size, DateTime written, string sha256)
             => _files[path] = new Known { Sha256 = sha256, Size = size, Time = written.ToUniversalTime().Ticks };
 
+        public void Remove(string path) => _files.Remove(path);
+
         /// <summary>"sha256 size time path" lines. One that isn't like that is left out, and setup reads its file again.</summary>
         public static KnownFiles Parse(string text)
         {
