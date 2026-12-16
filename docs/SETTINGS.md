@@ -14,6 +14,23 @@ Where settings live:
   `sns.reset <key>|all`, `sns.save_defaults`, `sns.reload_defaults`, `sns.status`. On a co-op client the
   campaign settings are read-only.
 
+With Tales from the Age of Men the mod keeps a file of its own, `settings-middle-earth.ini` in the same folder. The
+tables below hold there too, except for this (the reasons are in docs/features/middle-earth.md):
+
+| Off in Middle-earth | Because of |
+|---|---|
+| `skills.pool.*` (5 settings) | TAOM's careers |
+| `skills.tree.*` (5 settings) | TAOM's careers |
+| Learning rate ignores attributes and focus (`skills.flat_learning.enabled`) | TAOM's careers, where attributes and focus points count |
+| Learning rate (`skills.learning_rate`) | TAOM's careers, where attributes and focus points count |
+| `skills.cleave.*` (5 settings) | TAOM's own cleaving blows |
+| `culture.*` (26 settings) | TAOM's culture conversion |
+| Reunify the Empire (`war.reunify.enabled`) | TAOM's War of the Ring |
+| Imperial peace at exhaustion (`war.ai.imperial_peace_at`) | TAOM's War of the Ring |
+| Imperial war weight (`war.ai.imperial_war_weight`) | TAOM's War of the Ring |
+| Imperial new war below exhaustion (`war.ai.imperial_rewar_below`) | TAOM's War of the Ring |
+| `towns.tournament_bets.*` (2 settings) | TAOM's tournament bets |
+
 ### General
 
 | Setting | Console key | Default | Range | What it does |

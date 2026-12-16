@@ -62,6 +62,25 @@ foreach ($area in $byArea.Keys) {
 $tables = $md.ToString().TrimEnd()
 $count = @($all).Count
 
+# What is different in Middle-earth (Editions.cs).
+$edition = $asm.GetType('ScarcityAndSteel.Core.Settings.Edition', $true).GetField('MiddleEarth').GetValue($null)
+$me = New-Object System.Text.StringBuilder
+[void]$me.AppendLine('| Off in Middle-earth | Because of |').AppendLine('|---|---|')
+foreach ($entry in $edition.Replaced) {
+    $keys = @($all | Where-Object { $_.Key -eq $entry.Key -or $_.Key.StartsWith($entry.Key + '.') })
+    if ($keys.Count -eq 0) { throw "Editions.cs names $($entry.Key), which no setting has." }
+    $name = if ($keys.Count -eq 1) { "$($keys[0].Label) (``$($keys[0].Key)``)" } else { "``$($entry.Key).*`` ($($keys.Count) settings)" }
+    [void]$me.AppendLine("| $(ConvertTo-Cell $name) | $(ConvertTo-Cell $entry.Value) |")
+}
+if ($edition.Defaults.Count -gt 0) {
+    [void]$me.AppendLine().AppendLine('| Other default in Middle-earth | Console key | Calradia | Middle-earth |').AppendLine('|---|---|---|---|')
+    foreach ($def in $all) {
+        if (-not $edition.Defaults.ContainsKey($def.Key)) { continue }
+        [void]$me.AppendLine("| $(ConvertTo-Cell $def.Label) | ``$($def.Key)`` | $(Get-DefaultText $def) | $($def.Format($edition.DefaultOf($def))) |")
+    }
+}
+$middleEarth = $me.ToString().TrimEnd()
+
 $settingsDoc = @"
 # Scarcity & Steel settings reference
 
@@ -78,6 +97,11 @@ Where settings live:
 - **Console** (Alt + ~ with the developer console enabled): ``sns.settings [filter]``, ``sns.set <key> <value>``,
   ``sns.reset <key>|all``, ``sns.save_defaults``, ``sns.reload_defaults``, ``sns.status``. On a co-op client the
   campaign settings are read-only.
+
+With Tales from the Age of Men the mod keeps a file of its own, ``settings-middle-earth.ini`` in the same folder. The
+tables below hold there too, except for this (the reasons are in docs/features/middle-earth.md):
+
+$middleEarth
 
 $tables
 "@

@@ -26,6 +26,21 @@ namespace ScarcityAndSteel.Tests.Army
         }
 
         [Fact]
+        public void Every_people_of_Middle_earth_has_one_or_two_templates()
+        {
+            // The culture ids of Tales from the Age of Men: some are the game's own, given to another people.
+            var peoples = new[]
+            {
+                "gondor", "vlandia", "sturgia", "erebor", "eredluin", "lindon", "rivendell", "lothlorien", "mirkwood", "dorwinion", "anduinvale",
+                "angaladh", "arthedain", "cardolan", "southrhovanion", "mordor", "isengard", "dolguldur", "gundabad", "goblin", "empire", "rhudaur",
+                "aserai", "shaghana", "khuzait", "umbar"
+            };
+            var counts = ArmyTemplates.Of(Edition.MiddleEarth).GroupBy(t => t.CultureId).ToDictionary(g => g.Key, g => g.Count());
+            Assert.Equal(peoples.OrderBy(p => p), counts.Keys.OrderBy(p => p));
+            Assert.All(counts.Values, n => Assert.InRange(n, 1, 2));
+        }
+
+        [Fact]
         public void Choice_is_stable_and_closest_matches_composition()
         {
             var first = ArmyTemplates.ChooseFor("khuzait", "clan_k_1");

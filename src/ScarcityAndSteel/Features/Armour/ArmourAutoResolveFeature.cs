@@ -117,8 +117,9 @@ namespace ScarcityAndSteel.Features.Armour
         /// <summary>Mean factor of the game's regular troops by tier, for the log ("T1 1.00, ..., T6 0.71").</summary>
         internal static string TierSummary()
         {
-            var sums = new double[8];
-            var counts = new int[8];
+            // The game's troops end at tier 6; other mods have higher ones.
+            var sums = new double[16];
+            var counts = new int[16];
             var troops = MBObjectManager.Instance?.GetObjectTypeList<CharacterObject>();
             if (troops == null) return "(no troops loaded)";
             foreach (var troop in troops)

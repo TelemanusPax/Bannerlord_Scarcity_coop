@@ -145,8 +145,8 @@ namespace ScarcityAndSteel.Core.Tactics
     }
 
     /// <summary>
-    /// The twelve army templates of spec section 5 grouped into six parameterised plan styles. Each plan follows the
-    /// tactics text of its template in <see cref="ArmyTemplates"/>.
+    /// One plan for each army template of both worlds: Calradia's twelve (spec section 5), then Middle-earth's. They share
+    /// six plan styles, and each follows the tactics text of its template in <see cref="ArmyTemplates"/>.
     /// </summary>
     public static class TacticPlans
     {
@@ -233,7 +233,45 @@ namespace ScarcityAndSteel.Core.Tactics
             new TacticPlan("aserai_combined", CombinedArms,
                 O(InfantryOrder.Hold, RangedOrder.BehindInfantry, CavalryOrder.GuardFlanks, HorseArcherOrder.Harass),
                 O(InfantryOrder.Advance, RangedOrder.BehindInfantry, CavalryOrder.Flank, HorseArcherOrder.Harass),
-                1.0, false)
+                1.0, false),
+
+            // Middle-earth. The Free Peoples mostly hold and let their archers work; the hosts of the Shadow come on early.
+            Wall("gondor_shields", 1.0),
+            HighGround("gondor_rangers", 1.2),
+            Shock("rohan_eored", InfantryOrder.Hold, CavalryOrder.Flank, CavalryOrder.RepeatedCharge, 0.7),
+            Shock("rohan_muster", InfantryOrder.Hold, CavalryOrder.Reserve, CavalryOrder.RepeatedCharge, 0.9),
+            HighGround("dale_bowmen", 1.2),
+            Wall("dale_laketown", 1.0),
+            Press("erebor_shields", 1.0),
+            Shock("erebor_ironhills", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.7),
+            Fire("eredluin_company", 1.0),
+            Combined("lindon_host", 1.0),
+            Combined("rivendell_host", 1.0),
+            Shock("rivendell_riders", InfantryOrder.Hold, CavalryOrder.Flank, CavalryOrder.RepeatedCharge, 0.8),
+            HighGround("lorien_bows", 1.3),
+            Fire("mirkwood_hunt", 0.9),
+            Wall("dorwinion_levy", 1.0),
+            Press("anduin_host", 0.9),
+            Fire("woodmen_host", 1.0),
+            Wall("arthedain_host", 1.0),
+            Combined("cardolan_host", 1.0),
+            Swarm("rhovanion_riders", CavalryOrder.Reserve, 0.9),
+
+            Shock("mordor_horde", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.6),
+            Press("mordor_morannon", 0.9),
+            Press("isengard_uruks", 0.8),
+            Shock("isengard_wargs", InfantryOrder.Advance, CavalryOrder.Flank, CavalryOrder.RepeatedCharge, 0.7),
+            Press("dolguldur_host", 1.0),
+            Shock("gundabad_host", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.6),
+            Shock("goblin_swarm", InfantryOrder.Advance, CavalryOrder.Flank, CavalryOrder.Charge, 0.5),
+            Shock("dunland_warband", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.5),
+            Shock("rhudaur_hillmen", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.6),
+            Shock("harad_riders", InfantryOrder.Hold, CavalryOrder.Flank, CavalryOrder.RepeatedCharge, 0.8),
+            Combined("harad_host", 1.0),
+            Combined("shaghana_host", 1.0),
+            Press("rhun_dragons", 1.0),
+            Swarm("rhun_wainriders", CavalryOrder.Flank, 0.9),
+            Shock("umbar_corsairs", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.6)
         };
 
         public static IReadOnlyList<TacticPlan> All => Plans;
@@ -250,5 +288,42 @@ namespace ScarcityAndSteel.Core.Tactics
         }
 
         private static PhaseOrders O(InfantryOrder i, RangedOrder r, CavalryOrder c, HorseArcherOrder h) => new PhaseOrders(i, r, c, h);
+
+        /// <summary>The line holds with the archers behind it and the cavalry on its flanks; then it advances.</summary>
+        private static TacticPlan Wall(string id, double scale) => new TacticPlan(id, ShieldWall,
+            O(InfantryOrder.Hold, RangedOrder.BehindInfantry, CavalryOrder.GuardFlanks, HorseArcherOrder.Harass),
+            O(InfantryOrder.Advance, RangedOrder.BehindInfantry, CavalryOrder.Flank, HorseArcherOrder.Harass), scale, false);
+
+        /// <summary>The line walks at the enemy as a wall, then charges.</summary>
+        private static TacticPlan Press(string id, double scale) => new TacticPlan(id, ShieldWall,
+            O(InfantryOrder.CautiousAdvance, RangedOrder.BehindInfantry, CavalryOrder.GuardFlanks, HorseArcherOrder.Harass),
+            O(InfantryOrder.Charge, RangedOrder.Skirmish, CavalryOrder.Flank, HorseArcherOrder.Harass), scale, false);
+
+        /// <summary>The line holds while the archers do the work, and advances once the enemy is weak.</summary>
+        private static TacticPlan Fire(string id, double scale) => new TacticPlan(id, FireLine,
+            O(InfantryOrder.Hold, RangedOrder.BehindInfantry, CavalryOrder.Screen, HorseArcherOrder.Harass),
+            O(InfantryOrder.Advance, RangedOrder.Skirmish, CavalryOrder.Flank, HorseArcherOrder.Harass), scale, false);
+
+        /// <summary>The archers stand on high ground and the line stays in front of them.</summary>
+        private static TacticPlan HighGround(string id, double scale) => new TacticPlan(id, HighGroundArchers,
+            O(InfantryOrder.HoldHighGround, RangedOrder.BehindInfantry, CavalryOrder.Screen, HorseArcherOrder.Harass),
+            O(InfantryOrder.HoldHighGround, RangedOrder.BehindInfantry, CavalryOrder.Flank, HorseArcherOrder.Harass), scale, false);
+
+        /// <summary>Foot in the middle, archers behind it, cavalry on both flanks looking for an opening.</summary>
+        private static TacticPlan Combined(string id, double scale) => new TacticPlan(id, CombinedArms,
+            O(InfantryOrder.Hold, RangedOrder.BehindInfantry, CavalryOrder.GuardFlanks, HorseArcherOrder.Harass),
+            O(InfantryOrder.Advance, RangedOrder.BehindInfantry, CavalryOrder.Flank, HorseArcherOrder.Harass), scale, false);
+
+        /// <summary>The foot pins the enemy and the cavalry, kept together, breaks it. A low scale brings the charge early.</summary>
+        private static TacticPlan Shock(string id, InfantryOrder opening, CavalryOrder waiting, CavalryOrder charge, double scale) =>
+            new TacticPlan(id, HammerAndAnvil,
+                O(opening, RangedOrder.BehindInfantry, waiting, HorseArcherOrder.Harass),
+                O(opening == InfantryOrder.Hold ? InfantryOrder.Advance : InfantryOrder.Charge, RangedOrder.Skirmish, charge, HorseArcherOrder.Charge),
+                scale, true);
+
+        /// <summary>Horse archers wear the enemy down before the cavalry charges its flanks.</summary>
+        private static TacticPlan Swarm(string id, CavalryOrder waiting, double scale) => new TacticPlan(id, HorseArcherSwarm,
+            O(InfantryOrder.Hold, RangedOrder.Line, waiting, HorseArcherOrder.Harass),
+            O(InfantryOrder.Advance, RangedOrder.Skirmish, CavalryOrder.RepeatedCharge, HorseArcherOrder.Harass), scale, true);
     }
 }
