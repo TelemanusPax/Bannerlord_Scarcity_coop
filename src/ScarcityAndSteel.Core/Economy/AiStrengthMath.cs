@@ -41,6 +41,23 @@ namespace ScarcityAndSteel.Core.Economy
             return true;
         }
 
+        /// <summary>
+        /// The same where the world below has rules of its own (Tales from the Age of Men): <paramref name="withoutMod"/> is
+        /// the limit that world gives the party with this mod's clan tiers left out, and <paramref name="extraPlaces"/> the
+        /// places its heavy troops take beyond one each (an elf counts as 2 to 4 men, a mûmak as 20), which that world takes
+        /// off the limit. A party that would fit is read exactly as that world reads it. A larger one, which only this mod's
+        /// limit allows, gets the number of men of its own make-up that would fit: three times too many is three times full,
+        /// instead of a limit below zero.
+        /// </summary>
+        public static int LimitByPlaces(int withoutMod, int extraPlaces, int members)
+        {
+            if (withoutMod <= 0) return 0;
+            if (extraPlaces <= 0 || members <= 0) return withoutMod;
+            var free = withoutMod - extraPlaces;
+            if (free >= members) return free;
+            return Math.Max(1, (int)Math.Round((double)withoutMod * members / (members + (double)extraPlaces)));
+        }
+
         /// <summary>Members divided by the vanilla limit: how full an AI lord "feels".</summary>
         public static float JudgedRatio(int members, int vanillaLimit)
             => vanillaLimit <= 0 ? 0f : Math.Max(0, members) / (float)vanillaLimit;

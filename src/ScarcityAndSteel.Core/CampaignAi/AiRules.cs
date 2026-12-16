@@ -65,6 +65,16 @@ namespace ScarcityAndSteel.Core.CampaignAi
 
         public static bool IsSmall(int healthyTroops, int threshold) => threshold > 0 && healthyTroops < threshold;
 
+        /// <summary>The game's troop power of an ordinary soldier (tier 2 is 0.96, tier 3 is 1.3).</summary>
+        public const float OrdinaryPower = 1.1f;
+
+        /// <summary>
+        /// A party's strength as a number of ordinary soldiers. Used instead of its heads where peoples differ a lot
+        /// (Middle-earth: 80 elves are worth 200 men and 100 orcs of Mordor 130), so that "outnumbered" means "weaker".
+        /// </summary>
+        public static int OrdinarySoldiers(float strength) =>
+            float.IsNaN(strength) || strength <= 0 ? 0 : (int)Math.Round(Math.Min(strength, 1e6f) / OrdinaryPower);
+
         public static bool IsContested(in PlaceFacts f) => f.EnemyLand || f.EnemyTroops > 0;
 
         public static bool IsOutnumbered(int enemyTroops, int ownTroops, int friendTroops, float ratio)

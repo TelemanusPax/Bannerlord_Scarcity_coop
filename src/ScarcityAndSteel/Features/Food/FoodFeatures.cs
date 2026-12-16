@@ -34,6 +34,7 @@ namespace ScarcityAndSteel.Features.Food
             FoodView.Forget();
             FoodQueries.Forget();
             FoodGame.Forget();
+            WorldFood.Forget();
         }
 
         public override string Describe() => FoodCampaignBehavior.Instance?.Describe();

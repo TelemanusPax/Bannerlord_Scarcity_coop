@@ -140,13 +140,7 @@ namespace ScarcityAndSteel.Features.Food
 
         /// <summary>Food the game itself gives for a bound village (v1.5.7: (hearth level + 1) × 6 while working).</summary>
         public static double VanillaVillageFood(Village village)
-            => village.VillageState == Village.VillageStates.Normal ? VanillaVillageFoodWorking(village) : 0;
-
-        /// <summary>Food the game would give for a bound village if it were working (its hearth level as it is now).</summary>
-        public static double VanillaVillageFoodWorking(Village village) => (village.GetHearthLevel() + 1) * 6;
-
-        /// <summary>The game's "lands around settlement" food (v1.5.7: 15 for a town, 10 for a castle).</summary>
-        public static double VanillaLands(Town town) => town.IsTown ? 15 : 10;
+            => village.VillageState == Village.VillageStates.Normal ? WorldFood.Village(village) : 0;
 
         /// <summary>Food a day the people, the garrison and the refugees eat (for "meat is eaten first").</summary>
         public static double DailyEating(Town town, double refugees, FoodRules r)

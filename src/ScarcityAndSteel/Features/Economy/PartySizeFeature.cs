@@ -51,6 +51,9 @@ namespace ScarcityAndSteel.Features.Economy
         /// <summary>The model added for the running campaign (each campaign start adds a new one).</summary>
         private static SnsPartySizeModel _active;
 
+        /// <summary>Set while <see cref="LimitOf"/> asks the models for the limit without this mod's clan tiers.</summary>
+        [ThreadStatic] private static bool _leftOut;
+
         public SnsPartySizeModel()
         {
             _active = this;
@@ -68,6 +71,22 @@ namespace ScarcityAndSteel.Features.Economy
             var effective = Campaign.Current?.Models?.PartySizeLimitModel;
             var withMod = effective != null ? effective.GetClanTierPartySizeEffectForHero(hero) : Effect(hero, hero.Clan.Tier);
             return withMod - model.BaseModel.GetClanTierPartySizeEffectForHero(hero);
+        }
+
+        /// <summary>The party's limit by the whole chain of models, with or without this mod's clan tiers, lines and all.</summary>
+        internal static int LimitOf(MobileParty party, bool withMod)
+        {
+            var model = Campaign.Current?.Models?.PartySizeLimitModel;
+            if (model == null || party?.Party == null) return 0;
+            _leftOut = !withMod;
+            try
+            {
+                return (int)model.GetPartyMemberSizeLimit(party.Party, party.IsCurrentlyAtSea, true).ResultNumber;
+            }
+            finally
+            {
+                _leftOut = false;
+            }
         }
 
         public override int MinimumNumberOfVillagersAtVillagerParty => BaseModel.MinimumNumberOfVillagersAtVillagerParty;
@@ -126,7 +145,7 @@ namespace ScarcityAndSteel.Features.Economy
             return model != null ? model.MaxClanTier : 6;
         }
 
-        private static bool Applies(Hero hero) => hero?.Clan != null && Settings.On(K.PartySize) && CampaignState.Started;
+        private static bool Applies(Hero hero) => !_leftOut && hero?.Clan != null && Settings.On(K.PartySize) && CampaignState.Started;
 
         /// <summary>
         /// A clan leader's effect for the clan leader and for every human player's hero: a co-op player who joined the other

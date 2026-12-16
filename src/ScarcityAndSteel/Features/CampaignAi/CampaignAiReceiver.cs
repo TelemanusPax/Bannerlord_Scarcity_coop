@@ -243,7 +243,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
             }
 
             var baseScore = bestField > 0f ? bestField : bestNonGather;
-            var own = party.Party.NumberOfHealthyMembers;
+            var own = AiSnapshot.Soldiers(party);
             var small = t.SmallParty && AiRules.IsSmall(own, t.SmallThreshold);
             var ranges = new AiRanges(t, snap.DayDistance);
             var self = snap.AnchorIndexOf(party);

@@ -20,10 +20,13 @@ namespace ScarcityAndSteel.Features.Food
         /// <summary>Not raided, looted or pressed: the game counts its food only then.</summary>
         public bool Working;
 
-        /// <summary>The game's own food for it today (0 unless working).</summary>
+        /// <summary>The world's own food for it today (0 unless working): the game's, in Middle-earth TAOM's.</summary>
         public double Vanilla;
 
-        /// <summary>The game's food for it if it were working (its hearth level as it is now).</summary>
+        /// <summary>The part of <see cref="Vanilla"/> that stands under the village's name (the rest in TAOM's line).</summary>
+        public double VanillaGame;
+
+        /// <summary>The world's food for it if it were working (its hearth level as it is now).</summary>
         public double VanillaWorking;
 
         /// <summary>
@@ -53,8 +56,11 @@ namespace ScarcityAndSteel.Features.Food
         public readonly List<VillageTerm> Villages = new List<VillageTerm>();
         public bool Besieged;
 
-        /// <summary>The game's lands-around food today (0 under siege).</summary>
+        /// <summary>The world's own lands-around food today (0 under siege): the game's, in Middle-earth TAOM's.</summary>
         public double LandsVanilla;
+
+        /// <summary>The part of <see cref="LandsVanilla"/> that stands in the game's line (the rest in TAOM's).</summary>
+        public double LandsGame;
 
         /// <summary>This mod's lands-around food today.</summary>
         public double Lands;
@@ -124,7 +130,8 @@ namespace ScarcityAndSteel.Features.Food
                         Herd = kind.Herd,
                         Working = village.VillageState == Village.VillageStates.Normal,
                         Vanilla = FoodGame.VanillaVillageFood(village),
-                        VanillaWorking = FoodGame.VanillaVillageFoodWorking(village),
+                        VanillaGame = village.VillageState == Village.VillageStates.Normal ? WorldFood.GamesVillage(village) : 0,
+                        VanillaWorking = WorldFood.Village(village),
                         Potential = FoodMath.VillageFood(village.Hearth, kind.Food, r),
                     };
                     var record = terms.View.Village(village.Settlement?.StringId);
@@ -158,7 +165,7 @@ namespace ScarcityAndSteel.Features.Food
 
             // The peacetime rule: worked out as if every village worked and nothing were besieged, so a raid or a
             // siege loses the villages' whole share instead of moving it back to the lands and the market.
-            var landsPeace = FoodGame.VanillaLands(town);
+            var landsPeace = WorldFood.Lands(town);
             if (r.Villages)
             {
                 var upkeep = r.Livestock && terms.Plan != null ? terms.Plan.Fodder : 0;
@@ -174,6 +181,7 @@ namespace ScarcityAndSteel.Features.Food
             }
 
             terms.LandsVanilla = terms.Besieged ? 0 : landsPeace;
+            terms.LandsGame = terms.Besieged ? 0 : WorldFood.GamesLands(town);
             terms.Lands = terms.Besieged ? 0 : split != null ? split.Lands : landsPeace;
 
             // The market keeps only its own part in a siege too: the part counted as the villages' is lost with them.
@@ -214,6 +222,15 @@ namespace ScarcityAndSteel.Features.Food
         private static readonly TextObject ReturnText = new TextObject("{=sns_food_line_hoard_return}Hoarded food returning");
         private static TextObject _landsText;
         private static bool _errorLogged;
+        private static SnsSettlementFoodModel _active;
+
+        public SnsSettlementFoodModel()
+        {
+            _active = this;
+        }
+
+        /// <summary>The food model below this one: the world's own rules.</summary>
+        internal static SettlementFoodModel World => _active?.BaseModel;
 
         public override int FoodStocksUpperLimit => BaseModel.FoodStocksUpperLimit;
         public override int NumberOfProsperityToEatOneFood => BaseModel.NumberOfProsperityToEatOneFood;
@@ -248,9 +265,17 @@ namespace ScarcityAndSteel.Features.Food
 
             if (r.Villages && !terms.Besieged)
             {
+                var apart = terms.LandsVanilla - terms.LandsGame;
                 foreach (var v in terms.Villages)
-                    Add(ref result, v.Full - v.Vanilla, describe ? v.Village.Name : null);
-                Add(ref result, terms.Lands - terms.LandsVanilla, describe ? LandsText() : null);
+                {
+                    Add(ref result, v.Full - v.VanillaGame, describe ? v.Village.Name : null);
+                    apart += v.Vanilla - v.VanillaGame;
+                }
+
+                Add(ref result, terms.Lands - terms.LandsGame, describe ? LandsText() : null);
+
+                // What TAOM adds in a line of its own is shared out in the lines above.
+                Add(ref result, -apart, describe ? WorldFood.LineText : null);
             }
 
             if (r.Villages && includeMarket && town.IsTown && Math.Abs(terms.MarketFactor - 1) > 1e-6 && town.SoldItems != null)

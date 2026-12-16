@@ -22,6 +22,18 @@ namespace ScarcityAndSteel.Tests.CampaignAi
                 IsVillage = village
             };
 
+        [Theory]
+        [InlineData(0f, 0)]
+        [InlineData(-5f, 0)]
+        [InlineData(float.NaN, 0)]
+        [InlineData(110f, 100)]
+        [InlineData(230f, 209)]    // 80 elves of Mirkwood
+        [InlineData(145f, 132)]    // 100 orcs of Mordor
+        public void Strength_counts_in_ordinary_soldiers(float strength, int expected)
+        {
+            Assert.Equal(expected, AiRules.OrdinarySoldiers(strength));
+        }
+
         [Fact]
         public void Defaults_match_the_spec_and_every_rule_is_on()
         {

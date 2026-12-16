@@ -22,6 +22,11 @@ namespace ScarcityAndSteel.Core.Settings
             .GivesWay("war.ai.imperial_peace_at", "TAOM's War of the Ring")
             .GivesWay("war.ai.imperial_war_weight", "TAOM's War of the Ring")
             .GivesWay("war.ai.imperial_rewar_below", "TAOM's War of the Ring")
-            .GivesWay("towns.tournament_bets", "TAOM's tournament bets");
+            .GivesWay("towns.tournament_bets", "TAOM's tournament bets")
+            // Both do the same work twice otherwise: TAOM's lords already prefer defending (1.6) and their own front.
+            .Default("ai.frontline.defend_village_mult", 1.0)
+            .Default("ai.goals.overextension_days", 3.0)
+            // TAOM's recruits of tier 3 to 6 cost twice as much, and the price of an upgrade follows them.
+            .Default("economy.upgrade.mult", 4.0);
     }
 }

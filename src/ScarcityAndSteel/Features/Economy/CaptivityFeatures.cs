@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using HarmonyLib;
 using ScarcityAndSteel.Core.Economy;
 using ScarcityAndSteel.Core.Settings;
@@ -93,6 +94,45 @@ namespace ScarcityAndSteel.Features.Economy
             {
                 Log.Error(EscapeFeature.FeatureId, ex, "DailyHeroTick");
                 return true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tales from the Age of Men rolls a second time for the lords of a realm that rallies, and its dungeon menus print the
+    /// day's chance; both work the game's chance out anew. This slows them alike (DECISIONS ME9), so that the menu tells
+    /// the real chance and a rally helps by as much as TAOM means it to.
+    /// </summary>
+    [HarmonyPatch]
+    internal static class TaomEscapeChancePatch
+    {
+        private const string Snapshot = "TAOM.Adapters.PrisonerEscapeSnapshot";
+        private const string Without = "its dungeon menus show the game's chance of escape instead of the slower one, and lords of a rallying realm escape faster";
+
+        private static MethodBase _target;
+        private static Func<object, bool> _heldByParty;
+
+        private static bool Prepare()
+        {
+            if (!GameWorld.MiddleEarth) return false;
+            if (_target == null) _target = TaomMethods.Find("TAOM.Features.WarChronicle.Effects.WarEscapeService", "VanillaChance", Without);
+            if (_heldByParty == null) _heldByParty = TaomMethods.Property<bool>(Snapshot, "CaptorIsMobile", Without);
+            return _target != null && _heldByParty != null;
+        }
+
+        private static MethodBase TargetMethod() => _target;
+
+        private static void Postfix(object __0, ref float __result)
+        {
+            try
+            {
+                if (__0 == null || __result <= 0f || !Settings.On(K.CaptivityEscape)) return;
+                var mult = Settings.Double(_heldByParty(__0) ? K.CaptivityEscapePartyMult : K.CaptivityEscapeDungeonMult);
+                __result *= (float)EscapeMath.PassProbability(mult);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(EscapeFeature.FeatureId, ex, "TAOM's chance of escape");
             }
         }
     }

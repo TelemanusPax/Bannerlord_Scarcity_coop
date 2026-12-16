@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ScarcityAndSteel.Core.CampaignAi;
+using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -194,6 +195,11 @@ namespace ScarcityAndSteel.Features.CampaignAi
             }
         }
 
+        /// <summary>How many men a party counts for: its healthy men, in Middle-earth its strength (DECISIONS ME8).</summary>
+        internal static int Soldiers(MobileParty party) => GameWorld.MiddleEarth
+            ? AiRules.OrdinarySoldiers(party.Party.EstimatedStrength)
+            : party.Party.NumberOfHealthyMembers;
+
         private void CollectAnchors(Func<MobileParty, bool> isAiDriven)
         {
             foreach (var party in MobileParty.AllLordParties)
@@ -208,14 +214,14 @@ namespace ScarcityAndSteel.Features.CampaignAi
                 var group = GroupOf(party.MapFaction);
                 if (group < 0) continue;
 
-                var weight = party.Party.NumberOfHealthyMembers;
+                var weight = Soldiers(party);
                 if (isArmyLeader)
                 {
                     var attached = party.AttachedParties;
                     for (var i = 0; i < attached.Count; i++)
                     {
                         var member = attached[i];
-                        if (member != null && member != party) weight += member.Party.NumberOfHealthyMembers;
+                        if (member != null && member != party) weight += Soldiers(member);
                     }
                 }
 

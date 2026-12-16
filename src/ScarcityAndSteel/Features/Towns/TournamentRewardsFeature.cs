@@ -130,11 +130,17 @@ namespace ScarcityAndSteel.Features.Towns
             return item.WeaponComponent != null && !item.IsMountable && item.ArmorComponent == null ? PrizeClass.Weapon : PrizeClass.Other;
         }
 
+        /// <summary>
+        /// Tales from the Age of Men lets a single player choose one of three prizes on joining: that stands there, and this mod's
+        /// two more stay out (DECISIONS ME9). In a co-op session TAOM leaves the choice out, so the three prizes are won.
+        /// </summary>
+        private static bool ChosenBeforehand => GameWorld.MiddleEarth && !NetworkRole.CoopActive;
+
         /// <summary>The set for the game's prize in this town (the prize alone when the feature is off or nothing fits).</summary>
         public static IReadOnlyList<ItemObject> For(Town town, ItemObject prize)
         {
             if (prize == null) return Array.Empty<ItemObject>();
-            if (town?.Settlement == null || !Settings.On(K.TownsTournamentPrizes)) return new[] { prize };
+            if (town?.Settlement == null || !Settings.On(K.TownsTournamentPrizes) || ChosenBeforehand) return new[] { prize };
             var key = town.Settlement.StringId + "|" + prize.StringId + "|" + (town.Culture?.StringId ?? string.Empty);
             if (Cache.TryGetValue(key, out var set)) return set;
             set = Compute(town, prize);
@@ -201,6 +207,8 @@ namespace ScarcityAndSteel.Features.Towns
                     at = 0.5 + 0.5 * percentile;
                 }
 
+                if (awarded == PrizeClass.Standard && source.All(c => c.Class != PrizeClass.Standard)) source = Candidates(Standards(town));
+
                 var item = Item(TournamentPrizes.Pick(source, awarded, at, seed));
                 if (item != null && item != prize) set.Add(item);
             }
@@ -215,6 +223,18 @@ namespace ScarcityAndSteel.Features.Towns
             regular = model?.GetRegularRewardItems(town, RegularMinValue, RegularMaxValue) ?? new MBList<ItemObject>();
             var elite = model?.GetEliteRewardItems(town, RegularMinValue, RegularMaxValue) ?? new MBList<ItemObject>();
             return elite.Contains(prize) && !regular.Contains(prize) ? elite : regular;
+        }
+
+        /// <summary>
+        /// The standards the game itself would put among a tournament's prizes (TAOM's prizes are only goods that traders
+        /// sell, and no standard is): the town's people's own, if there are any.
+        /// </summary>
+        private static List<ItemObject> Standards(Town town)
+        {
+            var all = (Campaign.Current?.Models?.BannerItemModel?.GetPossibleRewardBannerItems() ?? Enumerable.Empty<ItemObject>())
+                .Where(i => i?.BannerComponent != null && (i.BannerComponent.BannerLevel == 1 || i.BannerComponent.BannerLevel == 2)).ToList();
+            var own = all.Where(i => i.Culture == null || i.Culture == town.Culture).ToList();
+            return own.Count > 0 ? own : all;
         }
 
         private static List<PrizeCandidate> Candidates(IEnumerable<ItemObject> pool)

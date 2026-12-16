@@ -89,8 +89,14 @@ namespace ScarcityAndSteel.Features.CampaignAi
         public static bool IsRestricted(MobileParty party)
         {
             return party != null && party.IsActive && party.IsBandit && !party.IsBanditBossParty && !party.IsCurrentlyUsedByAQuest &&
-                   party.ActualClan != null && FactionHelper.IsLooterFaction(party.ActualClan);
+                   party.ActualClan != null && FactionHelper.IsLooterFaction(party.ActualClan) && !HasHaunts(party.ActualClan);
         }
+
+        /// <summary>
+        /// Tales from the Age of Men's spider broods and troll bands count as looters, but TAOM keeps each to its own haunt (Mirkwood, the
+        /// troll country); driven off, they would stay away from it.
+        /// </summary>
+        private static bool HasHaunts(Clan clan) => GameWorld.MiddleEarth && (clan.StringId == "mirkwood_spiders" || clan.StringId == "wild_trolls");
 
         public static bool IsLarge(MobileParty party) =>
             LooterZones.IsLarge(party?.Party?.NumberOfHealthyMembers ?? 0, Settings.Int(K.AiLootersLargeParty));

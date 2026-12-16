@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using ScarcityAndSteel.Core.Economy;
 using ScarcityAndSteel.Core.Settings;
@@ -35,7 +36,58 @@ namespace ScarcityAndSteel.Features.Economy
             var extra = SnsPartySizeModel.ExtraOverVanilla(leader);
             if (extra <= 0 || PlayerHeroes.IsHumanPlayer(leader)) return false;
             limit = party.Party.PartySizeLimit;
-            return AiStrengthMath.TryVanillaLimit(limit, extra, out vanillaLimit);
+            return GameWorld.MiddleEarth
+                ? TryLimitByPlaces(party, leader, limit, out vanillaLimit)
+                : AiStrengthMath.TryVanillaLimit(limit, extra, out vanillaLimit);
+        }
+
+        /// <summary>
+        /// Tales from the Age of Men multiplies a lord's whole limit by the culture's bonus (this mod's extra men too) and takes
+        /// heavy troops' places off it, so "limit minus this mod's extra" is far from what TAOM alone would give: an orc
+        /// king would think himself half empty and never raise an army. So the models are asked again with this mod's clan tiers
+        /// left out (DECISIONS ME8). Both answers are asked with descriptions, which TAOM gives without the heavy troops'
+        /// places (and without writing down the limit for its party screen); the places are the difference from the real limit.
+        /// </summary>
+        private static bool TryLimitByPlaces(MobileParty party, Hero leader, int limit, out int vanillaLimit)
+        {
+            var box = Asked.GetOrCreateValue(party);
+            var asked = box.Value;
+            var hour = CampaignTime.Now.ToHours;
+            if (asked == null || asked.Leader != leader || asked.Tier != leader.Clan.Tier || Math.Abs(hour - asked.Hour) >= AskAgainHours)
+            {
+                asked = new Limits(leader, leader.Clan.Tier, hour, SnsPartySizeModel.LimitOf(party, true), SnsPartySizeModel.LimitOf(party, false));
+                box.Value = asked;
+            }
+
+            vanillaLimit = limit;
+            if (asked.WithoutMod < AiStrengthMath.MinVanillaLimit) return false;
+            var judged = AiStrengthMath.LimitByPlaces(asked.WithoutMod, asked.WithMod - limit, party.Party.NumberOfAllMembers);
+            if (judged <= 0 || judged >= limit) return false;
+            vanillaLimit = judged;
+            return true;
+        }
+
+        /// <summary>A lord's skills, perks and realm change the limit by a few men at most within this time.</summary>
+        private const double AskAgainHours = 6;
+
+        private static readonly ConditionalWeakTable<MobileParty, StrongBox<Limits>> Asked = new ConditionalWeakTable<MobileParty, StrongBox<Limits>>();
+
+        private sealed class Limits
+        {
+            internal Limits(Hero leader, int tier, double hour, int withMod, int withoutMod)
+            {
+                Leader = leader;
+                Tier = tier;
+                Hour = hour;
+                WithMod = withMod;
+                WithoutMod = withoutMod;
+            }
+
+            internal readonly Hero Leader;
+            internal readonly int Tier;
+            internal readonly double Hour;
+            internal readonly int WithMod;
+            internal readonly int WithoutMod;
         }
     }
 

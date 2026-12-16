@@ -306,28 +306,6 @@ namespace ScarcityAndSteel.Features.Recruitment
         }
     }
 
-    /// <summary>The places in Tales from the Age of Men that the mod hooks, by name: nothing here refers to its files.</summary>
-    internal static class TaomMethods
-    {
-        /// <param name="without">What happens in the game when the method isn't there (another TAOM version), for the log.</param>
-        internal static MethodBase Find(string type, string method, string without, params Type[] parameters)
-        {
-            MethodBase found = null;
-            try
-            {
-                var owner = AccessTools.TypeByName(type);
-                found = owner == null ? null : parameters.Length > 0 ? AccessTools.DeclaredMethod(owner, method, parameters) : AccessTools.DeclaredMethod(owner, method);
-            }
-            catch (Exception ex)
-            {
-                Log.Error("world", ex, "looking for " + type + "." + method);
-            }
-
-            if (found == null) Log.Warn("[world] Tales from the Age of Men's " + type.Substring(type.LastIndexOf('.') + 1) + "." + method + " was not found (another version?): " + without + ".");
-            return found;
-        }
-    }
-
     /// <summary>
     /// Coop 0.1.9 sends the guests a settlement's recruits after the game's own daily update, which does nothing in castles.
     /// The host's game tells Coop about changes made here with the message Coop itself publishes there

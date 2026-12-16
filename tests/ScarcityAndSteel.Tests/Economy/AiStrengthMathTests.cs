@@ -19,6 +19,32 @@ namespace ScarcityAndSteel.Tests.Economy
         }
 
         [Theory]
+        [InlineData(150, 0, 80, 150)]    // only men: the world's own limit
+        [InlineData(150, 40, 60, 110)]   // a few heavy troops, all fit: what that world itself reads (150 less 40 places)
+        [InlineData(150, 70, 80, 80)]    // exactly full either way
+        [InlineData(150, 300, 150, 50)]  // 150 elves of 3 places each where 50 fit: three times full
+        [InlineData(45, 400, 20, 2)]     // a handful of mûmakil
+        [InlineData(45, 4000, 10, 1)]    // never below one man
+        [InlineData(150, -20, 80, 150)]  // the limit rose since it was asked
+        [InlineData(150, 40, 0, 150)]
+        [InlineData(0, 40, 60, 0)]
+        public void A_limit_by_places_reads_like_the_world_below(int withoutMod, int extraPlaces, int members, int expected)
+        {
+            Assert.Equal(expected, AiStrengthMath.LimitByPlaces(withoutMod, extraPlaces, members));
+        }
+
+        [Fact]
+        public void An_orc_king_is_as_full_as_his_own_world_says()
+        {
+            // Tier 6 in a realm with +10 % men: 170 + 30 by skills, times 1.1 = 220 alone; 3250 + 30 times 1.1 = 3608 with the mod.
+            // Subtracting the mod's 3,080 men of clan tiers would leave 528, and 200 orcs would feel like a third of a party.
+            const int members = 200;
+            var limit = AiStrengthMath.LimitByPlaces(220, 0, members);
+            Assert.Equal(220, limit);
+            Assert.True(AiStrengthMath.JudgedRatio(members, limit) > 0.9f);
+        }
+
+        [Theory]
         [InlineData(300, 0)]     // the mod adds nothing (feature off, tier 0, campaign being created)
         [InlineData(300, -10)]   // a smaller-than-vanilla curve: keep the game's value
         [InlineData(300, 295)]   // implausible: stale cached limit after a tier change

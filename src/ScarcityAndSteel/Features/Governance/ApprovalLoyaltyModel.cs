@@ -29,6 +29,39 @@ namespace ScarcityAndSteel.Features.Governance
     internal sealed class SnsApprovalLoyaltyModel : SettlementLoyaltyModel
     {
         private static bool _errorLogged;
+        private static SnsApprovalLoyaltyModel _active;
+
+        public SnsApprovalLoyaltyModel()
+        {
+            _active = this;
+        }
+
+        /// <summary>
+        /// What the world's own mod adds to the game's daily loyalty (TAOM: one a day in Gondor, Arnor and the dwarves'
+        /// halls, half a point more or less among other peoples; DECISIONS ME9), found as the difference between its model
+        /// and the game's. 0 in the game's own world.
+        /// </summary>
+        internal static float WorldsOwn(Town town)
+        {
+            if (!GameWorld.MiddleEarth) return 0f;
+            var world = _active?.BaseModel;
+            if (world == null) return 0f;
+            var own = world.CalculateLoyaltyChange(town).ResultNumber - new GamesRule(world).CalculateLoyaltyChange(town).ResultNumber;
+            return float.IsNaN(own) || Math.Abs(own) < 0.001f ? 0f : own;
+        }
+
+        /// <summary>The game's rule with the world's number for a foreign owner, which approval's "Foreign rule" replaces.</summary>
+        private sealed class GamesRule : DefaultSettlementLoyaltyModel
+        {
+            private readonly SettlementLoyaltyModel _world;
+
+            internal GamesRule(SettlementLoyaltyModel world)
+            {
+                _world = world;
+            }
+
+            public override float SettlementOwnerDifferentCultureLoyaltyEffect => _world.SettlementOwnerDifferentCultureLoyaltyEffect;
+        }
 
         public override int SettlementLoyaltyChangeDueToSecurityThreshold => BaseModel.SettlementLoyaltyChangeDueToSecurityThreshold;
         public override int MaximumLoyaltyInSettlement => BaseModel.MaximumLoyaltyInSettlement;
@@ -139,6 +172,8 @@ namespace ScarcityAndSteel.Features.Governance
             var others = new ExplainedNumber(0f, withLines);
             VanillaLoyaltyParts.Policies(town, ref policies);
             VanillaLoyaltyParts.Others(town, ref others);
+            var peoples = SnsApprovalLoyaltyModel.WorldsOwn(town);
+            if (peoples != 0f) others.Add(peoples, withLines ? new TextObject("{=sns_gov_peoples_own}The realm's people (TAOM)") : null);
             if (withLines)
             {
                 Collect(policies, report.PolicyLines);

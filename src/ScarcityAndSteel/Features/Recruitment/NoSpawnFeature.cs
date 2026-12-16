@@ -6,6 +6,7 @@ using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
+using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Naval;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
@@ -108,6 +109,15 @@ namespace ScarcityAndSteel.Features.Recruitment
     {
         private static readonly TextObject NoFreeTroopsText = new TextObject("{=!}Scarcity & Steel: no free garrison troops");
 
+        private static readonly DefaultSettlementGarrisonModel GamesOwn = new DefaultSettlementGarrisonModel();
+
+        /// <summary>
+        /// What Tales from the Age of Men adds to the game's own garrison change for some peoples (the goblins of Blue Craig breed two a day):
+        /// part of that people's character there, so it stays.
+        /// </summary>
+        private static float PeoplesOwn(Settlement settlement, float change)
+            => GameWorld.MiddleEarth ? change - GamesOwn.CalculateBaseGarrisonChange(settlement).ResultNumber : 0f;
+
         public override ExplainedNumber GetMaximumDailyAutoRecruitmentCount(Town town, bool includeDescriptions = false)
             => BaseModel.GetMaximumDailyAutoRecruitmentCount(town, includeDescriptions);
 
@@ -122,7 +132,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             var result = BaseModel.CalculateBaseGarrisonChange(settlement, includeDescriptions);
             try
             {
-                if (NoSpawnFeature.Active && result.ResultNumber > 0f) result.LimitMax(0f, NoFreeTroopsText);
+                if (NoSpawnFeature.Active && result.ResultNumber > 0f) result.LimitMax(Math.Max(0f, PeoplesOwn(settlement, result.ResultNumber)), NoFreeTroopsText);
             }
             catch (Exception ex)
             {
