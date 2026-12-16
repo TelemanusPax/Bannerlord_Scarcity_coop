@@ -31,6 +31,7 @@
     <Compile Include="..\ScarcityAndSteel.Setup\Core\KeyValues.cs" Link="SetupCore\KeyValues.cs" />
     <Compile Include="..\ScarcityAndSteel.Setup\Core\SteamLibrary.cs" Link="SetupCore\SteamLibrary.cs" />
     <Compile Include="..\ScarcityAndSteel.Setup\Core\ModuleFiles.cs" Link="SetupCore\ModuleFiles.cs" />
+    <Compile Include="..\ScarcityAndSteel.Setup\Core\PinnedFile.cs" Link="SetupCore\PinnedFile.cs" />
     <Compile Include="..\ScarcityAndSteel.Setup\Core\Pins.cs" Link="SetupCore\Pins.cs" />
   </ItemGroup>
 
