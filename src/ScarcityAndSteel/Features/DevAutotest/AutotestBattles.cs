@@ -567,8 +567,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return;
             }
 
-            if (StepSeconds > LoadCapSeconds)
-                Fail("the battle mission was not running " + LoadCapSeconds + " s after the attack (" + AutotestFeature.DescribeState(state) + ")");
+            if (StepSeconds > LoadCapSeconds * AutotestFeature.Patience)
+                Fail("the battle mission was not running " + LoadCapSeconds * AutotestFeature.Patience + " s after the attack (" + AutotestFeature.DescribeState(state) + ")");
         }
 
         private void TickDeploying(GameState state)
@@ -586,9 +586,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return;
             }
 
-            if (StepSeconds > DeployCapSeconds)
+            if (StepSeconds > DeployCapSeconds * AutotestFeature.Patience)
             {
-                Fail("deployment did not finish within " + DeployCapSeconds + " s");
+                Fail("deployment did not finish within " + DeployCapSeconds * AutotestFeature.Patience + " s");
                 return;
             }
 

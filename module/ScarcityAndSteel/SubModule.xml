@@ -12,8 +12,10 @@
     <DependedModule Id="Sandbox" DependentVersion="v1.5.7" Optional="false"/>
     <DependedModule Id="StoryMode" DependentVersion="v1.5.7" Optional="true"/>
     <DependedModule Id="CustomBattle" DependentVersion="v1.5.7" Optional="true"/>
-    <!-- Optional: never required, but when Bannerlord Coop is enabled this module loads after it. -->
+    <!-- Optional: never required, but when Bannerlord Coop or Tales from the Age of Men is enabled this module loads after it. -->
     <DependedModule Id="Coop" Optional="true"/>
+    <DependedModule Id="TAOM" Optional="true"/>
+    <DependedModule Id="TAOM.CoopCompat" Optional="true"/>
   </DependedModules>
   <SubModules>
     <SubModule>

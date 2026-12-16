@@ -97,7 +97,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     }
 
                     if (CoopServer.AnyoneConnected()) Next("Coop's list shows a player");
-                    else if (passed > JoinLimitSeconds || !ServerClose.HostRuns) GiveUp("no player ever joined");
+                    else if (passed > JoinLimitSeconds * AutotestFeature.Patience || !ServerClose.HostRuns) GiveUp("no player ever joined");
                     break;
                 case 1 when !ServerClose.HostRuns:
                     // Coop notices a moment after the player's game has ended.

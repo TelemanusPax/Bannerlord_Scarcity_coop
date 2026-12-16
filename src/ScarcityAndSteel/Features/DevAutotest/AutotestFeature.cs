@@ -56,7 +56,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>The run loaded an existing save (/sns_autotest_load) instead of starting a new campaign.</summary>
         internal static bool LoadedSave => IsActive && LoadSaveName != null;
 
-        private static double MaxRunMinutes => MaxRealMinutes + (TargetBattles + TargetSieges) * MinutesPerBattle;
+        /// <summary>Multiplies every time limit (/sns_autotest_patience), for a first start that builds shaders for an hour.</summary>
+        internal static readonly int Patience = Math.Max(1, ReadIntArg("/sns_autotest_patience:", 1));
+
+        private static double MaxRunMinutes => Patience * (MaxRealMinutes + (TargetBattles + TargetSieges) * MinutesPerBattle);
 
         private AutotestBattles _ownBattles;
         private AutotestBattles _battles => _ownBattles ?? AutotestJoin.Battles;
@@ -212,7 +215,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         Enter(Phase.Running, "campaign is on the map");
                     }
 
-                    if (_phase == Phase.StartingGame && _phaseSeconds > (AutotestJoin.Requested ? AutotestJoin.JoinLimitSeconds : 600))
+                    if (_phase == Phase.StartingGame && _phaseSeconds > Patience * (AutotestJoin.Requested ? AutotestJoin.JoinLimitSeconds : 600))
                         Finish("STUCK starting the campaign (state " + state?.GetType().Name + ")");
                     break;
 
@@ -361,9 +364,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
             if (campaign == null || !(state is TaleWorlds.CampaignSystem.GameState.MapState))
             {
-                if (_startDay >= 0 && _phaseSeconds > 900) Finish("STUCK outside the map (state " + state?.GetType().Name + ")");
+                if (_startDay >= 0 && _phaseSeconds > 900 * Patience) Finish("STUCK outside the map (state " + state?.GetType().Name + ")");
                 // A Coop server waits here for Coop to create or load the campaign; a save that fails to load leaves it at the menu.
-                else if (_startDay < 0 && campaign == null && _phaseSeconds > 600) Finish("STUCK: no campaign after 10 minutes (state " + state?.GetType().Name + ")");
+                else if (_startDay < 0 && campaign == null && _phaseSeconds > 600 * Patience) Finish("STUCK: no campaign after " + 10 * Patience + " minutes (state " + state?.GetType().Name + ")");
                 return;
             }
 
@@ -523,7 +526,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 Log.Warn("[autotest] campaign time has not moved for " + (int)stalled + " real seconds: " + DescribeState(state));
             }
 
-            if (stalled < StallFailSeconds) return false;
+            if (stalled < StallFailSeconds * Patience) return false;
             Finish("STALLED: campaign time did not move for " + (int)stalled + " real seconds (" + DescribeState(state) + ")");
             return true;
         }

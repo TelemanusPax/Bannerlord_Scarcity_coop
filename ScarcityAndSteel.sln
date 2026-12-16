@@ -27,6 +27,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScarcityAndSteel.RtsCamera"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScarcityAndSteel.RtsCommand", "src\ScarcityAndSteel.Rts\ScarcityAndSteel.RtsCommand.csproj", "{7D051939-0865-4E4A-94A2-B7610DFA8AD8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScarcityAndSteel.Setup.MiddleEarth", "src\ScarcityAndSteel.Setup.MiddleEarth\ScarcityAndSteel.Setup.MiddleEarth.csproj", "{0C391968-BC90-486E-B8CF-53DD39F2B7B3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -145,6 +147,18 @@ Global
 		{7D051939-0865-4E4A-94A2-B7610DFA8AD8}.Release|x64.Build.0 = Release|Any CPU
 		{7D051939-0865-4E4A-94A2-B7610DFA8AD8}.Release|x86.ActiveCfg = Release|Any CPU
 		{7D051939-0865-4E4A-94A2-B7610DFA8AD8}.Release|x86.Build.0 = Release|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Debug|x64.Build.0 = Debug|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Debug|x86.Build.0 = Debug|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Release|x64.ActiveCfg = Release|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Release|x64.Build.0 = Release|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Release|x86.ActiveCfg = Release|Any CPU
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -160,5 +174,6 @@ Global
 		{BCC31502-9945-4D91-882F-634F863AF396} = {A6DCDDF5-4C06-FCB5-6E92-941C552CCC97}
 		{F463B615-C688-4F05-A97D-9C1B338EE7E6} = {A6DCDDF5-4C06-FCB5-6E92-941C552CCC97}
 		{7D051939-0865-4E4A-94A2-B7610DFA8AD8} = {A6DCDDF5-4C06-FCB5-6E92-941C552CCC97}
+		{0C391968-BC90-486E-B8CF-53DD39F2B7B3} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

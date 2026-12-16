@@ -16,7 +16,7 @@ using TaleWorlds.Library;
 namespace ScarcityAndSteel.Features.Skills
 {
     /// <summary>
-    /// Skill XP for winning (skills.awards.*), put into the pool of the player clans' heroes on the authority only:
+    /// Skill XP for winning (skills.awards.*) for the player clans' heroes, given on the authority only:
     ///  * Battles (field battles, sieges, raids, hideouts, any map event with a winner): MapEventEnded fires in
     ///    MapEvent.FinalizeEventAux before the sides release their parties, so the winning side's parties and the
     ///    defeated side's casualty strength (vanilla's troop power of every enemy killed or wounded, a tenth for the
@@ -26,8 +26,8 @@ namespace ScarcityAndSteel.Features.Skills
     ///  * Tournaments: the winner, if a hero of a player clan.
     ///  * Quests: a successful quest's hero, Hero.MainHero at that moment. Single-player that is the player; on the Coop
     ///    server Coop completes a player's quest with its main hero swapped for that player's hero, so it is the owner.
-    /// The XP goes in through <see cref="SkillPoolService.Deposit"/> (HeroDeveloper.SetSkillXp, which Coop replicates),
-    /// so both players see it in the skill tree. Nothing is stored here.
+    /// The XP goes in through <see cref="SkillPoolService.Give"/>: into the pool, or straight into the skills without one.
+    /// Both write what Coop replicates (HeroDeveloper's skill XP, levels and total XP). Nothing is stored here.
     /// </summary>
     internal sealed class SkillAwardBehavior : CampaignBehaviorBase
     {
@@ -47,7 +47,7 @@ namespace ScarcityAndSteel.Features.Skills
         {
         }
 
-        private static bool AwardsOn => NetworkRole.IsAuthority && Settings.On(K.SkillsAwards) && Settings.On(K.SkillsPool);
+        private static bool AwardsOn => NetworkRole.IsAuthority && Settings.On(K.SkillsAwards);
 
         private static void OnMapEventEnded(MapEvent mapEvent)
         {
@@ -75,7 +75,7 @@ namespace ScarcityAndSteel.Features.Skills
                 var given = new List<Hero>();
                 foreach (var hero in heroes)
                 {
-                    if (SkillPoolService.Deposit(hero, xp) > 0) given.Add(hero);
+                    if (SkillPoolService.Give(hero, xp) > 0) given.Add(hero);
                 }
 
                 if (given.Count == 0) return;
@@ -174,13 +174,13 @@ namespace ScarcityAndSteel.Features.Skills
 
         private static void Award(Hero hero, int xp, string why)
         {
-            if (xp <= 0 || SkillPoolService.Deposit(hero, xp) <= 0) return;
+            if (xp <= 0 || SkillPoolService.Give(hero, xp) <= 0) return;
             Log.Info("Skills: " + why + ": " + xp.ToString(CultureInfo.InvariantCulture) + " skill XP for " + hero.StringId + ".");
             var what = why.StartsWith("quest", StringComparison.Ordinal) ? "Quest done" : "Tournament won";
             Tell(what + ": +" + Number(xp) + " skill XP for " + Names(new List<Hero> { hero }) + ".", new List<Hero> { hero });
         }
 
-        /// <summary>A hero of a player clan who keeps a skill pool.</summary>
+        /// <summary>A hero of a player clan who can learn.</summary>
         private static bool Eligible(Hero hero) => hero.IsAlive && hero.HeroDeveloper != null && PlayerHeroes.IsPlayerLike(hero);
 
         /// <summary>A line for the local player when the award is theirs (single-player; the co-op server has no player).</summary>

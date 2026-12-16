@@ -78,6 +78,7 @@
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 3 -Perf -BattleSizes 300,600,1000   # measured battles (LAG.md)
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 3 -Perf -BattleSizes 300,600,1000 -Vanilla   # the same, mod features off
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 1 -Battles 2 -Perf -BattleSizes 800,1000 -NoRts   # the mod without its RTS camera
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -Days 3 -Battles 1 -Taom -Patience 10   # Middle-earth, the first start
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\autotest.ps1 -RestoreGraphics   # put back settings a stopped run left lowered
 
   Measured battles (-Perf, DECISIONS PF1): each field battle sets the game's battle size to the next of -BattleSizes (the
@@ -99,6 +100,12 @@
   nothing of it is left in the mod's memory (DECISIONS PF5).
   With -WithCoop it measures Coop loaded outside a session. The graphics are lowered as for every run, so the numbers
   are for comparing runs, not the frame rate on your settings.
+
+  Middle-earth (-Taom, DECISIONS ME1): the same runs with Tales from the Age of Men, in the module order its setup uses.
+  TAOM must be installed, and for -WithCoop, -CoopServer and -Join also Coop and TAOM.CoopCompat, which
+  ScarcityAndSteel-MiddleEarth-Setup.exe --yes --no-launch puts in place. Terrain Quality stays at Medium, which TAOM's map
+  needs. The first start after an installation builds TAOM's shaders, which can take an hour or more: give that run
+  -Patience 10, which multiplies every time limit of the test.
 #>
 param(
     [int]$Days = 30,
@@ -124,6 +131,8 @@ param(
     [switch]$Leaks,
     [switch]$CloseServer,
     [switch]$Join,
+    [switch]$Taom,
+    [int]$Patience = 1,
     [int]$TimeoutMinutes = 75,
     [switch]$KeepGraphics,
     [switch]$RestoreGraphics,
@@ -153,8 +162,10 @@ $testGraphics = [ordered]@{
     'postfx_grain' = '0'; 'postfx_lens_flares' = '0'; 'postfx_motion_blur' = '0'; 'postfx_vignette' = '0'
     'postfx_hexagon_vignette' = '0'; 'postfx_chromatic_aberration' = '0'
 }
+# TAOM's map needs Terrain Quality Medium (docs/features/middle-earth.md).
+if ($Taom) { $testGraphics['terrain_quality'] = '2' }
 # True while engine_config.txt still holds the test's values (the game rewrites the file when it exits, so values are
-# compared, not bytes).
+# compared, not bytes). The terrain quality depends on -Taom, so it says nothing about a run that was stopped.
 function Test-TestGraphics {
     if (-not (Test-Path -LiteralPath $engineConfig)) { return $false }
     $values = @{}
@@ -162,7 +173,7 @@ function Test-TestGraphics {
         $i = $line.IndexOf('=')
         if ($i -gt 0) { $values[$line.Substring(0, $i).Trim()] = $line.Substring($i + 1).Trim() }
     }
-    foreach ($key in $testGraphics.Keys) { if ($values.ContainsKey($key) -and $values[$key] -ne $testGraphics[$key]) { return $false } }
+    foreach ($key in $testGraphics.Keys) { if ($key -ne 'terrain_quality' -and $values.ContainsKey($key) -and $values[$key] -ne $testGraphics[$key]) { return $false } }
     return $true
 }
 # Puts the user's own files back byte for byte and deletes the copy.
@@ -198,12 +209,17 @@ if (Test-Path -LiteralPath $crashReports) { Remove-Item -LiteralPath $crashRepor
 $modules = @('Native', 'SandBoxCore', 'Sandbox')
 if (-not $NoStoryMode) { $modules += 'StoryMode' }
 $modules += 'CustomBattle'
+if ($Taom) { $modules = @('TAOM.Dependencies') + $modules + @('TAOM_Map', 'LOTRLOME_Armory', 'TAOM') }
 if ($CoopServer -or $WithCoop) { $modules += 'Coop' }
+if ($Taom -and ($CoopServer -or $WithCoop)) { $modules += 'TAOM.CoopCompat' }
 $modules += 'ScarcityAndSteel'
+$missing = @($modules | Where-Object { -not (Test-Path -LiteralPath (Join-Path $GameFolder "Modules\$_\SubModule.xml")) })
+if ($missing.Count -gt 0) { throw "Not installed in the game: $($missing -join ', ')." }
 $gameArgs = @('/singleplayer')
 # A test server is never listed: Coop lists a server publicly unless told otherwise (/coopvisibility).
 if ($CoopServer) { $gameArgs += @('/server', '/coopvisibility', 'None') }
 $gameArgs += @('/sns_autotest', "/sns_autotest_days:$Days")
+if ($Patience -gt 1) { $gameArgs += "/sns_autotest_patience:$Patience" }
 if ($Battles -gt 0) { $gameArgs += "/sns_autotest_battles:$Battles" }
 if ($Sieges -gt 0) { $gameArgs += "/sns_autotest_sieges:$Sieges" }
 if ($UiShots) { $gameArgs += '/sns_autotest_ui' }
@@ -239,6 +255,7 @@ if ($Join) {
     $fights = @($gameArgs | Where-Object { $_ -match '^/(sns_autotest_(battles:.*|perf|perfwindow:.*|battlesizes:.*|profile)|sns_rts_off)$' })
     $gameArgs = @($gameArgs | Where-Object { $fights -notcontains $_ }) + '/sns_autotest_serve'
     $playerArgs = @('/singleplayer', '/sns_autotest', '/sns_autotest_join', "/sns_autotest_days:$Days", "/sns_autotest_join_signal:$joinSignal") + $fights
+    if ($Patience -gt 1) { $playerArgs += "/sns_autotest_patience:$Patience" }
     if ($Vanilla) { $playerArgs += '/sns_autotest_vanilla' }
 }
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
@@ -286,7 +303,7 @@ $gameArgs += ('_MODULES_*' + ($modules -join '*') + '*_MODULES_')
 $playerArgs += ('_MODULES_*' + ($modules -join '*') + '*_MODULES_')
 
 # The harness allows itself 12 more real minutes per battle or siege; wait a little longer than that.
-$waitMinutes = $TimeoutMinutes + 13 * [Math]::Max(0, $Battles + $Sieges)
+$waitMinutes = $Patience * ($TimeoutMinutes + 13 * [Math]::Max(0, $Battles + $Sieges))
 
 # The game's "Mod change detected" notice: a message box with one OK button that blocks start-up until pressed.
 Add-Type @'
@@ -387,7 +404,7 @@ try {
                 $notice = [SnsGameNotice]::PressOk([uint32]$player.Id)
                 if ($notice) { "Player's game, start-up: $notice."; $playerNotice = $true }
             }
-            if (((Get-Date) - $started).TotalMinutes -gt 15) { throw "The player's game did not reach the main menu in 15 minutes." }
+            if (((Get-Date) - $started).TotalMinutes -gt 15 * $Patience) { throw "The player's game did not reach the main menu in $(15 * $Patience) minutes." }
         }
         "The player's game (process $($player.Id)) is at the main menu and tries to join after $([int]((Get-Date) - $started).TotalSeconds) s; now the server."
         $gameArgs = @('/coopowner', $player.Id) + $gameArgs
