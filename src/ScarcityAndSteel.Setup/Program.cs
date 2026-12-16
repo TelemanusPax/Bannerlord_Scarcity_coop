@@ -31,6 +31,7 @@ namespace ScarcityAndSteel.Setup
         public string Documents { get; private set; }
         public double? MemoryGigabytes { get; private set; }
         public string TaomServer { get; private set; }
+        public string ProgramData { get; private set; }
 
         public static Options Parse(string[] args)
         {
@@ -59,6 +60,7 @@ namespace ScarcityAndSteel.Setup
                     case "--documents": o.Documents = Path.GetFullPath(Next()); break;
                     case "--memory-gb": o.MemoryGigabytes = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                     case "--taom-server": o.TaomServer = Next(); break;
+                    case "--program-data": o.ProgramData = Path.GetFullPath(Next()); break;
                     case "--pack": o.PackSave = Next(); break;
                     case "--campaign": o.CampaignZip = Next(); break;
                     case "--help":
@@ -352,6 +354,9 @@ namespace ScarcityAndSteel.Setup
             if (fileFixes.Count > 0 && !InstallFiles(state, fileFixes, options, paths)) return false;
             if (!fixes.Any(f => f.Fix == FixKind.InstallTaom)) return true;
 
+            // The game would go on using what it built from the old sources.
+            if (state.Taom[TaomPins.MainId] != null && state.TaomDifferences.Any(f => f.IsShaderSource)) BuiltShaders.Clear(options);
+
             // The long one last: the rest is in place by then.
             Ui.Status("FIX", ConsoleColor.Cyan, "Getting TAOM " + state.TaomNewest + " from its makers...");
             return TaomDownload.Run(state.GameDir, state.TaomBuild, state.TaomDifferences, paths);
@@ -380,6 +385,9 @@ namespace ScarcityAndSteel.Setup
             return ApplyFiles(state, fileFixes, zips);
         }
 
+        private static void ChangeGraphics(SetupState state, string key, int value) =>
+            File.WriteAllText(state.EngineConfig, EngineConfig.With(File.ReadAllText(state.EngineConfig), key, value));
+
         /// <summary>The file work: install the modules and unblock their files. The backups are already made.</summary>
         private static bool ApplyFiles(SetupState state, List<Finding> fixes, Dictionary<PinnedModule, string> zips)
         {
@@ -400,9 +408,13 @@ namespace ScarcityAndSteel.Setup
                 }
                 if (fixes.Any(f => f.Fix == FixKind.TerrainQuality))
                 {
-                    File.WriteAllText(state.EngineConfig, EngineConfig.With(File.ReadAllText(state.EngineConfig),
-                        TaomPins.TerrainQualityKey, TaomPins.LeastTerrainQuality));
+                    ChangeGraphics(state, TaomPins.TerrainQualityKey, TaomPins.LeastTerrainQuality);
                     Ui.Status("FIX", ConsoleColor.Cyan, "Set the game's Terrain Quality to Medium.");
+                }
+                if (fixes.Any(f => f.Fix == FixKind.KeepShaders))
+                {
+                    ChangeGraphics(state, TaomPins.KeepShadersKey, 1);
+                    Ui.Status("FIX", ConsoleColor.Cyan, "The game now keeps the shaders it builds.");
                 }
                 int unblocked = ModuleInstaller.UnblockModules(state.GameDir);
                 if (unblocked > 0) Ui.Status("FIX", ConsoleColor.Cyan, "Unblocked " + unblocked + " file(s).");

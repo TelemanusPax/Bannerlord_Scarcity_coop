@@ -47,8 +47,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private const double WalkLimitSeconds = 60;
         private const float WalkDistance = 8f;
 
-        /// <summary>Half an hour of campaign time: what the two clocks may differ by.</summary>
-        private const double DayTolerance = 0.02;
+        /// <summary>
+        /// What the two clocks may differ by: an hour and a half of campaign time. Coop lets a player's clock run up to a second
+        /// ahead of a busy server's, at fast-forward half an hour, and only puts it right while time runs.
+        /// </summary>
+        private const double DayTolerance = 0.06;
+
+        /// <summary>So often the party walks on after somebody met it on its way.</summary>
+        private const int MostMeetings = 6;
 
         private enum Step
         {
@@ -82,6 +88,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static int _loggedDay;
         private static int _loggedWalk;
         private static int _clicks;
+        private static int _meetings;
         private static int _failed;
         private static MethodInfo _allow;
         private static MethodInfo _revoke;
@@ -310,19 +317,19 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     return false;
 
                 case Step.BreakingIn:
-                    if (!AutotestBreakIn.Tick(campaign, party)) return false;
+                    if (LeaveMeeting(campaign) || !AutotestBreakIn.Tick(campaign, party)) return false;
                     SetSpeed(campaign, 0);
                     Next(Step.Visiting, null);
                     return false;
 
                 case Step.Visiting:
-                    if (!AutotestPrizes.Tick(campaign, party)) return false;
+                    if (LeaveMeeting(campaign) || !AutotestPrizes.Tick(campaign, party)) return false;
                     SetSpeed(campaign, 0);
                     Next(Step.Recruiting, null);
                     return false;
 
                 case Step.Recruiting:
-                    if (!AutotestRecruits.Tick(campaign, party)) return false;
+                    if (LeaveMeeting(campaign) || !AutotestRecruits.Tick(campaign, party)) return false;
                     SetSpeed(campaign, 0);
                     Next(Step.Comparing3, null);
                     return false;
@@ -371,7 +378,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var men = party.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture);
             Check("the party has " + men + " men on both sides (" + when + ")", server.TryGetValue("men", out var theirMen) && theirMen == men, theirMen + " there");
             var days = Parse(server, "day") - CampaignTime.Now.ToDays;
-            Check("both clocks agree (" + when + ")", Math.Abs(days) <= DayTolerance, "the server is " + days.ToString("0.000", CultureInfo.InvariantCulture) + " days ahead");
+            Check("both clocks agree (" + when + "; the server's is " + days.ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture) + " days ahead)", Math.Abs(days) <= DayTolerance, "too much");
             var away = new TaleWorlds.Library.Vec2((float)Parse(server, "x"), (float)Parse(server, "y")).Distance(party.Position.ToVec2());
             Check("the party is in the same place (" + when + ")", away <= 1.5f, Number(away) + " units apart");
             Log.Info("[autotest] join check: the server has " + server.GetValueOrEmpty("parties") + " parties and " + server.GetValueOrEmpty("players") + " player(s), this game " +
@@ -429,6 +436,24 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _since = DateTime.UtcNow;
             _asked = false;
             if (what != null) Log.Info("[autotest] join check: " + what + ".");
+        }
+
+        /// <summary>
+        /// Another party met the player's on its way: the game opens a talk with its leader. The logs of both games say who it
+        /// is and what it was after, then the party walks on. True while the meeting is open.
+        /// </summary>
+        private static bool LeaveMeeting(Campaign campaign)
+        {
+            if (campaign.CurrentMenuContext?.GameMenu?.StringId != "encounter_meeting" || PlayerEncounter.Current == null || _meetings >= MostMeetings) return false;
+            _meetings++;
+            var met = PlayerEncounter.EncounteredParty;
+            SnsNet.Query(AutotestBesieger.Topic, AutotestBesieger.Near);
+            Log.Info("[autotest] join check: meeting " + _meetings + ": " + (met?.Name?.ToString() ?? "nobody") + " (" + met?.MapFaction?.Name + ", " + (met?.NumberOfAllMembers ?? 0) + " men" +
+                     (met?.MapFaction != null && FactionManager.IsAtWarAgainstFaction(met.MapFaction, Hero.MainHero.MapFaction) ? ", an enemy" : string.Empty) + "), begun by " +
+                     (PlayerEncounter.PlayerIsAttacker ? "the player" : "them") + "; the party walks on.");
+            if (campaign.ConversationManager.IsConversationInProgress) campaign.ConversationManager.EndConversation();
+            if (PlayerEncounter.Current != null) PlayerEncounter.Finish(true);
+            return true;
         }
 
         /// <summary>The first option of the menu that leads away, as a player clicks it.</summary>

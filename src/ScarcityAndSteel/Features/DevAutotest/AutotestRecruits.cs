@@ -8,10 +8,12 @@ using System.Text;
 using HarmonyLib;
 using SandBox.View.Map;
 using SandBox.View.Menu;
+using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Features.CampaignAi;
 using ScarcityAndSteel.Features.Recruitment;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -31,10 +33,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
     {
         internal const string Topic = "autotest.recruits";
         private const string World = "world";
+        private const string Prepare = "prepare";
         private const int Men = 3;
+        private const int Gold = 20000;
 
         private enum Step
         {
+            Preparing,
             Comparing,
             Arriving,
             WalkingIn,
@@ -47,12 +52,15 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             { "castle_outside", "approach_gates" },
             { "town_outside", "approach_gates" },
+            { "castle_guard", "request_shelter" }, // another realm's castle; its guard may want money from a small clan
+            { "castle_enter_bribe", "castle_bribe_pay" },
+            { "menu_castle_entry_granted", "str_continue" },
             { "castle", "taom_castle_recruit_volunteers" },
             { "town", "recruit_volunteers" },
             { "village", "recruit_volunteers" }
         };
 
-        private static Step _step = Step.Comparing;
+        private static Step _step = Step.Preparing;
         private static Settlement _place;
         private static int _orders;
         private static int _clicked = -1;
@@ -68,9 +76,17 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var menu = campaign.CurrentMenuContext?.GameMenu?.StringId;
             switch (_step)
             {
+                case Step.Preparing:
+                    if (!AutotestJoin.Asked(Topic, Prepare)) return false;
+                    Log.Info("[autotest] join check: the server says about this player: " + string.Join(", ", AutotestServe.Read(Topic, Prepare).Select(p => p.Key + " " + p.Value)) + ".");
+                    Next(Step.Comparing, null);
+                    return false;
+
                 case Step.Comparing:
                     if (seconds < 4 || !AutotestJoin.Asked(Topic, World)) return false;
                     CompareWorld();
+                    AutotestJoin.Check("the player's clan has the same tier in both games", Get(AutotestServe.Read(Topic, Prepare), "tier") == Text(Hero.MainHero.Clan?.Tier ?? -1),
+                        "it has tier " + (Hero.MainHero.Clan?.Tier ?? -1) + " here");
                     _place = Choose(party);
                     if (_place == null)
                     {
@@ -166,6 +182,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>The server's answer: the recruits of the whole world, or of one place with the player's men and money.</summary>
         internal static string Answer(SnsRequest request)
         {
+            if (request.Key == Prepare) return Raise(request.Sender);
             if (request.Key == World)
             {
                 var mark = Mark(Settlement.All, "server", out var all);
@@ -177,6 +194,19 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (place == null || party == null) return "problem=" + (place == null ? "no such place" : "the player has no party");
             var here = Mark(new[] { place }, null, out var count);
             return "recruits=" + Text(count) + ";mark=" + here + ";men=" + Text(party.MemberRoster.TotalManCount) + ";gold=" + Text(request.Sender.Gold);
+        }
+
+        /// <summary>A new player may not recruit yet (recruit.rights.player_min_tier) and has little money: the server gives both, through the game's own calls.</summary>
+        private static string Raise(Hero player)
+        {
+            var clan = player?.Clan;
+            if (clan == null) return "problem=the player has no clan";
+            var tiers = Campaign.Current.Models.ClanTierModel;
+            var tier = Math.Max(clan.Tier, Settings.Int(K.RecruitRightsPlayerMinTier));
+            var renown = tiers.GetRequiredRenownForTier(tier) - clan.Renown;
+            if (renown > 0f) GainRenownAction.Apply(player, renown + 1f, true);
+            if (player.Gold < Gold) GiveGoldAction.ApplyBetweenCharacters(null, player, Gold - player.Gold, true);
+            return "tier=" + Text(clan.Tier) + ";renown=" + Text((int)clan.Renown) + ";gold=" + Text(player.Gold);
         }
 
         private static void CompareWorld()

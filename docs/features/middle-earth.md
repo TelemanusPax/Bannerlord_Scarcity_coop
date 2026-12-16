@@ -145,6 +145,8 @@ of this mod depends on them.
 
 - Two players who each rule a realm and meet face to face can agree on a peace that TAOM's war rules would not allow.
 - A war that a player's realm starts against TAOM's plan before the War of the Ring (day 44) ends at the next day in co-op.
+- *The Long Defeat*, TAOM's separate mode of holding a fortress against waves, can be played alone. Its co-op version needs an
+  interface that Coop v0.1.9 doesn't have yet; TAOM's log then says "sessions off". The campaign doesn't use it.
 
 ## The setup
 
@@ -159,7 +161,9 @@ of this mod depends on them.
   for Harmony, ButterLib, UIExtenderEx and MCM never replace the real libraries.
 - **Offers a newer TAOM** when its makers publish one. Both players need the same version.
 - **Installs `TAOM.CoopCompat`** from its release on GitHub, for the TAOM version it was made for.
-- **Raises the game's Terrain Quality to Medium** if it is lower, which TAOM's map needs.
+- **Changes two values of the game's `engine_config.txt` (ME14):** `terrain_quality` to 2 (Medium) if it is lower, which TAOM's
+  map needs, and `keep_shader_cache_on_module_change` to 1. When an update of TAOM brings other shaders of its own, setup
+  deletes what the game had built (`%ProgramData%\Mount and Blade II Bannerlord\Shaders\CoreShaders`).
 - **Starts the game** with `TAOM.Dependencies, Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, TAOM_Map, LOTRLOME_Armory,
   TAOM, Coop, TAOM.CoopCompat, ScarcityAndSteel` (ME13).
 

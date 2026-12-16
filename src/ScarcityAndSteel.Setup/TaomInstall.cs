@@ -159,6 +159,28 @@ namespace ScarcityAndSteel.Setup
     }
 
     /// <summary>
+    /// The shaders the game has built itself (ProgramData), beside the ones it brings. It builds again whatever is missing.
+    /// </summary>
+    internal static class BuiltShaders
+    {
+        /// <summary>What the game does itself when the list of modules changes, unless it was told to keep them.</summary>
+        public static void Clear(Options options)
+        {
+            string folder = Path.Combine(options.ProgramData ?? Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "Mount and Blade II Bannerlord", "Shaders", "CoreShaders", "D3D11");
+            if (!Directory.Exists(folder) || FolderOps.IsLink(folder)) return;
+            int kept = 0;
+            foreach (string file in Directory.GetFiles(folder))
+            {
+                if (!FolderOps.TryDelete(file)) kept++;
+            }
+            Ui.Detail(kept == 0
+                ? "TAOM's own shaders have changed, so the game will build its shaders anew."
+                : "TAOM's own shaders have changed, but " + kept + " file(s) the game built from the old ones couldn't be deleted in " + folder + ".");
+        }
+    }
+
+    /// <summary>
     /// Downloads TAOM from its makers into the game's folder: a few files at a time, each compared with their checksum for it
     /// before it takes its place. What is there already stays, and half a file goes on where it stopped, so a run that was
     /// closed or lost its connection costs nothing. The SubModule.xml of each module comes last: until then the game doesn't

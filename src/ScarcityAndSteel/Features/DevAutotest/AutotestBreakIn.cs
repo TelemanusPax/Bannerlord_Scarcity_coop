@@ -362,6 +362,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         internal const string Start = "start";
         internal const string Look = "look";
         internal const string End = "end";
+        internal const string Near = "near";
 
         private static Settlement _place;
         private static MobileParty _lord;
@@ -375,6 +376,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var party = request.Sender?.PartyBelongedTo;
             if (party == null) return "problem=the player has no party";
             if (request.Key == Start) return Besiege(party);
+            if (request.Key == Near) return WhoIsNear(party);
             if (_lord == null) return "problem=no siege was started";
             return request.Key == End ? Lift() : Describe(party);
         }
@@ -419,20 +421,34 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>
         /// A new character serves nobody: the nearest kingdom at war takes their clan on as mercenaries. They also walk alone,
         /// and the game lets nobody break in who has too few men: they get recruits, and the AI leaves the party alone for a
-        /// day, or the besiegers would catch it before the gate.
+        /// day, or the besiegers would catch it before the gate. Middle-earth begins at peace, and TAOM refuses every war in its
+        /// first weeks: there the nearest kingdom takes them, and an outlaw clan's lord does the besieging.
         /// </summary>
         private static void Hire(MobileParty party)
         {
             var clan = party.ActualClan;
             if (clan == null || clan.Kingdom != null) return;
-            var realm = Kingdom.All.Where(k => !k.IsEliminated && k.Settlements.Any(s => s.IsFortification) && Kingdom.All.Any(e => e != k && !e.IsEliminated && k.IsAtWarWith(e)))
-                .OrderBy(k => k.Settlements.Where(s => s.IsFortification).Min(s => s.GatePosition.DistanceSquared(party.Position)))
-                .FirstOrDefault();
+            var realms = Kingdom.All.Where(k => !k.IsEliminated && k.Settlements.Any(s => s.IsFortification))
+                .OrderBy(k => k.Settlements.Where(s => s.IsFortification).Min(s => s.GatePosition.DistanceSquared(party.Position))).ToList();
+            var realm = realms.FirstOrDefault(k => realms.Any(e => e != k && k.IsAtWarWith(e))) ?? realms.FirstOrDefault();
             if (realm == null) return;
             ChangeKingdomAction.ApplyByJoinFactionAsMercenary(clan, realm, CampaignTime.Now, 50, false);
             party.IgnoreByOtherPartiesTill(CampaignTime.HoursFromNow(24f));
             if (party.MemberRoster.TotalManCount < 60) party.MemberRoster.AddToCounts(realm.Culture.BasicTroop, 60);
             Log.Info("[autotest] the player's clan had no realm and now fights for " + realm.Name + " as mercenaries.");
+        }
+
+        /// <summary>For the server's log: who stands around a player that another party has met, and what each of them is after.</summary>
+        private static string WhoIsNear(MobileParty party)
+        {
+            var near = MobileParty.All.Where(p => p != party && p.IsActive && p.CurrentSettlement == null && p.Position.Distance(party.Position) < 10f)
+                .OrderByDescending(p => p.ShortTermTargetParty == party).ThenBy(p => p.Position.Distance(party.Position)).Take(8).ToList();
+            Log.Info("[autotest] near the player, who is at " + party.Position.X.ToString("0.0", CultureInfo.InvariantCulture) + " " + party.Position.Y.ToString("0.0", CultureInfo.InvariantCulture) +
+                     " (left alone by the AI: " + YesNo(party.ShouldBeIgnored) + "): " + (near.Count == 0 ? "nobody" : string.Join("; ", near.Select(p =>
+                         p.Name + (FactionManager.IsAtWarAgainstFaction(p.MapFaction, party.MapFaction) ? ", an enemy" : string.Empty) + ", " + p.MemberRoster.TotalManCount + " men, " +
+                         p.Position.Distance(party.Position).ToString("0.0", CultureInfo.InvariantCulture) + " away, " + p.DefaultBehavior + " / " + p.ShortTermBehavior +
+                         (p.ShortTermTargetParty == null ? string.Empty : p.ShortTermTargetParty == party ? " the player" : " " + p.ShortTermTargetParty.Name)))) + ".");
+            return "near=" + near.Count.ToString(CultureInfo.InvariantCulture);
         }
 
         private static string Describe(MobileParty party)

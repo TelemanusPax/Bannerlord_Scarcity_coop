@@ -61,5 +61,11 @@ namespace ScarcityAndSteel.Setup.Core
         /// <summary>TAOM's map needs the game's Terrain Quality at Medium (2) or higher; below it the map has no ground.</summary>
         public const string TerrainQualityKey = "terrain_quality";
         public const int LeastTerrainQuality = 2;
+
+        /// <summary>
+        /// While this is 0, the game throws away the shaders it has built itself whenever the list of modules changes. TAOM's
+        /// troops need thousands that the game doesn't bring, so every switch between the two editions would cost minutes.
+        /// </summary>
+        public const string KeepShadersKey = "keep_shader_cache_on_module_change";
     }
 }

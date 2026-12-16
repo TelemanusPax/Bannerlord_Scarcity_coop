@@ -11,12 +11,15 @@ its own on/off switch, and every number can be changed (the defaults are the des
   still recommended: once you host or join, Coop's own patches stay active until the game closes.
 - **No other mods needed.** Harmony is bundled; it doesn't use ButterLib, UIExtenderEx or MCM. Only official
   TaleWorlds modules are dependencies.
+- **Middle-earth** (since 1.9.0): the same mod also plays with *Tales from the Age of Men*, the Lord of the Rings overhaul,
+  from a setup of its own. [What you get there](#middle-earth-with-tales-from-the-age-of-men).
 
 ## Install
 
 - **The setup.** `ScarcityAndSteel-Setup.exe` installs Scarcity & Steel and Coop, checks everything else and starts
   the game for co-op ([below](#co-op-setup)). It is how the mod is shared: there is no Workshop item, and each update
-  comes as a new setup exe.
+  comes as a new setup exe. `ScarcityAndSteel-MiddleEarth-Setup.exe` does the same for
+  [Middle-earth](#middle-earth-with-tales-from-the-age-of-men).
 - **Manual:** copy the `ScarcityAndSteel` module folder into
   `steamapps\common\Mount & Blade II Bannerlord\Modules`.
 
@@ -151,6 +154,99 @@ requires the **same module list in the same order** on every machine.
   answer the game's crash window: until then Windows keeps the crashed game in memory.
 - What runs where, how each feature's state reaches both players, save safety and known co-op limits:
   [COMPATIBILITY.md](COMPATIBILITY.md). The first-session checklist: [PLAYTEST.md](PLAYTEST.md).
+
+## Middle-earth: with Tales from the Age of Men
+
+Since 1.9.0 there is a second setup. `ScarcityAndSteel-MiddleEarth-Setup.exe` brings Scarcity & Steel and Bannerlord Coop into
+*Tales from the Age of Men* (TAOM), the Lord of the Rings overhaul by Team TAOM: its map, its 30 realms, its War of the
+Ring, and this mod's recruit shortage, campaign AI, armour, sieges and everything else in the list below. It is the same
+mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
+
+| Part | Version |
+|---|---|
+| Bannerlord (Steam) | v1.5.7 |
+| Tales from the Age of Men | Public Build v2.0.42.3 |
+| Bannerlord Coop | v0.1.9 |
+| Scarcity & Steel | v1.9.0 |
+
+### Setting it up
+
+Give your friend the same setup file; both of you run it. It does what the [co-op setup](#co-op-setup) does, and also:
+
+1. **Downloads TAOM** from its makers' own public server, the one their launcher uses, straight into the game's `Modules`
+   folder: 26 GB, about 35 minutes with 100 Mbps. Every file is compared with the makers' list. You can close setup in
+   between; the next run goes on where it stopped. If that server can't be reached, setup offers TAOM's own launcher instead
+   (Windows asks for administrator rights for that one).
+2. **Installs TAOM.CoopCompat**, a small module by TAOM's community (MIT licence) that keeps the momentum of the War of the Ring,
+   the careers and TAOM's trade the same for both players.
+3. **Changes two of the game's graphics settings** (`Configs\engine_config.txt`): Terrain Quality goes up to Medium if it is
+   lower, which TAOM's map needs, and `keep_shader_cache_on_module_change` goes on. Without that one the game throws away the
+   shaders it has built whenever the list of mods changes, and each switch between Calradia and Middle-earth would cost minutes.
+4. **Starts the game** with TAOM's modules, Coop and this mod, in the right order.
+
+You need about 30 GB of free space in the game's drive. The host's PC runs the game twice and should have 32 GB of memory;
+the other player's is fine with 16 GB. The first start with TAOM takes long, because the game builds its shaders once. The
+first battles against each people load longer too, for the shaders of its troops: a minute or more, with a notice by TAOM.
+The game isn't frozen then, so let it finish.
+
+**Starting a co-op campaign.** Coop hosts a saved campaign. So the host first starts a new TAOM campaign in single-player, makes
+a character, saves on the map and goes back to the main menu. Then *Host Co-op Sandbox* and that save. Your friend joins and
+makes a character of their own. Next time you host the same save again.
+
+### Features of Scarcity & Steel in Middle-earth
+
+Everything here works as described under [Features](#features), with the differences named here. Settings for Middle-earth are
+kept apart from Calradia's (`settings-middle-earth.ini`); change them in the same window (Ctrl+F10).
+
+| Feature | In Middle-earth |
+|---|---|
+| **Recruit shortage** | The same: 30 recruits for each notable, and an empty place stays empty for a year or more, in towns, villages and also in TAOM's castles, which have notables of their own. Which troops they offer is TAOM's. |
+| **No free troops for the AI** | The same. TAOM raises the first armies of the realms it adds during the first two days; the shortage starts after that. |
+| **Tavern mercenaries, recruiting rights, cheap recruits at home, Allow/Deny for lords, rights between the two players** | The same, in castles too. |
+| **Vassals keep together, the front line, small parties, lords who keep running, claimed towns as war goals** | The same. Lords weigh an enemy by strength instead of heads, because 80 elves are worth 200 men. |
+| **Looters keep away from settlements** | The same. TAOM's spider broods and troll bands stay in their own haunts. |
+| **Ransoms and slower escapes** | The same, also for TAOM's second chance to escape. |
+| **Expensive armour, heavy throwables, armour in auto-resolve** | The same. A troll's skin is left as TAOM has it, and the bites of wargs and spiders hurt as TAOM means them to. |
+| **Army templates and battle plans** | New ones: 40 templates for 30 peoples, from the Host of Minas Tirith to the Corsairs of Umbar, each with a battle plan. |
+| **Battle-ready troops, spears first, veterans keep together** | The same. |
+| **Cavalry AI, Follow Me, stronger charges, vulnerable horses, horse crashes** | The same for horses, camels and mules. Wargs, rams, elk and elephants keep TAOM's health and damage. |
+| **Skill tree, experience pool, both perks of a tier, ×4 experience, faster companions, experience for victories** | The same, beside TAOM's careers. A *Career* button in the skill tree opens your career. |
+| **Party size by clan tier, more companions, wages, workshops, every start unlocked, control groups** | The same. Upgrades cost 4 times the game's price instead of 7, because TAOM's better recruits already cost twice as much. |
+| **Approval, unrest, taxes, noble tax, the Governance window** | The same. The loyalty TAOM gives some peoples counts below approval. |
+| **Food from villages, raids, refugees, hoarding, livestock** | The same rules, on TAOM's larger amounts. |
+| **War exhaustion, claims, AI war and peace** | The same for wars that can end. In the War of the Ring the Free Peoples and the Shadow fight to the end: the mod knows those wars and offers no peace there. |
+| **Sieges: stronger defenders, auto-resolve at 1:2, patient AI, more ammunition, hand-thrown stones, mercenaries keep what they take** | The same. |
+| **A tournament in every town, the tournament list, trade tips, development on the map** | The same. |
+| **Three tournament prizes** | In co-op. In single-player TAOM lets you choose a prize when you join, and that stays. |
+| **RTS camera and command system** | The same. TAOM's own camera (the Seat of Seeing) and its Marshal's Word switch themselves off beside it. |
+| **Co-op: marching together, sieges together, tournament duels, parties that react in time, the server that closes by itself, the repairs in battles** | The same. |
+
+### What stays TAOM's
+
+Where TAOM has its own version of something, TAOM's is used and this mod's is off:
+
+- **Cleaving swings**: TAOM's.
+- **Culture**: a conquered settlement takes its new owner's culture, as TAOM does it. This mod's mixture of cultures is off.
+- **"Reunify the Empire"**: there is no empire to reunify. The War of the Ring takes its place.
+- **Recruits by people and region**: TAOM's, without this mod's shares for noble recruits.
+- **Knockdowns by riders**: TAOM's, by the weight of the beast and the strength of the race.
+- **Tournament bets**: TAOM's, which are higher than the game's already.
+
+Everything TAOM adds is there: careers, races, realms and their feats, the War of the Ring, its quests and battles. Some of it is
+off for both players in a co-op session, by TAOM's own choice, for example the Eye of Sauron's hunters and the choice of
+troops before an assault.
+
+### Good to know
+
+- TAOM may tell you at the main menu that it "already provides Harmony" and other libraries when you are subscribed to their
+  Steam Workshop copies. Press *Ok*. Your other mods may need them, so you can leave them.
+- If you would rather have TAOM's camera, switch `rts.enabled` off.
+- *The Long Defeat*, TAOM's wave mode in the main menu, can be played alone. Its co-op version needs a newer Coop than v0.1.9.
+- *Dual Wield* comes with TAOM but isn't started with it here. A campaign begun with it in TAOM's launcher may miss its weapons.
+- Both players need the same version of TAOM. When its makers publish a new one, setup says so and offers it; agree on it
+  with your friend first.
+- Scarcity & Steel contains nothing of TAOM and changes none of its files. TAOM is made by Team TAOM: <https://taommod.com>, and on
+  [Nexus Mods](https://www.nexusmods.com/mountandblade2bannerlord/mods/7748), where you can endorse and support it.
 
 ## Features
 
@@ -1225,10 +1321,14 @@ and returns every rule to vanilla from then on.
 - `dotnet test tests/ScarcityAndSteel.Tests -c Release` runs the unit tests.
 - `tools\autotest.ps1 -Days 30` deploys a test copy and runs an automated 30-day campaign at fast-forward. It never
   saves.
+- The build makes both setups; `tools\autotest.ps1 -Taom` runs any of the tests with TAOM, which must be installed.
 - Design notes are in [DECISIONS.md](DECISIONS.md), status in [PROGRESS.md](PROGRESS.md), and the architecture in
   [docs/DEV_GUIDE.md](docs/DEV_GUIDE.md), which also says how to release an update (a new setup exe).
 
 ## Credits and licences
+
+Nothing of *Tales from the Age of Men* is in this mod, its repository or its setups; it belongs to Team TAOM. The
+Middle-earth setup also fetches `TAOM.CoopCompat` (MIT licence) from its makers' GitHub release.
 
 Scarcity & Steel is original work, with one exception: since 1.7.4 it carries **RTS Camera and RTS Camera Command
 System v5.5.5 by Li Zhenhuan** (MIT licence, © 2020 Li Zhenhuan; https://github.com/lzh-mb-mod/RTSCamera), built from

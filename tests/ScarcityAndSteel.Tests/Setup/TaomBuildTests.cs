@@ -29,6 +29,9 @@ namespace ScarcityAndSteel.Tests.Setup
             Assert.Equal(4221225477, build.Bytes);
             Assert.True(build.Files[0].IsModuleFile);
             Assert.False(build.Files[1].IsModuleFile);
+            Assert.False(build.Files[1].IsShaderSource);
+            Assert.True(new TaomFile("Modules/TAOM/Shaders/Sources/taom_deformer_bow.rs", 1, "x").IsShaderSource);
+            Assert.False(new TaomFile("Modules/TAOM/ModuleData/orders.xml", 1, "x").IsShaderSource);
             Assert.Equal(B.ToLowerInvariant(), build.Files[1].Sha256);
         }
 

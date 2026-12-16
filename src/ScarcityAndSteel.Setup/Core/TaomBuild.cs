@@ -32,6 +32,9 @@ namespace ScarcityAndSteel.Setup.Core
 
         /// <summary>Part of a map's shader cache, which the game goes on writing for the graphics card it runs on.</summary>
         public bool IsShaderCache => Path.IndexOf("/ShaderCache/", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>The source of one of TAOM's own shaders, which the game builds when it first needs it.</summary>
+        public bool IsShaderSource => Path.EndsWith(".rs", StringComparison.OrdinalIgnoreCase) || Path.EndsWith(".rsh", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

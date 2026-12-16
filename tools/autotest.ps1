@@ -170,6 +170,9 @@ $testGraphics = [ordered]@{
     'postfx_grain' = '0'; 'postfx_lens_flares' = '0'; 'postfx_motion_blur' = '0'; 'postfx_vignette' = '0'
     'postfx_hexagon_vignette' = '0'; 'postfx_chromatic_aberration' = '0'
 }
+# The game throws away the shaders it has built whenever the list of modules changes. Runs with and without Coop or TAOM
+# take turns, and Middle-earth's first battle builds over 5,000 (17 minutes), so the runs keep them.
+$testGraphics['keep_shader_cache_on_module_change'] = '1'
 # TAOM's map needs Terrain Quality Medium (docs/features/middle-earth.md).
 if ($Taom) { $testGraphics['terrain_quality'] = '2' }
 # True while engine_config.txt still holds the test's values (the game rewrites the file when it exits, so values are
@@ -181,7 +184,7 @@ function Test-TestGraphics {
         $i = $line.IndexOf('=')
         if ($i -gt 0) { $values[$line.Substring(0, $i).Trim()] = $line.Substring($i + 1).Trim() }
     }
-    foreach ($key in $testGraphics.Keys) { if ($key -ne 'terrain_quality' -and $values.ContainsKey($key) -and $values[$key] -ne $testGraphics[$key]) { return $false } }
+    foreach ($key in $testGraphics.Keys) { if ($key -notin 'terrain_quality', 'keep_shader_cache_on_module_change' -and $values.ContainsKey($key) -and $values[$key] -ne $testGraphics[$key]) { return $false } }
     return $true
 }
 # Puts the user's own files back byte for byte and deletes the copy.

@@ -115,6 +115,25 @@ by design, because AI lords get no free troops. Whether it is too steep for a lo
   test with Coop loaded passed), but one started after a co-op session runs under Coop's patches, so restart the
   game first.
 
+## Middle-earth (since 1.9.0)
+
+With *Tales from the Age of Men* (TAOM) **v2.0.42.3** the same mod plays in Middle-earth. Which features stay, change or give
+way to TAOM's is in [docs/features/middle-earth.md](docs/features/middle-earth.md). What the other pages here say about where
+a feature runs and how it reaches both players holds there too. In addition:
+
+- **Same files on both PCs.** Both need the same version of TAOM and of `TAOM.CoopCompat`, and the modules in this order:
+  `TAOM.Dependencies, Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, TAOM_Map, LOTRLOME_Armory, TAOM, Coop,
+  TAOM.CoopCompat, ScarcityAndSteel`. The Middle-earth setup sees to all of it. `TAOM.CoopCompat` compares TAOM's version, its
+  settings and the module order when a player joins, and says so in the game if they differ.
+- **One Harmony.** TAOM brings a build of Harmony of its own and loads first, so this mod and Coop use that one.
+- **TAOM's own systems.** On the server TAOM runs whole. On the players' games its rules for war, fiefs and money stand down,
+  and `TAOM.CoopCompat` sends them the War of the Ring's momentum, careers, trade and elections for fiefs.
+- **Castles have recruits** in TAOM. Coop itself only sends changes in towns and villages; this mod sends a castle's with the
+  message Coop uses for those (`CoopRecruitSlots`).
+- **Memory.** Each copy of the game takes about 7 GB, and the server up to 8 GB while it saves. The host's PC runs both, so it
+  should have 32 GB.
+- **A game without TAOM is untouched:** the mod's Middle-earth parts only install themselves when TAOM is loaded.
+
 ## How to read the feature sections
 
 Each feature has four items:

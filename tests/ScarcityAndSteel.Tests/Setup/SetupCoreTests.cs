@@ -410,6 +410,8 @@ namespace ScarcityAndSteel.Tests.Setup
             Assert.Null(EngineConfig.Read("display_mode = 2\n", TaomPins.TerrainQualityKey));
             Assert.Null(EngineConfig.Read(null, TaomPins.TerrainQualityKey));
             Assert.Equal("display_mode = 2\n", EngineConfig.With("display_mode = 2\n", TaomPins.TerrainQualityKey, 2));
+            Assert.Equal("terrain_quality = 2\nkeep_shader_cache_on_module_change = 1\n",
+                EngineConfig.With("terrain_quality = 2\nkeep_shader_cache_on_module_change = 0\n", TaomPins.KeepShadersKey, 1));
         }
 
         [Theory]

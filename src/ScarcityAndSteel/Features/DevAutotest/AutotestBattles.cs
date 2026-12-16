@@ -58,6 +58,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private const double MenuCapSeconds = 20;
         private const double LoadCapSeconds = 180;
         private const double DeployCapSeconds = 120;
+
+        /// <summary>A longer frame is the game standing still (building shaders, loading), which no time limit counts.</summary>
+        private const double LongestFrameSeconds = 2;
         private const double TeamSetupGraceSeconds = 2;
         private const double DeployRetrySeconds = 10;
         private const double NoDeploymentSeconds = 15;
@@ -107,6 +110,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private int _checksFailed;
         private Step _step = Step.Prepare;
         private DateTime _stepSince = DateTime.UtcNow;
+        private DateTime _lastTick;
+        private double _stoodStill;
         private int _stepErrors;
 
         private AutotestArmy _army;
@@ -246,6 +251,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         public void Tick(GameState state)
         {
             if (IsDone || Fatal != null) return;
+            CountStandstill();
             try
             {
                 switch (_step)
@@ -288,6 +294,20 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
                 if (_step < Step.Leaving) Fail("exception in step " + _step + ": " + ex.Message);
             }
+        }
+
+        /// <summary>
+        /// While the game builds shaders for troops it has never shown, it stands still for seconds at a time, minutes in all:
+        /// Middle-earth's first battle took over ten. A step's time limit only counts the time in which the game ran.
+        /// </summary>
+        private void CountStandstill()
+        {
+            var now = DateTime.UtcNow;
+            var still = _lastTick == default ? 0 : (now - _lastTick).TotalSeconds - LongestFrameSeconds;
+            _lastTick = now;
+            if (still <= 0) return;
+            _stepSince = _stepSince.AddSeconds(still);
+            _stoodStill += still;
         }
 
         /// <summary>Adds the statistics logic to the battle mission the "attack" option opens.</summary>
@@ -620,7 +640,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (_teamSetupSince == default) _teamSetupSince = now;
             if ((now - _teamSetupSince).TotalSeconds < TeamSetupGraceSeconds) return;
             if (_deployRequestedAt != default && (now - _deployRequestedAt).TotalSeconds < DeployRetrySeconds) return;
-            if (_deployRequestedAt == default) Log.Info(Tag + "troops deployed; ending deployment as the \"Begin battle\" button does.");
+            if (_deployRequestedAt == default)
+                Log.Info(Tag + "troops deployed; ending deployment as the \"Begin battle\" button does. The game stood still for " + Seconds(_stoodStill) + " s since the test began (shaders, loading).");
             _deployRequestedAt = now;
             handler.FinishDeployment();
         }

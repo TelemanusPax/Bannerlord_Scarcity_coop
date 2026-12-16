@@ -25,7 +25,7 @@ namespace ScarcityAndSteel.Setup
         Stop,
     }
 
-    internal enum FixKind { None, StartSteam, InstallRelease, InstallMod, InstallTaom, Unblock, TerrainQuality }
+    internal enum FixKind { None, StartSteam, InstallRelease, InstallMod, InstallTaom, Unblock, TerrainQuality, KeepShaders }
 
     internal sealed class Finding
     {
@@ -134,6 +134,7 @@ namespace ScarcityAndSteel.Setup
         /// <summary>The game's graphics settings file, and the terrain quality in it; null when there is none yet.</summary>
         public string EngineConfig { get; set; }
         public int? TerrainQuality { get; set; }
+        public int? KeepShaders { get; set; }
 
         /// <summary>Free space on the game's drive; 0 when Windows doesn't say.</summary>
         public double FreeGigabytes { get; set; }
@@ -257,9 +258,9 @@ namespace ScarcityAndSteel.Setup
             }
             state.Compat = Look(state.GameDir, TaomPins.CompatId, () => ModuleRelease.Manifest(TaomPins.Compat));
             state.EngineConfig = Path.Combine(Campaigns.Documents(options), EngineConfig.RelativePath);
-            state.TerrainQuality = File.Exists(state.EngineConfig)
-                ? EngineConfig.Read(File.ReadAllText(state.EngineConfig), TaomPins.TerrainQualityKey)
-                : null;
+            string graphics = File.Exists(state.EngineConfig) ? File.ReadAllText(state.EngineConfig) : null;
+            state.TerrainQuality = EngineConfig.Read(graphics, TaomPins.TerrainQualityKey);
+            state.KeepShaders = EngineConfig.Read(graphics, TaomPins.KeepShadersKey);
             state.FreeGigabytes = Platform.FreeGigabytes(state.GameDir);
         }
 
@@ -510,10 +511,16 @@ namespace ScarcityAndSteel.Setup
                                   "TAOM needs the settings the game writes on the way.");
                 yield return never;
             }
-            else if (state.TerrainQuality < TaomPins.LeastTerrainQuality)
+            if (state.TerrainQuality < TaomPins.LeastTerrainQuality)
             {
                 yield return new Finding(Level.Fix, "The game's Terrain Quality is below Medium, and TAOM's map needs Medium or higher. " +
                                                     "Setup will set it to Medium.", FixKind.TerrainQuality);
+            }
+            if (state.KeepShaders == 0)
+            {
+                yield return new Finding(Level.Fix, "The game throws away the shaders it has built whenever the list of mods changes, so after " +
+                                                    "each switch between Calradia and Middle-earth the first battles would load for minutes. " +
+                                                    "Setup will let it keep them.", FixKind.KeepShaders);
             }
         }
 
