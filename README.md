@@ -34,7 +34,8 @@ The launcher may ask you to confirm before "loading unverified code". It does th
 
 `ScarcityAndSteel-Setup.exe` gets one PC ready for co-op, also one that has nothing but Bannerlord. The host sends their
 copy to the friend, and both run that same file: it carries Scarcity & Steel inside it, and its first line shows the
-**mod build**, which must match on both PCs. Each run:
+**mod build**, which must match on both PCs. For Middle-earth `ScarcityAndSteel-MiddleEarth-Setup.exe` works the same way; what
+it does beyond this is in [its own chapter](#setting-it-up). A PC can have both, and each one starts its own world. Each run:
 
 1. **Checks** Steam (running and signed in), the game (the Steam version, v1.5.7, with all its official modules and the
    Microsoft C++ files it needs), that the game's folder can be written to, Bannerlord Coop (v0.1.9) and Scarcity &
@@ -72,7 +73,7 @@ checks (exit code 0 means ready), and `--help` lists the other options.
 The host's PC runs Bannerlord twice, the player's own game and Coop's server, which takes about 6 GB by itself. Setup says
 so when the PC has less than 16 GB of memory.
 
-Setup downloads nothing but the one Coop file. Apart from its own log, that download and its copies in
+This setup downloads nothing but the one Coop file. Apart from its own log, that download and its copies in
 `%LOCALAPPDATA%\ScarcityAndSteelSetup`, and a campaign you move, it writes only into the game's `Modules` folder: no
 service, no scheduled task, nothing that starts with Windows, no registry entry. To go back to an older version, both
 players run that version's setup; keep it in a folder of its own, because a newer setup clears older ones away beside
@@ -178,7 +179,7 @@ Give your friend the same setup file; both of you run it. It does what the [co-o
    between; the next run goes on where it stopped. If that server can't be reached, setup offers TAOM's own launcher instead
    (Windows asks for administrator rights for that one).
 2. **Installs TAOM.CoopCompat**, a small module by TAOM's community (MIT licence) that keeps the momentum of the War of the Ring,
-   the careers and TAOM's trade the same for both players.
+   the careers and the purchases in TAOM's armouries the same for both players.
 3. **Changes two of the game's graphics settings** (`Configs\engine_config.txt`): Terrain Quality goes up to Medium if it is
    lower, which TAOM's map needs, and `keep_shader_cache_on_module_change` goes on. Without that one the game throws away the
    shaders it has built whenever the list of mods changes, and each switch between Calradia and Middle-earth would cost minutes.
@@ -219,7 +220,7 @@ kept apart from Calradia's (`settings-middle-earth.ini`); change them in the sam
 | **A tournament in every town, the tournament list, trade tips, development on the map** | The same. |
 | **Three tournament prizes** | In co-op. In single-player TAOM lets you choose a prize when you join, and that stays. |
 | **RTS camera and command system** | The same. TAOM's own camera (the Seat of Seeing) and its Marshal's Word switch themselves off beside it. |
-| **Co-op: marching together, sieges together, tournament duels, parties that react in time, the server that closes by itself, the repairs in battles** | The same. |
+| **Co-op: marching together, sieges together, tournament duels, parties that react in time, the server that closes by itself, the repairs in battles** | The same. And both players get the pages in which TAOM tells the story of the War of the Ring; without this mod nobody sees them in co-op. |
 
 ### What stays TAOM's
 

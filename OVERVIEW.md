@@ -67,7 +67,7 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
 
 | Path | What |
 |---|---|
-| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,780 tests) |
+| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (1,894 tests) |
 | `src/ScarcityAndSteel` | The game module: `Features/<Area>/` (Harmony patches, campaign behaviours, mission logic, Gauntlet windows), `Infrastructure/` (FeatureHost, SettingsService, NetworkRole, Log, console commands) |
 | `src/ScarcityAndSteel.Rts` | RTS Camera, its Command System and MissionLibrary (MIT, from upstream commit e383f3c; changes marked "Scarcity & Steel"), built as four `ScarcityAndSteel.Rts*.dll`; `ScarcityAndSteel/RtsHost.cs` is the seam the mod configures (`Features/Rts/RtsBridge.cs`) |
 | `module/ScarcityAndSteel` | SubModule.xml, GUI prefabs, ModuleData |
@@ -98,7 +98,8 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
 - **Middle-earth setup exe** (`artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe`, ME2, ME12): the same program for the
   other world. It also downloads TAOM v2.0.42.3 (26 GB) from its makers, compares each file with their list, goes on where an
   interrupted download stopped, gets the module that carries TAOM's systems through Coop (`TAOM.CoopCompat`), raises Terrain
-  Quality to the Medium that TAOM's map needs, and starts the game with TAOM's modules in their order.
+  Quality to the Medium that TAOM's map needs, lets the game keep the shaders it builds (ME14), and starts the game with
+  TAOM's modules in their order.
 - **Crash-report exe** (`artifacts\crash-report\ScarcityAndSteel-CrashReport.exe`, 1.0.1, ST14). Run it after a
   crash: it puts the game's, the mod's and Coop's logs, the crash folders, what Windows recorded, the setup log and
   the module list in one zip on the Desktop. Steam ids, addresses, account and PC names and the machine id become
@@ -120,7 +121,7 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
   on one PC: it compares the player's game with the server, walks, fights a co-op battle, breaks into a besieged town,
   quits, and waits for the server to save and close. Since 1.9.0 it also compares every recruit in the world with the
   server's and buys some. `-Taom` runs any of this in Middle-earth.
-- **Offline checks:** `tools/dev/check-patches.ps1` applies all 81 Harmony patch classes and the RTS camera's 59
+- **Offline checks:** `tools/dev/check-patches.ps1` applies all 87 Harmony patch classes and the RTS camera's 59
   to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 17 methods both Coop and the mod patch,
   confirms that no prefix of ours (RTS camera included) can skip Coop's patch, and runs the mod's code on Coop's own lists
   of players and objects.

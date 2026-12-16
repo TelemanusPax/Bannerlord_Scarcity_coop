@@ -138,8 +138,13 @@ save again.
 **Who decides.** Coop runs the campaign on the host. TAOM keeps to that too: on the other player's PC its rules for war, fiefs,
 careers' gold and the like stand down, and `TAOM.CoopCompat` sends what both need (the momentum of the War of the Ring,
 careers, trade, elections for fiefs). Some of TAOM's features are off for everybody in a co-op session, by TAOM's own choice:
-the Eye of Sauron's hunters, Fire and Tribute, the Red Arrow, the fell foes of battle, the siege troop picker and others. Nothing
-of this mod depends on them.
+the Eye of Sauron's hunters, Fire and Tribute, the Red Arrow, the fell foes of battle, the siege troop picker, the battles of the
+story that a single player can fight in person (fate decides them) and others. Nothing of this mod depends on them.
+
+**The story pages (ME15).** TAOM tells the War of the Ring in pages that open over the map on certain days, the first on day 20.
+In co-op TAOM alone would show them to nobody. `Features/Coop/StoryPagesFeature.cs` has the server hand them over, and both
+players read them in TAOM's own window, an hour after midnight or as soon as they are back on the map. Time runs on meanwhile.
+With TAOM's option for these announcements off on the host's PC, nobody gets them.
 
 **Known limits.**
 

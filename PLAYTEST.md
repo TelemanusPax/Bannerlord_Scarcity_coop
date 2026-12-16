@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,60 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.9.0
+
+Version 1.9.0 brings a second setup: the same mod in Middle-earth, together with *Tales from the Age of Men* (TAOM). The README's
+chapter [Middle-earth](README.md#middle-earth-with-tales-from-the-age-of-men) says what it does and what is different there.
+
+### Calradia
+
+- [ ] **S1** Both run `ScarcityAndSteel-Setup.exe` 1.9.0 before you play your campaign again: a PC with 1.8.0 can't join one with
+  1.9.0. **Expect:** the same "mod build" on both PCs, and the campaign goes on from its newest save as before. Nothing of
+  your settings changes.
+- [ ] **S3** Open the Clan screen's Fiefs page with a town that has many villages. **Expect:** the list of places where lords may
+  recruit can be scrolled.
+
+### Middle-earth: the first evening
+
+Let setup do its part some hours before you play: it downloads 26 GB.
+
+- [ ] **S1** Both run `ScarcityAndSteel-MiddleEarth-Setup.exe`. **Expect:** it names what it will do (download TAOM, install Coop,
+  TAOM.CoopCompat and this mod, change two graphics settings), asks once, and shows the download's progress. Close its
+  window in the middle and start it again: it goes on where it stopped. At the end: "Everything is ready" and the same "mod
+  build" on both PCs.
+- [ ] **S1** Let setup start the game. **Expect:** the first start takes long. If a window says that TAOM.Dependencies "already
+  provides Harmony", press *Ok*. The main menu has TAOM's frame, with *Enter The Age Of Men*, *Host Co-op Sandbox*,
+  *Join Co-op Sandbox* and *Scarcity & Steel*.
+- [ ] **S1** A picks *Enter The Age Of Men*, makes a character, saves on the map and goes back to the main menu; then *Host Co-op
+  Sandbox* and that save. **Expect:** the server takes two or three minutes to load, because the world is twice as big as
+  Calradia.
+- [ ] **S1** B joins and makes a character. **Expect:** no message about different modules or settings. Both see the same map,
+  the same date and the same parties.
+- [ ] **S1** Fight a first battle together. **Expect:** it can take a minute or more to load while the game builds the shaders of those
+  troops; TAOM shows a notice. The next battle against the same people loads normally.
+- [ ] **S1** Look at the recruits in a town, a village and a castle together. **Expect:** both of you see the same men. After one
+  has bought some, their places are empty for the other too, and they stay empty for a year or more. Another realm's castle
+  lets you in through its guard, who may ask a small clan for money.
+
+### Middle-earth: later
+
+- [ ] **S2** Ctrl+F9 opens the skill tree; its *Career* button opens TAOM's career screen. **Expect:** each of you has a career
+  of their own, and it is still there after hosting the save again.
+- [ ] **S2** The RTS camera in a battle (M). **Expect:** the same as in Calradia. TAOM's own camera doesn't open.
+- [ ] **S2** Join a tournament. **Expect:** Coop's sign-up menu names three prizes.
+- [ ] **S2** An enemy besieges a town or castle of your realm and one of you waits inside. **Expect:** the besieger assaults when
+  he is ready.
+- [ ] **S2** Day 20 of the campaign, an hour after midnight: a page opens over the map, "The Fellowship Sets Out", with a
+  picture and what it changes. **Expect:** it opens in both games. Time runs on behind it, so read it somewhere safe;
+  *Continue* closes it. In a town or a battle it waits until you are back on the map. More pages follow, the next on day 26.
+- [ ] **S3** Day 30 and day 44 of the campaign: the War of the Ring opens, first in Rohan, then everywhere. **Expect:** one
+  message that names your own realm's wars and how many others begin, not seventy. The kingdom screen offers no peace
+  for those wars.
+- [ ] **S3** Watch a few weeks of that war. **Expect:** towns and castles change hands on both sides, lords go home for men
+  when theirs run out, and no realm falls apart within days.
+- [ ] After each evening keep the logs (see [Logs](#logs)) and TAOM's own: the newest `taom_debug_*.log` files in the game's
+  `bin\Win64_Shipping_Client\Logs`.
 
 ## New in 1.8.0
 

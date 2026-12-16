@@ -484,6 +484,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 _inquiriesClosed++;
             }
 
+            AutotestPages.Tick();
             if (NetworkRole.IsCoopServer) return;
             var mapScreen = SandBox.View.Map.MapScreen.Instance;
             if (mapScreen != null && mapScreen.IsEscapeMenuOpened)
@@ -848,7 +849,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var verdict = failure == null && Log.ErrorCount == 0 && !battlesFailed ? "PASS" : "FAIL";
             Log.Info("[autotest] RESULT " + verdict + ": " + days.ToString("0.0", CultureInfo.InvariantCulture) + " in-game days in " +
                      minutes.ToString("0.0", CultureInfo.InvariantCulture) + " real minutes, " + Log.ErrorCount + " errors, " +
-                     DescribeBattles() + _inquiriesClosed + " pop-ups closed, " + _escapeMenusClosed + " Esc menus closed, " + _blockedSaves +
+                     DescribeBattles() + _inquiriesClosed + " pop-ups closed, " + (GameWorld.MiddleEarth ? AutotestPages.Closed + AutotestPages.Seen + " story pages, " : string.Empty) + _escapeMenusClosed + " Esc menus closed, " + _blockedSaves +
                      " save attempts blocked, Harmony " + FeatureHost.PatchClassesApplied + " ok / " +
                      FeatureHost.PatchClassesFailed + " failed" + (failure != null ? ", " + failure : string.Empty) + ".");
             if (!quit) return;

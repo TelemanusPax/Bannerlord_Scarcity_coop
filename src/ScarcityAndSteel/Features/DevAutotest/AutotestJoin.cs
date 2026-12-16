@@ -299,6 +299,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     if (passed >= days)
                     {
                         Check(days + " days passed in " + Number(Seconds) + " s", true, null);
+                        if (GameWorld.MiddleEarth)
+                        {
+                            Check("the host's story pages opened here (" + AutotestPages.Seen + ") and the campaign ran on behind them", AutotestPages.Seen > 0 && AutotestPages.Frozen == 0,
+                                AutotestPages.Seen == 0 ? "none came" : "it stood still behind " + AutotestPages.Frozen);
+                        }
+
                         SetSpeed(campaign, 0);
                         Next(Step.Comparing2, null);
                         return false;
@@ -359,6 +365,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static void StartDays(Campaign campaign, int days)
         {
             SetSpeed(campaign, 2);
+            if (GameWorld.MiddleEarth) SnsNet.Query(AutotestPages.Topic, AutotestPages.Make);
             _startDay = CampaignTime.Now.ToDays;
             Next(Step.Days, days + " days at fast-forward");
         }
@@ -539,6 +546,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             SnsNet.OnQuery(BattleTopic, PrepareBattle);
             SnsNet.OnQuery(AutotestBesieger.Topic, AutotestBesieger.Answer);
             SnsNet.OnQuery(AutotestRecruits.Topic, AutotestRecruits.Answer);
+            SnsNet.OnQuery(AutotestPages.Topic, AutotestPages.Answer);
         }
 
         /// <summary>The answer this game has had to a question, split into its values; empty when none came yet.</summary>
