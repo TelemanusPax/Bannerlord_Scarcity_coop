@@ -22,10 +22,19 @@ namespace ScarcityAndSteel.Setup
 
         public static string PathOf(string gameDir, TaomFile file) => Path.Combine(gameDir, file.Path.Replace('/', '\\'));
 
-        /// <summary>The files that are missing or not as the list has them.</summary>
+        /// <summary>
+        /// The files that are missing or not as the list has them. A shader cache that the game has written on is as it should
+        /// be; it comes anew with the other files of another build.
+        /// </summary>
         public static List<TaomFile> Differences(TaomBuild build, string gameDir, SetupPaths paths)
         {
             var found = new Dictionary<string, FileInfo>(StringComparer.OrdinalIgnoreCase);
+            var wrong = Compare(build, gameDir, paths, found);
+            return wrong.All(f => f.IsShaderCache && found.ContainsKey(f.Path)) ? new List<TaomFile>() : wrong;
+        }
+
+        private static List<TaomFile> Compare(TaomBuild build, string gameDir, SetupPaths paths, Dictionary<string, FileInfo> found)
+        {
             var skipped = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var listed = new HashSet<string>(build.Files.Select(f => f.Path), StringComparer.OrdinalIgnoreCase);
             foreach (var module in build.Modules)

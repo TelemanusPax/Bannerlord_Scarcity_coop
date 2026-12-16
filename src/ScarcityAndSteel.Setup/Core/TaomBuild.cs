@@ -29,6 +29,9 @@ namespace ScarcityAndSteel.Setup.Core
 
         /// <summary>The file that makes a folder a module for the game. It is put there last.</summary>
         public bool IsModuleFile => Path.Split('/').Length == 3 && Path.EndsWith("/SubModule.xml", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Part of a map's shader cache, which the game goes on writing for the graphics card it runs on.</summary>
+        public bool IsShaderCache => Path.IndexOf("/ShaderCache/", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     /// <summary>

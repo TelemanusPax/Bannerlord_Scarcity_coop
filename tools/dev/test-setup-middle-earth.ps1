@@ -141,6 +141,7 @@ try {
             $server.Add("Modules/$id/ModuleData/empty.xml", [byte[]]@())
             $server.AddMade("Modules/$id/AssetPackages/$id.tpac", $big, "$id $version")
         }
+        $server.Add('Modules/TAOM_Map/SceneObj/Main_map/ShaderCache/D3D11/terrain.bin', [Text.Encoding]::UTF8.GetBytes("a cache of $version"))
         $server.Add('Modules/Bannerlord.Harmony/SubModule.xml', [Text.Encoding]::UTF8.GetBytes('<Module><Id value="Bannerlord.Harmony"/></Module>'))
         foreach ($i in 1..150) { $server.Add("Modules/TAOM/ModuleData/small $i.xml", [Text.Encoding]::UTF8.GetBytes("<x>$i $version</x>")) }
     }
@@ -153,7 +154,7 @@ try {
     Check 'no TAOM is a FIX when its makers'' server answers' (($r.Code -eq 1) -and ($r.Flat -match "TAOM\) isn't installed\. Setup will download v2\.0\.60 from its makers \(13 MB\)")) $r.Out
     Check '--check downloads nothing' (-not (Test-Path (Join-Path $modules 'TAOM')))
     $r = Invoke-Setup $fixAll
-    Check 'setup downloads all of TAOM' (($r.Code -eq 0) -and ($r.Flat -match 'All 167 files arrived') -and ((Test-Build) -eq '')) "$(Test-Build)`n$($r.Out)"
+    Check 'setup downloads all of TAOM' (($r.Code -eq 0) -and ($r.Flat -match 'All 168 files arrived') -and ((Test-Build) -eq '')) "$(Test-Build)`n$($r.Out)"
     Check 'nothing of the download is left behind' (-not (Test-Path $parts)) $r.Out
     $asked = $server.Requests
     $r = Invoke-Setup @('--check')
@@ -162,7 +163,13 @@ try {
     # Files setup didn't bring itself, as TAOM's launcher leaves them.
     Remove-Item -LiteralPath (Join-Path $data 'taom-files.txt')
     $r = Invoke-Setup @('--check')
-    Check 'files setup doesn''t know are read once and recognised' (($r.Out -cnotmatch 'FIX|TODO') -and (@(Get-Content -LiteralPath (Join-Path $data 'taom-files.txt')).Count -eq 167)) $r.Out
+    Check 'files setup doesn''t know are read once and recognised' (($r.Out -cnotmatch 'FIX|TODO') -and (@(Get-Content -LiteralPath (Join-Path $data 'taom-files.txt')).Count -eq 168)) $r.Out
+
+    # What the game writes itself.
+    $cache = Join-Path $modules 'TAOM_Map\SceneObj\Main_map\ShaderCache\D3D11\terrain.bin'
+    [IO.File]::WriteAllText($cache, 'the cache for this graphics card')
+    $r = Invoke-Setup @('--check')
+    Check 'a shader cache the game has written on is fine' ($r.Out -cnotmatch 'FIX|TODO') $r.Out
 
     # Files changed by hand.
     Add-Content -LiteralPath (Join-Path $modules 'TAOM\ModuleData\small 7.xml') -Value ' '
@@ -172,9 +179,9 @@ try {
     $bytes = [IO.File]::ReadAllBytes($large); $bytes[2000000] = $bytes[2000000] -bxor 1; [IO.File]::WriteAllBytes($large, $bytes)
     New-File (Join-Path $modules 'TAOM\ModuleData\mine.txt') 'a note'
     $r = Invoke-Setup @('--check')
-    Check 'a missing file, a longer one and two of the same length are found' (($r.Code -eq 1) -and ($r.Flat -match '4 file\(s\) of TAOM are missing or not as its makers have them')) $r.Out
+    Check 'a missing file, a longer one and two of the same length are found' (($r.Code -eq 1) -and ($r.Flat -match '5 file\(s\) of TAOM are missing or not as its makers have them')) $r.Out
     $r = Invoke-Setup $fixAll
-    Check 'only those four are fetched' (($r.Code -eq 0) -and ($r.Flat -match 'All 4 files arrived') -and ((Test-Build) -eq '')) "$(Test-Build)`n$($r.Out)"
+    Check 'only those four and the cache are fetched' (($r.Code -eq 0) -and ($r.Flat -match 'All 5 files arrived') -and ((Test-Build) -eq '')) "$(Test-Build)`n$($r.Out)"
 
     # A bad line.
     $server.BusyAtFirst = 3
