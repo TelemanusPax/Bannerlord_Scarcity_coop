@@ -106,6 +106,11 @@
   ScarcityAndSteel-MiddleEarth-Setup.exe --yes --no-launch puts in place. Terrain Quality stays at Medium, which TAOM's map
   needs. The first start after an installation builds TAOM's shaders, which can take an hour or more: give that run
   -Patience 10, which multiplies every time limit of the test.
+  -World writes down the world the campaign started in (sns_world.txt beside the log): its peoples and troop trees, kingdoms,
+  notables, which mod's class answers each of the game's rules and which methods this mod patches together with another.
+  -MakeSave NAME ends a single-player run by saving its campaign; the script moves the save out of the save folder to
+  %TEMP%\sns_autotest_made\NAME.sav. -LoadSave also takes the path of such a file. That is how a world gets its first co-op
+  campaign, as for players: Coop hosts a campaign begun in single-player, and -Join then makes a new character in it.
 #>
 param(
     [int]$Days = 30,
@@ -132,6 +137,8 @@ param(
     [switch]$CloseServer,
     [switch]$Join,
     [switch]$Taom,
+    [switch]$World,
+    [string]$MakeSave,
     [int]$Patience = 1,
     [int]$TimeoutMinutes = 75,
     [switch]$KeepGraphics,
@@ -144,6 +151,7 @@ $exe = Join-Path $bin 'Bannerlord.exe'
 $logDir = Join-Path $env:ProgramData 'Mount and Blade II Bannerlord\logs'
 
 if ($CoopServer -and $WithCoop) { throw 'Use -CoopServer or -WithCoop, not both.' }
+if ($MakeSave -and $CoopServer) { throw '-MakeSave saves a single-player campaign; a Coop server saves its own when it closes (-Join).' }
 if (Get-Process -Name 'Bannerlord*' -ErrorAction SilentlyContinue) { throw 'Bannerlord is already running; close it first.' }
 
 # Graphics for the run (see the description): the lowest value of every graphics option, a small window, half resolution.
@@ -200,7 +208,7 @@ if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { throw 'Ste
 
 # Earlier runs' screenshots and crash reports go. Coop's crash reporter writes a report whenever a game is stopped by
 # force; a test's reports get a folder of their own (COOP_CRASH_OUTPUT, below) instead of the player's Documents.
-Get-ChildItem -LiteralPath $logDir -Filter 'sns_ui_*.png' -File -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem -LiteralPath $logDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'sns_ui_*.png' -or $_.Name -eq 'sns_world.txt' } | Remove-Item -Force
 $crashReports = Join-Path $env:TEMP 'sns_autotest_crash_reports'
 if (Test-Path -LiteralPath $crashReports) { Remove-Item -LiteralPath $crashReports -Recurse -Force }
 
@@ -239,6 +247,8 @@ if ($ChaseQuick) { $gameArgs += '/sns_autotest_chase_quick' }
 if ($Recruit) { $gameArgs += '/sns_autotest_recruit' }
 if ($Victory) { $gameArgs += '/sns_autotest_victory' }
 if ($Leaks) { $gameArgs += '/sns_autotest_leaks' }
+if ($World) { $gameArgs += '/sns_autotest_world' }
+if ($MakeSave) { $gameArgs += "/sns_autotest_makesave:SnsAutotest_$MakeSave" }
 $hostSignal = $null
 if ($CloseServer) {
     if (-not $CoopServer -or -not $LoadSave) { throw '-CloseServer needs -CoopServer and -LoadSave.' }
@@ -283,13 +293,13 @@ if ($LoadSave -or $CoopServer) {
 
 $saveCopies = @()
 if ($LoadSave) {
-    $saveFile = Join-Path $saveDir "$LoadSave.sav"
-    if (-not (Test-Path -LiteralPath $saveFile)) { throw "No save named $LoadSave in $saveDir." }
-    $copyName = "SnsAutotest_$LoadSave"
+    $saveFile = if ($LoadSave -like '*.sav') { $LoadSave } else { Join-Path $saveDir "$LoadSave.sav" }
+    if (-not (Test-Path -LiteralPath $saveFile)) { throw "No save $saveFile." }
+    $copyName = 'SnsAutotest_' + ((Split-Path $saveFile -Leaf) -replace '\.sav$' -replace '^SnsAutotest_')
     $saveCopy = Join-Path $saveDir "$copyName.sav"
     Copy-Item -LiteralPath $saveFile -Destination $saveCopy -Force
     $saveCopies += $saveCopy
-    $sessionFile = Join-Path $saveDir "$LoadSave.json"
+    $sessionFile = $saveFile -replace '\.sav$', '.json'
     if ($CoopServer -and (Test-Path -LiteralPath $sessionFile)) {
         $sessionCopy = Join-Path $saveDir "$copyName.json"
         Copy-Item -LiteralPath $sessionFile -Destination $sessionCopy -Force
@@ -459,6 +469,17 @@ if ($CloseServer -or $Join) {
     $names = @($closed | ForEach-Object { $_.Name })
     if ($names -contains 'SnsAutotest_closed_1.sav' -and $names -contains 'SnsAutotest_closed_1.json') { "CLOSE CHECK: the campaign and its co-op session were saved (copies in $keep)." }
     else { 'CLOSE CHECK FAILED: the closing server left no complete save.' }
+}
+if ($MakeSave) {
+    $made = Join-Path $saveDir "SnsAutotest_$MakeSave.sav"
+    if (Test-Path -LiteralPath $made) {
+        $madeDir = Join-Path $env:TEMP 'sns_autotest_made'
+        New-Item -ItemType Directory -Path $madeDir -Force | Out-Null
+        $kept = Join-Path $madeDir "$MakeSave.sav"
+        Move-Item -LiteralPath $made -Destination $kept -Force
+        "Campaign saved by the run: $kept ($([Math]::Round((Get-Item -LiteralPath $kept).Length / 1KB)) KB)."
+    }
+    else { 'MAKE SAVE FAILED: the run saved no campaign.' }
 }
 foreach ($copy in $saveCopies) {
     if (Test-Path -LiteralPath $copy) {

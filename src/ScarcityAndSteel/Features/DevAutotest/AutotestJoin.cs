@@ -25,8 +25,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
 {
     /// <summary>
     /// /sns_autotest_join: this game is a co-op player's. It joins the test server on this PC the way Coop's Host button does
-    /// (unlisted, without invitations), as the hero the campaign's session has for this account, and checks what a player
-    /// depends on: the host's settings apply, the mod's own messages reach the server and come back, a choice about the
+    /// (unlisted, without invitations), as the hero the campaign's session has for this account (or, when it has none, a new
+    /// one from the character creation that Coop opens), and checks what a player depends on: the host's settings apply, the mod's own messages reach the server and come back, a choice about the
     /// clan's fiefs arrives there, the party walks where it is sent and time runs for both. With /sns_autotest_battles:N it
     /// also fights N real co-op battles (<see cref="AutotestBattles"/>). After the days it breaks into a besieged town
     /// (<see cref="AutotestBreakIn"/>). Then it quits as a player does.
@@ -141,7 +141,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 case Step.Joining:
                     if (!(state is MapState) || LoadingWindow.IsLoadingWindowActive || !NetworkRole.IsCoopClient || !SnsNet.Available)
                     {
-                        if (Seconds > 300)
+                        if (Seconds > 300 * AutotestFeature.Patience)
                             return Give("the campaign was loaded but the player never got in (role " + NetworkRole.Name + ", the mod's messages " +
                                         (SnsNet.Available ? "ready" : "not ready") + ", " + AutotestFeature.DescribeState(state) + ")");
                         return false;

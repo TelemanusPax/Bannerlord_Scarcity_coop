@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using ScarcityAndSteel.Core.Army;
 using ScarcityAndSteel.Core.Settings;
 
 namespace ScarcityAndSteel.Infrastructure
@@ -22,6 +23,7 @@ namespace ScarcityAndSteel.Infrastructure
         internal static void Detect()
         {
             if (HasModule(TaomModule)) Edition = Edition.MiddleEarth;
+            ArmyTemplates.Use(Edition);
         }
 
         private static bool HasModule(string id)

@@ -37,6 +37,7 @@ The source is at <https://github.com/TelemanusPax/Bannerlord_Scarcity_coop>, bra
 |---|---|
 | Game | Mount & Blade II: Bannerlord **v1.5.7** (changeset 125802), Steam, `C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord` |
 | Coop | Bannerlord Coop **v0.1.9** (module Id `Coop`, Workshop item 3770450698; v0.1.8 until 1.7.6). Targets game v1.5.7. |
+| TAOM | Tales from the Age of Men **v2.0.42.3**, for the Middle-earth edition only (modules `TAOM.Dependencies`, `TAOM_Map`, `LOTRLOME_Armory`, `TAOM`; with Coop also `TAOM.CoopCompat` v2.0.42.3). Read its installed files when a feature meets them; never copy from them, change them or put them in this repository (DECISIONS ME3). |
 | DLC | War Sails (NavalDLC) disabled. Coop refuses FastMode; since v0.1.9 it accepts BirthAndDeath on or off, and War Sails when everybody has it on. The mod isn't made for either, and the setup starts without them. |
 | Runtime | Client: .NET Framework 4.7.2+ (`bin\Win64_Shipping_Client`). TaleWorlds assemblies are netstandard2.0. |
 | Harmony | 0Harmony 2.4.2.0 (net472), same build Coop ships. Tested: with Coop loaded first our reference binds to Coop's copy, so only one copy is ever loaded. |
@@ -47,11 +48,14 @@ The source is at <https://github.com/TelemanusPax/Bannerlord_Scarcity_coop>, bra
 src/ScarcityAndSteel.Core/        netstandard2.0, NO game references. Pure maths, data, settings catalogue.
   Settings/                       SettingDef, SettingsCatalog, SettingsValues (owner: lead)
   Settings/Areas/*.cs             one settings file per feature area (owner: that area)
-  Army/ArmyTemplates.cs           culture templates from the spec (shared; add members, never change existing ones)
+  Settings/Edition.cs, Editions.cs   the two worlds, Calradia and Middle-earth: other defaults, features that give way
+                                  to TAOM's (DECISIONS ME1, ME4; docs/features/middle-earth.md)
+  Army/ArmyTemplates.cs           Calradia's culture templates from the spec (shared; add members, never change existing
+                                  ones); ArmyTemplates.MiddleEarth.cs has those of TAOM's peoples
   <Area>/                         pure logic per area
 src/ScarcityAndSteel/             net472 game assembly
   SubModule.cs, Infrastructure/   lead only: Feature, FeatureHost, Settings, SettingsService, NetworkRole, Log,
-                                  MissionAgents, SnsCampaignBehavior, ConsoleCommands
+                                  MissionAgents, SnsCampaignBehavior, ConsoleCommands; GameWorld says which world runs
   Features/<Area>/                game-facing code per area
 src/ScarcityAndSteel.Rts/         RTS Camera, its Command System and MissionLibrary (MIT, Li Zhenhuan; DECISIONS RT1),
                                   built from source as ScarcityAndSteel.RtsLibrary/RtsAgent/RtsCamera/RtsCommand.dll
@@ -61,6 +65,9 @@ src/ScarcityAndSteel.Rts/         RTS Camera, its Command System and MissionLibr
                                   (Features/Rts/RtsBridge.cs, pure rules in Core/Rts/RtsRules.cs)
 src/ScarcityAndSteel.Setup/       net472 console exe: ScarcityAndSteel-Setup, the players' co-op setup (lead only)
   Core/                           its game-independent parts, also compiled into the tests (Setup/SetupCoreTests)
+  Setup.props                     everything both setups share, their revision (SetupRevision) included
+src/ScarcityAndSteel.Setup.MiddleEarth/   the second exe, ScarcityAndSteel-MiddleEarth-Setup: a project file only, which
+                                  compiles the same sources for the other edition (Core/SetupEdition.cs, DECISIONS ME2)
 src/ScarcityAndSteel.CrashReport/ net472 console exe: ScarcityAndSteel-CrashReport, a player's crash files in one zip
   Core/                           what it takes and replaces, also compiled into the tests (CrashReport/CrashReportCoreTests)
 tests/ScarcityAndSteel.Tests/<Area>/   xunit tests (net8.0) for Core
@@ -70,7 +77,9 @@ tools/dev/dump-api.ps1            reflection dump of the installed game's API
 tools/dev/check-patches.ps1       applies every Harmony patch class to the installed game, without launching it
 tools/dev/rts-patches.ps1         applies the RTS camera's patches the way its submodules do (used by both checks)
 tools/dev/check-coop.ps1          checks the module against a Coop build's DLLs (lookups, session check, shared methods)
-tools/dev/coop-manifest.ps1       writes a Coop release zip's per-file SHA-256 list for the setup
+tools/dev/release-manifest.ps1    writes a release zip's per-file SHA-256 list for the setups (Coop, TAOM.CoopCompat)
+tools/dev/test-setup.ps1          runs the Calradia setup against a made-up PC; test-setup-middle-earth.ps1 the other one
+                                  (both use setup-test-common.ps1)
 tools/dev/stacks.ps1              .NET call stacks of a running or hung Bannerlord, with what Windows has on board
 ```
 
@@ -211,16 +220,33 @@ day soak; the days are counted after them.
   after a game has ended. A game stopped by force leaves a crash report, which is then no real crash: the test puts those of
   its own runs into `%TEMP%\sns_autotest_crash_reports` instead of the player's Documents, and the next run deletes them
   (DECISIONS P11).
+* `-Taom` (DECISIONS ME1) runs any of these with Tales from the Age of Men, in the module order its setup uses. TAOM,
+  and for co-op Coop and `TAOM.CoopCompat`, must be installed: `ScarcityAndSteel-MiddleEarth-Setup.exe --yes --no-launch`
+  sees to the last two. The first start after an installation of TAOM builds its shaders, which can take an hour or more:
+  `-Patience 10` multiplies every time limit of the test.
+* `-World` (`/sns_autotest_world`) describes the world the campaign started in, in `sns_world.txt` beside the log: peoples
+  with their troop trees by role, kingdoms, clans without one, notables and their recruits, party sizes, every game rule
+  with the classes that answer it and their order, the methods this mod patches together with another mod, and the patches
+  of other mods that can skip a method of the game. Run it with every new version of TAOM and compare. Every run also logs
+  a table of the kingdoms at the start, every ten days and at the end.
+* `-MakeSave NAME` (`/sns_autotest_makesave`, single-player, with `-WithCoop` for a co-op campaign) ends a run by saving its
+  campaign, which the script takes out of the save folder to `%TEMP%\sns_autotest_made\NAME.sav`; `-LoadSave` also takes
+  the path of such a file. Coop hosts a campaign that was begun in single-player, so this is how a test gets a world's first
+  co-op campaign. With `-Join` the player then has no hero in it yet and makes a new one, as every new player does; the
+  save that the closing server leaves in `%TEMP%\sns_autotest_closed` has the hero, for the runs after that.
 * When a run stops logging while the game's process keeps a core busy, `tools/dev/stacks.ps1` shows the method it is in.
 
 ### Co-op setup (ScarcityAndSteel-Setup.exe)
 
-What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST13 and ST15–ST20.
+What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1–ST13 and ST15–ST20, and ME2 and ME3 for
+`ScarcityAndSteel-MiddleEarth-Setup.exe`, which is the same program for the other edition. Everything below holds for both.
 
 * `dotnet build ScarcityAndSteel.sln -c Release` builds the mod, then the setup: it zips the staged module
   (`artifacts\module\ScarcityAndSteel`) into the exe and copies the exe to `artifacts\setup`. The banner's
   "mod build" is the first 8 hex digits of the SHA-256 of that module's file list. The same source gives the same
-  build, so it changes only when a module file does.
+  build, so it changes only when a module file does. Both exes carry the same module, so they show the same build.
+* `-p:SetupOutput=<folder>` puts the finished exes somewhere else than `artifacts\setup`, where the release lies that the
+  user hands out. Use it for every build that isn't one.
 * Options for testing, not in `--help`: `--steam-root <folder>` (a fake Steam folder), `--data-dir <folder>`
   (instead of `%LOCALAPPDATA%\ScarcityAndSteelSetup`), `--game-args "<arguments>"` (added to the game's command
   line, such as `/sns_autotest /sns_autotest_days:1`), `--system-dir <folder>` (where the C++ runtime files are looked
@@ -243,6 +269,11 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   `bin\Win64_Shipping_Client\Version.xml`, empty `Bannerlord.exe` and `steam_api64.dll` files and the official
   modules' `SubModule.xml` files. A Workshop duplicate is `steamapps\workshop\content\261550\<item>\SubModule.xml`
   in any library.
+* `tools/dev/test-setup-middle-earth.ps1 -CoopZip <zip> -CompatZip <TAOM.CoopCompat zip>` does the same for the other exe:
+  TAOM missing, half installed, too old and too new, the terrain quality, the co-op module, the module order the game gets,
+  the clean-up and a campaign moved to another PC. No file of TAOM is needed: the modules are made up. Both scripts need a
+  setup that is newer than the released ones they make up; with an unchanged version build it with
+  `-p:ModuleVersion=<a higher one>` into a folder of its own.
 * Setup unpacks into `Modules\.sns-setup-temp` and swaps module folders by renaming (DECISIONS ST5). A finished run
   leaves no work folder, and the next fix deletes one an interrupted run left. The game ignores it.
 * `Core/CleanupRules.cs` says what setup removes at the end of a run, by exact names and dates, and `Cleanup.cs` does it
@@ -256,15 +287,17 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
   names) may then not be found. `--game "<folder>"` on the command line works with any path.
 * A new Coop release: check its zip as above (check-coop.ps1), then update `Core/Pins.cs` (version, URL, zip size
   and SHA-256) and write its file list with
-  `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/coop-manifest.ps1 -Zip <zip> -Version <vX> -OutFile src/ScarcityAndSteel.Setup/Payload/coop-<vX>.sha256`,
-  and point the csproj's `EmbeddedResource` and `SetupCoreTests` at it. A new game version: `Pins.GameVersion` and
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/release-manifest.ps1 -Zip <zip> -Version <vX> -OutFile src/ScarcityAndSteel.Setup/Payload/coop-<vX>.sha256`,
+  and point the `EmbeddedResource` in `Setup.props` and `SetupCoreTests` at it. `TAOM.CoopCompat` works the same way
+  (`-Name TAOM.CoopCompat -Folder TAOM.CoopCompat`, `Core/TaomPins.cs`); its version must be TAOM's. A new version of TAOM
+  itself is only a number and the launcher's checksum in `TaomPins.cs`, after `autotest.ps1 -Taom -World` and the tests. A new game version: `Pins.GameVersion` and
   the module's `SubModule.xml` (a unit test keeps them in step).
 * Releasing a change (DECISIONS ST13). Players get the mod only through the setup exe. After any change to the mod,
   raise the version in both `Directory.Build.props` (`ModuleVersion`) and `module/ScarcityAndSteel/SubModule.xml`
   (`<Version>`; a unit test keeps them equal), then run `dotnet build ScarcityAndSteel.sln -c Release` and the tests:
   `artifacts\setup\ScarcityAndSteel-Setup.exe` is the release. Tell the user the new version and mod build; the host
   sends that exe to the friend, and Coop refuses a join between different versions. A change to setup alone raises
-  `SetupRevision` in `src/ScarcityAndSteel.Setup/ScarcityAndSteel.Setup.csproj` instead (DECISIONS ST20; back to 0 with the
+  `SetupRevision` in `src/ScarcityAndSteel.Setup/Setup.props` instead (DECISIONS ST20; back to 0 with the
   next `ModuleVersion`) and needs the rebuild: the mod build stays the same, so older and newer setups install identical
   mod files.
 * `tools/deploy.ps1` replaces a module folder that setup installed (`.sns-setup`), and setup replaces a dev deploy

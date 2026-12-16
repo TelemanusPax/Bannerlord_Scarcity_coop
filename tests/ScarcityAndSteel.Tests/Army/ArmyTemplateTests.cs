@@ -1,5 +1,6 @@
 using System.Linq;
 using ScarcityAndSteel.Core.Army;
+using ScarcityAndSteel.Core.Settings;
 using Xunit;
 
 namespace ScarcityAndSteel.Tests.Army
@@ -15,6 +16,13 @@ namespace ScarcityAndSteel.Tests.Army
                 Assert.Equal(2, templates.Count);
                 foreach (var t in templates) Assert.Equal(1.0, t.Shares.Sum(), 9);
             }
+        }
+
+        [Fact]
+        public void Each_world_has_its_own_templates_and_a_game_starts_with_Calradias()
+        {
+            Assert.Same(ArmyTemplates.Of(Edition.Calradia), ArmyTemplates.All);
+            foreach (var t in ArmyTemplates.Of(Edition.MiddleEarth)) Assert.Equal(1.0, t.Shares.Sum(), 9);
         }
 
         [Fact]

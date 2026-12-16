@@ -35,9 +35,10 @@ namespace ScarcityAndSteel.Tests.Tactics
         [Fact]
         public void Every_template_has_a_plan_and_every_plan_a_template()
         {
-            foreach (var t in ArmyTemplates.All) Assert.NotNull(TacticPlans.For(t.Id));
-            foreach (var p in TacticPlans.All) Assert.NotNull(ArmyTemplates.Find(p.TemplateId));
-            Assert.Equal(ArmyTemplates.All.Count, TacticPlans.All.Count);
+            // One list of plans serves both worlds, so a template's id may not come twice.
+            var templates = ArmyTemplates.Of(Edition.Calradia).Concat(ArmyTemplates.Of(Edition.MiddleEarth)).Select(t => t.Id).ToList();
+            Assert.Equal(templates.Count, templates.Distinct().Count());
+            Assert.Equal(templates.OrderBy(id => id), TacticPlans.All.Select(p => p.TemplateId).OrderBy(id => id));
             Assert.Null(TacticPlans.For("nope"));
         }
 

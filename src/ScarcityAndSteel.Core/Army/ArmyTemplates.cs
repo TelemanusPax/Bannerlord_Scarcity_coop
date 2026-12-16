@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ScarcityAndSteel.Core.Settings;
 
 namespace ScarcityAndSteel.Core.Army
 {
@@ -48,11 +49,15 @@ namespace ScarcityAndSteel.Core.Army
         public override string ToString() => Name;
     }
 
-    public static class ArmyTemplates
+    /// <summary>
+    /// The army templates of the world this game plays in: Calradia's below, Middle-earth's in
+    /// ArmyTemplates.MiddleEarth.cs. A culture without templates keeps the game's behaviour.
+    /// </summary>
+    public static partial class ArmyTemplates
     {
         public const int RoleCount = 5;
 
-        private static readonly ArmyTemplate[] Templates =
+        private static readonly ArmyTemplate[] Calradia =
         {
             new ArmyTemplate("empire_legion", "empire", "Imperial Legion", 65, 15, 10, 10, 0,
                 "Infantry shield wall absorbs charges; archers and crossbows behind; cavalry flanks or intercepts enemy cavalry."),
@@ -80,11 +85,19 @@ namespace ScarcityAndSteel.Core.Army
                 "Infantry in the centre with archers behind; cavalry on the flanks exploits openings; horse archers harass and disrupt positioning.")
         };
 
-        public static IReadOnlyList<ArmyTemplate> All => Templates;
+        private static IReadOnlyList<ArmyTemplate> _current = Calradia;
+
+        /// <summary>This world's templates.</summary>
+        public static IReadOnlyList<ArmyTemplate> All => _current;
+
+        /// <summary>Once, at module load, when the world is known.</summary>
+        public static void Use(Edition edition) => _current = Of(edition);
+
+        public static IReadOnlyList<ArmyTemplate> Of(Edition edition) => ReferenceEquals(edition, Edition.MiddleEarth) ? MiddleEarth : Calradia;
 
         public static ArmyTemplate Find(string templateId)
         {
-            foreach (var t in Templates)
+            foreach (var t in _current)
             {
                 if (string.Equals(t.Id, templateId, StringComparison.Ordinal)) return t;
             }
@@ -97,7 +110,7 @@ namespace ScarcityAndSteel.Core.Army
         {
             var list = new List<ArmyTemplate>(2);
             if (cultureId == null) return list;
-            foreach (var t in Templates)
+            foreach (var t in _current)
             {
                 if (string.Equals(t.CultureId, cultureId, StringComparison.OrdinalIgnoreCase)) list.Add(t);
             }

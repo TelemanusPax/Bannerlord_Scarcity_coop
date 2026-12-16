@@ -33,8 +33,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// a battle fought by players gives its skill XP on a Coop server (<see cref="AutotestVictory"/>). With
     /// /sns_autotest_leaks a single-player run ends in the main menu, where nothing of the campaign may be left in the
     /// mod's memory (<see cref="AutotestLeaks"/>). With /sns_autotest_join the game joins a test server on this PC as a
-    /// co-op player (<see cref="AutotestJoin"/>), which runs with /sns_autotest_serve (<see cref="AutotestServe"/>).
-    /// It never saves. In a Coop server process it only observes (Coop creates the campaign, no battles) and quits after
+    /// co-op player (<see cref="AutotestJoin"/>), which runs with /sns_autotest_serve (<see cref="AutotestServe"/>). With
+    /// /sns_autotest_world it writes down what world it is in (<see cref="AutotestWorld"/>), and with /sns_autotest_makesave
+    /// it ends by saving the campaign (<see cref="AutotestMakeSave"/>).
+    /// No other run saves. In a Coop server process it only observes (Coop creates the campaign, no battles) and quits after
     /// N days.
     /// </summary>
     public sealed class AutotestFeature : Feature
@@ -379,6 +381,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.DaysFromNow(TargetDays + 60));
                     WatchFiefOwners();
                     LogSnapshot("start");
+                    AutotestWorld.LogRealms();
+                    AutotestWorld.Report();
                     AutotestRetiredAmmo.CheckAtStart();
                     AutotestTournamentDuel.Check();
                     AutotestSaveCheck.Run("start");
@@ -438,6 +442,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             AutotestRecruit.Tick(elapsed, TargetDays);
             if (elapsed >= TargetDays && !AutotestChase.Busy)
             {
+                if (!AutotestMakeSave.Tick(campaign)) return;
                 if (AutotestLeaks.Requested && !NetworkRole.CoopActive)
                 {
                     _daysRun = elapsed;
@@ -461,7 +466,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (day <= _lastLoggedDay) return;
             _lastLoggedDay = day;
             LogSnapshot("day " + day);
-            if (day > 0 && day % 10 == 0) LogWars();
+            if (day <= 0 || day % 10 != 0) return;
+            LogWars();
+            AutotestWorld.LogRealms();
         }
 
         /// <summary>
@@ -820,6 +827,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             LogSnapshot("end");
             LogWars();
+            AutotestWorld.LogRealms();
             LogStatus();
             AutotestRetiredAmmo.CheckAtEnd();
             AutotestCapture.CheckAtEnd();
@@ -976,7 +984,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private static bool BlockSave(object[] __args)
         {
-            if (AutotestServerClose.Saving) return true;
+            if (AutotestServerClose.Saving || AutotestMakeSave.Allows(__args)) return true;
             // What a player's game gets when it joins: Coop writes it to memory.
             if (AutotestServe.Requested && __args != null && __args.Contains(AutotestServe.TransferSave)) return true;
             if (System.Threading.Interlocked.Increment(ref _blockedSaves) == 1)
