@@ -9,6 +9,7 @@ using ScarcityAndSteel.Features.Coop;
 using ScarcityAndSteel.Features.Towns;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -49,6 +50,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static int _battles;
         private static int _clicked = -1;
         private static string _menu;
+
+        /// <summary>The town or castle of the siege.</summary>
+        internal static Settlement Place => _place;
 
         /// <summary>Every half second. True when this part is over, whatever came out.</summary>
         internal static bool Tick(Campaign campaign, MobileParty party)
@@ -258,7 +262,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     }
 
                     var tournaments = campaign.TournamentManager;
-                    _town = Settlement.All.Where(s => s.IsTown && s.SiegeEvent == null && tournaments?.GetTournamentGame(s.Town) != null &&
+                    // Not the town of the siege before this: a siege ends its tournament on the server.
+                    _town = Settlement.All.Where(s => s.IsTown && s != AutotestBreakIn.Place && s.SiegeEvent == null && tournaments?.GetTournamentGame(s.Town) != null &&
                                                       !FactionManager.IsAtWarAgainstFaction(s.MapFaction, party.MapFaction))
                         .OrderBy(s => s.GatePosition.DistanceSquared(party.Position)).FirstOrDefault();
                     if (_town == null)
@@ -377,6 +382,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>The nearest town or castle of the player's realm; the strongest free enemy lord besieges it.</summary>
         private static string Besiege(MobileParty party)
         {
+            Hire(party);
             var realm = party.MapFaction;
             _place = Settlement.All.Where(s => s.IsFortification && s.MapFaction == realm && s.SiegeEvent == null && s.Party?.MapEvent == null)
                 .OrderBy(s => s.GatePosition.DistanceSquared(party.Position)).FirstOrDefault();
@@ -408,6 +414,25 @@ namespace ScarcityAndSteel.Features.DevAutotest
                      ", strength " + _lord.Party.EstimatedStrength.ToString("0", CultureInfo.InvariantCulture) + " of the " + needed.ToString("0", CultureInfo.InvariantCulture) + " wanted" +
                      (problem == null ? string.Empty : "; the players' games may show him elsewhere: " + problem) + ".");
             return "settlement=" + _place.StringId + ";besiegers=" + _lord.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// A new character serves nobody: the nearest kingdom at war takes their clan on as mercenaries. They also walk alone,
+        /// and the game lets nobody break in who has too few men: they get recruits, and the AI leaves the party alone for a
+        /// day, or the besiegers would catch it before the gate.
+        /// </summary>
+        private static void Hire(MobileParty party)
+        {
+            var clan = party.ActualClan;
+            if (clan == null || clan.Kingdom != null) return;
+            var realm = Kingdom.All.Where(k => !k.IsEliminated && k.Settlements.Any(s => s.IsFortification) && Kingdom.All.Any(e => e != k && !e.IsEliminated && k.IsAtWarWith(e)))
+                .OrderBy(k => k.Settlements.Where(s => s.IsFortification).Min(s => s.GatePosition.DistanceSquared(party.Position)))
+                .FirstOrDefault();
+            if (realm == null) return;
+            ChangeKingdomAction.ApplyByJoinFactionAsMercenary(clan, realm, CampaignTime.Now, 50, false);
+            party.IgnoreByOtherPartiesTill(CampaignTime.HoursFromNow(24f));
+            if (party.MemberRoster.TotalManCount < 60) party.MemberRoster.AddToCounts(realm.Culture.BasicTroop, 60);
+            Log.Info("[autotest] the player's clan had no realm and now fights for " + realm.Name + " as mercenaries.");
         }
 
         private static string Describe(MobileParty party)

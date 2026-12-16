@@ -124,12 +124,28 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
         }
 
+        /// <summary>
+        /// The player's party, or null. The game's own getter throws for a moment while Coop replaces the campaign in which a new
+        /// player made their character with the host's.
+        /// </summary>
+        private static MobileParty OwnParty()
+        {
+            try
+            {
+                return MobileParty.MainParty;
+            }
+            catch (NullReferenceException)
+            {
+                return null;
+            }
+        }
+
         /// <summary>Every half second from when the campaign is on the map. True when the game may quit.</summary>
         internal static bool Tick(GameState state, int days)
         {
             if (_since == default) _since = DateTime.UtcNow;
             var campaign = Campaign.Current;
-            var party = MobileParty.MainParty;
+            var party = OwnParty();
             if (campaign == null || party == null || Hero.MainHero == null)
             {
                 if (_step > Step.Joining && Seconds > 60 && _step != Step.Battles) return Give("the campaign is gone (" + AutotestFeature.DescribeState(state) + ")");

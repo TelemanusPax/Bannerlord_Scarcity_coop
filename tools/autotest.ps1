@@ -517,7 +517,10 @@ foreach ($name in $savesAfter.Keys) {
 }
 if (-not $saveFolderChanged) { "Save folder: unchanged by the run ($($savesBefore.Count) file(s) checked)." }
 if ($saveBackup) {
-    if ($saveFolderChanged) { "Kept the copies in $saveBackup." }
+    # The copies go once every file of before is there again as it was.
+    $savesNow = Get-SaveFolderState $saveDir
+    $notBack = @($savesBefore.Keys | Where-Object { $savesNow[$_] -ne $savesBefore[$_] })
+    if ($notBack.Count -gt 0) { "SAVE FOLDER: $($notBack -join ', ') could not be put back; kept the copies in $saveBackup." }
     else { Remove-Item -LiteralPath $saveBackup -Recurse -Force }
 }
 
