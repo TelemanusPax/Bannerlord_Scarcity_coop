@@ -2,6 +2,23 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.9.0: Middle-earth, the second setup (in progress, branch `middle-earth`, since 2026-12-16)
+
+The user: "create a second executable, this time it combines The Latest Version of Bannerlord, The Latest Version of the Coop
+mod, Scarcity and Steel, and Tales of the Age of Men", with nearly every feature carried over, "most importantly the
+recruits shortage", TAOM's version wherever the two contradict each other, and a README that lists what came along.
+
+Bannerlord is installed on this PC again since 2026-12-16, with TAOM v2.0.42.3. The page for all of it is
+docs/features/middle-earth.md; the decisions are ME1 to ME13.
+
+- **Done:** one mod for both worlds, two setups from the same sources; every setting decided (keep, fit or give way); recruits
+  in castles, wars without end, AI strength, food, loyalty, escapes, skill tree beside careers, battles, 40 armies for 30
+  peoples; the setup downloads TAOM from its makers' server. Both scripted setup tests pass (67 and 49 checks), and 1,894
+  unit tests.
+- **Being tested:** campaign days with armies and recruits compared to TAOM alone, a hosted game with two copies of the
+  game, the War of the Ring after day 44, sieges, big battles, memory.
+- **Left:** the README's chapter (draft in the session's scratch folder), both exes, merge into `main`, push.
+
 ## The source is on GitHub; work moves to a new PC (2026-12-15, mod and setup unchanged: 1.8.0.1, build ea2fe0aa)
 
 The user: "Can you upload this whole project to: https://github.com/TelemanusPax/Bannerlord_Scarcity_coop ... So that I can

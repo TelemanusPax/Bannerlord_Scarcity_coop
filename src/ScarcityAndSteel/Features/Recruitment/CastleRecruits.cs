@@ -15,7 +15,7 @@ namespace ScarcityAndSteel.Features.Recruitment
     /// <summary>
     /// Middle-earth's castles (DECISIONS ME6). Tales from the Age of Men gives every castle notables with recruits and
     /// refills them by a daily roll of its own, which asks neither the volunteer model nor our refill window: a castle
-    /// would offer new recruits within days while towns and villages take a season. This is the same daily update as the
+    /// would offer new recruits within days while towns and villages take a year. This is the same daily update as the
     /// game's for a town (<c>RecruitmentCampaignBehavior.UpdateVolunteersOfNotablesInSettlement</c>), over the slots in
     /// force and through the same model, so both settings hold in castles too. With both off TAOM's own rule stays.
     /// </summary>
@@ -233,7 +233,7 @@ namespace ScarcityAndSteel.Features.Recruitment
     /// <summary>
     /// A conquered fief that takes on its new lords' people (TAOM's culture conversion) loses its old people's recruits,
     /// and TAOM counts on its quick refill to bring the new people's. Under the refill window the place would stand empty
-    /// for a season, so as many recruits as it had come from the new people: none are lost and none come for nothing.
+    /// for a year, so as many recruits as it had come from the new people: none are lost and none come for nothing.
     /// </summary>
     [HarmonyPatch]
     internal static class ConvertedFiefRecruitsPatch

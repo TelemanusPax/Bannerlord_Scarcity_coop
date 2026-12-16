@@ -1,7 +1,8 @@
 # Middle-earth: Scarcity & Steel with Tales from the Age of Men
 
-The same mod, played in the world of *Tales from the Age of Men* (TAOM), with the same co-op. Decisions ME1 to ME5 in
-DECISIONS.md; the setup is described in README.md.
+The same mod, played in the world of *Tales from the Age of Men* (TAOM), with the same co-op. Made for TAOM v2.0.42.3,
+Bannerlord v1.5.7 and Coop v0.1.9. Decisions ME1 to ME13 in DECISIONS.md; README.md has the setup and the list of features
+for players.
 
 ## How the mod knows the world
 
@@ -11,10 +12,14 @@ Calradia. The edition (`Core/Settings/Edition.cs`, `Editions.cs`) decides:
 - **the settings file**: `settings-middle-earth.ini` beside Calradia's `settings.ini`, so the two worlds never change
   each other's settings;
 - **which features give way** to TAOM's (next section): off whatever the file says, and not shown in the settings window;
-- **settings with another default** in Middle-earth (none so far);
+- **settings with another default** in Middle-earth;
 - **the army templates** (`ArmyTemplates.Use`), see below.
 
 Coop only lets players with the same modules join, so all machines of a session are in the same world.
+
+Code that needs something of TAOM finds it by name (`Infrastructure/TaomMethods.cs`, `TaomBattles.cs`); no project refers
+to a file of TAOM. When another version of TAOM has renamed such a part, the log says "Tales from the Age of Men's X.Y was not
+found (another version?)" and what is missing without it; the rest goes on.
 
 ## What gives way to TAOM
 
@@ -22,24 +27,62 @@ The rule (the user's): where a feature of this mod directly contradicts TAOM, TA
 
 | Off in Middle-earth | Settings | TAOM has instead |
 |---|---|---|
-| Skill pool: battle experience that you spend on skills yourself | `skills.pool.*` | Careers: a choice tree with ranks and a battle ability, opened by character level |
-| Skill tree window and its perks | `skills.tree.*` | Careers |
-| Skills that cost the same at every level, and the learning rate that goes with it | `skills.flat_learning.enabled`, `skills.learning_rate` | Careers, where attributes and focus points count as in the game |
 | Swings that hit several enemies | `skills.cleave.*` | Its own cleaving blows |
+| The share of noble recruits that army templates ask for | `army.rarity.*` | Its own recruits for every people and region |
 | Mixed cultures, culture that drifts with its lords, the culture map | `culture.*` | Culture conversion: a conquered settlement takes its owner's culture |
 | "Reunify the Empire" and the settings of the three imperial realms | `war.reunify.enabled`, `war.ai.imperial_*` | The War of the Ring |
 | Bigger tournament bets | `towns.tournament_bets.*` | Its own, higher bets |
+| Knockdowns by a charging horse, and the weight that goes into them | `cav.knockdown.*`, `cav.weight.*` | Knockdowns by the weight of the beast and the strength of the race |
+| Spacing of mounted formations in the command system | `rts.command.*mounted_spacing` | Its own spacing of mixed formations |
 
-**Extra experience stays.** Without the skill pool the share that victories give goes straight into the skills a hero
-already uses most (`SkillAwards.SpreadByLevel`), on the machine that runs the campaign; Coop brings the result to the
-other player.
+Three settings have another default: AI lords defend villages as TAOM wants it (`ai.frontline.defend_village_mult` 1,
+because TAOM's lords prefer defending already) and forgive a far campaign for longer (`ai.goals.overextension_days` 3), and
+upgrades cost 4 times the game's price instead of 7 (`economy.upgrade.mult`, because TAOM's better recruits cost twice as
+much already).
+
+## What works differently because of TAOM
+
+Everything else of the mod runs in Middle-earth. These parts were fitted to TAOM's rules.
+
+**Recruits (ME6).** Every town, village and castle follows the shortage: five times the slots, each refilled after a year to a year and a half. TAOM's
+castles have notables with recruits of their own and a daily refill that knows nothing of ours, so
+`Features/Recruitment/CastleRecruits.cs` does the castles' daily update in its place. The first two days count as the
+campaign's start (`CampaignOpening`), because TAOM raises the armies of its added realms and fills its castles then. Recruits
+who would desert to the other side stop a buyer in our added slots as in TAOM's. When a conquered fief takes on its new lords'
+people, it keeps as many recruits as it had, now of that people. Castles show in the recruiting rights, in the fiefs panel
+and in the menus.
+
+**Wars (ME7).** In the War of the Ring some wars can't end in peace. The host's war ledger names them (`WarRecord.Endless`),
+and a co-op player's game follows it: no peace is offered, votes for one change nothing, and their weariness doesn't hold a
+realm back from other wars. Wars are told at the next hour, together, so the day the great war opens brings one message with
+a count instead of seventy.
+
+**AI lords (ME8).** They judge their party by the limit TAOM alone would give it, with the places heavy troops take, and
+an enemy by strength instead of heads. TAOM's spider broods and troll bands stay in their haunts; looters keep away from
+settlements as in Calradia.
+
+**Food, loyalty, escapes, prizes (ME9).** The food rules share out TAOM's larger amounts (its line in the tooltip stays). A
+people's loyalty bonus lies below this mod's approval. TAOM's second roll for an escape is slowed like the first. In
+single-player TAOM lets you choose a tournament prize; in co-op it leaves that out, and this mod's three prizes are won.
+
+**Skills (ME10).** The skill tree, its pool of experience, levels of equal cost and the extra experience stay, beside TAOM's
+careers. The skill tree has a *Career* button for TAOM's career screen, and the character button lights up when a level
+brings a career point.
+
+**Battles (ME11).** Trolls' skin isn't scaled as armour. Bites of wargs and spiders meet the armour TAOM reckons with. Only
+horses, camels and mules take this mod's damage to horses; wargs, rams, elk and elephants have TAOM's. Simulated sieges weigh
+better troops as TAOM does. The battles TAOM stages itself (the Long Defeat, the story's) are left alone. With TAOM's "Culture
+doctrine" or "Smart cavalry charge" switched on in its options, this mod's battle plans or cavalry charges step back.
+
+**Camera.** This mod's RTS camera and command system run; TAOM's Seat of Seeing and Marshal's Word switch themselves off
+beside an RTS camera. Switch `rts.enabled` off to have TAOM's.
 
 ## Armies of the peoples of Middle-earth
 
 Lords recruit toward an army template of their culture and fight with its battle plan, as in Calradia. Calradia's
 templates would fit nobody here: TAOM gives some of the game's culture ids to other peoples (Dunland is `empire`, Rohan
-`vlandia`, Dale `sturgia`, Harad `aserai`, Rhun `khuzait`). So Middle-earth has its own list, one or two for each of 26
-peoples (`ArmyTemplates.MiddleEarth.cs`), and a plan for each in `TacticPlans.cs`. A lord's clan decides which of two
+`vlandia`, Dale `sturgia`, Harad `aserai`, Rhun `khuzait`, Khand `battania`). So Middle-earth has its own list, one or two
+for each of 30 peoples (`ArmyTemplates.MiddleEarth.cs`), and a plan for each in `TacticPlans.cs`. A lord's clan decides which of two
 templates it recruits for; in battle the commander uses the one closest to the men on the field.
 
 | People (culture id) | Template | Foot | Bows | Crossbows | Riders | Mounted archers | How it fights |
@@ -71,6 +114,8 @@ templates it recruits for; in battle the commander uses the one closest to the m
 | Dol Guldur (`dolguldur`) | Host of Dol Guldur | 55 | 30 | 0 | 15 | 0 | Arrows first from behind a slow advance; riders fall on the flanks once the enemy thins. |
 | Gundabad (`gundabad`) | Host of Gundabad | 55 | 15 | 0 | 20 | 10 | The foot advances and engages early; the wolf riders break in together where the line thins. |
 | Goblins (`goblin`) | Goblin Swarm | 60 | 25 | 0 | 15 | 0 | Everything goes forward early and tries to swamp the enemy. |
+| Blue Craig (`bluecraig`) | Goblins of Blue Craig | 80 | 20 | 0 | 0 | 0 | The goblins go forward early under a few hunters' arrows and try to swamp the enemy. |
+| Misty Mountains (`mistymountainorcs`) | Orcs of the Misty Mountains | 75 | 25 | 0 | 0 | 0 | The mass goes forward early under its archers' arrows and tries to swamp the enemy. |
 | Dunland (`empire`) | Dunlending Warband | 70 | 15 | 0 | 10 | 5 | Javelins at close range and an early charge of the whole warband. |
 | Rhudaur (`rhudaur`) | Hillmen of Rhudaur | 70 | 25 | 0 | 5 | 0 | The hillmen advance under their archers' cover and charge early. |
 | Harad (`aserai`) | Riders of Harad | 20 | 20 | 0 | 60 | 0 | Riders circle to the flanks and charge again and again; foot and archers hold the middle. |
@@ -78,17 +123,51 @@ templates it recruits for; in battle the commander uses the one closest to the m
 | Shaghana (`shaghana`) | Host of Shaghana | 45 | 30 | 0 | 25 | 0 | Spears in the centre with archers behind; riders on both flanks use every opening. |
 | Rhun (`khuzait`) | Dragon Host of Rhun | 60 | 20 | 5 | 15 | 0 | A closed advance of shields and long spears with archers behind; riders guard the flanks. |
 | Rhun (`khuzait`) | Wainriders | 20 | 15 | 0 | 40 | 25 | Mounted archers harass from every side; the riders charge the flanks when the enemy is spread out. |
+| Khand (`battania`) | Variags of Khand | 35 | 30 | 0 | 35 | 0 | Heavy foot holds with bowmen behind; the cataphracts wait for a weak spot and charge it as one. |
+| Khand (`battania`) | Cataphracts of Khand | 20 | 20 | 0 | 60 | 0 | Armoured riders charge flanks and rear again and again while foot and bowmen hold the middle. |
+| Abanissa (`abanissa`) | Host of Abanissa | 40 | 30 | 0 | 30 | 0 | Spears in the centre with archers behind; riders on both flanks use every opening. |
 | Umbar (`umbar`) | Corsairs of Umbar | 70 | 25 | 0 | 5 | 0 | The corsairs go forward under their archers' arrows and charge early. |
 
-## The first co-op campaign
+## Co-op
 
-Coop's *Host* button hosts a campaign that was begun and saved in single-player. So for a new co-op campaign in
+**Starting.** Coop's *Host* button hosts a campaign that was begun and saved in single-player. So for a new co-op campaign in
 Middle-earth the host starts a TAOM campaign in single-player, makes the character, saves on the map, goes back to the main
 menu and hosts that save. The other player joins and makes a character of their own. A later session hosts the same
 save again.
 
+**Who decides.** Coop runs the campaign on the host. TAOM keeps to that too: on the other player's PC its rules for war, fiefs,
+careers' gold and the like stand down, and `TAOM.CoopCompat` sends what both need (the momentum of the War of the Ring,
+careers, trade, elections for fiefs). Some of TAOM's features are off for everybody in a co-op session, by TAOM's own choice:
+the Eye of Sauron's hunters, Fire and Tribute, the Red Arrow, the fell foes of battle, the siege troop picker and others. Nothing
+of this mod depends on them.
+
+**Known limits.**
+
+- Two players who each rule a realm and meet face to face can agree on a peace that TAOM's war rules would not allow.
+- A war that a player's realm starts against TAOM's plan before the War of the Ring (day 44) ends at the next day in co-op.
+
+## The setup
+
+`ScarcityAndSteel-MiddleEarth-Setup.exe` is built from the same sources as Calradia's (`src/ScarcityAndSteel.Setup`,
+`Setup.props`; ME2). What it does beyond the other:
+
+- **Gets TAOM (ME12).** `TaomServer.cs` asks TAOM's public server for the list of files, `TaomInstall.cs` compares it with the
+  game's folder and downloads what is missing: six files at a time, each into `Modules\.sns-setup-taom` first, checked by
+  SHA-256 and then moved to its place; each module's `SubModule.xml` last. Reading all 26 GB takes a minute on a fast drive,
+  so setup remembers every file's checksum with its size and time (`taom-files.txt` in its data folder) and reads a file again
+  only when it changed. The game writes into the shader cache of TAOM's map, which is no fault. The empty stand-ins TAOM has
+  for Harmony, ButterLib, UIExtenderEx and MCM never replace the real libraries.
+- **Offers a newer TAOM** when its makers publish one. Both players need the same version.
+- **Installs `TAOM.CoopCompat`** from its release on GitHub, for the TAOM version it was made for.
+- **Raises the game's Terrain Quality to Medium** if it is lower, which TAOM's map needs.
+- **Starts the game** with `TAOM.Dependencies, Native, SandBoxCore, Sandbox, StoryMode, CustomBattle, TAOM_Map, LOTRLOME_Armory,
+  TAOM, Coop, TAOM.CoopCompat, ScarcityAndSteel` (ME13).
+
+`Core/TaomPins.cs` holds everything that belongs to one version of TAOM. docs/DEV_GUIDE.md says how to move to another.
+
 ## Tests
 
 `tools\autotest.ps1 -Taom` runs the scripted tests in Middle-earth, `-World` writes down what the world is made of (peoples,
-troop trees, kingdoms, game rules, patches that meet), and `-MakeSave` makes the single-player campaign that a hosted test
-starts from (docs/DEV_GUIDE.md).
+troop trees, kingdoms, game rules, patches that meet) and a table of every realm's armies, garrisons and recruits each day, and
+`-MakeSave` makes the single-player campaign that a hosted test starts from. `tools\dev\test-setup-middle-earth.ps1` tests the
+setup with a made-up TAOM and a stand-in for its makers' server (docs/DEV_GUIDE.md).

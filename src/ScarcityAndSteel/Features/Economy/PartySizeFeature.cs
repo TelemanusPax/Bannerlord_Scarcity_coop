@@ -152,7 +152,14 @@ namespace ScarcityAndSteel.Features.Economy
             return model != null ? model.MaxClanTier : 6;
         }
 
-        private static bool Applies(Hero hero) => !_leftOut && hero?.Clan != null && Settings.On(K.PartySize) && CampaignState.Started;
+        /// <summary>
+        /// Not while a campaign is created, and in Middle-earth not for AI lords during its first two days
+        /// (<see cref="CampaignState.Opening"/>): TAOM gives its orc lords far more men than they may lead and cuts every
+        /// party down to its limit within a day. With this mod's limit the orcs alone would keep them all (DECISIONS ME6).
+        /// </summary>
+        private static bool Applies(Hero hero)
+            => !_leftOut && hero?.Clan != null && Settings.On(K.PartySize) && CampaignState.Started &&
+               (!CampaignState.Opening || PlayerHeroes.IsPlayersClan(hero.Clan));
 
         /// <summary>
         /// A clan leader's effect for the clan leader and for every human player's hero: a co-op player who joined the other
