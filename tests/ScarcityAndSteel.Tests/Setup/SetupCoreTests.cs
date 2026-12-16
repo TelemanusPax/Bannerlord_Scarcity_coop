@@ -64,6 +64,21 @@ namespace ScarcityAndSteel.Tests.Setup
             Assert.Equal("e1.4.8", beta.BetaKey);
         }
 
+        [Theory]
+        [InlineData("4", true)]
+        [InlineData("1030", true)] // an installed game while Steam updates it
+        [InlineData("1026", false)] // the first download runs
+        [InlineData("1554", false)] // the first download was paused
+        public void App_manifest_tells_an_installed_game_from_one_still_downloading(string flags, bool installed)
+        {
+            var manifest = SteamLibrary.ParseAppManifest("\"AppState\" { \"installdir\" \"Bannerlord\" \"StateFlags\" \"" + flags +
+                                                         "\" \"BytesToDownload\" \"75767552288\" \"BytesDownloaded\" \"46009262592\" }");
+            Assert.Equal(installed, manifest.IsInstalled);
+            Assert.Equal(75767552288, manifest.BytesToDownload);
+            Assert.Equal(46009262592, manifest.BytesDownloaded);
+            Assert.True(SteamLibrary.ParseAppManifest("\"AppState\" { \"installdir\" \"Bannerlord\" }").IsInstalled);
+        }
+
         [Fact]
         public void KeyValues_reads_escapes_and_skips_conditions()
         {

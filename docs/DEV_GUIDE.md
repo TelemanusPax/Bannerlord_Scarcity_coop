@@ -255,7 +255,7 @@ What players see is in the README's "Co-op setup"; the choices are DECISIONS ST1
 * Never test the fixes against the real game folder casually: they replace `Modules\Coop` and
   `Modules\ScarcityAndSteel`, and no copy of the old ones stays. Instead, after a build run
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/test-setup.ps1 -CoopZip <BannerlordCoop-v0.1.9.zip>`.
-  It builds a fake Steam folder and game under `%TEMP%\sns-setup-test` and runs 66 checks against
+  It builds a fake Steam folder and game under `%TEMP%\sns-setup-test` and runs 67 checks against
   `artifacts\setup\ScarcityAndSteel-Setup.exe`: installing and replacing, a Workshop duplicate, a file in use,
   links in and in place of module folders, leftovers in the work folder, blocked files, the game version, a non-Steam
   copy, a second setup, a PC without the C++ runtime files or with a folder that can't be written to, packing a

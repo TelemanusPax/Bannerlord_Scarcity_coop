@@ -207,7 +207,7 @@ namespace ScarcityAndSteel.Setup
                 Ui.Line();
                 Ui.Line("Checking...");
                 state = Checks.Gather(options, options.GameDir);
-                if (!Checks.IsGameFolder(state.GameDir) && Ui.Interactive && state.SteamRoot != null)
+                if (!Checks.IsGameFolder(state.GameDir) && state.Installing == null && Ui.Interactive && state.SteamRoot != null)
                 {
                     string folder = AskForGameFolder(state.GameDir);
                     if (folder != null)

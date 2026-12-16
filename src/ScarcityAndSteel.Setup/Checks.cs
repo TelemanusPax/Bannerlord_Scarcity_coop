@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using ScarcityAndSteel.Setup.Core;
@@ -90,6 +91,9 @@ namespace ScarcityAndSteel.Setup
         public List<string> Libraries { get; set; } = new List<string>();
         public string GameDir { get; set; }
         public AppManifest Manifest { get; set; }
+
+        /// <summary>What Steam says about a Bannerlord that it hasn't finished installing; null without one.</summary>
+        public AppManifest Installing { get; set; }
         public string GameVersion { get; set; }
 
         /// <summary>The game folder has Steam's API (steam_api64.dll): the Steam version, not Epic's or GOG's.</summary>
@@ -174,10 +178,16 @@ namespace ScarcityAndSteel.Setup
                 {
                     var manifest = ReadManifest(Path.Combine(library, "steamapps", "appmanifest_" + Pins.SteamAppId + ".acf"));
                     if (manifest?.InstallDir == null) continue;
+                    if (!manifest.IsInstalled)
+                    {
+                        state.Installing = manifest;
+                        continue;
+                    }
                     string candidate = Path.Combine(library, "steamapps", "common", manifest.InstallDir);
                     if (!IsGameFolder(candidate)) continue;
                     state.GameDir = candidate;
                     state.Manifest = manifest;
+                    state.Installing = null;
                     break;
                 }
             }
@@ -221,6 +231,10 @@ namespace ScarcityAndSteel.Setup
             return state;
         }
 
+        private static string Progress(AppManifest manifest) => manifest.BytesToDownload <= 0
+            ? string.Empty
+            : string.Format(CultureInfo.InvariantCulture, " ({0:0.0} of {1:0.0} GB are downloaded)", manifest.BytesDownloaded / 1e9, manifest.BytesToDownload / 1e9);
+
         private static void GatherTaom(SetupState state, Options options)
         {
             foreach (var id in TaomPins.Modules) state.Taom[id] = ReadModule(ModuleInstaller.ModuleFolder(state.GameDir, id));
@@ -263,6 +277,15 @@ namespace ScarcityAndSteel.Setup
             else
             {
                 findings.Add(new Finding(Level.Ok, "Steam is running."));
+            }
+
+            if (state.Installing != null)
+            {
+                var installing = new Finding(Level.Todo, "Steam hasn't finished installing Bannerlord" + Progress(state.Installing) + ".")
+                    .Offer("Open Steam's Downloads page?", _ => Platform.OpenLink("steam://open/downloads"));
+                installing.Details.Add("If the download is paused in Steam -> Downloads, press Resume there. Setup goes on once the game is installed.");
+                findings.Add(installing);
+                return findings;
             }
 
             if (state.GameDir == null || !IsGameFolder(state.GameDir))

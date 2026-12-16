@@ -107,6 +107,14 @@ Check 'a link in place of the mod: still a link' (((Get-Item -LiteralPath $modFo
 $r = Invoke-Setup @('--yes', '--no-launch', '--coop-zip', $zip)
 Check 'the mod installs once the link is gone' ($r.Code -eq 0) $r.Out
 
+$manifest = Join-Path $lib2 'steamapps\appmanifest_261550.acf'
+$manifestText = Get-Content -LiteralPath $manifest -Raw
+$manifestText.Replace('"buildid"', "`"StateFlags`"`t`t`"1554`"`n`t`"BytesToDownload`"`t`t`"75767552288`"`n`t`"BytesDownloaded`"`t`t`"46009262592`"`n`t`"buildid`"") |
+    Set-Content -LiteralPath $manifest -NoNewline
+$r = Invoke-Setup @('--check')
+Check 'a game Steam is still downloading is a TODO that says how far it is' (($r.Code -eq 1) -and ($r.Flat -match "TODO\s+Steam hasn't finished installing Bannerlord \(46\.0 of 75\.8 GB") -and ($r.Out -notmatch 'STOP')) $r.Out
+$manifestText | Set-Content -LiteralPath $manifest -NoNewline
+
 $version = Join-Path $bin 'Version.xml'
 $versionText = Get-Content -LiteralPath $version -Raw
 $versionText.Replace('v1.5.7', 'v1.5.6') | Set-Content -LiteralPath $version -NoNewline

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 
 namespace ScarcityAndSteel.Setup.Core
@@ -9,6 +10,15 @@ namespace ScarcityAndSteel.Setup.Core
     {
         public string InstallDir { get; set; }
         public string BuildId { get; set; }
+
+        /// <summary>
+        /// Steam has finished installing the game. Not while its first download runs, waits or has stopped; an update of an
+        /// installed game doesn't change it.
+        /// </summary>
+        public bool IsInstalled { get; set; }
+
+        public long BytesToDownload { get; set; }
+        public long BytesDownloaded { get; set; }
 
         /// <summary>The Steam branch ("Betas" in the game's properties); empty or "public" is the normal release.</summary>
         public string BetaKey { get; set; }
@@ -62,6 +72,10 @@ namespace ScarcityAndSteel.Setup.Core
             {
                 InstallDir = state["installdir"],
                 BuildId = state["buildid"],
+                // Bit 4 of the flags. A manifest without flags says nothing against the game.
+                IsInstalled = state["StateFlags"] == null || (Number(state["StateFlags"]) & 4) != 0,
+                BytesToDownload = Number(state["BytesToDownload"]),
+                BytesDownloaded = Number(state["BytesDownloaded"]),
                 BetaKey = state.Child("UserConfig")?["BetaKey"] ?? state.Child("MountedConfig")?["BetaKey"],
             };
         }
@@ -80,6 +94,9 @@ namespace ScarcityAndSteel.Setup.Core
                 return p;
             }
         }
+
+        private static long Number(string s) =>
+            long.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out long number) ? number : 0;
 
         private static bool IsNumber(string s)
         {
