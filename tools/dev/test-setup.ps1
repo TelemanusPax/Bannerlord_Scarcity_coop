@@ -27,59 +27,13 @@ $exePath = (Resolve-Path -LiteralPath $Exe).Path
 $zip = (Resolve-Path -LiteralPath $CoopZip).Path
 $failures = 0
 
+$Root = [IO.Path]::GetFullPath($Root)  # as the Recycle Bin and setup spell it
+. (Join-Path $PSScriptRoot 'setup-test-common.ps1')
+
 # --- The fake Steam folder and game -----------------------------------------------------------------------------
-$rootMarker = Join-Path $Root '.sns-setup-test'
-if (Test-Path -LiteralPath $Root) {
-    if (-not (Test-Path -LiteralPath $rootMarker)) { throw "$Root exists and wasn't made by this script; pick another -Root." }
-    # rmdir removes links inside without following them.
-    cmd /c rmdir /s /q "`"$Root`""
-    if (Test-Path -LiteralPath $Root) { throw "Couldn't remove $Root." }
-}
-$steam = Join-Path $Root 'steam'
-$lib2 = Join-Path $Root 'lib2'
-$fake = Join-Path $lib2 'steamapps\common\Mount & Blade II Bannerlord'
-$data = Join-Path $Root 'data'
-$documents = Join-Path $Root 'documents'
-New-Item -ItemType Directory -Force (Join-Path $steam 'steamapps'), (Join-Path $fake 'bin\Win64_Shipping_Client') | Out-Null
-'Made by tools/dev/test-setup.ps1; deleted on its next run.' | Set-Content -LiteralPath $rootMarker
+$made = New-FakeSteam $Root $Game 'tools/dev/test-setup.ps1'
+$steam = $made.Steam; $lib2 = $made.Lib2; $fake = $made.Game; $bin = $made.Bin; $data = $made.Data; $documents = $made.Documents
 
-@"
-"libraryfolders"
-{
-	"0"
-	{
-		"path"		"$($steam.Replace('\', '\\'))"
-	}
-	"1"
-	{
-		"path"		"$($lib2.Replace('\', '\\'))"
-		"apps"
-		{
-			"261550"		"1"
-		}
-	}
-}
-"@ | Set-Content -LiteralPath (Join-Path $steam 'steamapps\libraryfolders.vdf') -Encoding UTF8
-@"
-"AppState"
-{
-	"appid"		"261550"
-	"installdir"		"Mount & Blade II Bannerlord"
-	"buildid"		"1"
-	"UserConfig"
-	{
-		"BetaKey"		"public"
-	}
-}
-"@ | Set-Content -LiteralPath (Join-Path $lib2 'steamapps\appmanifest_261550.acf') -Encoding UTF8
-
-$bin = Join-Path $fake 'bin\Win64_Shipping_Client'
-New-Item -ItemType File (Join-Path $bin 'Bannerlord.exe'), (Join-Path $bin 'steam_api64.dll') | Out-Null
-Copy-Item -LiteralPath (Join-Path $Game 'bin\Win64_Shipping_Client\Version.xml') -Destination (Join-Path $bin 'Version.xml')
-foreach ($m in 'Native', 'SandBoxCore', 'SandBox', 'StoryMode', 'CustomBattle') {
-    New-Item -ItemType Directory -Force (Join-Path $fake "Modules\$m") | Out-Null
-    Copy-Item -LiteralPath (Join-Path $Game "Modules\$m\SubModule.xml") -Destination (Join-Path $fake "Modules\$m\SubModule.xml")
-}
 # An old Coop (a different SubModule.xml and a stray DLL) and a Workshop copy of Coop in Steam's own library.
 $coopXml = '<Module><Name value="Bannerlord Co-op"/><Id value="Coop"/><Version value="v0.1.7"/></Module>'
 New-Item -ItemType Directory -Force (Join-Path $fake 'Modules\Coop\bin\Win64_Shipping_Client') | Out-Null
@@ -94,16 +48,6 @@ New-Item -ItemType Directory -Force $ws | Out-Null
 $coopXml | Set-Content -LiteralPath (Join-Path $ws 'SubModule.xml')
 
 # --- Helpers ----------------------------------------------------------------------------------------------------
-function Invoke-Setup([string[]]$extra) {
-    if ($extra -notcontains '--documents') { $extra += @('--documents', $documents) }
-    $out = & $exePath @extra --steam-root $steam --data-dir $data 2>&1 | Out-String
-    # Long lines are wrapped to the window; Flat has every text in one piece.
-    return @{ Code = $LASTEXITCODE; Out = $out; Flat = $out -replace '\s+', ' ' }
-}
-function Check([string]$name, [bool]$ok, [string]$detail = '') {
-    if ($ok) { "PASS  $name" } else { $script:failures++; "FAIL  $name`n$detail" }
-}
-function Get-FileCount([string]$folder) { @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force).Count }
 function Edit-CoopFile { Add-Content -LiteralPath (Join-Path $fake 'Modules\Coop\GUI\Prefabs\CoopChatUIMovie.xml') -Value ' ' }
 function Get-Hashes([string]$folder) { (Get-ChildItem -LiteralPath $folder -Recurse -File | Sort-Object FullName | Get-FileHash).Hash -join ',' }
 function Get-Backups { @(Get-ChildItem (Join-Path $data 'backup') -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^\d{8}-\d{6}$') }
@@ -233,16 +177,6 @@ Check 'a second setup stops' (($r.Code -eq 1) -and ($r.Out -match 'already runni
 $out = & { $ErrorActionPreference = 'Continue'; & $exePath --elevated-child --yes 2>&1 } | Out-String
 Check 'the administrator step is gone' (($LASTEXITCODE -eq 2) -and ($out -match 'Unknown option')) $out
 
-function New-File([string]$path, [string]$text, [datetime]$written = (Get-Date)) {
-    New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
-    [IO.File]::WriteAllText($path, $text)
-    [IO.File]::SetLastWriteTime($path, $written)
-}
-function Get-Tree([string]$folder) {
-    if (-not (Test-Path -LiteralPath $folder)) { return '' }
-    (Get-ChildItem -LiteralPath $folder -Recurse -File | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($folder.Length) + '=' + (Get-FileHash -LiteralPath $_.FullName).Hash }) -join "`n"
-}
-
 # --- Cleaning up: everything earlier setups and Coop left, beside things that must stay ------------------------------
 $shell = New-Object -ComObject Shell.Application
 # What this run put into the Recycle Bin, by the folder it was deleted from; the bin's own names are $R... and $I...
@@ -300,7 +234,7 @@ Remove-Item -LiteralPath $log
 Check '--check cleans nothing up' (($r.Code -eq 0) -and ((Get-State) -eq $stateBefore) -and ($r.Out -notmatch 'Cleaned up')) $r.Out
 $r = Invoke-Setup @('--yes', '--no-launch')
 Check 'a run with nothing to fix cleans up' (($r.Code -eq 0) -and ($r.Out -match 'Cleaned up old files \(3 MB\)') -and ($r.Out -match 'Everything is ready')) $r.Out
-Check 'it says what it deleted' ($r.Flat -match [regex]::Escape("Deleted: 2 copies of replaced versions, 3 Coop downloads, 4 leftovers of earlier setups, Coop's log BootPatches.log.")) $r.Out
+Check 'it says what it deleted' ($r.Flat -match [regex]::Escape("Deleted: 2 copies of replaced versions, 3 downloads, 4 leftovers of earlier setups, Coop's log BootPatches.log.")) $r.Out
 Check 'it says what is in the Recycle Bin' ($r.Flat -match [regex]::Escape('Moved to the Recycle Bin: 2 Coop crash reports older than 14 days.')) $r.Out
 Check 'every leftover is gone' ((Get-Gone) -eq $goes.Count + 3) (($goes + $bootLog + $linkedBackup + $linkedReport | Where-Object { Test-Path -LiteralPath $_ }) -join "`n")
 Check 'everything else stays' (@($stays | Where-Object { -not (Test-Path -LiteralPath $_) }).Count -eq 0) (($stays | Where-Object { -not (Test-Path -LiteralPath $_) }) -join "`n")
@@ -324,7 +258,7 @@ $putThere = Join-Path $data "downloads\$(Split-Path $zip -Leaf)"
 Copy-Item -LiteralPath $zip -Destination $putThere
 Edit-CoopFile
 $r = Invoke-Setup @('--yes', '--no-launch')
-Check 'a zip in the download folder is used, then deleted' (($r.Code -eq 0) -and ($r.Flat -match 'Using the copy downloaded earlier') -and ($r.Flat -match '1 Coop download\b') -and -not (Test-Path -LiteralPath $putThere)) $r.Out
+Check 'a zip in the download folder is used, then deleted' (($r.Code -eq 0) -and ($r.Flat -match 'Using the copy downloaded earlier') -and ($r.Flat -match '1 download\b') -and -not (Test-Path -LiteralPath $putThere)) $r.Out
 
 # Older setups: stand-ins that say the same about themselves as a setup does. The setup runs from this folder.
 function New-Program([string]$path, [string]$product, [string]$version) {
@@ -420,6 +354,5 @@ $r = Invoke-Setup @('--check')
 Check 'the final check is all OK' ($r.Code -eq 0) $r.Out
 $r = Invoke-Setup @('--check', '--memory-gb', '7.9')
 Check 'little memory is a NOTE for hosting and stops nothing' (($r.Code -eq 0) -and ($r.Out -match 'NOTE') -and ($r.Out -match '8 GB of memory')) $r.Out
-"failures: $failures"
-if ($failures -gt 0) { "The fake game is still in $Root."; exit 1 }
-if (-not $Keep) { cmd /c rmdir /s /q "`"$Root`"" }
+Complete-SetupTest $Root $Keep
+if ($failures -gt 0) { exit 1 }
