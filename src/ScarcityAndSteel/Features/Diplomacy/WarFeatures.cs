@@ -39,6 +39,8 @@ namespace ScarcityAndSteel.Features.Diplomacy
             WarBehavior.Forget();
         }
 
+        public override void OnApplicationTick(float dt) => WarBehavior.Instance?.PlayerTick();
+
         public override string Describe() => WarBehavior.Instance?.Describe() ?? "no campaign running";
     }
 

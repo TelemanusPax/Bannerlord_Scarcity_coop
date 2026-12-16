@@ -223,12 +223,12 @@ namespace ScarcityAndSteel.Features.Recruitment
                 row.Update(clan, table.IsClosed(clan.StringId, row.SettlementId) ? FiefAccessState.Closed : FiefAccessState.Open, canChange);
         }
 
-        /// <summary>Where recruits are offered in a town or castle: the town itself (a castle has none) and its villages.</summary>
+        /// <summary>Where recruits are offered in a town or castle: the place itself where it has any (a castle only in Middle-earth) and its villages.</summary>
         internal static List<Settlement> PlacesOf(Clan clan, Settlement fief)
         {
             var places = new List<Settlement>();
             if (fief == null || fief.OwnerClan != clan) return places;
-            if (fief.IsTown) places.Add(fief);
+            if (PartnerRights.IsFief(fief)) places.Add(fief);
             foreach (var village in fief.BoundVillages)
                 if (village?.Settlement != null) places.Add(village.Settlement);
             return places;

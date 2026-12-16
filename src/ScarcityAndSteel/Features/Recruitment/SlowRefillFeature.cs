@@ -56,6 +56,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             if (!RefillWindowPatch.Installed)
                 return text + "; daily update NOT patched: a daily chance averaging "
                             + RefillWindow.MiddleDays(low, high).ToString("0") + " days applies instead";
+            if (GameWorld.MiddleEarth) text += CastleRecruitsPatch.Installed ? ", in castles too" : ", but castles refill by their own rule";
             var schedule = RefillWindowState.Schedule;
             return text + "; " + (NetworkRole.IsAuthority
                 ? schedule.TotalDue + " empty slots timed at " + schedule.Count + " notables"
@@ -245,9 +246,10 @@ namespace ScarcityAndSteel.Features.Recruitment
         /// <summary>
         /// Prefix: reconciles the due days of the settlement's notables (those the game's loop updates: alive and able
         /// to have recruits) with their empty slots and records how many may fill today (the context
-        /// <see cref="Current"/> until <see cref="End"/>).
+        /// <see cref="Current"/> until <see cref="End"/>). The game's own update comes by every castle without doing
+        /// anything there; only <see cref="CastleRecruits"/> passes <paramref name="castles"/>.
         /// </summary>
-        internal static void Begin(Settlement settlement)
+        internal static void Begin(Settlement settlement, bool castles = false)
         {
             if (settlement == null || !NetworkRole.IsAuthority || !CampaignState.Started) return;
             if (!Settings.On(K.RecruitSlowRefill))
@@ -257,7 +259,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                 return;
             }
 
-            if (!(settlement.IsTown || settlement.IsVillage)) return;
+            if (!(settlement.IsTown || settlement.IsVillage || (castles && settlement.IsCastle))) return;
             var day = new Day { Today = Today() };
             var minDays = Settings.Int(K.RecruitRefillMinDays);
             var maxDays = Settings.Int(K.RecruitRefillMaxDays);
@@ -490,6 +492,8 @@ namespace ScarcityAndSteel.Features.Recruitment
                 if (__instance == null || __instance.Character != null) return;
                 if (NetworkRole.CoopActive || !NetworkRole.IsAuthority || !NetworkRole.HasLocalPlayer) return;
                 if (!Settings.On(K.RecruitSlowRefill) || !CampaignState.Started || !RefillWindowPatch.Installed) return;
+                // In Middle-earth a locked slot's hint gives TAOM's own reason, which may be another than the relation.
+                if (GameWorld.MiddleEarth && !__instance.PlayerHasEnoughRelation) return;
                 var line = RefillWindowState.HintFor(__instance.Owner?.OwnerHero, __instance.Index);
                 if (line == null) return;
                 var text = Join(Text(NewTroopText), __instance.PlayerHasEnoughRelation ? null : Text(NotEnoughRelationText));

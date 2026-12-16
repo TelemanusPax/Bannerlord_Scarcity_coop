@@ -161,6 +161,26 @@ namespace ScarcityAndSteel.Core.Diplomacy
             return list;
         }
 
+        /// <summary>
+        /// Which of the wars that started within the same hour are told one by one: all of them when they are few, else
+        /// those of <paramref name="realm"/> (Middle-earth's great war opens some seventy in one day).
+        /// <paramref name="others"/> counts the rest.
+        /// </summary>
+        public static List<WarRecord> Told(IReadOnlyList<WarRecord> wars, string realm, int few, out int others)
+        {
+            others = 0;
+            var told = new List<WarRecord>();
+            if (wars == null) return told;
+            foreach (var war in wars)
+            {
+                if (war == null) continue;
+                if (wars.Count <= few || (realm != null && war.Involves(realm))) told.Add(war);
+                else others++;
+            }
+
+            return told;
+        }
+
         /// <summary>Claims a side made when a war started (for the "war declared" message): kind War, in id order.</summary>
         public static List<string> ClaimsBy(WarRecord war, string claimant, ClaimKind kind)
         {

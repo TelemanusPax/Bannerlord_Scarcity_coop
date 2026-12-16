@@ -103,7 +103,10 @@ namespace ScarcityAndSteel.Features.Diplomacy
             return true;
         }
 
-        /// <summary>The highest exhaustion of <paramref name="kingdom"/> in its ongoing wars with other kingdoms.</summary>
+        /// <summary>
+        /// The highest exhaustion of <paramref name="kingdom"/> in its ongoing wars with other kingdoms. Wars without end are
+        /// left out: they would hold the realm back from every other war for good.
+        /// </summary>
         internal static float WorstOngoingExhaustion(Kingdom kingdom)
         {
             if (kingdom == null || !Tuning().Exhaustion) return 0f;
@@ -111,7 +114,8 @@ namespace ScarcityAndSteel.Features.Diplomacy
             foreach (var other in Kingdom.All)
             {
                 if (other == null || other == kingdom || other.IsEliminated || !kingdom.IsAtWarWith(other)) continue;
-                worst = Math.Max(worst, Exhaustion(kingdom, other));
+                var exhaustion = Exhaustion(kingdom, other);
+                if (exhaustion > worst && !EndlessWars.Between(kingdom, other)) worst = exhaustion;
             }
 
             return worst;

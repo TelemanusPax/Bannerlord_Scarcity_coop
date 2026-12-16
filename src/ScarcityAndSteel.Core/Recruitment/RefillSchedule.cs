@@ -53,6 +53,12 @@ namespace ScarcityAndSteel.Core.Recruitment
             }
         }
 
+        /// <summary>True when the notable has an empty slot being timed.</summary>
+        public bool Has(string heroId)
+        {
+            lock (_gate) return heroId != null && _due.ContainsKey(heroId);
+        }
+
         /// <summary>A copy of the notable's due days, earliest first (empty if none).</summary>
         public List<int> DueDays(string heroId)
         {

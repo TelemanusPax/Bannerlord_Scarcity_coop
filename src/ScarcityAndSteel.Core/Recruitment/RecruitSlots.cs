@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace ScarcityAndSteel.Core.Recruitment
 {
@@ -85,6 +86,90 @@ namespace ScarcityAndSteel.Core.Recruitment
         {
             if (shortestLength < slotCount) return shortestLength < VanillaSlots ? VanillaSlots : shortestLength;
             return slotCount;
+        }
+
+        /// <summary>
+        /// The first slot below <paramref name="end"/> holding a recruit the buyer may not have, or <paramref name="end"/>
+        /// when there is none. Each kind of recruit is asked about once. (Tales from the Age of Men lets nobody reach past
+        /// a recruit who would desert him, and looks for that recruit by his slot among the game's 6.)
+        /// </summary>
+        public static int FirstRefused<T>(T[] slots, int end, Func<T, bool> refused) where T : class
+        {
+            if (slots == null || refused == null) return end;
+            List<T> welcome = null;
+            for (var i = 0; i < end && i < slots.Length; i++)
+            {
+                var recruit = slots[i];
+                if (recruit == null || (welcome != null && welcome.Contains(recruit))) continue;
+                if (refused(recruit)) return i;
+                (welcome ?? (welcome = new List<T>(4))).Add(recruit);
+            }
+
+            return end;
+        }
+
+        /// <summary>
+        /// Orders the recruits in the first <paramref name="count"/> slots from the lowest rank to the highest, as the game
+        /// does after its daily update: the empty slots stay where they are, and equals keep their order.
+        /// </summary>
+        public static void SortFilled<T>(T[] slots, int count, Func<T, float> rank) where T : class
+        {
+            if (slots == null || rank == null) return;
+            var end = Math.Min(count, slots.Length);
+            for (var i = 1; i < end; i++)
+            {
+                var recruit = slots[i];
+                if (recruit == null) continue;
+                var own = rank(recruit);
+                var at = i;
+                for (var j = i - 1; j >= 0; j--)
+                {
+                    if (slots[j] == null) continue;
+                    if (rank(slots[j]) <= own) break;
+                    slots[at] = slots[j];
+                    at = j;
+                }
+
+                slots[at] = recruit;
+            }
+        }
+
+        /// <summary>
+        /// Hands <paramref name="count"/> recruits to the notables in turn, one each, into their lowest empty slots (the first
+        /// <paramref name="slotsEach"/> of each). <paramref name="recruit"/> gives the recruit for the notable of that number,
+        /// or null for none. Returns how many found a place.
+        /// </summary>
+        public static int Spread<T>(IReadOnlyList<T[]> notables, int slotsEach, int count, Func<int, T> recruit) where T : class
+        {
+            if (notables == null || recruit == null) return 0;
+            var placed = 0;
+            for (var slot = 0; slot < slotsEach && placed < count; slot++)
+            {
+                var room = false;
+                for (var i = 0; i < notables.Count && placed < count; i++)
+                {
+                    var slots = notables[i];
+                    var empty = slots == null ? -1 : Array.IndexOf(slots, null, 0, Math.Min(slotsEach, slots.Length));
+                    if (empty < 0) continue;
+                    room = true;
+                    slots[empty] = recruit(i);
+                    if (slots[empty] != null) placed++;
+                }
+
+                if (!room) break;
+            }
+
+            return placed;
+        }
+
+        /// <summary>
+        /// The game's daily chance for a recruit to move up a tier: the better his notable stands, the likelier
+        /// (<c>log2(power / tier) / 100</c>; 0 for a notable without standing).
+        /// </summary>
+        public static double UpgradeChance(double power, int tier)
+        {
+            if (tier <= 0 || !(power > tier)) return 0;
+            return Math.Log(power / tier, 2) * 0.01;
         }
 
         private static int SaturatingMul(int a, int b)

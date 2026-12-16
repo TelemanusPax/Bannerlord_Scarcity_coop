@@ -16,6 +16,7 @@ namespace ScarcityAndSteel.Core.Settings
             .GivesWay("skills.flat_learning", "TAOM's careers, where attributes and focus points count")
             .GivesWay("skills.learning_rate", "TAOM's careers, where attributes and focus points count")
             .GivesWay("skills.cleave", "TAOM's own cleaving blows")
+            .GivesWay("army.rarity", "TAOM's own recruits for every people and region")
             .GivesWay("culture", "TAOM's culture conversion")
             .GivesWay("war.reunify", "TAOM's War of the Ring")
             .GivesWay("war.ai.imperial_peace_at", "TAOM's War of the Ring")

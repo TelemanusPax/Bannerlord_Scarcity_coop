@@ -24,7 +24,9 @@ namespace ScarcityAndSteel.Features.Diplomacy
     /// with untaken claims below the seek-peace exhaustion refuses (<see cref="WarDecisions.RefusesPeace"/>);</item>
     /// <item>war scores: empire kingdoms want war with each other again soon after a peace, exhaustion holds anyone
     /// back (<see cref="WarDecisions.WarBias"/>);</item>
-    /// <item>daily tribute: cut for each claimed town the receiver took from the payer.</item>
+    /// <item>daily tribute: cut for each claimed town the receiver took from the payer;</item>
+    /// <item>wars without end (Middle-earth, <see cref="EndlessWars"/>): no peace is suitable there, and a co-op player's
+    /// game learns from the host which wars those are.</item>
     /// </list>
     /// Biases scale with the game's decision threshold. Inputs are synchronised game state (war statistics, owners)
     /// plus the claims of the ledger this machine sees; the AI only decides on the authority, so a co-op player's
@@ -67,6 +69,8 @@ namespace ScarcityAndSteel.Features.Diplomacy
 
         public override bool IsPeaceSuitable(IFaction factionDeclaresPeace, IFaction factionDeclaredPeace)
         {
+            // Asked here and not of the kingdoms' permission model, which itself asks whether a peace is suitable.
+            if (IsAtConstantWar(factionDeclaresPeace, factionDeclaredPeace)) return false;
             try
             {
                 // Our rules first: a side whose war goals are met, whose enemy is beaten or that seeks peace itself
@@ -195,7 +199,11 @@ namespace ScarcityAndSteel.Features.Diplomacy
             }
         }
 
-        private static bool IsSentinel(float score) => float.IsNaN(score) || Math.Abs(Math.Abs(score) - SentinelScore) < 1f;
+        /// <summary>
+        /// The game's "always" and "never", also with something added: Tales from the Age of Men subtracts them from a score
+        /// (10,000,000 for a war whose time hasn't come, ten times that for allies), so they seldom come out round.
+        /// </summary>
+        private static bool IsSentinel(float score) => float.IsNaN(score) || Math.Abs(score) >= SentinelScore * 0.9f;
 
         private static void ReportError(Exception ex, string where)
         {
@@ -318,6 +326,7 @@ namespace ScarcityAndSteel.Features.Diplomacy
         public override DiplomacyStance GetDefaultDiplomaticStance(IFaction faction1, IFaction faction2) =>
             BaseModel.GetDefaultDiplomaticStance(faction1, faction2);
 
-        public override bool IsAtConstantWar(IFaction faction1, IFaction faction2) => BaseModel.IsAtConstantWar(faction1, faction2);
+        public override bool IsAtConstantWar(IFaction faction1, IFaction faction2) =>
+            BaseModel.IsAtConstantWar(faction1, faction2) || EndlessWars.HostSaysSo(faction1, faction2);
     }
 }

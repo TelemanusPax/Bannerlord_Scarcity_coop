@@ -222,6 +222,19 @@ namespace ScarcityAndSteel.Tests.Recruitment
         }
 
         [Fact]
+        public void A_notable_is_known_while_one_of_his_slots_is_timed()
+        {
+            var schedule = new RefillSchedule();
+            Assert.False(schedule.Has("a"));
+            schedule.Reconcile("a", 2, 10, () => 5);
+            Assert.True(schedule.Has("a"));
+            Assert.False(schedule.Has("b"));
+            Assert.False(schedule.Has(null));
+            schedule.Reconcile("a", 0, 11, () => 5);
+            Assert.False(schedule.Has("a"));
+        }
+
+        [Fact]
         public void Days_until_due_follow_the_order_the_game_fills_empty_slots()
         {
             var schedule = new RefillSchedule();

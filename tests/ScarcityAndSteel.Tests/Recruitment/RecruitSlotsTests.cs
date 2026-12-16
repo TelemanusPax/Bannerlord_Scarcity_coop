@@ -114,5 +114,98 @@ namespace ScarcityAndSteel.Tests.Recruitment
         [InlineData(0, 1)]
         public void Ai_takes_one_pass_per_slot_multiple(int mult, int expected)
             => Assert.Equal(expected, RecruitSlots.AiPasses(mult));
+
+        private static string[] Slots(string text)
+        {
+            var slots = new string[text.Length];
+            for (var i = 0; i < text.Length; i++) slots[i] = text[i] == '.' ? null! : text[i].ToString();
+            return slots;
+        }
+
+        private static string Text(string[] slots) => string.Concat(System.Linq.Enumerable.Select(slots, s => s ?? "."));
+
+        [Theory]
+        [InlineData("aa.ab.x.a", 9, 6)]   // the first recruit who would desert, behind empty slots
+        [InlineData("aa.ab.x.a", 5, 5)]   // out of reach: nothing is cut
+        [InlineData("x........", 9, 0)]
+        [InlineData("aabbaabb.", 9, 9)]
+        [InlineData("aa", 20, 20)]         // never reads past the array
+        public void Nobody_reaches_past_the_first_recruit_who_would_desert(string slots, int end, int expected)
+            => Assert.Equal(expected, RecruitSlots.FirstRefused(Slots(slots), end, s => s == "x"));
+
+        [Fact]
+        public void Each_kind_of_recruit_is_asked_about_once()
+        {
+            var a = new object();
+            var b = new object();
+            var asked = 0;
+            Assert.Equal(6, RecruitSlots.FirstRefused(new[] { a, b, a, a, b, a }, 6, _ =>
+            {
+                asked++;
+                return false;
+            }));
+            Assert.Equal(2, asked);
+            Assert.Equal(4, RecruitSlots.FirstRefused<object>(null, 4, _ => true));
+        }
+
+        [Theory]
+        [InlineData("3.1.2", 5, "1.2.3")]
+        [InlineData("..9.1", 5, "..1.9")]
+        [InlineData("4321", 2, "3421")]   // only the slots in force
+        [InlineData("123", 3, "123")]
+        [InlineData("....", 4, "....")]
+        public void Recruits_are_sorted_around_the_empty_slots(string slots, int count, string expected)
+        {
+            var array = Slots(slots);
+            RecruitSlots.SortFilled(array, count, s => s[0]);
+            Assert.Equal(expected, Text(array));
+        }
+
+        [Fact]
+        public void Sorting_keeps_the_order_of_equals_and_matches_a_plain_sort()
+        {
+            var random = new System.Random(7);
+            for (var round = 0; round < 200; round++)
+            {
+                var slots = new string[30];
+                for (var i = 0; i < slots.Length; i++)
+                    if (random.NextDouble() < 0.4) slots[i] = (char)('1' + random.Next(5)) + ":" + i.ToString("00");
+                var expected = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Where(slots, s => s != null), s => s[0]));
+                var empty = System.Array.ConvertAll(slots, s => s == null);
+                RecruitSlots.SortFilled(slots, slots.Length, s => s[0]);
+                Assert.Equal(empty, System.Array.ConvertAll(slots, s => s == null));
+                Assert.Equal(expected, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(slots, s => s != null)));
+            }
+        }
+
+        [Fact]
+        public void A_converted_fief_gets_as_many_recruits_as_it_had_shared_by_its_notables()
+        {
+            var notables = new[] { Slots("......"), Slots("a....."), null!, Slots("......") };
+            Assert.Equal(7, RecruitSlots.Spread(notables, 6, 7, i => "n" + i));
+            Assert.Equal(new[] { "n0", "n0", "n0", null, null, null }, notables[0]);
+            Assert.Equal(new[] { "a", "n1", "n1", null, null, null }, notables[1]);
+            Assert.Equal(new[] { "n3", "n3", null, null, null, null }, notables[3]);
+        }
+
+        [Fact]
+        public void Sharing_out_recruits_stops_when_there_is_no_room_or_nobody_comes()
+        {
+            var full = new[] { Slots("ab"), Slots("c.") };
+            Assert.Equal(1, RecruitSlots.Spread(full, 2, 50, _ => "n"));
+            Assert.Equal("cn", Text(full[1]));
+            Assert.Equal(0, RecruitSlots.Spread(new[] { Slots("....") }, 4, 3, _ => (string)null!));
+            Assert.Equal(0, RecruitSlots.Spread(new[] { Slots("....") }, 4, -2, _ => "n"));
+            Assert.Equal(2, RecruitSlots.Spread(new[] { Slots("....") }, 2, 4, _ => "n"));
+        }
+
+        [Theory]
+        [InlineData(200, 2, 0.0664)]
+        [InlineData(100, 4, 0.0464)]
+        [InlineData(3, 4, 0)]             // the game's logarithm is negative there
+        [InlineData(0, 3, 0)]
+        [InlineData(100, 0, 0)]
+        public void A_notables_standing_moves_his_recruits_up_as_in_the_game(double power, int tier, double expected)
+            => Assert.Equal(expected, RecruitSlots.UpgradeChance(power, tier), 4);
     }
 }

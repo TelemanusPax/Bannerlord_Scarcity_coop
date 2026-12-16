@@ -29,7 +29,14 @@ namespace ScarcityAndSteel.Features.Recruitment
         private const string LordVariable = "SNS_RIGHTS_LORD";
         private const int MaxPending = 20;
 
-        private static readonly string[] Menus = { "town", "village" };
+        /// <summary>The menus of places with recruits, and the option after which ours stand: the one that opens the recruits.</summary>
+        private static readonly Dictionary<string, string> Menus = new Dictionary<string, string>
+        {
+            { "town", "recruit_volunteers" },
+            { "village", "recruit_volunteers" },
+            { "castle", "taom_castle_recruit_volunteers" },
+        };
+
         private static readonly TimeSpan AskCooldown = TimeSpan.FromSeconds(60);
         private static readonly TimeSpan PopupWatchdog = TimeSpan.FromMinutes(3);
 
@@ -100,9 +107,11 @@ namespace ScarcityAndSteel.Features.Recruitment
 
         internal static void AddMenuOptions(CampaignGameStarter starter)
         {
-            foreach (var menu in Menus)
+            foreach (var pair in Menus)
             {
-                var index = IndexAfter(starter, menu, "recruit_volunteers");
+                var menu = pair.Key;
+                if (menu == "castle" && !GameWorld.MiddleEarth) continue;
+                var index = IndexAfter(starter, menu, pair.Value);
                 starter.AddGameMenuOption(menu, AskOptionId, "{=!}Ask {" + LordVariable + "} for recruiting rights",
                     AskCondition, AskConsequence, false, index);
                 starter.AddGameMenuOption(menu, ManageOptionId, "{=!}Recruiting rights for other players",
@@ -628,7 +637,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             if (!(Game.Current?.GameStateManager?.ActiveState is MapState)) return;
             var context = Campaign.Current?.CurrentMenuContext;
             var id = context?.GameMenu?.StringId;
-            if (id == "town" || id == "village") context.Refresh();
+            if (id != null && Menus.ContainsKey(id)) context.Refresh();
         }
 
         private static void Say(string text, Color color)

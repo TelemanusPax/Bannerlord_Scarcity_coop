@@ -18,9 +18,24 @@ namespace ScarcityAndSteel.Features.Diplomacy
     {
         private static readonly Color MessageColor = new Color(0.94f, 0.78f, 0.45f);
 
-        internal static void AnnounceWar(WarRecord record)
+        /// <summary>Up to this many wars that start together are told one by one, whoever fights them.</summary>
+        private const int Few = 3;
+
+        /// <summary>The wars that started within the last hour: each of them, or the player's realm's and how many others.</summary>
+        internal static void AnnounceWars(IReadOnlyList<WarRecord> wars)
         {
-            if (record == null || !NetworkRole.HasLocalPlayer || !Settings.On(K.WarMessages)) return;
+            if (wars == null || wars.Count == 0 || !NetworkRole.HasLocalPlayer || !Settings.On(K.WarMessages)) return;
+            var told = WarPanel.Told(wars, Hero.MainHero?.Clan?.Kingdom?.StringId, Few, out var others);
+            foreach (var war in told) AnnounceWar(war);
+            if (others <= 0) return;
+            var text = new TextObject("{=sns_war_declared_others}{COUNT} other wars between realms begin. The Governance window shows each realm's wars.");
+            text.SetTextVariable("COUNT", others);
+            Show(text.ToString());
+        }
+
+        private static void AnnounceWar(WarRecord record)
+        {
+            if (record == null) return;
             var t = WarState.Tuning();
             var parts = new List<string>();
             var text = new TextObject("{=sns_war_declared}{DECLARER} declares war on {DEFENDER}.");

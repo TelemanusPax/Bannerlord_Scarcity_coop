@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using ScarcityAndSteel.Core.Diplomacy;
 using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Features.Recruitment;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -48,6 +49,7 @@ namespace ScarcityAndSteel.Features.Diplomacy
         private WarLedger _ledger = new WarLedger();
         private WarLedger _answer;
         private readonly List<PendingNews> _pending = new List<PendingNews>();
+        private readonly List<WarRecord> _untold = new List<WarRecord>();
         private int _lastQueryTick;
         private bool _queriedOnce;
         private double _lastQueryHour = double.NegativeInfinity;
@@ -68,6 +70,7 @@ namespace ScarcityAndSteel.Features.Diplomacy
         internal static void Forget()
         {
             _instance = null;
+            EndlessWars.Forget();
         }
 
         public override void RegisterEvents()
@@ -119,6 +122,7 @@ namespace ScarcityAndSteel.Features.Diplomacy
             try
             {
                 if (NetworkRole.IsAuthority) Reconcile();
+                else EndlessWars.Follow(_ledger);
                 Log.Info("[" + WarState.FeatureId + "] " + Describe());
             }
             catch (Exception ex)
@@ -140,11 +144,13 @@ namespace ScarcityAndSteel.Features.Diplomacy
                     {
                         record = _ledger.Start(declarer.StringId, defender.StringId, CampaignTime.Now.ToHours, detail.ToString());
                         ChooseClaims(record, declarer, defender);
+                        record.Endless = EndlessWars.Between(declarer, defender);
                         Log.Info("[" + WarState.FeatureId + "] " + declarer.StringId + " declares war on " + defender.StringId + " (" +
-                                 detail + "); claims: " + ClaimList(record) + ".");
+                                 detail + "); claims: " + ClaimList(record) + (record.Endless ? "; no peace can end it." : "."));
                     }
 
-                    if (NetworkRole.HasLocalPlayer) WarNews.AnnounceWar(record);
+                    // Told within the hour, so that many at once (Middle-earth's great war) make one message.
+                    if (NetworkRole.HasLocalPlayer && !_untold.Contains(record)) _untold.Add(record);
                     GovernancePanels.NotifyChanged();
                 }
                 else
@@ -184,11 +190,13 @@ namespace ScarcityAndSteel.Features.Diplomacy
                     Log.Info("[" + WarState.FeatureId + "] " + record.Declarer + " and " + record.Defender + " make peace (" + detail +
                              "); exhaustion " + record.ExhaustionDeclarer.ToString("0") + "/" + record.ExhaustionDefender.ToString("0") +
                              "; claims " + ClaimList(record) + ".");
+                    TellWars();
                     if (NetworkRole.HasLocalPlayer) WarNews.AnnouncePeace(record);
                     GovernancePanels.NotifyChanged();
                 }
                 else
                 {
+                    EndlessWars.Ended(a, b);
                     _pending.Add(new PendingNews(a.StringId, b.StringId, true, CampaignTime.Now.ToHours));
                     RequestState(true);
                 }
@@ -222,6 +230,7 @@ namespace ScarcityAndSteel.Features.Diplomacy
                 if (NetworkRole.IsAuthority)
                 {
                     Reconcile();
+                    TellWars();
                 }
                 else if (_pending.Count > 0)
                 {
@@ -233,6 +242,13 @@ namespace ScarcityAndSteel.Features.Diplomacy
             {
                 ReportError(ex, "hourly tick");
             }
+        }
+
+        private void TellWars()
+        {
+            if (_untold.Count == 0) return;
+            WarNews.AnnounceWars(_untold);
+            _untold.Clear();
         }
 
         // ------------------------------------------------------------------ authority
@@ -264,6 +280,7 @@ namespace ScarcityAndSteel.Features.Diplomacy
                 }
 
                 Snapshot(record, a, b);
+                record.Endless = EndlessWars.Between(a, b);
                 if (!record.ClaimsChosen && t.Claims) ChooseClaims(record, a, b);
             }
 
@@ -286,6 +303,7 @@ namespace ScarcityAndSteel.Features.Diplomacy
                     var record = _ledger.Start(a.StringId, b.StringId, Math.Max(0, start), WarRecord.UnknownOrigin);
                     ChooseClaims(record, a, b);
                     Snapshot(record, a, b);
+                    record.Endless = EndlessWars.Between(a, b);
                     Log.Info("[" + WarState.FeatureId + "] found the war " + a.StringId + " / " + b.StringId + "; claims: " +
                              ClaimList(record) + ".");
                 }
@@ -353,12 +371,25 @@ namespace ScarcityAndSteel.Features.Diplomacy
             var behavior = _instance;
             if (behavior == null) return null;
             var now = CampaignTime.Now.ToHours;
+            foreach (var record in behavior._ledger.Wars)
+                if (record.IsActive) record.Endless = EndlessWars.Between(WarState.FindKingdom(record.Declarer), WarState.FindKingdom(record.Defender));
             var text = WarLedgerCodec.Write(behavior._ledger, now - AnswerEndedHours);
             if (text.Length > MaxAnswerLength) text = WarLedgerCodec.Write(behavior._ledger, double.PositiveInfinity);
             return text;
         }
 
         // ------------------------------------------------------------------ co-op player's game
+
+        /// <summary>
+        /// Every frame. In Middle-earth a war can become one without end while it goes on, which no event tells a player's
+        /// game, so it asks for the host's ledger once after joining and then once a campaign day. (Coop runs the game's
+        /// hourly event only at the host.)
+        /// </summary>
+        internal void PlayerTick()
+        {
+            if (!GameWorld.MiddleEarth || !NetworkRole.IsCoopClient || !CampaignState.Started) return;
+            if (CampaignTime.Now.ToHours - _lastQueryHour >= CampaignTime.HoursInDay) RequestState(true);
+        }
 
         /// <summary>
         /// A co-op player's game asks the authority for its ledger. <paramref name="urgent"/> (a war started or ended)
@@ -395,6 +426,7 @@ namespace ScarcityAndSteel.Features.Diplomacy
                 }
 
                 behavior._answer = ledger;
+                EndlessWars.Follow(ledger);
                 behavior.AnnouncePending();
                 GovernancePanels.NotifyChanged();
             }
@@ -408,6 +440,7 @@ namespace ScarcityAndSteel.Features.Diplomacy
         {
             DropStalePending();
             if (_answer == null || _pending.Count == 0) return;
+            var wars = new List<WarRecord>();
             for (var i = 0; i < _pending.Count; i++)
             {
                 var p = _pending[i];
@@ -422,12 +455,14 @@ namespace ScarcityAndSteel.Features.Diplomacy
                 {
                     record = _answer.Active(p.A, p.B);
                     if (record == null) continue;
-                    if (Settings.On(K.WarMessages)) WarNews.AnnounceWar(record);
+                    wars.Add(record);
                 }
 
                 _pending.RemoveAt(i);
                 i--;
             }
+
+            WarNews.AnnounceWars(wars);
         }
 
         private void DropStalePending()

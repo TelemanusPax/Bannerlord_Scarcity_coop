@@ -97,6 +97,12 @@ namespace ScarcityAndSteel.Core.Diplomacy
 
         public float ExhaustionDefender { get; set; }
 
+        /// <summary>
+        /// The war can't end in peace: Tales from the Age of Men's War of the Ring. Only the authority knows its rules, so
+        /// the ledger carries the answer to the players' games. Never set in the game's own world.
+        /// </summary>
+        public bool Endless { get; set; }
+
         public List<WarClaim> Claims { get; } = new List<WarClaim>();
 
         public bool IsActive => EndHour < 0;
@@ -199,6 +205,7 @@ namespace ScarcityAndSteel.Core.Diplomacy
         {
             if (record == null || !record.IsActive) return;
             record.EndHour = Math.Max(hour, record.StartHour);
+            record.Endless = false;
             Wars.RemoveAll(w => !ReferenceEquals(w, record) && !w.IsActive && w.IsBetween(record.Declarer, record.Defender));
         }
 

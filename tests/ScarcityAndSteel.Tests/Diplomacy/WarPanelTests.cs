@@ -117,6 +117,31 @@ namespace ScarcityAndSteel.Tests.Diplomacy
         }
 
         [Fact]
+        public void A_few_new_wars_are_all_told()
+        {
+            var ledger = new WarLedger();
+            var wars = new[] { ledger.Start("a", "b", 1, "x"), ledger.Start("c", "d", 1, "x"), ledger.Start("e", "f", 1, "x") };
+            Assert.Equal(wars, WarPanel.Told(wars, null, 3, out var others));
+            Assert.Equal(0, others);
+        }
+
+        [Fact]
+        public void Of_many_new_wars_only_the_realms_own_are_told()
+        {
+            var ledger = new WarLedger();
+            var wars = new[]
+            {
+                ledger.Start("a", "b", 1, "x"), ledger.Start("c", "d", 1, "x"), ledger.Start("e", "a", 1, "x"), ledger.Start("f", "g", 1, "x"),
+            };
+            Assert.Equal(new[] { wars[0], wars[2] }, WarPanel.Told(wars, "a", 3, out var others));
+            Assert.Equal(2, others);
+            Assert.Empty(WarPanel.Told(wars, null, 3, out others));
+            Assert.Equal(4, others);
+            Assert.Empty(WarPanel.Told(null, "a", 3, out others));
+            Assert.Equal(0, others);
+        }
+
+        [Fact]
         public void Peace_lists_the_claims_their_claimant_held_at_the_end()
         {
             var war = Ledger().Active("vlandia", "sturgia");

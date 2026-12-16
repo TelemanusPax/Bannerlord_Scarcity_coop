@@ -10,15 +10,17 @@ namespace ScarcityAndSteel.Core.Diplomacy
     /// a co-op player's game receives. One line per war and per claim, space-separated, invariant numbers:
     /// <code>
     /// sns_war 1
-    /// w &lt;declarer&gt; &lt;defender&gt; &lt;start hour&gt; &lt;end hour or -&gt; &lt;origin&gt; &lt;claims chosen 0/1&gt; &lt;declarer exhaustion&gt; &lt;defender exhaustion&gt;
+    /// w &lt;declarer&gt; &lt;defender&gt; &lt;start hour&gt; &lt;end hour or -&gt; &lt;origin&gt; &lt;claims chosen 0/1&gt; &lt;declarer exhaustion&gt; &lt;defender exhaustion&gt; [endless]
     /// c &lt;claimant&gt; &lt;settlement&gt; &lt;w or c&gt; &lt;holder&gt; &lt;final owner or -&gt;
     /// </code>
-    /// Claim lines belong to the war line above them. Anything malformed rejects the whole text (start fresh).
+    /// The last word stands only where the war can't end in peace (Middle-earth), so that Calradia's text is what it
+    /// always was. Claim lines belong to the war line above them. Anything malformed rejects the whole text (start fresh).
     /// </summary>
     public static class WarLedgerCodec
     {
         public const string Header = "sns_war 1";
         private const string None = "-";
+        private const string EndlessWord = "endless";
 
         /// <summary>
         /// Writes every ongoing war and every ended war that ended at or after <paramref name="minEndHour"/>.
@@ -39,7 +41,9 @@ namespace ScarcityAndSteel.Core.Diplomacy
                     .Append(w.Origin).Append(' ')
                     .Append(w.ClaimsChosen ? '1' : '0').Append(' ')
                     .Append(Exhaustion(w.ExhaustionDeclarer)).Append(' ')
-                    .Append(Exhaustion(w.ExhaustionDefender)).Append('\n');
+                    .Append(Exhaustion(w.ExhaustionDefender));
+                if (w.Endless && w.IsActive) sb.Append(' ').Append(EndlessWord);
+                sb.Append('\n');
                 foreach (var c in w.Claims)
                 {
                     if (c == null || !IsToken(c.Claimant) || !IsToken(c.Settlement) || !IsToken(c.Holder)) continue;
@@ -85,7 +89,7 @@ namespace ScarcityAndSteel.Core.Diplomacy
                 }
 
                 var t = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                if (t[0] == "w" && t.Length == 9)
+                if (t[0] == "w" && (t.Length == 9 || (t.Length == 10 && t[9] == EndlessWord)))
                 {
                     if (!IsToken(t[1]) || !IsToken(t[2]) || !IsToken(t[5]) || string.Equals(t[1], t[2], StringComparison.Ordinal) ||
                         !TryNumber(t[3], out var start) || !TryEnd(t[4], out var end) || (t[6] != "0" && t[6] != "1") ||
@@ -101,6 +105,7 @@ namespace ScarcityAndSteel.Core.Diplomacy
                         ClaimsChosen = t[6] == "1",
                         ExhaustionDeclarer = exDeclarer,
                         ExhaustionDefender = exDefender,
+                        Endless = t.Length == 10 && end < 0,
                     };
                     ledger.Wars.Add(current);
                 }

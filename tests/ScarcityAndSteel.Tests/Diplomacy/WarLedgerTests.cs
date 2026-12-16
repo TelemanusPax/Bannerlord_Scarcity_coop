@@ -56,6 +56,47 @@ namespace ScarcityAndSteel.Tests.Diplomacy
         }
 
         [Fact]
+        public void A_war_without_end_keeps_that_through_the_text()
+        {
+            var ledger = new WarLedger();
+            ledger.Start("empire_w", "empire_s", 1056, "x").Endless = true;
+            ledger.Start("vlandia", "isengard", 720, "x");
+            var text = WarLedgerCodec.Write(ledger, 0);
+            Assert.Contains("endless", text);
+            var read = WarLedgerCodec.Read(text, out _);
+            Assert.True(read.Active("empire_s", "empire_w").Endless);
+            Assert.False(read.Active("isengard", "vlandia").Endless);
+            Assert.Equal(2, read.ActiveCount);
+        }
+
+        [Fact]
+        public void Calradias_text_never_names_a_war_without_end()
+        {
+            Assert.DoesNotContain("endless", WarLedgerCodec.Write(Sample(), 0));
+        }
+
+        [Fact]
+        public void A_war_without_end_that_ended_after_all_is_an_ordinary_ended_war()
+        {
+            var ledger = new WarLedger();
+            var war = ledger.Start("empire_w", "empire_s", 1056, "x");
+            war.Endless = true;
+            ledger.End(war, 2000);
+            Assert.False(war.Endless);
+            Assert.DoesNotContain("endless", WarLedgerCodec.Write(ledger, 0));
+        }
+
+        [Fact]
+        public void An_unknown_tenth_word_is_refused()
+        {
+            var ledger = new WarLedger();
+            ledger.Start("empire_w", "empire_s", 1056, "x").Endless = true;
+            var text = WarLedgerCodec.Write(ledger, 0).Replace("endless", "sometimes");
+            Assert.Null(WarLedgerCodec.Read(text, out var problem));
+            Assert.NotNull(problem);
+        }
+
+        [Fact]
         public void A_war_never_ends_before_it_started()
         {
             var ledger = new WarLedger();

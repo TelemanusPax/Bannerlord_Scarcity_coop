@@ -24,6 +24,20 @@ namespace ScarcityAndSteel.Features.Recruitment
                 return campaign != null && campaign.GameStarted;
             }
         }
+
+        /// <summary>
+        /// The first days of a Middle-earth campaign, in which its own mod still makes the starting armies of its added
+        /// realms and the first recruits of its castles (<see cref="CampaignOpening"/>). Never in the game's own world.
+        /// </summary>
+        public static bool Opening
+        {
+            get
+            {
+                if (!GameWorld.MiddleEarth) return false;
+                var times = Campaign.Current?.Models?.CampaignTimeModel;
+                return times != null && CampaignOpening.Covers(true, (CampaignTime.Now - times.CampaignStartTime).ToDays);
+            }
+        }
     }
 
     /// <summary>
@@ -54,6 +68,12 @@ namespace ScarcityAndSteel.Features.Recruitment
                 return false;
             }
         }
+
+        /// <summary>
+        /// A human player's clan, also on Coop's server, where Clan.PlayerClan belongs to no player (DECISIONS CO21).
+        /// </summary>
+        public static bool IsPlayersClan(Clan clan)
+            => clan != null && ((NetworkRole.HasLocalPlayer && clan == Clan.PlayerClan) || IsHumanPlayer(clan.Leader));
 
         private static Func<Hero, bool> Resolve()
         {

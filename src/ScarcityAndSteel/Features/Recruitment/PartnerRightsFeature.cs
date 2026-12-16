@@ -121,8 +121,12 @@ namespace ScarcityAndSteel.Features.Recruitment
             if (loaded.Count > 0) Log.Info("[" + PartnerRightsFeature.FeatureId + "] " + loaded.Count + " recruiting-rights answer(s) loaded.");
         }
 
-        /// <summary>Towns and villages: the settlements whose notables offer recruits.</summary>
-        internal static bool IsFief(Settlement settlement) => settlement != null && (settlement.IsTown || settlement.IsVillage);
+        /// <summary>
+        /// The settlements whose notables offer recruits: towns and villages, and a castle where it has notables (in
+        /// Middle-earth all do, in the game's own world none).
+        /// </summary>
+        internal static bool IsFief(Settlement settlement)
+            => settlement != null && (settlement.IsTown || settlement.IsVillage || (settlement.IsCastle && settlement.Notables.Count > 0));
 
         /// <summary>The settlement's lord as the rights rules see it: the owner clan's leader.</summary>
         internal static Hero LordOf(Settlement settlement) => settlement?.OwnerClan?.Leader;
@@ -135,7 +139,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             return false;
         }
 
-        /// <summary>The towns and villages <paramref name="hero"/> is lord of, by name.</summary>
+        /// <summary>The places with recruits <paramref name="hero"/> is lord of, by name.</summary>
         internal static List<Settlement> OwnFiefs(Hero hero)
         {
             var result = new List<Settlement>();

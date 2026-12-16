@@ -160,7 +160,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             else
             {
                 var settlement = string.IsNullOrEmpty(request.Key) ? null : Settlement.Find(request.Key);
-                if (!PartnerRights.IsFief(settlement)) return "no town or village '" + request.Key + "'";
+                if (!PartnerRights.IsFief(settlement)) return "no place with recruits '" + request.Key + "'";
                 if (settlement.OwnerClan != clan) return settlement.Name + " doesn't belong to your clan";
                 where = settlement.Name.ToString();
             }

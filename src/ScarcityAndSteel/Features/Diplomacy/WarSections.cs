@@ -88,7 +88,8 @@ namespace ScarcityAndSteel.Features.Diplomacy
             var days = Math.Max(0, (int)stance.WarStartDate.ElapsedDaysUntilNow);
             var label = new TextObject("{=sns_war_with}War with {ENEMY}");
             label.SetTextVariable("ENEMY", enemy.Name);
-            var value = new TextObject("{=sns_war_days}{DAYS} days");
+            var endless = EndlessWars.Between(kingdom, enemy);
+            var value = endless ? new TextObject("{=sns_war_days_endless}{DAYS} days, no peace possible") : new TextObject("{=sns_war_days}{DAYS} days");
             value.SetTextVariable("DAYS", days);
             string tooltip = null;
             if (record != null && record.KnownDeclarer)
@@ -134,13 +135,13 @@ namespace ScarcityAndSteel.Features.Diplomacy
             var label = new TextObject("{=sns_war_exhaustion_of}{KINGDOM} exhaustion");
             label.SetTextVariable("KINGDOM", side.Name);
             var tone = own ? WarPanel.OwnExhaustionTone(value, t) : WarPanel.EnemyExhaustionTone(value, t);
-            content.Meter(label.ToString(), value / WarExhaustion.Max, value.ToString("0"), Breakdown(stats, t), ToTone(tone));
+            content.Meter(label.ToString(), value / WarExhaustion.Max, value.ToString("0"), Breakdown(stats, t, EndlessWars.Between(side, other)), ToTone(tone));
         }
 
-        private static string Breakdown(in WarStats s, WarTuning t)
+        private static string Breakdown(in WarStats s, WarTuning t, bool endless)
         {
             var text = new TextObject(
-                "{=sns_war_exhaustion_breakdown}Towns lost: {TOWNS} (+{TOWNS_E})\nCastles lost: {CASTLES} (+{CASTLES_E})\nVillages looted: {VILLAGES} (+{VILLAGES_E})\nMen lost: {MEN} (+{MEN_E})\nWeeks at war: {WEEKS} (+{WEEKS_E})\nTowns and castles taken: {TAKEN} (-{TAKEN_E})\nPeace is sought from {PEACE_AT}.");
+                "{=sns_war_exhaustion_breakdown}Towns lost: {TOWNS} (+{TOWNS_E})\nCastles lost: {CASTLES} (+{CASTLES_E})\nVillages looted: {VILLAGES} (+{VILLAGES_E})\nMen lost: {MEN} (+{MEN_E})\nWeeks at war: {WEEKS} (+{WEEKS_E})\nTowns and castles taken: {TAKEN} (-{TAKEN_E})\n{PEACE}");
             text.SetTextVariable("TOWNS", s.TownsLost);
             text.SetTextVariable("TOWNS_E", (s.TownsLost * t.TownLost).ToString("0.#"));
             text.SetTextVariable("CASTLES", s.CastlesLost);
@@ -153,7 +154,11 @@ namespace ScarcityAndSteel.Features.Diplomacy
             text.SetTextVariable("WEEKS_E", (s.Days / WarExhaustion.DaysPerWeek * t.PerWeek).ToString("0.#"));
             text.SetTextVariable("TAKEN", s.FortificationsTaken);
             text.SetTextVariable("TAKEN_E", (s.FortificationsTaken * t.FortTaken).ToString("0.#"));
-            text.SetTextVariable("PEACE_AT", t.PeaceAt.ToString("0"));
+            var peace = endless
+                ? new TextObject("{=sns_war_exhaustion_endless}This war can't end in peace, however exhausted a side is.")
+                : new TextObject("{=sns_war_exhaustion_peace}Peace is sought from {PEACE_AT}.");
+            peace.SetTextVariable("PEACE_AT", t.PeaceAt.ToString("0"));
+            text.SetTextVariable("PEACE", peace);
             return text.ToString();
         }
 

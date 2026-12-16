@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using ScarcityAndSteel.Core.Recruitment;
 using ScarcityAndSteel.Core.Settings;
@@ -58,7 +59,11 @@ namespace ScarcityAndSteel.Features.Recruitment
                 Log.Warn("[" + FeatureId + "] the game's recruiting loops are not patched; notables keep vanilla's 6 recruit slots.");
         }
 
-        public override void OnGameEnd(Game game) => _ready = false;
+        public override void OnGameEnd(Game game)
+        {
+            _ready = false;
+            SnsRecruitSlotsVolunteerModel.Forget();
+        }
 
         public override string Describe()
         {
@@ -187,6 +192,25 @@ namespace ScarcityAndSteel.Features.Recruitment
         /// <summary>The game's "use the real relation" value for <c>useValueAsRelation</c>.</summary>
         private const int RealRelation = -101;
 
+        /// <summary>A relation at which the game opens slots to anybody, for asking about a recruit alone.</summary>
+        private const int BestRelation = 100;
+
+        private static readonly CharacterObject[] NoRecruits = new CharacterObject[0];
+
+        private readonly Dictionary<ValueTuple<object, object>, bool> _deserts = new Dictionary<ValueTuple<object, object>, bool>();
+        private readonly CharacterObject[] _alone = new CharacterObject[1];
+        private int _desertsDay = int.MinValue;
+
+        public SnsRecruitSlotsVolunteerModel()
+        {
+            Instance = this;
+        }
+
+        /// <summary>The decorator of the running campaign.</summary>
+        internal static SnsRecruitSlotsVolunteerModel Instance { get; private set; }
+
+        internal static void Forget() => Instance = null;
+
         public override int MaxVolunteerTier => BaseModel.MaxVolunteerTier;
 
         public override CharacterObject GetBasicVolunteer(Hero hero) => BaseModel.GetBasicVolunteer(hero);
@@ -205,7 +229,11 @@ namespace ScarcityAndSteel.Features.Recruitment
                 // which asks with hypothetical relations; the screen's lock (HeroHelper.HeroCanRecruitFromHero) reads
                 // "slot <= max". Either way a whole group opens when vanilla opens its slot.
                 var exclusive = RecruitSlotsAiPatch.InAiRecruiting || useValueAsRelation != RealRelation;
-                return exclusive ? RecruitSlots.ScaleExclusiveMax(max, mult) : RecruitSlots.ScaleInclusiveMax(max, mult);
+                var scaled = exclusive ? RecruitSlots.ScaleExclusiveMax(max, mult) : RecruitSlots.ScaleInclusiveMax(max, mult);
+                if (!GameWorld.MiddleEarth || scaled < 0) return scaled;
+                var end = exclusive ? scaled : scaled + 1;
+                var open = EndBeforeDeserters(buyerHero, sellerHero, slots, end);
+                return open >= end ? scaled : exclusive ? open : open - 1;
             }
             catch (Exception ex)
             {
@@ -225,12 +253,58 @@ namespace ScarcityAndSteel.Features.Recruitment
                 var slotCount = RecruitSlots.VanillaSlots * mult;
                 // Garrison auto-recruitment reads VolunteerTypes[i] for every i < max without a length check.
                 if (slots.Length < slotCount) return Math.Min(max, slots.Length);
-                return Math.Min(RecruitSlots.ScaleExclusiveMax(max, mult), slotCount);
+                var scaled = Math.Min(RecruitSlots.ScaleExclusiveMax(max, mult), slotCount);
+                return GameWorld.MiddleEarth ? EndBeforeDeserters(settlement, sellerHero, slots, scaled) : scaled;
             }
             catch (Exception ex)
             {
                 Log.Error(RecruitSlotsFeature.FeatureId, ex, "MaximumIndexGarrisonCanRecruitFromHero");
                 return max;
+            }
+        }
+
+        /// <summary>
+        /// Middle-earth: how many of a notable's first <paramref name="end"/> slots a buyer may go through (a hero, or a
+        /// settlement for its garrison). Tales from the Age of Men lets nobody reach past the first recruit whose people
+        /// would desert his side, and compares that recruit's slot with the game's 6; here it is compared with the slots in
+        /// force. Its own model says who would desert: it is asked about a notable who offers only that recruit.
+        /// </summary>
+        internal int EndBeforeDeserters(object buyer, Hero seller, CharacterObject[] slots, int end)
+            => buyer == null || end <= 0 ? end : RecruitSlots.FirstRefused(slots, end, troop => WouldDesert(buyer, seller, troop));
+
+        /// <summary>The answer depends on the buyer's side and the recruit's people; it is kept for the campaign day.</summary>
+        private bool WouldDesert(object buyer, Hero seller, CharacterObject troop)
+        {
+            var day = (int)CampaignTime.Now.ToDays;
+            if (day != _desertsDay)
+            {
+                _deserts.Clear();
+                _desertsDay = day;
+            }
+
+            var key = new ValueTuple<object, object>(buyer, troop.Culture);
+            if (_deserts.TryGetValue(key, out var known)) return known;
+            var without = MaxWhenOffering(buyer, seller, NoRecruits);
+            if (without <= 0) return false; // closed to this buyer for another reason, so this says nothing about the recruit
+            _alone[0] = troop;
+            var refused = MaxWhenOffering(buyer, seller, _alone) < without;
+            _deserts[key] = refused;
+            return refused;
+        }
+
+        private int MaxWhenOffering(object buyer, Hero seller, CharacterObject[] offer)
+        {
+            var slots = seller.VolunteerTypes;
+            seller.VolunteerTypes = offer;
+            try
+            {
+                return buyer is Settlement garrison
+                    ? BaseModel.MaximumIndexGarrisonCanRecruitFromHero(garrison, seller)
+                    : BaseModel.MaximumIndexHeroCanRecruitFromHero((Hero)buyer, seller, BestRelation);
+            }
+            finally
+            {
+                seller.VolunteerTypes = slots;
             }
         }
 

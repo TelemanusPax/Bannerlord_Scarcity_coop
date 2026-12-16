@@ -29,7 +29,8 @@ namespace ScarcityAndSteel.Features.Recruitment
     /// <item>the troops a kingdom gives a new vassal (VassalRewardsModel, every machine).</item>
     /// </list>
     /// Lords still take troops from their own garrisons (vanilla GarrisonTroopsCampaignBehavior). Bandits, deserters,
-    /// caravans, villagers, militia and patrol parties are untouched.
+    /// caravans, villagers, militia and patrol parties are untouched. In Middle-earth the starting armies include those its
+    /// added realms raise on the first day (<see cref="CampaignState.Opening"/>).
     /// </summary>
     public sealed class NoSpawnFeature : Feature
     {
@@ -81,7 +82,7 @@ namespace ScarcityAndSteel.Features.Recruitment
             try
             {
                 // IsLordParty is set by MobileParty.CreateParty before the party component initialises the roster.
-                if (party != null && party.IsLordParty && NoSpawnFeature.Active)
+                if (party != null && party.IsLordParty && NoSpawnFeature.Active && !StartingArmy(party))
                 {
                     Log.Debug("[" + NoSpawnFeature.FeatureId + "] no template troops for " + party.Name);
                     return TroopRoster.CreateDummyTroopRoster();
@@ -93,6 +94,13 @@ namespace ScarcityAndSteel.Features.Recruitment
             }
             return BaseModel.FindAppropriateInitialRosterForMobileParty(party, partyTemplate);
         }
+
+        /// <summary>
+        /// Middle-earth's added realms raise their lords' starting armies on the campaign's first day instead of while it is
+        /// created (DECISIONS ME6). A player's own clan never gets troops for nothing.
+        /// </summary>
+        private static bool StartingArmy(MobileParty party)
+            => CampaignState.Opening && !PlayerHeroes.IsPlayersClan(party.LordPartyComponent?.Owner?.Clan ?? party.ActualClan);
     }
 
     /// <summary>Garrisons no longer grow for free (rebel clans' +2/day, issue effects); losses stay vanilla.</summary>

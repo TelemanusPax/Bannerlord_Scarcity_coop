@@ -251,7 +251,8 @@ namespace ScarcityAndSteel.Features.Recruitment
     /// <summary>
     /// AI settlement scoring (<c>AiVisitSettlementBehavior.GetApproximateVolunteersCanBeRecruitedDataFromSettlement</c>):
     /// vanilla counts the recruits in each notable's first 4 slots (2 in another realm) and their average wage; the
-    /// window now covers the same groups of slots. Runs before the rights postfix, which zeroes it without rights.
+    /// window now covers the same groups of slots, in Middle-earth up to the first recruit who would desert that lord.
+    /// Runs before the rights postfix, which zeroes it without rights.
     /// </summary>
     [HarmonyPatch(typeof(AiVisitSettlementBehavior), "GetApproximateVolunteersCanBeRecruitedDataFromSettlement")]
     internal static class RecruitSlotsAiVisitPatch
@@ -271,6 +272,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                 var slotCount = RecruitSlots.VanillaSlots * mult;
                 var vanillaWindow = hero.MapFaction == settlement.MapFaction ? OwnRealmWindow : OtherRealmWindow;
                 var window = RecruitSlots.ScaleWindow(vanillaWindow, mult);
+                var model = GameWorld.MiddleEarth ? SnsRecruitSlotsVolunteerModel.Instance : null;
                 var count = 0;
                 var wageSum = 0;
                 foreach (var notable in settlement.Notables)
@@ -280,6 +282,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                     if (slots == null) continue;
                     // A notable whose slots weren't enlarged yet counts as in vanilla (as the volunteer model treats him).
                     var end = slots.Length >= slotCount ? window : Math.Min(vanillaWindow, slots.Length);
+                    if (model != null) end = model.EndBeforeDeserters(hero, notable, slots, end);
                     for (var i = 0; i < end; i++)
                     {
                         var troop = slots[i];
