@@ -173,10 +173,10 @@ namespace ScarcityAndSteel.Features.Skills
         }
 
         /// <summary>
-        /// Awarded XP: into the pool, or without one (skills.pool off, as in Middle-earth, where TAOM's careers take its
-        /// place) into the skills the way the game adds XP, so it raises levels at once, counts for the character's level
-        /// and follows attributes and focus points. <paramref name="xp"/> is the final amount: the XP multipliers, which
-        /// are for XP a hero earns by using a skill, are taken out again. Authority only; returns the XP given.
+        /// Awarded XP: into the pool, or without one (skills.pool off) into the skills the way the game adds XP, so it
+        /// raises levels at once, counts for the character's level and follows attributes and focus points.
+        /// <paramref name="xp"/> is the final amount: the XP multipliers, which are for XP a hero earns by using a skill,
+        /// are taken out again. Authority only; returns the XP given.
         /// </summary>
         public static long Give(Hero hero, long xp)
         {

@@ -264,6 +264,8 @@ namespace ScarcityAndSteel.Core.Tactics
             Press("dolguldur_host", 1.0),
             Shock("gundabad_host", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.6),
             Shock("goblin_swarm", InfantryOrder.Advance, CavalryOrder.Flank, CavalryOrder.Charge, 0.5),
+            Shock("bluecraig_swarm", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.5),
+            Shock("mistymountains_swarm", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.5),
             Shock("dunland_warband", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.5),
             Shock("rhudaur_hillmen", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.6),
             Shock("harad_riders", InfantryOrder.Hold, CavalryOrder.Flank, CavalryOrder.RepeatedCharge, 0.8),
@@ -271,6 +273,9 @@ namespace ScarcityAndSteel.Core.Tactics
             Combined("shaghana_host", 1.0),
             Press("rhun_dragons", 1.0),
             Swarm("rhun_wainriders", CavalryOrder.Flank, 0.9),
+            Shock("khand_variags", InfantryOrder.Hold, CavalryOrder.Reserve, CavalryOrder.RepeatedCharge, 0.9),
+            Shock("khand_cataphracts", InfantryOrder.Hold, CavalryOrder.Flank, CavalryOrder.RepeatedCharge, 0.8),
+            Combined("abanissa_host", 1.0),
             Shock("umbar_corsairs", InfantryOrder.Advance, CavalryOrder.Reserve, CavalryOrder.Charge, 0.6)
         };
 

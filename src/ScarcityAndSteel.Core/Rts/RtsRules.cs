@@ -22,15 +22,21 @@ namespace ScarcityAndSteel.Core.Rts
         /// runs leave the RTS code out; and Coop's server process has no player in its battles.
         /// </summary>
         /// <param name="standaloneModule">The id of an enabled standalone RTS module, or null.</param>
-        public static Parts Decide(bool cameraSetting, bool commandSetting, bool measuring, bool coopServerProcess, string standaloneModule)
+        /// <param name="middleEarth">
+        /// With Tales from the Age of Men the two go together: without the camera, TAOM's own (the Seat of Seeing) and its orders
+        /// (the Marshal's Word) come back, and they use the same keys as the command system.
+        /// </param>
+        public static Parts Decide(bool cameraSetting, bool commandSetting, bool measuring, bool coopServerProcess, string standaloneModule,
+            bool middleEarth = false)
         {
             string reason = null;
             if (!string.IsNullOrEmpty(standaloneModule)) reason = "the standalone module " + standaloneModule + " is enabled";
             else if (measuring) reason = "measurement run";
             else if (coopServerProcess) reason = "Coop server process";
-            return reason != null
-                ? new Parts { Reason = reason }
-                : new Parts { Camera = cameraSetting, Command = commandSetting };
+            if (reason != null) return new Parts { Reason = reason };
+            if (middleEarth && !cameraSetting && commandSetting)
+                return new Parts { Reason = "without the camera the battle is seen and led with TAOM's Seat of Seeing and Marshal's Word" };
+            return new Parts { Camera = cameraSetting, Command = commandSetting };
         }
 
         /// <summary>
@@ -54,8 +60,9 @@ namespace ScarcityAndSteel.Core.Rts
 
         /// <summary>
         /// Whether the free camera and taking over troops are available in a mission (DECISIONS RT3): in a co-op session
-        /// only in battles, as towns, villages and arenas are locations Coop shares between the players.
+        /// only in battles, as towns, villages and arenas are locations Coop shares between the players. Not in a battle whose
+        /// own rules need the camera or its keys (TAOM's Long Defeat and Fords of War).
         /// </summary>
-        public static bool FeaturesAllowed(bool coopActive, bool battle) => !coopActive || battle;
+        public static bool FeaturesAllowed(bool coopActive, bool battle, bool ownCamera = false) => !ownCamera && (!coopActive || battle);
     }
 }

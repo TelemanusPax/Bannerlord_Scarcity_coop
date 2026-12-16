@@ -25,7 +25,8 @@ namespace ScarcityAndSteel.Features.Skills
     ///    since buying levels in the window can raise it again);
     ///  * the character window key (C unless rebound) closes it again;
     ///  * "Classic view" closes it and opens the game's own character screen for the same hero (attributes, focus,
-    ///    perks the vanilla way; in co-op Coop sends that screen's changes to the host).
+    ///    perks the vanilla way; in co-op Coop sends that screen's changes to the host);
+    ///  * "Career" (Middle-earth) closes it and opens TAOM's career screen (<see cref="TaomCareer"/>).
     /// Purely local UI.
     /// </summary>
     internal static class SkillTreeScreen
@@ -89,6 +90,17 @@ namespace ScarcityAndSteel.Features.Skills
             if (!CanOpenClassic) return;
             OverlayHost.Close();
             ModScreens.Defer(() => PushClassic(hero));
+        }
+
+        /// <summary>TAOM's career screen can be opened from the window (Middle-earth only).</summary>
+        public static bool CanOpenCareer => CanOpenClassic && TaomCareer.Available;
+
+        /// <summary>"Career": TAOM's screen for the player's career, opened on the next frame.</summary>
+        public static void OpenCareer()
+        {
+            if (!CanOpenCareer) return;
+            OverlayHost.Close();
+            ModScreens.Defer(TaomCareer.Open);
         }
 
         /// <summary>

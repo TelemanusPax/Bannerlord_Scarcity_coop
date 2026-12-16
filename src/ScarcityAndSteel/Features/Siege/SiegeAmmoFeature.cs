@@ -83,7 +83,7 @@ namespace ScarcityAndSteel.Features.Siege
             try
             {
                 var mission = Mission;
-                _active = mission != null && mission.IsSiegeBattle && Settings.On(K.SiegeAmmo);
+                _active = mission != null && mission.IsSiegeBattle && Settings.On(K.SiegeAmmo) && !TaomBattles.Staged;
                 if (!_active) return;
                 _wallLevel = SiegeAmmo.WallLevel(mission.SceneLevels);
                 _multiplier = SiegeAmmo.Multiplier(_wallLevel, Settings.Double(K.SiegeAmmoLevel1), Settings.Double(K.SiegeAmmoLevel3));

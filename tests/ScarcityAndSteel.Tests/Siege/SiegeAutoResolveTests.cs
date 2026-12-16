@@ -80,6 +80,15 @@ namespace ScarcityAndSteel.Tests.Siege
             Assert.Equal(1.0, SiegeBalance.ContextFactor(-2, 0, 0, 0, 0, 0), 9); // non-positive power: left alone
         }
 
+        [Fact]
+        public void The_correction_follows_the_worlds_own_exponent()
+        {
+            // TAOM counts quality with 0.5 where the game counts with 0.7; the correction has to undo that same number.
+            var vanilla = Math.Pow(1.3 / 0.8, 0.5);
+            var corrected = vanilla * SiegeBalance.ContextFactor(0, 0.3, 0.05, 0, -0.2, 0.05, 0.5);
+            Assert.Equal(1.0, corrected, 9);
+        }
+
         [Theory]
         [InlineData(20, 2.0)] // castle-sized
         [InlineData(60, 2.0)]

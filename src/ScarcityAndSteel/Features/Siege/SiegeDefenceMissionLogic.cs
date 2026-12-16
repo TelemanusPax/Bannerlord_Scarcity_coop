@@ -47,10 +47,13 @@ namespace ScarcityAndSteel.Features.Siege
             base.OnRemoveBehavior();
         }
 
-        /// <summary>True while <paramref name="mission"/> is a siege assault: the walls, or the lord's hall after them.</summary>
+        /// <summary>
+        /// True while <paramref name="mission"/> is a siege assault: the walls, or the lord's hall after them. Not in the
+        /// battles TAOM stages itself, whose defenders have the strength it gave them.
+        /// </summary>
         internal static bool IsAssault(Mission mission)
         {
-            if (mission == null) return false;
+            if (mission == null || TaomBattles.Staged) return false;
             if (mission.IsSiegeBattle) return true;
             var current = _current;
             return current != null && current._lordsHall && current.Mission == mission;

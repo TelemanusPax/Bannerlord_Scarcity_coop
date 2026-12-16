@@ -28,6 +28,7 @@ namespace ScarcityAndSteel.Features.Siege
     {
         private static AccessTools.FieldRef<MapEventSide, float> _leaderModifier;
         private static bool _leaderModifierLookedUp;
+        private static double? _exponent;
 
         private static bool Applies(MapEvent mapEvent)
         {
@@ -111,8 +112,32 @@ namespace ScarcityAndSteel.Features.Siege
             if (strikerNow == strikerShared && struckNow == struckShared) return 1;
 
             return SiegeBalance.ContextFactor(LeaderModifier(strikerParty), strikerNow, strikerShared, LeaderModifier(struckParty), struckNow,
-                struckShared);
+                struckShared, HitPowerExponent);
         }
+
+        /// <summary>
+        /// How much the better troop's power counts in a simulated hit: the game's number, or the one of TAOM's own model,
+        /// where quality counts less (0.5 in v2.0.42.3, from its settings file; read by name).
+        /// </summary>
+        private static double HitPowerExponent
+        {
+            get
+            {
+                if (!GameWorld.MiddleEarth) return SiegeBalance.HitPowerExponent;
+                if (_exponent == null)
+                {
+                    var value = TaomMethods.OfModel<float>(Campaign.Current?.Models?.CombatSimulationModel,
+                        "TAOM.Features.BattleBalance.Models.TaomCombatSimulationModel", "PowerRatioExponent",
+                        "simulated sieges count on the game's value of better troops");
+                    _exponent = value > 0f && value <= 2f ? value : SiegeBalance.HitPowerExponent;
+                }
+
+                return _exponent.Value;
+            }
+        }
+
+        /// <summary>A new campaign reads the number again.</summary>
+        internal static void Forget() => _exponent = null;
 
         /// <summary>The side's cached leader modifier (a private field the game's SimulateHit reads too); 0 if unreadable.</summary>
         private static float LeaderModifier(PartyBase party)

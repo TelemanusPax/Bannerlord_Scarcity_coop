@@ -4,7 +4,7 @@ namespace ScarcityAndSteel.Core.Army
     {
         /// <summary>
         /// The peoples of Tales from the Age of Men, by the culture ids its data gives them: it keeps some of the game's own,
-        /// so Dunland is "empire", Rohan "vlandia", Dale "sturgia", Harad "aserai" and Rhun "khuzait". The shares follow each
+        /// so Dunland is "empire", Rohan "vlandia", Dale "sturgia", Harad "aserai", Rhun "khuzait" and Khand "battania". The shares follow each
         /// people's soldiers: how many of them fight on foot, with bows or crossbows, and mounted (DECISIONS ME5).
         /// </summary>
         private static readonly ArmyTemplate[] MiddleEarth =
@@ -66,6 +66,10 @@ namespace ScarcityAndSteel.Core.Army
                 "The foot advances and engages early; the wolf riders break in together where the line thins."),
             new ArmyTemplate("goblin_swarm", "goblin", "Goblin Swarm", 60, 25, 0, 15, 0,
                 "Everything goes forward early and tries to swamp the enemy."),
+            new ArmyTemplate("bluecraig_swarm", "bluecraig", "Goblins of Blue Craig", 80, 20, 0, 0, 0,
+                "The goblins go forward early under a few hunters' arrows and try to swamp the enemy."),
+            new ArmyTemplate("mistymountains_swarm", "mistymountainorcs", "Orcs of the Misty Mountains", 75, 25, 0, 0, 0,
+                "The mass goes forward early under its archers' arrows and tries to swamp the enemy."),
             new ArmyTemplate("dunland_warband", "empire", "Dunlending Warband", 70, 15, 0, 10, 5,
                 "Javelins at close range and an early charge of the whole warband."),
             new ArmyTemplate("rhudaur_hillmen", "rhudaur", "Hillmen of Rhudaur", 70, 25, 0, 5, 0,
@@ -80,6 +84,12 @@ namespace ScarcityAndSteel.Core.Army
                 "A closed advance of shields and long spears with archers behind; riders guard the flanks."),
             new ArmyTemplate("rhun_wainriders", "khuzait", "Wainriders", 20, 15, 0, 40, 25,
                 "Mounted archers harass from every side; the riders charge the flanks when the enemy is spread out."),
+            new ArmyTemplate("khand_variags", "battania", "Variags of Khand", 35, 30, 0, 35, 0,
+                "Heavy foot holds with bowmen behind; the cataphracts wait for a weak spot and charge it as one."),
+            new ArmyTemplate("khand_cataphracts", "battania", "Cataphracts of Khand", 20, 20, 0, 60, 0,
+                "Armoured riders charge flanks and rear again and again while foot and bowmen hold the middle."),
+            new ArmyTemplate("abanissa_host", "abanissa", "Host of Abanissa", 40, 30, 0, 30, 0,
+                "Spears in the centre with archers behind; riders on both flanks use every opening."),
             new ArmyTemplate("umbar_corsairs", "umbar", "Corsairs of Umbar", 70, 25, 0, 5, 0,
                 "The corsairs go forward under their archers' arrows and charge early.")
         };

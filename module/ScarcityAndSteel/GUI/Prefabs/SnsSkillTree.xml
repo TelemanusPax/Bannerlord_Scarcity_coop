@@ -295,12 +295,17 @@
             </BrushWidget>
 
             <!-- Status line (results, the host's answers) and buttons -->
-            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" VerticalAlignment="Bottom" MarginBottom="10" MarginLeft="30" MarginRight="610" Brush="Sns.Tree.Status.Text" Text="@StatusText" />
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" VerticalAlignment="Bottom" MarginBottom="10" MarginLeft="30" MarginRight="750" Brush="Sns.Tree.Status.Text" Text="@StatusText" />
             <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="44" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="24" MarginBottom="10" StackLayout.LayoutMethod="HorizontalLeftToRight">
               <Children>
                 <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="230" SuggestedHeight="44" MarginRight="10" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteAutoSpend" IsEnabled="@CanAutoSpend">
                   <Children>
                     <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="Spend automatically" />
+                  </Children>
+                </ButtonWidget>
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="130" SuggestedHeight="44" MarginRight="10" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteCareer" IsVisible="@ShowCareer">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="Career" />
                   </Children>
                 </ButtonWidget>
                 <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="170" SuggestedHeight="44" MarginRight="10" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteClassic" IsEnabled="@CanClassic">

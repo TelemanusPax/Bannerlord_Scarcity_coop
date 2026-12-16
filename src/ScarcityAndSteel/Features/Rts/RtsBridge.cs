@@ -38,14 +38,14 @@ namespace ScarcityAndSteel.Features.Rts
             RtsHost.CampaignChangesAllowed = () => RtsRules.CampaignChangesAllowed(NetworkRole.CoopActive);
             // Coop's puppets (the agents another player's machine runs) have no controller on this machine.
             RtsHost.CanControl = agent => RtsRules.CanTakeControl(NetworkRole.CoopActive, agent.Controller == AgentControllerType.None);
-            RtsHost.FeaturesAllowed = mission => RtsRules.FeaturesAllowed(NetworkRole.CoopActive, IsBattle(mission));
+            RtsHost.FeaturesAllowed = mission => RtsRules.FeaturesAllowed(NetworkRole.CoopActive, IsBattle(mission), TaomBattles.OwnCamera);
             RtsHost.CoopLoaded = NetworkRole.CoopEnabled;
 
             var standalone = LoadedStandaloneModule();
             var values = SettingsService.LocalDefaults;
             // The vanilla baseline (DevFlags.Vanilla) and /sns_rts_off measure battles without the RTS code.
             var parts = RtsRules.Decide(values.GetBool(K.RtsCamera), values.GetBool(K.RtsCommand),
-                DevFlags.Vanilla || DevFlags.Has("/sns_rts_off"), NetworkRole.LaunchedAsServer, standalone);
+                DevFlags.Vanilla || DevFlags.Has("/sns_rts_off"), NetworkRole.LaunchedAsServer, standalone, GameWorld.MiddleEarth);
             RtsHost.Suppressed = standalone != null;
             RtsHost.CameraOn = parts.Camera;
             RtsHost.CommandOn = parts.Command;

@@ -27,7 +27,8 @@ namespace ScarcityAndSteel.Features.Cavalry
             var damage = BaseModel.ApplyGeneralDamageModifiers(in attackInformation, in collisionData, baseDamage);
             try
             {
-                if (!attackInformation.IsVictimAgentMount || !Settings.On(K.CavHorseDamage)) return damage;
+                if (!attackInformation.IsVictimAgentMount || !Settings.On(K.CavHorseDamage) || !IsHorse(attackInformation.VictimAgent))
+                    return damage;
                 var weapon = attackInformation.AttackerWeapon;
                 if (weapon.IsEmpty) return damage;
                 var usage = weapon.CurrentUsageItem;
@@ -52,6 +53,17 @@ namespace ScarcityAndSteel.Features.Cavalry
                 Log.Error(CavalryIds.Combat, ex, "horse damage");
                 return damage;
             }
+        }
+
+        /// <summary>
+        /// A horse, a camel or a mule. TAOM's wargs, spiders, rams, elk and elephants have health of their own, made for the
+        /// game's damage (DECISIONS ME11).
+        /// </summary>
+        private static bool IsHorse(Agent mount)
+        {
+            if (!GameWorld.MiddleEarth) return true;
+            var id = mount?.Monster?.StringId;
+            return id == "horse" || id == "horse_2" || id == "camel" || id == "mule";
         }
 
         // ---- Knockdown, push-back, weight and speed --------------------------------------------------------------

@@ -23,6 +23,8 @@ namespace ScarcityAndSteel.Features.Siege
             starter.AddModel(new SiegeSimulationModel());
         }
 
+        public override void OnGameEnd(Game game) => SiegeSimulationModel.Forget();
+
         public override string Describe()
         {
             return "siege auto-resolve " + (Enabled ? "on" : "off") + ": 1 defender = " +

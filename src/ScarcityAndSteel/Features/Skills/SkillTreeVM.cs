@@ -83,6 +83,7 @@ namespace ScarcityAndSteel.Features.Skills
         private bool _canCycle;
         private bool _canAutoSpend;
         private bool _canClassic;
+        private bool _showCareer;
         private string _skillId;
         private string _skillNameText;
         private string _skillInfoText;
@@ -189,7 +190,7 @@ namespace ScarcityAndSteel.Features.Skills
                 HeroInfoText = string.Empty;
                 PoolText = "-";
                 NoteText = "There is no hero to show.";
-                CanAutoSpend = CanClassic = ShowBuy = false;
+                CanAutoSpend = CanClassic = ShowCareer = ShowBuy = false;
                 ReplaceCanvas(null);
                 _signature = 0;
                 return;
@@ -213,6 +214,7 @@ namespace ScarcityAndSteel.Features.Skills
             NoteText = Note(poolOn, canBuy || waiting, buyReason, canPick || waiting, pickReason);
             CanAutoSpend = canBuy && poolOn;
             CanClassic = SkillTreeScreen.CanOpenClassic;
+            ShowCareer = SkillTreeScreen.CanOpenCareer;
 
             for (var i = 0; i < _entries.Count; i++)
             {
@@ -667,6 +669,8 @@ namespace ScarcityAndSteel.Features.Skills
 
         public void ExecuteClassic() => SkillTreeScreen.OpenClassic(CurrentHero);
 
+        public void ExecuteCareer() => SkillTreeScreen.OpenCareer();
+
         public void ExecuteClose() => OverlayHost.Close();
 
         public override void OnFinalize()
@@ -795,6 +799,19 @@ namespace ScarcityAndSteel.Features.Skills
                 if (value == _canClassic) return;
                 _canClassic = value;
                 OnPropertyChangedWithValue(value, nameof(CanClassic));
+            }
+        }
+
+        /// <summary>The Career button: only with Tales from the Age of Men.</summary>
+        [DataSourceProperty]
+        public bool ShowCareer
+        {
+            get => _showCareer;
+            set
+            {
+                if (value == _showCareer) return;
+                _showCareer = value;
+                OnPropertyChangedWithValue(value, nameof(ShowCareer));
             }
         }
 

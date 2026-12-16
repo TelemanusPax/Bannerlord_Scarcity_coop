@@ -25,6 +25,23 @@ namespace ScarcityAndSteel.Tests.Rts
             Assert.False(cameraOnly.Command);
         }
 
+        [Fact]
+        public void In_Middle_earth_the_commands_go_with_the_camera()
+        {
+            var both = RtsRules.Decide(true, true, false, false, null, true);
+            Assert.True(both.Camera);
+            Assert.True(both.Command);
+
+            // Without the camera TAOM's own orders come back, on the same keys.
+            var commandOnly = RtsRules.Decide(false, true, false, false, null, true);
+            Assert.False(commandOnly.Camera);
+            Assert.False(commandOnly.Command);
+            Assert.Contains("Seat of Seeing", commandOnly.Reason);
+
+            Assert.True(RtsRules.Decide(true, false, false, false, null, true).Camera);
+            Assert.Null(RtsRules.Decide(false, false, false, false, null, true).Reason);
+        }
+
         [Theory]
         [InlineData(false, false, "RTSCamera", "standalone module RTSCamera")]
         [InlineData(true, false, null, "measurement run")]
@@ -63,6 +80,8 @@ namespace ScarcityAndSteel.Tests.Rts
             Assert.True(RtsRules.FeaturesAllowed(false, true));
             Assert.True(RtsRules.FeaturesAllowed(true, true));
             Assert.False(RtsRules.FeaturesAllowed(true, false));
+            Assert.False(RtsRules.FeaturesAllowed(false, true, true)); // a battle that uses the camera or its keys itself
+            Assert.False(RtsRules.FeaturesAllowed(true, true, true));
         }
 
         [Fact]

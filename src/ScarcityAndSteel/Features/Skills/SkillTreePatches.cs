@@ -41,7 +41,7 @@ namespace ScarcityAndSteel.Features.Skills
     /// The character button's alert on a character level-up exists to say "attribute and focus points to spend".
     /// With the flat learning rate those points do nothing, so the level-up no longer raises it
     /// (skills.tree.hide_level_up_alert). The game's other reason for the alert, perks ready to pick
-    /// (OnHeroGainedSkill), is untouched.
+    /// (OnHeroGainedSkill), is untouched, and so is a level that brings career points in Middle-earth.
     /// The game's method only sets the alert flag (<c>_isCharacterNotificationActive</c>) for the main hero, and Coop
     /// adds a postfix to it, so the original always runs (DECISIONS CO rule: no prefix of ours may skip a method Coop
     /// patches): the prefix remembers the flag and the postfix puts it back.
@@ -58,7 +58,7 @@ namespace ScarcityAndSteel.Features.Skills
             try
             {
                 if (__instance != null && Settings.On(K.SkillsTreeHideLevelUpAlert) && hero != null && hero == Hero.MainHero
-                    && SnsCharacterDevelopmentModel.FlatLearningFor(hero))
+                    && SnsCharacterDevelopmentModel.FlatLearningFor(hero) && !TaomCareer.GivesPointsAt(hero.Level))
                     __state = AlertFlag(__instance);
             }
             catch (Exception ex)

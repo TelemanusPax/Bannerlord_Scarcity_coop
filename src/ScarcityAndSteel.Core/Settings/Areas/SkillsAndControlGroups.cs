@@ -55,7 +55,7 @@ namespace ScarcityAndSteel.Core.Settings
             Bool(a, K.SkillsPoolReminder, true, "Daily reminder of unspent XP",
                 "Once a day, tells you when your own pool can buy a level and how to open the skill tree (single-player, and co-op players who spend their pool by hand).");
             Bool(a, K.SkillsTreeReplaceCharacterScreen, true, "Skill tree replaces the character screen",
-                "The character screen (C key and the character button on the campaign map, also when switching over from another screen) opens the skill tree instead; its Classic view button still opens the game's own screen. Inside scenes (towns, battles) the game's screen stays.");
+                "The character screen (C key and the character button on the campaign map, also when switching over from another screen) opens the skill tree instead; its Classic view button still opens the game's own screen. In Middle-earth its Career button opens your career in Tales from the Age of Men. Inside scenes (towns, battles) the game's screen stays.");
             Bool(a, K.SkillsTreeHideLevelUpAlert, true, "No level-up alert",
                 "Character level-ups no longer light up the character button: their attribute and focus points do nothing with the skill tree. New perks to pick still do.");
             Int(a, K.SkillsTreeMilestoneStep, 250, 50, 1000, "Mastery milestone spacing",
@@ -65,7 +65,7 @@ namespace ScarcityAndSteel.Core.Settings
             Int(a, K.SkillsTreeSecondPerkPercent, 10, 0, 100, "Price of the second perk (%)",
                 "The second perk of a tier costs this percentage of the XP a skill needs from level 0 to the tier's level, at least 1 XP: at 10%, 635 XP for a tier at 25 and 385,110 XP for one at 275. Taken from the hero's pool, the perk's own skill first; no skill loses a level.");
             Bool(a, K.SkillsAwards, true, "Skill XP for victories",
-                "Winning battles (field battles, sieges, raids, hideouts), tournaments and quests puts skill XP into the pool of the player clan's heroes who took part. Needs the skill XP pool.");
+                "Winning battles (field battles, sieges, raids, hideouts), tournaments and quests puts skill XP into the pool of the player clan's heroes who took part. Without the skill XP pool it goes straight into their skills.");
             Float(a, K.SkillsAwardXpPerStrength, 400, 0, 5000, "XP per enemy strength",
                 "Battle award for every hero of yours in the winning parties: the strength of the enemies defeated (the game's own troop power of every enemy killed or wounded, a tenth of it for those who fled: a recruit about 0.7, a tier-3 soldier 1.3, a tier-6 elite 2.6, lords more) times this. Beating a party of about 50 ordinary troops gives roughly 15,000 to 25,000 XP: a few levels in a skill around 100. Not multiplied by the XP multiplier.");
             Int(a, K.SkillsAwardTournamentXp, 6000, 0, 1000000, "Tournament win XP",

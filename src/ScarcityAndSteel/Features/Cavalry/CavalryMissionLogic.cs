@@ -230,8 +230,10 @@ namespace ScarcityAndSteel.Features.Cavalry
                 var open = mission.IsFieldBattle || mission.IsSallyOutBattle;
                 _steered = 0;
                 var teams = mission.Teams;
+                var taomLeads = TaomBattles.SmartCavalry;
                 for (var ti = 0; ti < teams.Count; ti++)
                 {
+                    if (taomLeads && teams[ti] == mission.PlayerTeam) continue;
                     var formations = teams[ti].FormationsIncludingSpecialAndEmpty;
                     for (var fi = 0; fi < formations.Count; fi++)
                     {

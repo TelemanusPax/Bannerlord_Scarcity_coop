@@ -33,7 +33,7 @@ namespace ScarcityAndSteel.Tests.Army
             {
                 "gondor", "vlandia", "sturgia", "erebor", "eredluin", "lindon", "rivendell", "lothlorien", "mirkwood", "dorwinion", "anduinvale",
                 "angaladh", "arthedain", "cardolan", "southrhovanion", "mordor", "isengard", "dolguldur", "gundabad", "goblin", "empire", "rhudaur",
-                "aserai", "shaghana", "khuzait", "umbar"
+                "aserai", "shaghana", "khuzait", "umbar", "battania", "abanissa", "bluecraig", "mistymountainorcs"
             };
             var counts = ArmyTemplates.Of(Edition.MiddleEarth).GroupBy(t => t.CultureId).ToDictionary(g => g.Key, g => g.Count());
             Assert.Equal(peoples.OrderBy(p => p), counts.Keys.OrderBy(p => p));

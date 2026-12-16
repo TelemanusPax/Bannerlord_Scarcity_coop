@@ -42,6 +42,31 @@ namespace ScarcityAndSteel.Infrastructure
             return null;
         }
 
+        /// <summary>
+        /// A property of TAOM's model under this mod's ones in the game's chain of models; the type's default, with a line
+        /// in the log, when the model or the property isn't there.
+        /// </summary>
+        internal static T OfModel<T>(object top, string type, string property, string without)
+        {
+            try
+            {
+                for (var model = top; model != null; model = AccessTools.PropertyGetter(model.GetType(), "BaseModel")?.Invoke(model, null))
+                {
+                    if (model.GetType().FullName != type) continue;
+                    var getter = AccessTools.PropertyGetter(model.GetType(), property);
+                    if (getter != null && getter.ReturnType == typeof(T)) return (T)getter.Invoke(model, null);
+                    break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("world", ex, "reading " + type + "." + property);
+            }
+
+            Missing(type, property, without);
+            return default(T);
+        }
+
         private static void Missing(string type, string member, string without)
             => Log.Warn("[world] Tales from the Age of Men's " + type.Substring(type.LastIndexOf('.') + 1) + "." + member +
                         " was not found (another version?): " + without + ".");

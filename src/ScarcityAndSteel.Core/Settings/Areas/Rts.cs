@@ -138,7 +138,7 @@ namespace ScarcityAndSteel.Core.Settings
             const string a = AreaNames.RtsCamera;
             var keys = RtsKeys.Labels;
             Bool(a, K.RtsCamera, true, "RTS camera",
-                "RTS Camera by Li Zhenhuan, built into the mod: a free camera to watch and command the battle from above, taking over any of your troops, and commanding on after your character falls. Off: none of it loads." + Restart + Personal);
+                "RTS Camera by Li Zhenhuan, built into the mod: a free camera to watch and command the battle from above, taking over any of your troops, and commanding on after your character falls. Off: none of it loads. In Middle-earth it stands in for the Seat of Seeing (Q) and the Marshal's Word of Tales from the Age of Men, which come back when it is off; the command system below is then off too." + Restart + Personal);
 
             // After you fall
             Bool(a, K.RtsKeepCommandAfterFall, true, "Keep commanding after you fall",

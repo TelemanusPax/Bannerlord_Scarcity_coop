@@ -11,10 +11,6 @@ namespace ScarcityAndSteel.Core.Settings
         /// for good (DECISIONS ME4); everything else works as in Calradia.
         /// </summary>
         public static readonly Edition MiddleEarth = new Edition("middle-earth", "Middle-earth", "settings-middle-earth.ini")
-            .GivesWay("skills.pool", "TAOM's careers")
-            .GivesWay("skills.tree", "TAOM's careers")
-            .GivesWay("skills.flat_learning", "TAOM's careers, where attributes and focus points count")
-            .GivesWay("skills.learning_rate", "TAOM's careers, where attributes and focus points count")
             .GivesWay("skills.cleave", "TAOM's own cleaving blows")
             .GivesWay("army.rarity", "TAOM's own recruits for every people and region")
             .GivesWay("culture", "TAOM's culture conversion")
@@ -23,6 +19,10 @@ namespace ScarcityAndSteel.Core.Settings
             .GivesWay("war.ai.imperial_war_weight", "TAOM's War of the Ring")
             .GivesWay("war.ai.imperial_rewar_below", "TAOM's War of the Ring")
             .GivesWay("towns.tournament_bets", "TAOM's tournament bets")
+            .GivesWay("cav.knockdown", "TAOM's knockdowns by the weight of the beast and the strength of the race")
+            .GivesWay("cav.weight", "TAOM's knockdowns by the weight of the beast and the strength of the race")
+            .GivesWay("rts.command.override_mounted_spacing", "TAOM's spacing of mixed formations")
+            .GivesWay("rts.command.mounted_spacing", "TAOM's spacing of mixed formations")
             // Both do the same work twice otherwise: TAOM's lords already prefer defending (1.6) and their own front.
             .Default("ai.frontline.defend_village_mult", 1.0)
             .Default("ai.goals.overextension_days", 3.0)

@@ -76,6 +76,26 @@ namespace ScarcityAndSteel.Features.Armour
             return true;
         }
 
+        /// <summary>
+        /// The share of a man's body armour that is the world's own: 1 without this mod's armour, 0.6 when a hauberk of 56
+        /// counts as 93. The bites of TAOM's wargs and spiders ask for it (<see cref="TaomBitePatch"/>).
+        /// </summary>
+        public static float VanillaBodyShare(Equipment equipment)
+        {
+            if (equipment == null) return 1f;
+            float now = 0f, extra = 0f;
+            for (var slot = EquipmentIndex.ArmorItemBeginSlot; slot < EquipmentIndex.ArmorItemEndSlot; slot++)
+            {
+                var element = equipment[slot];
+                var armour = element.Item?.ArmorComponent;
+                if (armour == null) continue;
+                now += element.GetModifiedBodyArmor();
+                if (TryGetVanilla(element.Item, out _, out var body, out _, out _)) extra += armour.BodyArmor - body;
+            }
+
+            return now <= 0f || extra <= 0f ? 1f : Math.Max(0f, now - extra) / now;
+        }
+
         public static void Attach(Game game)
         {
             _game = game;
@@ -151,7 +171,7 @@ namespace ScarcityAndSteel.Features.Armour
                 try
                 {
                     var isHarness = item.ItemType == ItemObject.ItemTypeEnum.HorseHarness;
-                    var buff = enabled && curve != null && (!isHarness || horses);
+                    var buff = enabled && curve != null && (!isHarness || horses) && !IsHide(item);
                     if (WriteItem(item, armour, buff, strength, curve)) buffed++;
                 }
                 catch (Exception ex)
@@ -166,6 +186,10 @@ namespace ScarcityAndSteel.Features.Armour
                 : "off, " + armourItems + " armour items at vanilla values";
             Log.Info("Armour (" + reason + "): " + Status + (failures > 0 ? "; " + failures + " item(s) failed" : "") + ".");
         }
+
+        /// <summary>A troll's skin, which TAOM writes as three pieces of armour of 95: no smith's work (DECISIONS ME11).</summary>
+        private static bool IsHide(ItemObject item)
+            => GameWorld.MiddleEarth && item.StringId != null && item.StringId.StartsWith("lotr_troll_", StringComparison.Ordinal);
 
         /// <summary>Returns true if the item now carries buffed values.</summary>
         private static bool WriteItem(ItemObject item, ArmorComponent armour, bool buff, double strength, ArmourCurve curve)

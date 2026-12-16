@@ -56,6 +56,17 @@ namespace ScarcityAndSteel.Tests.Settings
         }
 
         [Fact]
+        public void The_skill_tree_stays_beside_the_careers()
+        {
+            // TAOM adds careers but no skill tree of its own, so this mod's stays, with the extra XP.
+            foreach (var def in SettingsCatalog.All.Where(d => d.Key.StartsWith("skills.", StringComparison.Ordinal) &&
+                                                              !d.Key.StartsWith("skills.cleave.", StringComparison.Ordinal)))
+                Assert.True(World.Uses(def.Key), def.Key);
+            Assert.True(SettingsValues.Defaults(World).GetBool("skills.pool.enabled"));
+            Assert.True(SettingsValues.Defaults(World).GetBool("skills.xp_boost.enabled"));
+        }
+
+        [Fact]
         public void A_feature_that_gives_way_is_off_whatever_anybody_sets()
         {
             string asInCalradia = SettingsValues.Defaults().Serialize(true);

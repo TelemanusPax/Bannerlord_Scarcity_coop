@@ -29,7 +29,9 @@ namespace ScarcityAndSteel.Features.Tactics
         {
             try
             {
-                _fieldBattle = Mission.MissionTeamAIType == Mission.MissionTeamAITypeEnum.FieldBattle;
+                // TAOM's culture doctrine, when it is switched on, and the battles TAOM stages have their own plans.
+                _fieldBattle = Mission.MissionTeamAIType == Mission.MissionTeamAITypeEnum.FieldBattle && !TaomBattles.CultureDoctrine &&
+                               !TaomBattles.Staged;
                 AttachToTeams();
             }
             catch (Exception ex)

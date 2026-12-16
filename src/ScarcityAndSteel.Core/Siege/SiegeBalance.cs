@@ -123,12 +123,13 @@ namespace ScarcityAndSteel.Core.Siege
 
         /// <summary>
         /// Factor that turns a hit computed with the side-specific troop modifiers into one computed with the shared
-        /// ones: ((striker shared / striker now) x (struck now / struck shared))^0.7, where each power is
+        /// ones: ((striker shared / striker now) x (struck now / struck shared))^exponent, where each power is
         /// 1 + leader modifier + context modifier (DefaultMilitaryPowerModel.GetTroopPower). 1 when a power is not
-        /// positive.
+        /// positive. The exponent is the one the simulated hit has in this world: the game's
+        /// <see cref="HitPowerExponent"/>, or TAOM's.
         /// </summary>
         public static double ContextFactor(double strikerLeader, double strikerSideContext, double strikerSharedContext, double struckLeader,
-            double struckSideContext, double struckSharedContext)
+            double struckSideContext, double struckSharedContext, double exponent = HitPowerExponent)
         {
             var strikerNow = 1 + strikerLeader + strikerSideContext;
             var strikerShared = 1 + strikerLeader + strikerSharedContext;
@@ -137,7 +138,7 @@ namespace ScarcityAndSteel.Core.Siege
             if (!(strikerNow > 0) || !(strikerShared > 0) || !(struckNow > 0) || !(struckShared > 0)) return 1;
             var ratio = strikerShared / strikerNow * (struckNow / struckShared);
             if (double.IsNaN(ratio) || double.IsInfinity(ratio) || ratio <= 0) return 1;
-            return Math.Pow(ratio, HitPowerExponent);
+            return Math.Pow(ratio, exponent);
         }
 
         // ------------------------------------------------------------------------------------------------ AI
