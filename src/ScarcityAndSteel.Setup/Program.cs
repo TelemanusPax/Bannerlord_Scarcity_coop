@@ -30,6 +30,7 @@ namespace ScarcityAndSteel.Setup
         public string SystemDir { get; private set; }
         public string Documents { get; private set; }
         public double? MemoryGigabytes { get; private set; }
+        public string TaomServer { get; private set; }
 
         public static Options Parse(string[] args)
         {
@@ -57,6 +58,7 @@ namespace ScarcityAndSteel.Setup
                     case "--system-dir": o.SystemDir = Next(); break;
                     case "--documents": o.Documents = Path.GetFullPath(Next()); break;
                     case "--memory-gb": o.MemoryGigabytes = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
+                    case "--taom-server": o.TaomServer = Next(); break;
                     case "--pack": o.PackSave = Next(); break;
                     case "--campaign": o.CampaignZip = Next(); break;
                     case "--help":
@@ -200,13 +202,15 @@ namespace ScarcityAndSteel.Setup
             Ui.Line("Checks what you need to play " + Edition.Title + " in co-op, fixes what it can, then starts Bannerlord.");
             Ui.Line("You and your friend should both run a setup with the same mod build.");
 
+            if (options.TaomServer != null) TaomServer.UseForTests(options.TaomServer);
             SetupState state;
             int fixRounds = 0;
+            var asked = new HashSet<string>();
             while (true)
             {
                 Ui.Line();
                 Ui.Line("Checking...");
-                state = Checks.Gather(options, options.GameDir);
+                state = Checks.Gather(options, options.GameDir, paths);
                 if (!Checks.IsGameFolder(state.GameDir) && state.Installing == null && Ui.Interactive && state.SteamRoot != null)
                 {
                     string folder = AskForGameFolder(state.GameDir);
@@ -242,6 +246,14 @@ namespace ScarcityAndSteel.Setup
                         if (Ui.Confirm(todo.HelpQuestion, true)) todo.Help(paths);
                     }
                     Ui.WaitForEnter("Do what's listed above, then press Enter to check again.");
+                    continue;
+                }
+
+                // What the player may do but needn't: asked once, and no unless they say yes.
+                var offer = findings.FirstOrDefault(f => f.Level == Level.Note && f.Help != null && asked.Add(f.HelpQuestion));
+                if (offer != null && Ui.Confirm(offer.HelpQuestion, false))
+                {
+                    offer.Help(paths);
                     continue;
                 }
 
@@ -336,9 +348,17 @@ namespace ScarcityAndSteel.Setup
                 Platform.WaitForSteamSignIn(TimeSpan.FromSeconds(60));
             }
 
-            var fileFixes = fixes.Where(f => f.Fix != FixKind.StartSteam).ToList();
-            if (fileFixes.Count == 0) return true;
+            var fileFixes = fixes.Where(f => f.Fix != FixKind.StartSteam && f.Fix != FixKind.InstallTaom).ToList();
+            if (fileFixes.Count > 0 && !InstallFiles(state, fileFixes, options, paths)) return false;
+            if (!fixes.Any(f => f.Fix == FixKind.InstallTaom)) return true;
 
+            // The long one last: the rest is in place by then.
+            Ui.Status("FIX", ConsoleColor.Cyan, "Getting TAOM " + state.TaomNewest + " from its makers...");
+            return TaomDownload.Run(state.GameDir, state.TaomBuild, state.TaomDifferences, paths);
+        }
+
+        private static bool InstallFiles(SetupState state, List<Finding> fileFixes, Options options, SetupPaths paths)
+        {
             // Download and back up before anything in the game folder changes.
             var zips = new Dictionary<PinnedModule, string>();
             try

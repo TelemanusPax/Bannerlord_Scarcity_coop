@@ -5,34 +5,58 @@
      other click and the keyboard. Placed in the strip right of the fief's details (the game leaves 290 there), below the
      game's governor portrait and name, which end above 412. Hidden while the screen's selection popup is open (IsShown).
      Its height follows its rows: all fiefs, then the selected fief's town and villages; a town with four villages, the
-     most there are, ends at 988, above the bar at 1005. -->
+     most there are in Calradia, ends at 988, above the bar at 1005. Middle-earth's towns have more villages and its
+     governors longer names: five rows show there, a little lower, and the others scroll (PanelTop, RowsHeight). The
+     scroll bar takes the margin right of the rows, so nothing moves when it shows. -->
 <Prefab>
   <Window>
     <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
       <Children>
-        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="276" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="8" MarginTop="412" Brush="Sns.Frame" IsVisible="@IsShown">
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="276" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="8" MarginTop="@PanelTop" Brush="Sns.Frame" IsVisible="@IsShown">
           <Children>
             <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Brush="Sns.Panel">
               <Children>
-                <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="8" MarginRight="8" MarginTop="6" MarginBottom="6" StackLayout.LayoutMethod="VerticalTopToBottom">
+                <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="8" MarginTop="6" MarginBottom="6" StackLayout.LayoutMethod="VerticalTopToBottom">
                   <Children>
 
-                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="38">
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="38" MarginRight="8">
                       <Children>
                         <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" Brush="Sns.Heading.Text" Text="@TitleText" />
                         <HintWidget DataSource="{TitleHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
                       </Children>
                     </Widget>
-                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginLeft="4" MarginRight="4" MarginBottom="6" Brush="Sns.Text.Small" Text="@SummaryText" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginLeft="4" MarginRight="12" MarginBottom="6" Brush="Sns.Text.Small" Text="@SummaryText" />
 
-                    <SnsFiefRecruitingRow DataSource="{AllRow}" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginRight="8">
+                      <Children>
+                        <SnsFiefRecruitingRow DataSource="{AllRow}" />
+                      </Children>
+                    </Widget>
 
-                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" MarginTop="4" MarginLeft="4" Brush="Sns.Heading.Text" Text="@FiefText" IsVisible="@HasFief" />
-                    <ListPanel DataSource="{Rows}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
-                      <ItemTemplate>
-                        <SnsFiefRecruitingRow />
-                      </ItemTemplate>
-                    </ListPanel>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" MarginTop="4" MarginLeft="4" MarginRight="8" Brush="Sns.Heading.Text" Text="@FiefText" IsVisible="@HasFief" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@RowsHeight" IsVisible="@HasFief">
+                      <Children>
+                        <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="PlacesClip" InnerPanel="PlacesClip\PlacesList" VerticalScrollbar="..\PlacesScrollbar">
+                          <Children>
+                            <Widget Id="PlacesClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="8" ClipContents="true">
+                              <Children>
+                                <ListPanel Id="PlacesList" DataSource="{Rows}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <ItemTemplate>
+                                    <SnsFiefRecruitingRow />
+                                  </ItemTemplate>
+                                </ListPanel>
+                              </Children>
+                            </Widget>
+                          </Children>
+                        </ScrollablePanel>
+                        <ScrollbarWidget Id="PlacesScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="5" HorizontalAlignment="Right" MarginRight="1" AlignmentAxis="Vertical" Handle="PlacesScrollbarHandle" MaxValue="100" MinValue="0">
+                          <Children>
+                            <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Scrollbar.Bed" />
+                            <BrushWidget Id="PlacesScrollbarHandle" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" Brush="Sns.Scrollbar.Handle" />
+                          </Children>
+                        </ScrollbarWidget>
+                      </Children>
+                    </Widget>
 
                   </Children>
                 </ListPanel>

@@ -58,6 +58,19 @@ namespace ScarcityAndSteel.Features.Recruitment
             return true;
         }
 
+        /// <summary>
+        /// The place to name when the game's volunteer model is asked about a notable of <paramref name="settlement"/>: the
+        /// place itself, or for a castle one of its villages. The model looks up a place's town through its village and
+        /// finds neither in a castle; a castle's village has the same lord and realm, which is all that counts here. Null
+        /// for a castle without villages.
+        /// </summary>
+        internal static Settlement PlaceToAskAbout(Settlement settlement)
+        {
+            if (settlement == null || !settlement.IsCastle) return settlement;
+            var villages = settlement.BoundVillages;
+            return villages != null && villages.Count > 0 ? villages[0]?.Settlement : null;
+        }
+
         internal static bool CanHoldRecruits(Hero notable)
             => notable != null && notable.IsAlive && notable.CanHaveRecruits && notable.VolunteerTypes != null;
 

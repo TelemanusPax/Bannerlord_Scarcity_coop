@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
@@ -31,6 +30,9 @@ namespace ScarcityAndSteel.Setup
 
         /// <summary>Saves and settings a campaign from another PC replaced. Never deleted by setup.</summary>
         public string CampaignBackup => Path.Combine(DataDir, "campaign-backup", Stamp);
+
+        /// <summary>The TAOM that was complete when setup last looked, so it needn't read thousands of files each time.</summary>
+        public string KnownTaom => Path.Combine(DataDir, "taom-files.txt");
 
         /// <summary>The checksums of the campaign packages already put on this PC, or made on it, one per line.</summary>
         public string KnownPackages => Path.Combine(DataDir, "campaign-packages.txt");
@@ -187,16 +189,10 @@ namespace ScarcityAndSteel.Setup
 
         private static void Download(PinnedFile file, string path)
         {
-            // .NET 4.7+ uses Windows' TLS defaults; only an old explicit setting could leave TLS 1.2 out.
-            if (ServicePointManager.SecurityProtocol != SecurityProtocolType.SystemDefault &&
-                (ServicePointManager.SecurityProtocol & SecurityProtocolType.Tls12) == 0)
-            {
-                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            }
-
+            Web.Prepare();
             using (var client = new HttpClient { Timeout = TimeSpan.FromMinutes(60) })
             {
-                client.DefaultRequestHeaders.UserAgent.ParseAdd("ScarcityAndSteel-Setup/" + Program.Version);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(Web.Agent);
                 using (var response = client.GetAsync(file.Url, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
                 {
                     if (!response.IsSuccessStatusCode)
@@ -317,7 +313,7 @@ namespace ScarcityAndSteel.Setup
 
         /// <summary>
         /// The files Windows may have marked as downloaded: everything in the modules setup installs, skipping links inside
-        /// them, and TAOM's programs. (The rest of TAOM is 21 GB of pictures and sounds, which the game loads either way.)
+        /// them, and TAOM's programs. (The rest of TAOM is 26 GB of pictures and sounds, which the game loads either way.)
         /// </summary>
         public static IEnumerable<string> BlockableFiles(string gameDir)
         {

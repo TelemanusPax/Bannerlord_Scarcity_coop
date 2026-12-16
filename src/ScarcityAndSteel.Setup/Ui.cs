@@ -93,6 +93,34 @@ namespace ScarcityAndSteel.Setup
             }
         }
 
+        private static int _progress;
+
+        /// <summary>
+        /// Progress on one line that is written over each time. Into a file or another program only the steps go, each on a
+        /// line of its own. Returns whether it was written there.
+        /// </summary>
+        public static bool Progress(string text, bool step)
+        {
+            if (step) Log("        " + text);
+            if (Console.IsOutputRedirected)
+            {
+                if (step) Console.WriteLine("        " + text);
+                return step;
+            }
+            string line = "        " + text;
+            if (line.Length > Width()) line = line.Substring(0, Width());
+            Console.Write("\r" + line.PadRight(_progress));
+            _progress = line.Length;
+            return step;
+        }
+
+        /// <summary>Leaves the progress line, if there is one, for what is written next.</summary>
+        public static void EndProgress()
+        {
+            if (_progress > 0) Console.WriteLine();
+            _progress = 0;
+        }
+
         public static void Error(string text)
         {
             var previous = Console.ForegroundColor;

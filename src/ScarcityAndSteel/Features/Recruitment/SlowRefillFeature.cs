@@ -108,7 +108,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                 windowed = false;
             }
 
-            var probability = BaseModel.GetDailyVolunteerProductionProbability(hero, index, settlement);
+            var probability = BaseChance(hero, index, settlement);
             if (!windowed) return probability;
             try
             {
@@ -124,9 +124,18 @@ namespace ScarcityAndSteel.Features.Recruitment
             }
         }
 
-        /// <summary>The game's chance (the models below this one) for a slot, without the refill window.</summary>
+        /// <summary>
+        /// The game's chance (the models below this one) for a slot, without the refill window. The game's model only
+        /// knows towns and villages and fails on a castle, so a castle's notable is asked about in one of its villages
+        /// (<see cref="CastleRecruits.PlaceToAskAbout"/>); a castle without villages gets the game's plain chance.
+        /// </summary>
         internal float BaseChance(Hero hero, int index, Settlement settlement)
-            => BaseModel.GetDailyVolunteerProductionProbability(hero, index, settlement);
+        {
+            var place = CastleRecruits.PlaceToAskAbout(settlement);
+            if (place != null || settlement == null) return BaseModel.GetDailyVolunteerProductionProbability(hero, index, place);
+            var num = VolunteerRefill.RealmNum(RefillWindowState.RealmScore(hero), hero?.CurrentSettlement != null);
+            return (float)VolunteerRefill.VanillaSlotProbability(num, RecruitSlots.VanillaSlotOf(index, RecruitSlotsState.Mult));
+        }
 
         private static bool IsEmptySlot(Hero hero, int index)
         {

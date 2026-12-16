@@ -70,6 +70,7 @@ function New-SubModule([string]$folder, [string]$id, [string]$version, [string]$
 # Runs $exePath against the fake folders ($steam, $data, $documents of the calling script).
 function Invoke-Setup([string[]]$extra) {
     if ($extra -notcontains '--documents') { $extra += @('--documents', $documents) }
+    if ($taomServer -and $extra -notcontains '--taom-server') { $extra += @('--taom-server', $taomServer) }
     $out = & $exePath @extra --steam-root $steam --data-dir $data 2>&1 | Out-String
     # Long lines are wrapped to the window; Flat has every text in one piece.
     return @{ Code = $LASTEXITCODE; Out = $out; Flat = $out -replace '\s+', ' ' }

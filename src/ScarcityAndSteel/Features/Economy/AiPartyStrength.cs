@@ -47,6 +47,8 @@ namespace ScarcityAndSteel.Features.Economy
         /// king would think himself half empty and never raise an army. So the models are asked again with this mod's clan tiers
         /// left out (DECISIONS ME8). Both answers are asked with descriptions, which TAOM gives without the heavy troops'
         /// places (and without writing down the limit for its party screen); the places are the difference from the real limit.
+        /// The game keeps a party's real limit until its troops change, so a starting army still has the one from before the
+        /// campaign began, without this mod's clan tiers: until then the limit asked here counts.
         /// </summary>
         private static bool TryLimitByPlaces(MobileParty party, Hero leader, int limit, out int vanillaLimit)
         {
@@ -55,9 +57,12 @@ namespace ScarcityAndSteel.Features.Economy
             var hour = CampaignTime.Now.ToHours;
             if (asked == null || asked.Leader != leader || asked.Tier != leader.Clan.Tier || Math.Abs(hour - asked.Hour) >= AskAgainHours)
             {
-                asked = new Limits(leader, leader.Clan.Tier, hour, SnsPartySizeModel.LimitOf(party, true), SnsPartySizeModel.LimitOf(party, false));
+                asked = new Limits(leader, leader.Clan.Tier, hour, SnsPartySizeModel.LimitOf(party, true), SnsPartySizeModel.LimitOf(party, false),
+                    SnsPartySizeModel.RealLimitOf(party), party.MemberRoster.VersionNo);
                 box.Value = asked;
             }
+
+            if (party.MemberRoster.VersionNo == asked.RosterVersion) limit = asked.Real;
 
             vanillaLimit = limit;
             if (asked.WithoutMod < AiStrengthMath.MinVanillaLimit) return false;
@@ -74,13 +79,15 @@ namespace ScarcityAndSteel.Features.Economy
 
         private sealed class Limits
         {
-            internal Limits(Hero leader, int tier, double hour, int withMod, int withoutMod)
+            internal Limits(Hero leader, int tier, double hour, int withMod, int withoutMod, int real, int rosterVersion)
             {
                 Leader = leader;
                 Tier = tier;
                 Hour = hour;
                 WithMod = withMod;
                 WithoutMod = withoutMod;
+                Real = real;
+                RosterVersion = rosterVersion;
             }
 
             internal readonly Hero Leader;
@@ -88,6 +95,8 @@ namespace ScarcityAndSteel.Features.Economy
             internal readonly double Hour;
             internal readonly int WithMod;
             internal readonly int WithoutMod;
+            internal readonly int Real;
+            internal readonly int RosterVersion;
         }
     }
 

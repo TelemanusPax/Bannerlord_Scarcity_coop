@@ -72,7 +72,7 @@ namespace ScarcityAndSteel.Setup
 
             string modules = Path.Combine(gameDir, "Modules");
             foreach (var path in CleanupRules.FormerDataNames.Select(n => Path.Combine(paths.DataDir, n))
-                         .Concat(new[] { ModuleInstaller.WorkFolder(gameDir), Path.Combine(modules, CleanupRules.FormerAsideFolder) }))
+                         .Concat(new[] { ModuleInstaller.WorkFolder(gameDir), TaomDownload.PartsFolder(gameDir), Path.Combine(modules, CleanupRules.FormerAsideFolder) }))
             {
                 if (Directory.Exists(path) || File.Exists(path))
                     yield return new Leftover(path, "leftover of an earlier setup", "leftovers of earlier setups");

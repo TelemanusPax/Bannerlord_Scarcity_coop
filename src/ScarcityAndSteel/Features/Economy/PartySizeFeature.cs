@@ -89,6 +89,13 @@ namespace ScarcityAndSteel.Features.Economy
             }
         }
 
+        /// <summary>The party's limit as the game works it out now; <see cref="PartyBase.PartySizeLimit"/> may be an older one.</summary>
+        internal static int RealLimitOf(MobileParty party)
+        {
+            var model = Campaign.Current?.Models?.PartySizeLimitModel;
+            return model == null || party?.Party == null ? 0 : (int)model.GetPartyMemberSizeLimit(party.Party, party.IsCurrentlyAtSea, false).ResultNumber;
+        }
+
         public override int MinimumNumberOfVillagersAtVillagerParty => BaseModel.MinimumNumberOfVillagersAtVillagerParty;
 
         public override ExplainedNumber GetPartyMemberSizeLimit(PartyBase party, bool isCurrentlyAtSea, bool includeDescriptions = false)

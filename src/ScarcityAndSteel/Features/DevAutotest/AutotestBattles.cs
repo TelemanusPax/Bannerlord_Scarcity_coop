@@ -175,6 +175,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private DateTime _handStoneAt;
         private DateTime _siegeUntil;
         private bool _siegeCharges;
+        private bool _troopsChosen;
         private DateTime _perfStart;
         private int _perfSize;
 
@@ -564,6 +565,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
                          mission.IsFieldBattle + ", siege " + mission.IsSiegeBattle + ", player side " + _playerSide + "; mod mission logics " +
                          (modLogics.Count == 0 ? "none" : string.Join(", ", modLogics)) + ").");
                 Enter(Step.Deploying);
+                return;
+            }
+
+            if (IsSiege && !_troopsChosen && state is MapState && AutotestTroopChoice.Confirm() is string chosen)
+            {
+                _troopsChosen = true;
+                Log.Info(Tag + "chose the troops for the assault: " + chosen + ".");
                 return;
             }
 
@@ -1201,6 +1209,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _handStone = null;
             _strayAt = _handStoneAt = _siegeUntil = default;
             _siegeCharges = false;
+            _troopsChosen = false;
         }
 
         /// <summary>The test army, picked once for the run; false (and the battle failed) when no troops were found.</summary>

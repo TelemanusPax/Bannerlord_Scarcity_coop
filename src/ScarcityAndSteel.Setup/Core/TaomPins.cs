@@ -4,17 +4,20 @@ namespace ScarcityAndSteel.Setup.Core
 {
     /// <summary>
     /// Tales from the Age of Men (TAOM), the Middle-earth overhaul by Haterade and Team TAOM, as the Middle-earth setup
-    /// needs it. TAOM's makers give it out only through their own launcher and don't allow copies of its files anywhere
-    /// else, so nothing of it is in this setup or its repository: setup downloads their launcher from them, and the player
-    /// installs TAOM with it (DECISIONS ME3).
+    /// needs it. TAOM's makers don't allow copies of its files anywhere else, so nothing of it is in this setup or its
+    /// repository: setup gets the public build from their own server, as their launcher does, and changes nothing in it
+    /// (DECISIONS ME3, ME12). When that doesn't work, it offers their launcher.
     /// </summary>
     public static class TaomPins
     {
         public const string Name = "Tales from the Age of Men";
         public const string ShortName = "TAOM";
 
-        /// <summary>The version this mod was made for and tested with. The launcher always installs the newest one.</summary>
+        /// <summary>The version this mod was made for and tested with. Its makers' server only has the newest one.</summary>
         public const string Version = "v2.0.42.3";
+
+        /// <summary>The checksum over the file list of that version (<see cref="TaomBuild.Fingerprint"/>): public build 2026-12-15-232246.</summary>
+        public const string BuildFingerprint = "db4d4988228d7801ece699625e6066f88013e6ddcd93de9c8956246c77231e9e";
 
         public const string MainId = "TAOM";
 
@@ -43,8 +46,8 @@ namespace ScarcityAndSteel.Setup.Core
 
         public const string DownloadPage = "https://taommod.com/download/";
 
-        /// <summary>What TAOM takes on the drive, roughly, and what the launcher needs while it unpacks.</summary>
-        public const int Gigabytes = 21;
+        /// <summary>What TAOM takes on the drive, roughly. Its launcher keeps a second copy of its own.</summary>
+        public const int Gigabytes = 26;
 
         /// <summary>
         /// TAOM's own order, with Coop, the module between the two and this mod after it: this mod builds on the game's

@@ -82,6 +82,26 @@ namespace ScarcityAndSteel.Setup
             return GlobalMemoryStatusEx(ref status) ? status.TotalPhysical / (1024.0 * 1024 * 1024) : 0;
         }
 
+        /// <summary>
+        /// Keeps Windows from going to sleep by itself until the result is disposed, on the same thread: a long download with
+        /// nobody at the PC would stop there. The screen may still go dark.
+        /// </summary>
+        public static IDisposable StayAwake()
+        {
+            SetThreadExecutionState(ExecutionContinuous | ExecutionSystemRequired);
+            return new Awake();
+        }
+
+        private sealed class Awake : IDisposable
+        {
+            public void Dispose() => SetThreadExecutionState(ExecutionContinuous);
+        }
+
+        private const uint ExecutionContinuous = 0x80000000, ExecutionSystemRequired = 1;
+
+        [DllImport("kernel32.dll")]
+        private static extern uint SetThreadExecutionState(uint flags);
+
         /// <summary>Free space on the drive of this folder, or 0 when Windows doesn't say.</summary>
         public static double FreeGigabytes(string folder)
         {

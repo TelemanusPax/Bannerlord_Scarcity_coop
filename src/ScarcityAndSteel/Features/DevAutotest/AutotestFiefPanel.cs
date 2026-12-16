@@ -93,7 +93,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
         }
 
         internal static void CheckCastle()
-            => Expect(FiefRecruitingPanel.IsShown && HasRowsOf(_castle, false), "a castle lists its villages and not itself");
+            => Expect(FiefRecruitingPanel.IsShown && HasRowsOf(_castle, PartnerRights.IsFief(_castle)),
+                "a castle lists its villages, and itself only where castles have recruits (Middle-earth)");
 
         internal static void CheckAllowed()
         {

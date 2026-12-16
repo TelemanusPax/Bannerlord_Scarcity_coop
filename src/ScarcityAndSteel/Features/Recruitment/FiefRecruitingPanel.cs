@@ -176,11 +176,16 @@ namespace ScarcityAndSteel.Features.Recruitment
     /// <summary>Data source of SnsFiefRecruiting.xml: the row for all the clan's fiefs and the selected fief's rows.</summary>
     internal sealed class FiefRecruitingVM : ViewModel
     {
+        // The prefab's sizes: a row and its margin (72), and how many fit above the screen's bar; more of them scroll.
+        private const float RowHeight = 72;
+        private const int RowsShown = 5;
+
         private string _titleText = "Recruiting by lords";
         private string _summaryText = string.Empty;
         private string _fiefText = string.Empty;
         private bool _isShown = true;
         private bool _hasFief;
+        private float _rowsHeight;
         private HintViewModel _titleHint;
         private FiefRecruitingRowVM _allRow;
         private MBBindingList<FiefRecruitingRowVM> _rows;
@@ -219,6 +224,7 @@ namespace ScarcityAndSteel.Features.Recruitment
                 foreach (var place in places) Rows.Add(new FiefRecruitingRowVM(place.StringId, place.Name?.ToString() ?? place.StringId));
             }
 
+            RowsHeight = RowHeight * Math.Min(Rows.Count, RowsShown);
             foreach (var row in Rows)
                 row.Update(clan, table.IsClosed(clan.StringId, row.SettlementId) ? FiefAccessState.Closed : FiefAccessState.Open, canChange);
         }
@@ -301,6 +307,23 @@ namespace ScarcityAndSteel.Features.Recruitment
                 OnPropertyChangedWithValue(value, nameof(HasFief));
             }
         }
+
+        /// <summary>The height of the selected fief's rows: as many as there are, up to <see cref="RowsShown"/>.</summary>
+        [DataSourceProperty]
+        public float RowsHeight
+        {
+            get => _rowsHeight;
+            set
+            {
+                if (Math.Abs(value - _rowsHeight) < 0.5f) return;
+                _rowsHeight = value;
+                OnPropertyChangedWithValue(value, nameof(RowsHeight));
+            }
+        }
+
+        /// <summary>Where the panel begins: below the governor's name, which takes a line more in Middle-earth.</summary>
+        [DataSourceProperty]
+        public float PanelTop => GameWorld.MiddleEarth ? 428 : 412;
 
         [DataSourceProperty]
         public HintViewModel TitleHint

@@ -1,11 +1,13 @@
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/test-setup-middle-earth.ps1 -CoopZip '<BannerlordCoop-v0.1.9.zip>' -CompatZip '<TAOM-Tools-Source-v1.2.35.zip>'
 #
 # Tests what artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe does beyond the Calradia setup (test-setup.ps1 covers
-# what they share): TAOM missing, incomplete, older, newer and as pinned, the module that carries it through Coop, the
-# terrain quality, the modules and order the game is started with, its own campaign packages, and the clean-up. TAOM is
-# made up here (a few small files with its modules' names), in a fake Steam folder and game under -Root (default
-# %TEMP%\sns-setup-me-test). The two zips are the releases setup checks against its pinned SHA-256, so the run downloads
-# nothing. Bannerlord must be closed and Steam running and signed in, as setup looks at the real ones.
+# what they share): TAOM missing, incomplete, older, newer and as pinned, its download from a stand-in for its makers'
+# server on this PC (taom-test-server.cs: lost connections, expired addresses, broken files, a new build in the middle),
+# the module that carries it through Coop, the terrain quality, the modules and order the game is started with, its own
+# campaign packages, and the clean-up. TAOM is made up here (a few small files with its modules' names), in a fake Steam
+# folder and game under -Root (default %TEMP%\sns-setup-me-test). The two zips are the releases setup checks against its
+# pinned SHA-256, so the run takes nothing from the internet. Bannerlord must be closed and Steam running and signed in, as
+# setup looks at the real ones.
 # Prints PASS or FAIL per check; exit code 1 if any failed.
 param(
     [string]$CoopZip = '',
@@ -29,6 +31,7 @@ $Root = [IO.Path]::GetFullPath($Root)  # as the Recycle Bin and setup spell it
 $made = New-FakeSteam $Root $Game 'tools/dev/test-setup-middle-earth.ps1'
 $steam = $made.Steam; $fake = $made.Game; $bin = $made.Bin; $data = $made.Data; $documents = $made.Documents
 $modules = Join-Path $fake 'Modules'
+$taomServer = 'none'  # what setup asks for TAOM: nobody, or the stand-in below
 $pinned = 'v2.0.42.3'
 $taomIds = 'TAOM.Dependencies', 'TAOM_Map', 'LOTRLOME_Armory', 'TAOM'
 $config = Join-Path $documents 'Configs\engine_config.txt'
@@ -43,9 +46,9 @@ function Set-Taom([string]$version) {
 }
 function Get-TaomTree { ($taomIds | ForEach-Object { Get-Tree (Join-Path $modules $_) }) -join "`n" }
 
-# --- TAOM ---------------------------------------------------------------------------------------------------------
+# --- TAOM, when its makers' server is away --------------------------------------------------------------------------
 $r = Invoke-Setup @('--check')
-Check 'no TAOM is a TODO that says where it comes from' (($r.Code -eq 1) -and ($r.Out -match 'TODO') -and ($r.Flat -match "Tales from the Age of Men \(TAOM\) isn't installed") -and ($r.Flat -match 'only from its makers')) $r.Out
+Check 'no TAOM and no server is a TODO that leads to its launcher' (($r.Code -eq 1) -and ($r.Out -match 'TODO') -and ($r.Flat -match "Tales from the Age of Men \(TAOM\) isn't installed") -and ($r.Flat -match "makers' own launcher")) $r.Out
 Check 'its first line says which setup this is' ($r.Flat -match '^\s*Scarcity & Steel in Middle-earth co-op setup') $r.Out
 $r = Invoke-Setup $fixAll
 Check 'without TAOM nothing is installed' (($r.Code -eq 1) -and -not (Test-Path (Join-Path $modules 'Coop')) -and -not (Test-Path (Join-Path $modules 'TAOM.CoopCompat'))) $r.Out
@@ -122,6 +125,115 @@ Check 'one that came with the newer TAOM is used as it is' (($r.Code -eq 0) -and
 Set-Taom $pinned
 $r = Invoke-Setup $fixAll
 Check 'back on the pinned TAOM, setup puts its own co-op module in' (($r.Code -eq 0) -and ((Get-FileCount $own) -eq 6)) $r.Out
+
+# --- TAOM from its makers' server ------------------------------------------------------------------------------------
+Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'taom-test-server.cs')))
+$server = New-Object TaomTestServer
+try {
+    $taomServer = $server.Address
+    $parts = Join-Path $modules '.sns-setup-taom'
+    $big = 3MB
+    function Set-Build([string]$version) {
+        $server.Clear("2026-12-16-$version")
+        foreach ($id in $taomIds) {
+            $server.Add("Modules/$id/SubModule.xml", [Text.Encoding]::UTF8.GetBytes("<Module><Name value=`"$id`"/><Id value=`"$id`"/><Version value=`"$version`"/></Module>"))
+            $server.Add("Modules/$id/bin/Win64_Shipping_Client/$id.dll", [Text.Encoding]::UTF8.GetBytes("$id code of $version"))
+            $server.Add("Modules/$id/ModuleData/empty.xml", [byte[]]@())
+            $server.AddMade("Modules/$id/AssetPackages/$id.tpac", $big, "$id $version")
+        }
+        $server.Add('Modules/Bannerlord.Harmony/SubModule.xml', [Text.Encoding]::UTF8.GetBytes('<Module><Id value="Bannerlord.Harmony"/></Module>'))
+        foreach ($i in 1..150) { $server.Add("Modules/TAOM/ModuleData/small $i.xml", [Text.Encoding]::UTF8.GetBytes("<x>$i $version</x>")) }
+    }
+    function Test-Build { $server.Differences($fake) -join ', ' }
+    function Remove-Taom { foreach ($id in $taomIds + 'Bannerlord.Harmony', '.sns-setup-taom') { $f = Join-Path $modules $id; if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Recurse -Force } } }
+
+    Remove-Taom
+    Set-Build 'v2.0.60'
+    $r = Invoke-Setup @('--check')
+    Check 'no TAOM is a FIX when its makers'' server answers' (($r.Code -eq 1) -and ($r.Flat -match "TAOM\) isn't installed\. Setup will download v2\.0\.60 from its makers \(13 MB\)")) $r.Out
+    Check '--check downloads nothing' (-not (Test-Path (Join-Path $modules 'TAOM')))
+    $r = Invoke-Setup $fixAll
+    Check 'setup downloads all of TAOM' (($r.Code -eq 0) -and ($r.Flat -match 'All 167 files arrived') -and ((Test-Build) -eq '')) "$(Test-Build)`n$($r.Out)"
+    Check 'nothing of the download is left behind' (-not (Test-Path $parts)) $r.Out
+    $asked = $server.Requests
+    $r = Invoke-Setup @('--check')
+    Check 'a complete one is left alone, and only the list is asked for' (($r.Out -cnotmatch 'FIX|TODO') -and ($r.Flat -match 'TAOM is v2\.0\.60') -and ($server.Requests -le $asked + 3)) $r.Out
+
+    # Files setup didn't bring itself, as TAOM's launcher leaves them.
+    Remove-Item -LiteralPath (Join-Path $data 'taom-files.txt')
+    $r = Invoke-Setup @('--check')
+    Check 'files setup doesn''t know are read once and recognised' (($r.Out -cnotmatch 'FIX|TODO') -and (@(Get-Content -LiteralPath (Join-Path $data 'taom-files.txt')).Count -eq 167)) $r.Out
+
+    # Files changed by hand.
+    Add-Content -LiteralPath (Join-Path $modules 'TAOM\ModuleData\small 7.xml') -Value ' '
+    [IO.File]::WriteAllText((Join-Path $modules 'TAOM\ModuleData\small 8.xml'), '<x>9 v2.0.60</x>')
+    Remove-Item -LiteralPath (Join-Path $modules 'TAOM_Map\AssetPackages\TAOM_Map.tpac')
+    $large = Join-Path $modules 'LOTRLOME_Armory\AssetPackages\LOTRLOME_Armory.tpac'
+    $bytes = [IO.File]::ReadAllBytes($large); $bytes[2000000] = $bytes[2000000] -bxor 1; [IO.File]::WriteAllBytes($large, $bytes)
+    New-File (Join-Path $modules 'TAOM\ModuleData\mine.txt') 'a note'
+    $r = Invoke-Setup @('--check')
+    Check 'a missing file, a longer one and two of the same length are found' (($r.Code -eq 1) -and ($r.Flat -match '4 file\(s\) of TAOM are missing or not as its makers have them')) $r.Out
+    $r = Invoke-Setup $fixAll
+    Check 'only those four are fetched' (($r.Code -eq 0) -and ($r.Flat -match 'All 4 files arrived') -and ((Test-Build) -eq '')) "$(Test-Build)`n$($r.Out)"
+
+    # A bad line.
+    $server.BusyAtFirst = 3
+    $r = Invoke-Setup @('--check')
+    Check 'a server that is busy for a moment is asked again' (($r.Out -cnotmatch 'FIX|TODO') -and ($server.BusyAtFirst -eq 0)) $r.Out
+    Remove-Taom
+    $server.DropAfter = 700KB; $server.Drops = 9; $server.Busy = 5; $server.Expire = 4
+    $r = Invoke-Setup $fixAll
+    Check 'lost connections, a busy server and expired addresses only take longer' (($r.Code -eq 0) -and ((Test-Build) -eq '') -and ($server.Drops -eq 0) -and ($server.Resumed -ge 5)) "$(Test-Build) resumed $($server.Resumed)`n$($r.Out)"
+    Remove-Taom
+    $server.Corrupt('Modules/TAOM/AssetPackages/TAOM.tpac', 1)
+    $r = Invoke-Setup $fixAll
+    Check 'a file that arrives broken is fetched again' (($r.Code -eq 0) -and ((Test-Build) -eq '')) "$(Test-Build)`n$($r.Out)"
+    Remove-Taom
+    $server.Corrupt('Modules/TAOM/AssetPackages/TAOM.tpac', 99)
+    $r = Invoke-Setup $fixAll
+    Check 'one that always arrives broken is refused' (($r.Code -ne 0) -and ($r.Flat -match 'The download of TAOM stopped') -and -not (Test-Path (Join-Path $modules 'TAOM\AssetPackages\TAOM.tpac'))) $r.Out
+    Check 'without its SubModule.xml the game doesn''t see TAOM' (-not (Test-Path (Join-Path $modules 'TAOM\SubModule.xml')) -and (Test-Path $parts))
+    $server.Corrupt('Modules/TAOM/AssetPackages/TAOM.tpac', 0)
+    $before = $server.Sent
+    $r = Invoke-Setup $fixAll
+    Check 'the next run goes on where that one stopped' (($r.Code -eq 0) -and ((Test-Build) -eq '') -and ($server.Sent - $before -lt 9MB)) "sent $($server.Sent - $before)`n$($r.Out)"
+
+    # A new build.
+    New-File (Join-Path $modules 'TAOM\diag.log') 'a log of TAOM'
+    $server.Add('Modules/TAOM/ModuleData/gone later.xml', [Text.Encoding]::UTF8.GetBytes('old'))
+    $r = Invoke-Setup $fixAll
+    Set-Build 'v2.0.61'
+    $r = Invoke-Setup @('--yes', '--no-launch')
+    Check 'a new build is a NOTE, and nothing changes without a yes' (($r.Code -eq 0) -and ($r.Flat -match "NOTE\s+TAOM's makers have published v2\.0\.61 \(16 December 2026\)\. You have v2\.0\.60\.") -and ((Test-Build) -ne '')) $r.Out
+    New-Item -ItemType Directory -Force $parts | Out-Null
+    $r = Invoke-Setup $fixAll
+    Check 'an update that was interrupted is finished' (($r.Code -eq 0) -and ($r.Flat -match 'its download was interrupted') -and ((Test-Build) -eq '')) "$(Test-Build)`n$($r.Out)"
+    Check 'what the new build doesn''t have goes, TAOM''s log stays' (-not (Test-Path (Join-Path $modules 'TAOM\ModuleData\gone later.xml')) -and (Test-Path (Join-Path $modules 'TAOM\diag.log'))) $r.Out
+    Remove-Taom
+    $server.SwitchAfter(60, '2026-12-17-x')
+    $r = Invoke-Setup $fixAll
+    Check 'a build published in the middle of the download is taken instead' (($r.Code -eq 0) -and ($r.Flat -match 'have just published another build') -and ((Test-Build) -eq '')) "$(Test-Build)`n$($r.Out)"
+
+    # What isn't TAOM's.
+    Remove-Taom
+    New-SubModule (Join-Path $modules 'Bannerlord.Harmony') 'Bannerlord.Harmony' 'v2.4.2'
+    New-File (Join-Path $modules 'Bannerlord.Harmony\bin\Win64_Shipping_Client\0Harmony.dll') 'the real one'
+    $library = Get-Tree (Join-Path $modules 'Bannerlord.Harmony')
+    $r = Invoke-Setup $fixAll
+    Check 'a library that TAOM only has a stand-in for stays as it is' (($r.Code -eq 0) -and ((Get-Tree (Join-Path $modules 'Bannerlord.Harmony')) -eq $library)) $r.Out
+    Remove-Taom
+    $server.Add('Modules/Native/SubModule.xml', [Text.Encoding]::UTF8.GetBytes('x'))
+    $native = Get-Tree (Join-Path $modules 'Native')
+    $r = Invoke-Setup $fixAll
+    Check 'a list that reaches into the game''s modules is refused' (($r.Code -eq 1) -and ((Get-Tree (Join-Path $modules 'Native')) -eq $native) -and -not (Test-Path (Join-Path $modules 'TAOM'))) $r.Out
+    $r = Invoke-Setup @('--check', '--taom-server', 'https://example.com')
+    Check 'only a server on this PC can stand in' (($r.Code -ne 0) -and ($r.Flat -match 'for tests on this PC only')) $r.Out
+}
+finally { $server.Dispose(); $taomServer = 'none' }
+Remove-Taom
+Set-Taom $pinned
+Remove-Item -LiteralPath $own -Recurse
+$r = Invoke-Setup $fixAll
 
 # --- Cleaning up ----------------------------------------------------------------------------------------------------
 foreach ($name in 'LOTRAOM.Launcher.exe', 'TAOM-Tools-Source-v1.2.35.zip', 'TAOM-Tools-Source-v1.2.34.zip.part', 'notes.txt') { New-File (Join-Path $data "downloads\$name") 'x' }

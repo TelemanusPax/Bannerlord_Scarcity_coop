@@ -143,7 +143,7 @@ namespace ScarcityAndSteel.Setup.Core
         public static bool IsMarker(string relativePath) =>
             Pins.MarkerFiles.Any(m => string.Equals(m, NormalizePath(relativePath), StringComparison.OrdinalIgnoreCase));
 
-        private static string ToHex(byte[] hash)
+        public static string ToHex(byte[] hash)
         {
             var sb = new StringBuilder(hash.Length * 2);
             foreach (byte b in hash) sb.Append(b.ToString("x2"));

@@ -75,7 +75,8 @@ namespace ScarcityAndSteel.Setup.Core
             "The first start with TAOM takes long, from ten minutes to an hour or more: the game prepares its graphics " +
                 "for Middle-earth. Let it work, also when it seems to hang. Later starts are quicker.",
             "Start the game with this setup, not with Play in the TAOM Launcher: that one leaves out Coop and Scarcity & Steel.",
-            "Both of you need the same TAOM. When one of you updates it in the TAOM Launcher, the other has to as well.",
+            "Both of you need the same TAOM. Its makers publish new versions often, and setup tells you when there is one: update " +
+                "both PCs or neither.",
         };
 
         private static readonly string[] CommonNotes =
