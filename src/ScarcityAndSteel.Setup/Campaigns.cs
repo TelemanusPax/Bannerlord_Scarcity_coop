@@ -21,7 +21,7 @@ namespace ScarcityAndSteel.Setup
         /// <summary>Asks which campaign to move, packs it and says what to do with the package.</summary>
         public static bool AskAndPack(Options options, SetupPaths paths)
         {
-            var saves = CampaignPack.CoopSaves(Documents(options));
+            var saves = CampaignPack.CoopSaves(Documents(options), Program.Edition);
             Ui.Line();
             if (saves.Count == 0)
             {
@@ -43,7 +43,7 @@ namespace ScarcityAndSteel.Setup
 
         public static bool Pack(string saveName, Options options, SetupPaths paths)
         {
-            string target = Path.Combine(PackageFolder(), CampaignPack.FileName);
+            string target = Path.Combine(PackageFolder(), CampaignPack.FileName(Program.Edition));
             if (File.Exists(target) && !options.Yes &&
                 !Ui.Confirm("Replace the package made on " + File.GetLastWriteTime(target).ToString(DateFormat) + " (" + target + ")?", true))
             {
@@ -57,7 +57,8 @@ namespace ScarcityAndSteel.Setup
                 using (var output = new FileStream(part, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
                 {
                     packed = CampaignPack.Write(output, Documents(options), saveName,
-                        "ScarcityAndSteel-Setup " + Program.Version + " on " + DateTime.Now.ToString(DateFormat));
+                        Path.GetFileNameWithoutExtension(Program.Edition.ExeName) + " " + Program.Version + " on " + DateTime.Now.ToString(DateFormat),
+                        Program.Edition);
                     CampaignPack.Read(output); // the other PC will check it the same way
                 }
 
@@ -80,7 +81,7 @@ namespace ScarcityAndSteel.Setup
 
             Ui.Line();
             Ui.Line("To play it on the other PC:");
-            Ui.Steps(LaunchPlan.MoveSteps);
+            Ui.Steps(LaunchPlan.MoveSteps(Program.Edition));
             Ui.Line();
             if (Ui.Interactive) Platform.ShowInExplorer(target);
             return true;
@@ -103,6 +104,11 @@ namespace ScarcityAndSteel.Setup
                 using (var input = new FileStream(zip, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
                     var package = CampaignPack.Read(input);
+                    if (!package.Fits(Program.Edition))
+                    {
+                        var other = Program.Edition == SetupEdition.Calradia ? SetupEdition.MiddleEarth : SetupEdition.Calradia;
+                        throw new InvalidDataException("It holds a campaign of " + other.Title + ", which " + other.ExeName + " takes in.");
+                    }
                     var plan = CampaignPack.Plan(package, documents);
                     if (plan.All(p => p.Change == PlannedChange.Same))
                     {
@@ -162,7 +168,7 @@ namespace ScarcityAndSteel.Setup
 
         private static string FindBesideSetup()
         {
-            return new DirectoryInfo(SetupFolder()).GetFiles(CampaignPack.FilePattern)
+            return new DirectoryInfo(SetupFolder()).GetFiles(CampaignPack.FilePattern(Program.Edition))
                 .Where(f => f.Extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault()?.FullName;
         }

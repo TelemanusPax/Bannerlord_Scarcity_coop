@@ -24,7 +24,7 @@ namespace ScarcityAndSteel.Setup
         Stop,
     }
 
-    internal enum FixKind { None, StartSteam, InstallCoop, InstallMod, Unblock }
+    internal enum FixKind { None, StartSteam, InstallRelease, InstallMod, Unblock, TerrainQuality }
 
     internal sealed class Finding
     {
@@ -40,9 +40,21 @@ namespace ScarcityAndSteel.Setup
         public FixKind Fix { get; }
         public List<string> Details { get; } = new List<string>();
 
-        /// <summary>Something setup can open that helps with a Todo, such as a Workshop page, and how it asks to open it.</summary>
-        public string Link { get; set; }
-        public string LinkQuestion { get; set; }
+        /// <summary>The module a <see cref="FixKind.InstallRelease"/> installs.</summary>
+        public PinnedModule Release { get; set; }
+
+        /// <summary>
+        /// What setup can do to help with a Todo, such as opening a Workshop page, and how it asks whether it should.
+        /// </summary>
+        public Action<SetupPaths> Help { get; private set; }
+        public string HelpQuestion { get; private set; }
+
+        public Finding Offer(string question, Action<SetupPaths> help)
+        {
+            HelpQuestion = question;
+            Help = help;
+            return this;
+        }
 
         /// <summary>True for a Stop the player may choose to continue past (a different game version).</summary>
         public bool CanOverride { get; set; }
@@ -53,6 +65,19 @@ namespace ScarcityAndSteel.Setup
         public string ItemId { get; set; }
         public string Folder { get; set; }
         public ModuleInfo Info { get; set; }
+    }
+
+    /// <summary>A module folder that setup looks after, and how it differs from what setup would install.</summary>
+    internal sealed class InstalledModule
+    {
+        /// <summary>Null when it isn't installed.</summary>
+        public ModuleInfo Info { get; set; }
+
+        /// <summary>The folder is a link to another one: setup leaves it alone.</summary>
+        public bool IsLink { get; set; }
+
+        /// <summary>Null when it isn't installed or is a link.</summary>
+        public ManifestDiff Diff { get; set; }
     }
 
     /// <summary>Everything setup looks at, gathered in one pass.</summary>
@@ -83,12 +108,32 @@ namespace ScarcityAndSteel.Setup
         public double MemoryGigabytes { get; set; }
         public List<string> MissingOfficial { get; } = new List<string>();
         public List<string> RunningGame { get; set; } = new List<string>();
-        public ModuleInfo Coop { get; set; }
-        public ManifestDiff CoopDiff { get; set; }
-        public bool CoopIsLink { get; set; }
-        public ModuleInfo Mod { get; set; }
-        public ManifestDiff ModDiff { get; set; }
-        public bool ModIsLink { get; set; }
+        public InstalledModule Coop { get; set; }
+        public InstalledModule Mod { get; set; }
+
+        // Only with TAOM:
+
+        /// <summary>The modules of TAOM, by id; null for one that isn't there.</summary>
+        public Dictionary<string, ModuleInfo> Taom { get; } = new Dictionary<string, ModuleInfo>(StringComparer.OrdinalIgnoreCase);
+        public InstalledModule Compat { get; set; }
+
+        /// <summary>The game's graphics settings file, and the terrain quality in it; null when there is none yet.</summary>
+        public string EngineConfig { get; set; }
+        public int? TerrainQuality { get; set; }
+
+        /// <summary>Free space on the game's drive; 0 when Windows doesn't say.</summary>
+        public double FreeGigabytes { get; set; }
+
+        public string TaomVersion => Taom.TryGetValue(TaomPins.MainId, out var info) ? info?.Version : null;
+
+        /// <summary>TAOM.CoopCompat fits the TAOM that is installed, so the game may load it.</summary>
+        public bool CompatFits => Compat?.Info != null && TaomVersion != null &&
+                                  string.Equals(Compat.Info.Version, TaomVersion, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>The modules the game is started with: the edition's, without a TAOM.CoopCompat made for another TAOM.</summary>
+        public List<string> LoadOrder(SetupEdition edition) =>
+            edition.LoadOrder.Where(id => id != TaomPins.CompatId || CompatFits).ToList();
+
         public List<WorkshopCopy> WorkshopCopies { get; } = new List<WorkshopCopy>();
         public List<string> BlockedFiles { get; } = new List<string>();
     }
@@ -97,12 +142,6 @@ namespace ScarcityAndSteel.Setup
     {
         /// <summary>The only files Bannerlord and Coop load that a fresh Windows may not have.</summary>
         private static readonly string[] RuntimeFiles = { "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll" };
-
-        /// <summary>
-        /// What a PC sold with 16 GB reports at least. Whoever hosts runs two Bannerlords; the server alone takes about 6 GB
-        /// (5.9 to 6.1 measured, with a campaign of about 300 days).
-        /// </summary>
-        private const double HostGigabytes = 15;
 
         public static SetupState Gather(Options options, string gameDir)
         {
@@ -153,8 +192,7 @@ namespace ScarcityAndSteel.Setup
                 {
                     var info = ReadModule(item);
                     if (info == null) continue;
-                    if (string.Equals(info.Id, Pins.CoopId, StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(info.Id, Pins.ModId, StringComparison.OrdinalIgnoreCase))
+                    if (Program.Edition.LoadOrder.Except(Pins.OfficialModules).Contains(info.Id, StringComparer.OrdinalIgnoreCase))
                     {
                         state.WorkshopCopies.Add(new WorkshopCopy { ItemId = Path.GetFileName(item), Folder = item, Info = info });
                     }
@@ -176,27 +214,31 @@ namespace ScarcityAndSteel.Setup
                 if (info == null || !string.Equals(info.Id, id, StringComparison.OrdinalIgnoreCase)) state.MissingOfficial.Add(id);
             }
 
-            string coop = ModuleInstaller.ModuleFolder(state.GameDir, Pins.CoopId);
-            state.CoopIsLink = FolderOps.IsLink(coop);
-            state.Coop = ReadModule(coop);
-            if (state.Coop != null && !state.CoopIsLink)
-            {
-                state.CoopDiff = FileManifest.Compare(CoopRelease.Manifest(), FileManifest.Compute(coop));
-            }
-
-            string mod = ModuleInstaller.ModuleFolder(state.GameDir, Pins.ModId);
-            state.ModIsLink = FolderOps.IsLink(mod);
-            state.Mod = ReadModule(mod);
-            if (state.Mod != null && !state.ModIsLink)
-            {
-                state.ModDiff = FileManifest.Compare(ModPayload.Manifest(), FileManifest.Compute(mod));
-            }
-
-            foreach (var folder in new[] { coop, mod })
-            {
-                state.BlockedFiles.AddRange(FileManifest.FilesOf(folder).Where(Platform.IsBlocked));
-            }
+            state.Coop = Look(state.GameDir, Pins.CoopId, () => ModuleRelease.Manifest(Pins.Coop));
+            state.Mod = Look(state.GameDir, Pins.ModId, ModPayload.Manifest);
+            if (Program.Edition.NeedsTaom) GatherTaom(state, options);
+            state.BlockedFiles.AddRange(ModuleInstaller.BlockableFiles(state.GameDir).Where(Platform.IsBlocked));
             return state;
+        }
+
+        private static void GatherTaom(SetupState state, Options options)
+        {
+            foreach (var id in TaomPins.Modules) state.Taom[id] = ReadModule(ModuleInstaller.ModuleFolder(state.GameDir, id));
+            state.Compat = Look(state.GameDir, TaomPins.CompatId, () => ModuleRelease.Manifest(TaomPins.Compat));
+            state.EngineConfig = Path.Combine(Campaigns.Documents(options), EngineConfig.RelativePath);
+            state.TerrainQuality = File.Exists(state.EngineConfig)
+                ? EngineConfig.Read(File.ReadAllText(state.EngineConfig), TaomPins.TerrainQualityKey)
+                : null;
+            state.FreeGigabytes = Platform.FreeGigabytes(state.GameDir);
+        }
+
+        /// <summary>What is in the folder of a module setup installs. The list of its files is only asked for when it is there.</summary>
+        private static InstalledModule Look(string gameDir, string id, Func<Dictionary<string, string>> manifest)
+        {
+            string folder = ModuleInstaller.ModuleFolder(gameDir, id);
+            var module = new InstalledModule { Info = ReadModule(folder), IsLink = FolderOps.IsLink(folder) };
+            if (module.Info != null && !module.IsLink) module.Diff = FileManifest.Compare(manifest(), FileManifest.Compute(folder));
+            return module;
         }
 
         public static List<Finding> Evaluate(SetupState state, Options options)
@@ -276,17 +318,15 @@ namespace ScarcityAndSteel.Setup
                 var duplicate = new Finding(Level.Todo, (copy.Info.Name ?? copy.Info.Id) + " " + copy.Info.Version +
                                                         " is also installed from the Steam Workshop (item " + copy.ItemId +
                                                         "), so the game would find two copies.")
-                {
-                    Link = "steam://url/CommunityFilePage/" + copy.ItemId,
-                    LinkQuestion = "Open its Workshop page in Steam?",
-                };
+                    .Offer("Open its Workshop page in Steam?", _ => Platform.OpenLink("steam://url/CommunityFilePage/" + copy.ItemId));
                 duplicate.Details.Add("Setup installs its own copy in the game's Modules folder. Unsubscribe from the " +
                                       "Workshop item (setup can open its page), wait until Steam has removed it, then " +
                                       "check again.");
                 findings.Add(duplicate);
             }
 
-            findings.Add(CoopFinding(state));
+            findings.Add(ReleaseFinding(Pins.Coop, state.Coop));
+            if (Program.Edition.NeedsTaom) findings.AddRange(TaomFindings(state));
             findings.Add(ModFinding(state));
 
             if (state.BlockedFiles.Count > 0)
@@ -307,11 +347,13 @@ namespace ScarcityAndSteel.Setup
                 findings.Add(control);
             }
 
-            if (state.MemoryGigabytes > 0 && state.MemoryGigabytes < HostGigabytes)
+            // What a PC is sold with, less what Windows keeps from the count.
+            if (state.MemoryGigabytes > 0 && state.MemoryGigabytes < Program.Edition.HostGigabytes - 1)
             {
                 var memory = new Finding(Level.Note, "This PC has " + Math.Round(state.MemoryGigabytes) + " GB of memory. That is little for hosting.");
-                memory.Details.Add("Whoever hosts runs Bannerlord twice: their own game and Coop's server, which takes about 6 GB by " +
-                                   "itself. With less than 16 GB both can become slow or crash. To join a friend's game it is enough.");
+                memory.Details.Add("Whoever hosts runs Bannerlord twice: their own game and Coop's server, which takes about " +
+                                   Program.Edition.ServerGigabytes + " GB by itself. With less than " + Program.Edition.HostGigabytes +
+                                   " GB both can become slow or crash. To join a friend's game it is enough.");
                 findings.Add(memory);
             }
             return findings;
@@ -324,7 +366,7 @@ namespace ScarcityAndSteel.Setup
             {
                 var version = new Finding(Level.Stop, "Bannerlord is " + (state.GameVersion ?? "an unknown version") +
                                                       ", but co-op needs " + Pins.GameVersion + ": the version " +
-                                                      Pins.CoopName + " " + Pins.CoopVersion + " and this mod are made for.")
+                                                      Pins.Coop.Name + " " + Pins.Coop.Version + " and this mod are made for.")
                 {
                     CanOverride = true,
                 };
@@ -358,10 +400,7 @@ namespace ScarcityAndSteel.Setup
         {
             var finding = new Finding(Level.Todo, "Windows doesn't have Microsoft's C++ runtime yet (" +
                                                   string.Join(", ", state.MissingRuntime) + "), and Bannerlord can't start without it.")
-            {
-                Link = "steam://rungameid/" + Pins.SteamAppId,
-                LinkQuestion = "Start Bannerlord from Steam now?",
-            };
+                .Offer("Start Bannerlord from Steam now?", _ => Platform.OpenLink("steam://rungameid/" + Pins.SteamAppId));
             finding.Details.Add("Steam installs it the first time you press Play. Start Bannerlord from Steam once, wait until its " +
                                 "launcher opens, close the launcher, then check again.");
             if (state.RuntimeInstaller != null)
@@ -369,48 +408,128 @@ namespace ScarcityAndSteel.Setup
             return finding;
         }
 
-        private static Finding CoopFinding(SetupState state)
+        private static Finding ReleaseFinding(PinnedModule module, InstalledModule installed)
         {
-            string name = Pins.CoopName;
-            if (state.CoopIsLink)
+            string name = module.Name;
+            if (installed.IsLink)
             {
-                return new Finding(Level.Stop, "Modules\\" + Pins.CoopId + " is a link to another folder; setup leaves it alone. " +
-                                               "Replace it with Coop " + Pins.CoopVersion + " yourself.");
+                return new Finding(Level.Stop, "Modules\\" + module.Id + " is a link to another folder; setup leaves it alone. " +
+                                               "Replace it with " + name + " " + module.Version + " yourself.");
             }
-            if (state.Coop == null)
+            if (installed.Info == null)
             {
-                return new Finding(Level.Fix, name + " isn't installed. Setup will download " + Pins.CoopVersion +
-                                              " from GitHub (" + Megabytes(Pins.CoopZipSize) + " MB) and install it.",
-                    FixKind.InstallCoop);
+                return new Finding(Level.Fix, name + " isn't installed. Setup will download " + module.Version +
+                                              " from GitHub (" + Megabytes(module.Zip.Size) + " MB) and install it.",
+                    FixKind.InstallRelease) { Release = module };
             }
-            if (state.CoopDiff.NeedsReinstall)
+            if (installed.Diff.NeedsReinstall)
             {
-                return new Finding(Level.Fix, name + " " + state.Coop.Version + " doesn't match the " + Pins.CoopVersion +
-                                              " release (files: " + state.CoopDiff.Summary() + "). Setup will replace it with " +
-                                              Pins.CoopVersion + " from GitHub and keep the old one until the new one is in place.",
-                    FixKind.InstallCoop);
+                return new Finding(Level.Fix, name + " " + installed.Info.Version + " doesn't match the " + module.Version +
+                                              " release (files: " + installed.Diff.Summary() + "). Setup will replace it with " +
+                                              module.Version + " from GitHub and keep the old one until the new one is in place.",
+                    FixKind.InstallRelease) { Release = module };
             }
-            return new Finding(Level.Ok, name + " " + state.Coop.Version + ": all " + CoopRelease.Manifest().Count +
+            return new Finding(Level.Ok, name + " " + installed.Info.Version + ": all " + ModuleRelease.Manifest(module).Count +
                                          " files match the GitHub release.");
+        }
+
+        /// <summary>TAOM itself, the module that carries it through Coop, and the one graphics setting it can't do without.</summary>
+        private static IEnumerable<Finding> TaomFindings(SetupState state)
+        {
+            var taom = TaomFinding(state);
+            yield return taom;
+            // What TAOM needs besides depends on the TAOM that is there.
+            if (taom.Level == Level.Todo || taom.Level == Level.Stop) yield break;
+
+            if (string.Equals(state.TaomVersion, TaomPins.Version, StringComparison.OrdinalIgnoreCase))
+            {
+                yield return ReleaseFinding(TaomPins.Compat, state.Compat);
+            }
+            else if (state.CompatFits)
+            {
+                yield return new Finding(Level.Ok, TaomPins.CompatId + " " + state.Compat.Info.Version + " fits this TAOM.");
+            }
+            else
+            {
+                var without = new Finding(Level.Note, "This setup has no " + TaomPins.CompatId + " for TAOM " + state.TaomVersion + ", so the game starts without it.");
+                without.Details.Add("Co-op works, but your games don't tell each other about TAOM's own systems, such as the momentum of " +
+                                    "the War of the Ring and the careers. A newer version of this setup may bring it.");
+                yield return without;
+            }
+
+            if (!File.Exists(state.EngineConfig))
+            {
+                var never = new Finding(Level.Todo, "Bannerlord has never been started on this PC, so it has no graphics settings yet.")
+                    .Offer("Start Bannerlord from Steam now?", _ => Platform.OpenLink("steam://rungameid/" + Pins.SteamAppId));
+                never.Details.Add("Start it from Steam once without any mods: press Play, wait for the main menu, then Exit Game. " +
+                                  "TAOM needs the settings the game writes on the way.");
+                yield return never;
+            }
+            else if (state.TerrainQuality < TaomPins.LeastTerrainQuality)
+            {
+                yield return new Finding(Level.Fix, "The game's Terrain Quality is below Medium, and TAOM's map needs Medium or higher. " +
+                                                    "Setup will set it to Medium.", FixKind.TerrainQuality);
+            }
+        }
+
+        private static Finding TaomFinding(SetupState state)
+        {
+            string version = state.TaomVersion;
+            var found = TaomPins.Modules.Where(id => state.Taom[id] != null).ToList();
+            if (found.Count == 0) return AskForTaom(state, TaomPins.Name + " (TAOM) isn't installed.");
+
+            var wrong = TaomPins.Modules.Where(id => state.Taom[id] == null || state.Taom[id].Version != version).ToList();
+            if (version == null || wrong.Count > 0)
+            {
+                return AskForTaom(state, "TAOM isn't complete: " + string.Join(", ", wrong.Select(id =>
+                    id + (state.Taom[id] == null ? " is missing" : " is " + state.Taom[id].Version))) +
+                    (version == null ? "." : ", but TAOM is " + version + "."));
+            }
+
+            int? age = ModuleFiles.CompareVersions(version, TaomPins.Version);
+            if (age < 0) return AskForTaom(state, "TAOM is " + version + ", and this setup needs " + TaomPins.Version + " or newer.");
+            if (age == 0) return new Finding(Level.Ok, TaomPins.Name + " " + version + " is installed.");
+
+            var newer = new Finding(Level.Note, "TAOM is " + version + ". This setup was made for " + TaomPins.Version + " and tested with that.");
+            newer.Details.Add("It will most likely work. If something goes wrong, look for a newer version of this setup first. Both of you " +
+                              "need the same TAOM.");
+            return newer;
+        }
+
+        private static Finding AskForTaom(SetupState state, string text)
+        {
+            var finding = new Finding(Level.Todo, text)
+                .Offer("Download the TAOM Launcher from taommod.com (" + Megabytes(TaomPins.Launcher.Size) + " MB) and start it?", TaomLauncher.Start);
+            finding.Details.Add("TAOM comes only from its makers, through their own launcher. It downloads about " + TaomPins.Gigabytes +
+                                " GB. Windows asks whether the launcher may make changes: it has to, to put TAOM into the game's folder.");
+            finding.Details.Add("In the TAOM Launcher: look whether it found the game (" + state.GameDir + "), or choose that folder with " +
+                                "Browse. Then press Check for Updates and Download Update, and wait until it is done. Don't press Play there: " +
+                                "close the launcher and come back here.");
+            if (state.FreeGigabytes > 0 && state.FreeGigabytes < TaomPins.Gigabytes * 2)
+            {
+                finding.Details.Add("The game's drive has " + Math.Floor(state.FreeGigabytes) + " GB free. Make room first: keep about " +
+                                    TaomPins.Gigabytes * 2 + " GB free, for the download and for what is unpacked from it.");
+            }
+            return finding;
         }
 
         private static Finding ModFinding(SetupState state)
         {
             var payload = ModPayload.Info();
             string name = Pins.ModName;
-            if (state.ModIsLink)
+            if (state.Mod.IsLink)
             {
                 return new Finding(Level.Stop, "Modules\\" + Pins.ModId + " is a link to another folder; setup leaves it alone.");
             }
             string build = payload.Version + " (build " + ModPayload.BuildId() + ")";
-            if (state.Mod == null)
+            if (state.Mod.Info == null)
             {
                 return new Finding(Level.Fix, name + " isn't installed. Setup will install " + build + ".", FixKind.InstallMod);
             }
-            if (state.ModDiff.NeedsReinstall)
+            if (state.Mod.Diff.NeedsReinstall)
             {
-                return new Finding(Level.Fix, name + " " + state.Mod.Version + " differs from the " + build +
-                                              " in this setup (files: " + state.ModDiff.Summary() + "). Setup will replace it and " +
+                return new Finding(Level.Fix, name + " " + state.Mod.Info.Version + " differs from the " + build +
+                                              " in this setup (files: " + state.Mod.Diff.Summary() + "). Setup will replace it and " +
                                               "keep the old one until the new one is in place.",
                     FixKind.InstallMod);
             }

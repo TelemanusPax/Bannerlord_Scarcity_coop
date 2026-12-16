@@ -82,7 +82,7 @@ namespace ScarcityAndSteel.Setup
             }
         }
 
-        public static void Notes(string[] notes)
+        public static void Notes(System.Collections.Generic.IEnumerable<string> notes)
         {
             foreach (var note in notes)
             {

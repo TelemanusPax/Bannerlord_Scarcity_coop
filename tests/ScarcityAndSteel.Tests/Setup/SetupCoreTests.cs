@@ -127,11 +127,28 @@ namespace ScarcityAndSteel.Tests.Setup
         [InlineData("BannerlordCoop-notes.zip", false)]
         [InlineData("BannerlordCoop-v0.1.9.zip.txt", false)]
         [InlineData("ScarcityAndSteel-Campaign.zip", false)]
-        public void Only_release_zips_of_Coop_are_Coop_downloads(string name, bool expected) =>
-            Assert.Equal(expected, CleanupRules.IsCoopDownload(name));
+        [InlineData("TAOM-Tools-Source-v1.2.34.zip", true)]
+        [InlineData("TAOM-Tools-Source-v1.2.35.zip.part", true)]
+        [InlineData("LOTRAOM.Launcher.exe", true)]
+        [InlineData("LOTRAOM.Launcher.exe.part", true)]
+        [InlineData("LOTRAOM.Launcher.txt", false)]
+        [InlineData("Another.exe", false)]
+        public void Only_what_setup_downloads_counts_as_a_download(string name, bool expected) =>
+            Assert.Equal(expected, CleanupRules.IsDownload(name));
 
         [Fact]
-        public void The_pinned_release_is_a_Coop_download() => Assert.True(CleanupRules.IsCoopDownload(Pins.CoopZipName));
+        public void Every_pinned_file_is_cleaned_up_as_a_download()
+        {
+            foreach (var file in new[] { Pins.Coop.Zip, TaomPins.Compat.Zip, TaomPins.Launcher })
+            {
+                Assert.True(CleanupRules.IsDownload(file.Name), file.Name);
+                Assert.Matches("^[0-9a-f]{64}$", file.Sha256);
+                Assert.StartsWith("https://", file.Url);
+                Assert.EndsWith("/" + file.Name, file.Url);
+                Assert.StartsWith("https://", file.Page);
+                Assert.True(file.Size > 0);
+            }
+        }
 
         [Theory]
         [InlineData("2026-12-11_22-43-58_server_10564_a3e13242", false)]  // four days old
@@ -290,18 +307,124 @@ namespace ScarcityAndSteel.Tests.Setup
             Assert.Equal(91, map.Count);
             Assert.Contains("SubModule.xml", map.Keys);
             Assert.Contains("bin/Win64_Shipping_Client/0Harmony.dll", map.Keys);
-            Assert.Contains(Pins.CoopZipSha256, File.ReadAllText(path));
-            Assert.Matches("^[0-9a-f]{64}$", Pins.CoopZipSha256);
-            Assert.EndsWith("/" + Pins.CoopVersion + "/" + Pins.CoopZipName, Pins.CoopZipUrl);
+            Assert.Contains(Pins.Coop.Zip.Sha256, File.ReadAllText(path));
+            Assert.EndsWith("/" + Pins.Coop.Version + "/" + Pins.Coop.Zip.Name, Pins.Coop.Zip.Url);
+        }
+
+        [Fact]
+        public void The_pinned_file_list_of_TAOMs_co_op_module_matches_its_release()
+        {
+            string path = Path.Combine(RepoRoot(), "src", "ScarcityAndSteel.Setup", "Payload", "taom-coopcompat-" + TaomPins.Version + ".sha256");
+            string text = File.ReadAllText(path);
+            var map = FileManifest.Parse(text);
+            Assert.Equal(6, map.Count);
+            Assert.Contains("SubModule.xml", map.Keys);
+            Assert.Contains("LICENSE.txt", map.Keys); // the MIT licence goes where the module goes
+            Assert.Contains("bin/Win64_Shipping_Client/TAOM.CoopCompat.dll", map.Keys);
+            Assert.Contains(TaomPins.Compat.Zip.Sha256, text);
+            Assert.Contains(TaomPins.Compat.ZipFolder, text);
+            Assert.Equal(TaomPins.Version, TaomPins.Compat.Version);
         }
 
         [Fact]
         public void The_game_starts_with_the_official_modules_then_Coop_then_the_mod()
         {
             Assert.Equal("/singleplayer _MODULES_*Native*SandBoxCore*Sandbox*StoryMode*CustomBattle*Coop*ScarcityAndSteel*_MODULES_",
-                LaunchPlan.Arguments(Pins.LoadOrder));
+                LaunchPlan.Arguments(SetupEdition.Calradia.LoadOrder));
             Assert.Equal("/singleplayer /sns_autotest _MODULES_*Native*_MODULES_", LaunchPlan.Arguments(new[] { "Native" }, " /sns_autotest "));
-            Assert.Equal(Pins.OfficialModules, Pins.LoadOrder.Take(Pins.OfficialModules.Length));
+            Assert.Equal(Pins.OfficialModules, SetupEdition.Calradia.LoadOrder.Take(Pins.OfficialModules.Length));
+        }
+
+        [Fact]
+        public void In_Middle_earth_Coop_and_the_mod_load_after_TAOM()
+        {
+            var order = SetupEdition.MiddleEarth.LoadOrder.ToList();
+            Assert.Equal(order.Count, order.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            foreach (var id in Pins.OfficialModules.Concat(TaomPins.Modules)) Assert.Contains(id, order);
+            foreach (var id in TaomPins.Modules) Assert.True(order.IndexOf(id) < order.IndexOf(Pins.CoopId), id);
+            Assert.True(order.IndexOf(Pins.CoopId) < order.IndexOf(TaomPins.CompatId));
+            Assert.Equal(Pins.ModId, order.Last());
+            // Coop refuses anybody who has one of these on.
+            foreach (var id in new[] { "BirthAndDeath", "NavalDLC", "FastMode" }) Assert.DoesNotContain(id, order);
+        }
+
+        [Fact]
+        public void The_two_setups_never_share_a_name_a_settings_file_or_a_campaign_package()
+        {
+            var a = SetupEdition.Calradia;
+            var b = SetupEdition.MiddleEarth;
+            Assert.Same(a, SetupEdition.Find(null));
+            Assert.Same(a, SetupEdition.Find("calradia"));
+            Assert.Same(b, SetupEdition.Find("Middle-Earth"));
+            Assert.Throws<ArgumentException>(() => SetupEdition.Find("westeros"));
+            Assert.NotEqual(a.ExeName, b.ExeName);
+            Assert.NotEqual(a.SettingsFile, b.SettingsFile);
+            // Each looks for "<name>*": the one must not find the other's.
+            Assert.False(b.ExeName.StartsWith(Path.GetFileNameWithoutExtension(a.ExeName), StringComparison.OrdinalIgnoreCase));
+            Assert.False(a.ExeName.StartsWith(Path.GetFileNameWithoutExtension(b.ExeName), StringComparison.OrdinalIgnoreCase));
+            Assert.False(b.CampaignZip.StartsWith(a.CampaignZip, StringComparison.OrdinalIgnoreCase));
+            Assert.False(a.CampaignZip.StartsWith(b.CampaignZip, StringComparison.OrdinalIgnoreCase));
+            foreach (var edition in new[] { a, b }) Assert.All(edition.Installs, id => Assert.Contains(id, edition.LoadOrder));
+        }
+
+        [Fact]
+        public void The_setups_settings_files_are_the_mods_own()
+        {
+            Assert.Equal(ScarcityAndSteel.Core.Settings.Edition.Calradia.SettingsFile, SetupEdition.Calradia.SettingsFile);
+            Assert.Equal(ScarcityAndSteel.Core.Settings.Edition.MiddleEarth.SettingsFile, SetupEdition.MiddleEarth.SettingsFile);
+        }
+
+        [Fact]
+        public void Each_setup_project_builds_the_exe_its_edition_names()
+        {
+            foreach (var (folder, edition) in new[] { ("ScarcityAndSteel.Setup", SetupEdition.Calradia), ("ScarcityAndSteel.Setup.MiddleEarth", SetupEdition.MiddleEarth) })
+            {
+                var project = System.Xml.Linq.XDocument.Load(Path.Combine(RepoRoot(), "src", folder, folder + ".csproj"));
+                Assert.Equal(edition.Id, project.Descendants("SetupEdition").Single().Value);
+                Assert.Equal(edition.ExeName, project.Descendants("AssemblyName").Single().Value + ".exe");
+            }
+        }
+
+        [Fact]
+        public void One_graphics_setting_changes_and_the_rest_of_the_file_stays()
+        {
+            const string text = "display_mode = 2\r\nterrain_quality = 0\r\nterrain_quality_x = 7\r\nshadow_terrain_quality = 1\r\n";
+            Assert.Equal(0, EngineConfig.Read(text, TaomPins.TerrainQualityKey));
+            string changed = EngineConfig.With(text, TaomPins.TerrainQualityKey, 2);
+            Assert.Equal("display_mode = 2\r\nterrain_quality = 2\r\nterrain_quality_x = 7\r\nshadow_terrain_quality = 1\r\n", changed);
+            Assert.Null(EngineConfig.Read("display_mode = 2\n", TaomPins.TerrainQualityKey));
+            Assert.Null(EngineConfig.Read(null, TaomPins.TerrainQualityKey));
+            Assert.Equal("display_mode = 2\n", EngineConfig.With("display_mode = 2\n", TaomPins.TerrainQualityKey, 2));
+        }
+
+        [Theory]
+        [InlineData("{\"List\":{\"Modules\":\"Native;TAOM;Coop\",\"Module_Native\":\"v1.5.7.1\"}}", false, true)]
+        [InlineData("{\"List\":{\"Modules\":\"Native;Coop;ScarcityAndSteel\"}}", true, false)]
+        [InlineData("{\"List\":{\"Modules\":\"Native;TAOM_Map\"}}", true, false)] // TAOM's map alone isn't TAOM
+        [InlineData("{\"List\":{}}", true, true)] // a save that doesn't say is shown by both
+        public void A_campaign_belongs_to_the_setup_whose_modules_it_was_saved_with(string header, bool calradia, bool middleEarth)
+        {
+            string file = Path.Combine(Path.GetTempPath(), "sns-save-test-" + Guid.NewGuid().ToString("N") + ".sav");
+            byte[] text = System.Text.Encoding.UTF8.GetBytes(header);
+            try
+            {
+                File.WriteAllBytes(file, BitConverter.GetBytes(text.Length).Concat(text).Concat(new byte[] { 1, 2, 3 }).ToArray());
+                Assert.Equal(calradia, SaveHeader.BelongsTo(file, SetupEdition.Calradia));
+                Assert.Equal(middleEarth, SaveHeader.BelongsTo(file, SetupEdition.MiddleEarth));
+            }
+            finally
+            {
+                File.Delete(file);
+            }
+        }
+
+        [Fact]
+        public void A_file_that_is_no_save_names_no_modules()
+        {
+            Assert.Null(SaveHeader.Modules(new MemoryStream(new byte[0])));
+            Assert.Null(SaveHeader.Modules(new MemoryStream(new byte[] { 1, 2 })));
+            Assert.Null(SaveHeader.Modules(new MemoryStream(new byte[] { 255, 255, 255, 255, 1 })));
+            Assert.Null(SaveHeader.Modules(new MemoryStream(new byte[] { 100, 0, 0, 0, 65, 66 })));
         }
 
         [Fact]

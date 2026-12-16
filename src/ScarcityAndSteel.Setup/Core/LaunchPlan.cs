@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace ScarcityAndSteel.Setup.Core
 {
@@ -43,9 +44,9 @@ namespace ScarcityAndSteel.Setup.Core
         };
 
         /// <summary>After packing a campaign for another PC.</summary>
-        public static readonly string[] MoveSteps =
+        public static string[] MoveSteps(SetupEdition edition) => new[]
         {
-            "Copy two files into one folder on the other PC: this package and ScarcityAndSteel-Setup.exe. The package " +
+            "Copy two files into one folder on the other PC: this package and " + edition.ExeName + ". The package " +
                 "names the campaign's players and their Steam accounts, so keep it to yourself.",
             "On the other PC, sign in to Steam and start Bannerlord from there once, so Steam finishes installing it; then " +
                 "close it.",
@@ -66,7 +67,18 @@ namespace ScarcityAndSteel.Setup.Core
         };
 
         /// <summary>Notes for both players.</summary>
-        public static readonly string[] CommonNotes =
+        public static IEnumerable<string> Notes(SetupEdition edition) =>
+            edition.NeedsTaom ? MiddleEarthNotes.Concat(CommonNotes) : CommonNotes;
+
+        private static readonly string[] MiddleEarthNotes =
+        {
+            "The first start with TAOM takes long, from ten minutes to an hour or more: the game prepares its graphics " +
+                "for Middle-earth. Let it work, also when it seems to hang. Later starts are quicker.",
+            "Start the game with this setup, not with Play in the TAOM Launcher: that one leaves out Coop and Scarcity & Steel.",
+            "Both of you need the same TAOM. When one of you updates it in the TAOM Launcher, the other has to as well.",
+        };
+
+        private static readonly string[] CommonNotes =
         {
             "Coop asks on the main menu about crash reports and diagnostic logs; the answers are yours. " +
                 "For \"Additional Modules Detected\" choose Continue: it lists Scarcity & Steel.",

@@ -17,6 +17,7 @@ namespace ScarcityAndSteel.Setup
         public string Role { get; set; }
         public string GameDir { get; set; }
         public string CoopZip { get; private set; }
+        public string CompatZip { get; private set; }
         public bool IgnoreGameVersion { get; set; }
         public string PackSave { get; private set; }
         public string CampaignZip { get; private set; }
@@ -48,6 +49,7 @@ namespace ScarcityAndSteel.Setup
                         break;
                     case "--game": o.GameDir = Next(); break;
                     case "--coop-zip": o.CoopZip = Next(); break;
+                    case "--compat-zip": o.CompatZip = Next(); break;
                     case "--ignore-game-version": o.IgnoreGameVersion = true; break;
                     case "--steam-root": o.SteamRoot = Next(); break;
                     case "--data-dir": o.DataDir = Next(); break;
@@ -66,9 +68,11 @@ namespace ScarcityAndSteel.Setup
             return o;
         }
 
-        public const string Usage =
-            "ScarcityAndSteel-Setup [--check] [--yes] [--no-launch] [--role host|join] [--game <folder>] [--coop-zip <file>]\n" +
-            "                       [--pack <save>] [--campaign <file>]\n" +
+        /// <summary>The file given for a release on the command line, or null to download it.</summary>
+        public string GivenZip(PinnedModule module) => module.Id == Pins.CoopId ? CoopZip : CompatZip;
+
+        public static string Usage =>
+            Path.GetFileNameWithoutExtension(Program.Edition.ExeName) + " [options]\n" +
             "\n" +
             "  (no options)       Check, offer to fix what's wrong, then start Bannerlord for co-op.\n" +
             "  --check            Only check; change nothing. Exit code 0 means ready.\n" +
@@ -76,14 +80,21 @@ namespace ScarcityAndSteel.Setup
             "  --no-launch        Don't start the game.\n" +
             "  --role host|join   Host or join without being asked.\n" +
             "  --game <folder>    The Bannerlord folder, if setup doesn't find it in Steam.\n" +
-            "  --coop-zip <file>  Use this " + Pins.CoopZipName + " instead of downloading it.\n" +
+            "  --coop-zip <file>  Use this " + Pins.Coop.Zip.Name + " instead of downloading it.\n" +
+            (Program.Edition.NeedsTaom
+                ? "  --compat-zip <file>  Use this " + TaomPins.Compat.Zip.Name + " instead of downloading it.\n"
+                : string.Empty) +
             "  --ignore-game-version  Go on even though the game isn't " + Pins.GameVersion + ".\n" +
-            "  --pack <save>      Only pack this co-op campaign for another PC (" + CampaignPack.FileName + ").\n" +
+            "  --pack <save>      Only pack this co-op campaign for another PC (" + CampaignPack.FileName(Program.Edition) + ").\n" +
             "  --campaign <file>  Put this packed campaign on this PC. Without this, setup offers one that lies beside it.";
     }
 
     internal static class Program
     {
+        /// <summary>Which of the two setups this exe is (its project file says so).</summary>
+        public static SetupEdition Edition { get; } = SetupEdition.Find(typeof(Program).Assembly
+            .GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == SetupEdition.MetadataKey)?.Value);
+
         public static string Version =>
             typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
             ?? typeof(Program).Assembly.GetName().Version.ToString(3);
@@ -185,8 +196,8 @@ namespace ScarcityAndSteel.Setup
 
         private static int Run(Options options, SetupPaths paths)
         {
-            Ui.Line(Pins.ModName + " co-op setup " + Version + ", mod build " + ModPayload.BuildId());
-            Ui.Line("Checks what you need to play " + Pins.ModName + " in co-op, fixes what it can, then starts Bannerlord.");
+            Ui.Line(Edition.Title + " co-op setup " + Version + ", mod build " + ModPayload.BuildId());
+            Ui.Line("Checks what you need to play " + Edition.Title + " in co-op, fixes what it can, then starts Bannerlord.");
             Ui.Line("You and your friend should both run a setup with the same mod build.");
 
             SetupState state;
@@ -226,9 +237,9 @@ namespace ScarcityAndSteel.Setup
                 if (todos.Count > 0)
                 {
                     if (!Ui.Interactive) return 1;
-                    foreach (var todo in todos.Where(f => f.Link != null))
+                    foreach (var todo in todos.Where(f => f.Help != null))
                     {
-                        if (Ui.Confirm(todo.LinkQuestion, true)) Platform.OpenLink(todo.Link);
+                        if (Ui.Confirm(todo.HelpQuestion, true)) todo.Help(paths);
                     }
                     Ui.WaitForEnter("Do what's listed above, then press Enter to check again.");
                     continue;
@@ -287,7 +298,7 @@ namespace ScarcityAndSteel.Setup
                 return packed ? 0 : 1;
             }
 
-            Launch(state.GameDir, options.GameArgs);
+            Launch(state, options.GameArgs);
             ShowInstructions(role);
             ReleaseSingleInstance();
             StayUntilTheGameCloses();
@@ -329,10 +340,14 @@ namespace ScarcityAndSteel.Setup
             if (fileFixes.Count == 0) return true;
 
             // Download and back up before anything in the game folder changes.
-            string zip;
+            var zips = new Dictionary<PinnedModule, string>();
             try
             {
-                zip = fileFixes.Any(f => f.Fix == FixKind.InstallCoop) ? DownloadCoop(options, paths) : null;
+                foreach (var release in Releases(fileFixes))
+                {
+                    Ui.Status("FIX", ConsoleColor.Cyan, "Getting " + release.Name + " " + release.Version + "...");
+                    zips[release] = Downloads.Ensure(release.Zip, paths, options.GivenZip(release));
+                }
                 ModuleInstaller.BackUp(state.GameDir, ModulesToReplace(fileFixes).ToList(), paths);
             }
             catch (Exception ex)
@@ -342,27 +357,32 @@ namespace ScarcityAndSteel.Setup
                 FolderOps.TryDelete(paths.Backups); // half a copy, when the drive is full
                 return false;
             }
-            return ApplyFiles(state, fileFixes, zip);
+            return ApplyFiles(state, fileFixes, zips);
         }
 
         /// <summary>The file work: install the modules and unblock their files. The backups are already made.</summary>
-        private static bool ApplyFiles(SetupState state, List<Finding> fixes, string coopZip)
+        private static bool ApplyFiles(SetupState state, List<Finding> fixes, Dictionary<PinnedModule, string> zips)
         {
             try
             {
                 ModuleInstaller.CleanWorkFolder(state.GameDir);
-                if (fixes.Any(f => f.Fix == FixKind.InstallCoop))
+                foreach (var release in Releases(fixes))
                 {
-                    if (coopZip == null) throw new InvalidOperationException("Setup has no Coop download to install; run setup again.");
-                    Ui.Status("FIX", ConsoleColor.Cyan, "Installing " + Pins.CoopName + " " + Pins.CoopVersion + "...");
-                    ModuleInstaller.InstallCoop(state.GameDir, coopZip);
-                    Ui.Detail("Installed in " + ModuleInstaller.ModuleFolder(state.GameDir, Pins.CoopId));
+                    Ui.Status("FIX", ConsoleColor.Cyan, "Installing " + release.Name + " " + release.Version + "...");
+                    ModuleInstaller.InstallRelease(state.GameDir, release, zips[release]);
+                    Ui.Detail("Installed in " + ModuleInstaller.ModuleFolder(state.GameDir, release.Id));
                 }
                 if (fixes.Any(f => f.Fix == FixKind.InstallMod))
                 {
                     Ui.Status("FIX", ConsoleColor.Cyan, "Installing " + Pins.ModName + " " + ModPayload.Info().Version + "...");
                     ModuleInstaller.InstallMod(state.GameDir);
                     Ui.Detail("Installed in " + ModuleInstaller.ModuleFolder(state.GameDir, Pins.ModId));
+                }
+                if (fixes.Any(f => f.Fix == FixKind.TerrainQuality))
+                {
+                    File.WriteAllText(state.EngineConfig, EngineConfig.With(File.ReadAllText(state.EngineConfig),
+                        TaomPins.TerrainQualityKey, TaomPins.LeastTerrainQuality));
+                    Ui.Status("FIX", ConsoleColor.Cyan, "Set the game's Terrain Quality to Medium.");
                 }
                 int unblocked = ModuleInstaller.UnblockModules(state.GameDir);
                 if (unblocked > 0) Ui.Status("FIX", ConsoleColor.Cyan, "Unblocked " + unblocked + " file(s).");
@@ -382,15 +402,12 @@ namespace ScarcityAndSteel.Setup
 
         private static IEnumerable<string> ModulesToReplace(List<Finding> fixes)
         {
-            if (fixes.Any(f => f.Fix == FixKind.InstallCoop)) yield return Pins.CoopId;
+            foreach (var release in Releases(fixes)) yield return release.Id;
             if (fixes.Any(f => f.Fix == FixKind.InstallMod)) yield return Pins.ModId;
         }
 
-        private static string DownloadCoop(Options options, SetupPaths paths)
-        {
-            Ui.Status("FIX", ConsoleColor.Cyan, "Getting " + Pins.CoopName + " " + Pins.CoopVersion + "...");
-            return CoopRelease.EnsureZip(paths, options.CoopZip);
-        }
+        private static IEnumerable<PinnedModule> Releases(List<Finding> fixes) =>
+            fixes.Where(f => f.Fix == FixKind.InstallRelease).Select(f => f.Release);
 
         private static void Show(List<Finding> findings)
         {
@@ -434,12 +451,13 @@ namespace ScarcityAndSteel.Setup
             }
         }
 
-        private static void Launch(string gameDir, string extraArguments)
+        private static void Launch(SetupState state, string extraArguments)
         {
-            string bin = Path.Combine(gameDir, "bin", "Win64_Shipping_Client");
-            string arguments = LaunchPlan.Arguments(Pins.LoadOrder, extraArguments);
+            string bin = Path.Combine(state.GameDir, "bin", "Win64_Shipping_Client");
+            var modules = state.LoadOrder(Edition);
+            string arguments = LaunchPlan.Arguments(modules, extraArguments);
             Ui.Line();
-            Ui.Line("Starting Bannerlord with " + string.Join(", ", Pins.LoadOrder) + ".");
+            Ui.Line("Starting Bannerlord with " + string.Join(", ", modules) + ".");
             Ui.Log("Bannerlord.exe " + arguments);
             // Through the shell, so the game inherits no handles from setup: with setup's output piped somewhere, the
             // pipe would otherwise stay open until the game closes.
@@ -448,7 +466,9 @@ namespace ScarcityAndSteel.Setup
                 WorkingDirectory = bin,
                 UseShellExecute = true,
             })?.Dispose();
-            Ui.Line("The game takes a minute to show its menu.");
+            Ui.Line(Edition.NeedsTaom
+                ? "The game takes a few minutes to show its menu, and much longer the first time."
+                : "The game takes a minute to show its menu.");
         }
 
         /// <summary>
@@ -499,7 +519,7 @@ namespace ScarcityAndSteel.Setup
             }
             Ui.Line();
             Ui.Line("Good to know:");
-            Ui.Notes(LaunchPlan.CommonNotes);
+            Ui.Notes(LaunchPlan.Notes(Edition));
             Ui.Line();
         }
     }

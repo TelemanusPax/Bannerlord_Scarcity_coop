@@ -26,6 +26,13 @@ namespace ScarcityAndSteel.Setup.Core
         public List<PackedFile> Files { get; } = new List<PackedFile>();
 
         public PackedFile Save => Files.First(f => f.Path.EndsWith(CampaignPack.SaveType, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>The settings in it say which edition's campaign it is; without any it fits this one.</summary>
+        public bool Fits(SetupEdition edition)
+        {
+            var settings = Files.Select(f => f.Path).Where(CampaignPack.IsSettings).ToList();
+            return settings.Count == 0 || settings.Contains(CampaignPack.SettingsPath(edition));
+        }
     }
 
     public enum PlannedChange
@@ -69,16 +76,16 @@ namespace ScarcityAndSteel.Setup.Core
     /// </summary>
     public static class CampaignPack
     {
-        public const string FileName = "ScarcityAndSteel-Campaign.zip";
+        public static string FileName(SetupEdition edition) => edition.CampaignZip + ".zip";
 
         /// <summary>Finds the package on the other PC, also when a browser or Windows added " (1)" to its name.</summary>
-        public const string FilePattern = "ScarcityAndSteel-Campaign*.zip";
+        public static string FilePattern(SetupEdition edition) => edition.CampaignZip + "*.zip";
 
         public const string SaveType = ".sav";
         private const string SessionType = ".json";
         private const string SavesFolder = "Game Saves";
-        private const string SettingsFile = "Configs/ScarcityAndSteel/settings.ini";
-        private const string GroupsFolder = "Configs/ScarcityAndSteel/ControlGroups";
+        private const string ModFolder = "Configs/ScarcityAndSteel";
+        private const string GroupsFolder = ModFolder + "/ControlGroups";
         private const string GroupsType = ".txt";
         private const string CoopSettingsFile = "CoopData/mod-config.json";
 
@@ -89,20 +96,27 @@ namespace ScarcityAndSteel.Setup.Core
         private const long MaxSaveSize = 1024L * 1024 * 1024;
         private const long MaxTextSize = 16L * 1024 * 1024;
 
-        /// <summary>The co-op campaigns in the game's Documents folder, the newest first.</summary>
-        public static List<CoopSave> CoopSaves(string documents)
+        /// <summary>The mod's settings file of an edition, as a package names it.</summary>
+        internal static string SettingsPath(SetupEdition edition) => ModFolder + "/" + edition.SettingsFile;
+
+        internal static bool IsSettings(string path) =>
+            path == SettingsPath(SetupEdition.Calradia) || path == SettingsPath(SetupEdition.MiddleEarth);
+
+        /// <summary>This edition's co-op campaigns in the game's Documents folder, the newest first.</summary>
+        public static List<CoopSave> CoopSaves(string documents, SetupEdition edition)
         {
             string folder = Path.Combine(documents, SavesFolder);
             if (!Directory.Exists(folder)) return new List<CoopSave>();
             return Directory.GetFiles(folder, "*" + SaveType)
-                .Where(f => f.EndsWith(SaveType, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(f, SessionType)))
+                .Where(f => f.EndsWith(SaveType, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(f, SessionType)) &&
+                            SaveHeader.BelongsTo(f, edition))
                 .Select(f => new CoopSave { Name = Path.GetFileNameWithoutExtension(f), Written = File.GetLastWriteTime(f) })
                 .OrderByDescending(s => s.Written)
                 .ToList();
         }
 
         /// <summary>Writes the package for a campaign and returns what went in. The caller keeps the game closed meanwhile.</summary>
-        public static List<string> Write(Stream output, string documents, string saveName, string madeBy)
+        public static List<string> Write(Stream output, string documents, string saveName, string madeBy, SetupEdition edition)
         {
             var paths = new List<string> { SavesFolder + "/" + saveName + SaveType, SavesFolder + "/" + saveName + SessionType };
             foreach (var path in paths)
@@ -111,7 +125,7 @@ namespace ScarcityAndSteel.Setup.Core
                 if (!File.Exists(Target(documents, path))) throw new FileNotFoundException("There is no " + Target(documents, path) + ".");
             }
 
-            if (File.Exists(Target(documents, SettingsFile))) paths.Add(SettingsFile);
+            if (File.Exists(Target(documents, SettingsPath(edition)))) paths.Add(SettingsPath(edition));
             if (File.Exists(Target(documents, CoopSettingsFile))) paths.Add(CoopSettingsFile);
             string groups = Target(documents, GroupsFolder);
             if (Directory.Exists(groups))
@@ -137,7 +151,7 @@ namespace ScarcityAndSteel.Setup.Core
                 }
 
                 WriteText(zip, ChecksumEntry, FileManifest.Format(checksums));
-                WriteText(zip, TextEntry, Text(saveName, madeBy, paths));
+                WriteText(zip, TextEntry, Text(saveName, madeBy, paths, edition));
             }
 
             return paths;
@@ -263,7 +277,7 @@ namespace ScarcityAndSteel.Setup.Core
         /// <summary>True for the files a package may hold. Anything else makes setup refuse the whole package.</summary>
         public static bool IsAllowed(string path)
         {
-            if (path == SettingsFile || path == CoopSettingsFile) return true;
+            if (IsSettings(path) || path == CoopSettingsFile) return true;
             int slash = path.LastIndexOf('/');
             if (slash <= 0) return false;
             string folder = path.Substring(0, slash);
@@ -356,14 +370,14 @@ namespace ScarcityAndSteel.Setup.Core
                 writer.Write(text);
         }
 
-        private static string Text(string saveName, string madeBy, IEnumerable<string> paths)
+        private static string Text(string saveName, string madeBy, IEnumerable<string> paths, SetupEdition edition)
         {
             var lines = new List<string>
             {
-                "A Scarcity & Steel co-op campaign: " + saveName,
+                "A co-op campaign of " + edition.Title + ": " + saveName,
                 "Made by " + madeBy + ".",
                 string.Empty,
-                "To play it on another PC, put this zip in the same folder as ScarcityAndSteel-Setup.exe there and start the setup.",
+                "To play it on another PC, put this zip in the same folder as " + edition.ExeName + " there and start the setup.",
                 "It copies these files into Documents\\Mount and Blade II Bannerlord and keeps a copy of any file it replaces:",
                 string.Empty,
             };

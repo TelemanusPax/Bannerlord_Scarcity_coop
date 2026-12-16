@@ -1,0 +1,67 @@
+<Project>
+  <!--
+    What the two setup projects share (DECISIONS ME2): ScarcityAndSteel-Setup.exe for Calradia, and
+    ScarcityAndSteel-MiddleEarth-Setup.exe in ..\ScarcityAndSteel.Setup.MiddleEarth, built from the same sources. Each
+    project gives SetupEdition, which the exe reads from its own metadata (Core\SetupEdition.cs), its name and title.
+    The exe checks a PC for co-op (game version, Coop v0.1.9, this mod, and TAOM for Middle-earth), fixes what it can and
+    starts the game with the co-op module list. It carries the staged module (artifacts\module\ScarcityAndSteel) as an
+    embedded zip, so it is built after src\ScarcityAndSteel, and it downloads the rest, checked against the pinned SHA-256
+    (Core\Pins.cs, Core\TaomPins.cs) and the file lists in Payload\.
+    .NET Framework 4.7.2, which every PC that runs Bannerlord has. The finished exe is copied to artifacts\setup.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <RootNamespace>ScarcityAndSteel.Setup</RootNamespace>
+    <!-- Raised when only a setup changes, for both of them. The mod inside keeps its version and build id then, so a PC that
+         has it already can go on playing with one that ran the new setup. Back to 0 when ModuleVersion goes up. -->
+    <SetupRevision>0</SetupRevision>
+    <Version>$(ModuleVersion)</Version>
+    <Version Condition="'$(SetupRevision)' != '0'">$(ModuleVersion).$(SetupRevision)</Version>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>embedded</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <SetupSources>$(MSBuildThisFileDirectory)</SetupSources>
+    <!-- Where the finished exe goes; a test build gives another folder, so it doesn't replace a release. -->
+    <SetupOutput Condition="'$(SetupOutput)' == ''">$(ArtifactsRoot)\setup</SetupOutput>
+    <ModuleStage>$(ArtifactsRoot)\module\$(ModuleId)</ModuleStage>
+    <!-- IntermediateOutputPath isn't set yet while this file is read; BaseIntermediateOutputPath (obj\) is. -->
+    <ModulePayloadDir>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)$(Configuration)\payload</ModulePayloadDir>
+    <ModulePayload>$(ModulePayloadDir)\$(ModuleId).zip</ModulePayload>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(SetupSources)*.cs;$(SetupSources)Core\*.cs" />
+    <AssemblyMetadata Include="SetupEdition" Value="$(SetupEdition)" />
+    <!-- Only for the build order: the module must be staged before it is packed in. -->
+    <ProjectReference Include="$(SetupSources)..\ScarcityAndSteel\ScarcityAndSteel.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <Private>false</Private>
+    </ProjectReference>
+    <EmbeddedResource Include="$(SetupSources)Payload\coop-v0.1.9.sha256" LogicalName="coop.sha256" />
+    <!-- Declared here so the resource steps see it; PackModulePayload writes the file before the compiler reads it. -->
+    <EmbeddedResource Include="$(ModulePayload)" LogicalName="ScarcityAndSteel.zip" />
+  </ItemGroup>
+
+  <Target Name="PackModulePayload" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('$(ModuleStage)\SubModule.xml')"
+           Text="No staged module at '$(ModuleStage)'. Build src\ScarcityAndSteel first (dotnet build ScarcityAndSteel.sln -c Release)." />
+    <MakeDir Directories="$(ModulePayloadDir)" />
+    <ZipDirectory SourceDirectory="$(ModuleStage)" DestinationFile="$(ModulePayload)" Overwrite="true" />
+  </Target>
+
+  <Target Name="CopySetupToArtifacts" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SetupOutput)" />
+    <Message Importance="high" Text="Setup: $(SetupOutput)\$(TargetFileName)" />
+  </Target>
+</Project>

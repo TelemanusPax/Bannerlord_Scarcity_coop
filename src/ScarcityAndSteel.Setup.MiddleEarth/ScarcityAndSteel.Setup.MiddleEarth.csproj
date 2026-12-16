@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The co-op setup for Middle-earth, with Tales from the Age of Men. ..\ScarcityAndSteel.Setup\Setup.props says how it is built. -->
+  <PropertyGroup>
+    <SetupEdition>middle-earth</SetupEdition>
+    <AssemblyName>ScarcityAndSteel-MiddleEarth-Setup</AssemblyName>
+    <Product>Scarcity &amp; Steel in Middle-earth co-op setup</Product>
+  </PropertyGroup>
+  <Import Project="..\ScarcityAndSteel.Setup\Setup.props" />
+  <ItemGroup>
+    <EmbeddedResource Include="$(SetupSources)Payload\taom-coopcompat-v2.0.42.3.sha256" LogicalName="taom-coopcompat.sha256" />
+  </ItemGroup>
+</Project>

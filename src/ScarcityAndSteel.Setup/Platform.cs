@@ -82,6 +82,19 @@ namespace ScarcityAndSteel.Setup
             return GlobalMemoryStatusEx(ref status) ? status.TotalPhysical / (1024.0 * 1024 * 1024) : 0;
         }
 
+        /// <summary>Free space on the drive of this folder, or 0 when Windows doesn't say.</summary>
+        public static double FreeGigabytes(string folder)
+        {
+            try
+            {
+                return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder))).AvailableFreeSpace / (1024.0 * 1024 * 1024);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
+            {
+                return 0;
+            }
+        }
+
         /// <summary>Starts Steam and waits up to the timeout for its process.</summary>
         public static bool StartSteam(string steamExe, TimeSpan timeout)
         {

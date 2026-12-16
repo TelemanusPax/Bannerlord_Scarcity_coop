@@ -73,7 +73,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
             }
 
             _working = _original;
-            TitleText = "Scarcity & Steel settings";
+            TitleText = GameWorld.MiddleEarth ? "Scarcity & Steel settings: " + GameWorld.Edition.Name : "Scarcity & Steel settings";
             NoteText = note;
             HasNote = !string.IsNullOrEmpty(note);
             IsReadOnly = _readOnly;
@@ -81,8 +81,13 @@ namespace ScarcityAndSteel.Features.SettingsUi
             StatusText = string.Empty;
             Areas = new MBBindingList<SettingsAreaVM>();
             Rows = new MBBindingList<SettingRowVM>();
-            foreach (var area in SettingsCatalog.Areas) Areas.Add(new SettingsAreaVM(area, SelectArea));
-            SelectArea(SettingsCatalog.Areas.FirstOrDefault());
+            foreach (var area in SettingsCatalog.Areas)
+            {
+                // An area whose features all give way to the world's own mod has nothing to show.
+                if (SettingsCatalog.All.Any(d => d.Area == area && GameWorld.Edition.Uses(d.Key))) Areas.Add(new SettingsAreaVM(area, SelectArea));
+            }
+
+            SelectArea(Areas.FirstOrDefault()?.Area);
             UpdateState();
         }
 
@@ -101,7 +106,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
             Rows.Clear();
             foreach (var def in SettingsCatalog.All)
             {
-                if (def.Area != area) continue;
+                if (def.Area != area || !GameWorld.Edition.Uses(def.Key)) continue;
                 Rows.Add(UsesPersonalCopy(def)
                     ? new SettingRowVM(def, () => _personal, SetPersonal, false)
                     : new SettingRowVM(def, () => _working, SetValue, _readOnly));
@@ -216,8 +221,8 @@ namespace ScarcityAndSteel.Features.SettingsUi
             foreach (var def in SettingsCatalog.All)
             {
                 if (def.Area != _selectedArea) continue;
-                if (UsesPersonalCopy(def)) _personal = _personal.With(def.Key, def.Default);
-                else if (!_readOnly) _working = _working.With(def.Key, def.Default);
+                if (UsesPersonalCopy(def)) _personal = _personal.With(def.Key, GameWorld.Edition.DefaultOf(def));
+                else if (!_readOnly) _working = _working.With(def.Key, GameWorld.Edition.DefaultOf(def));
             }
 
             foreach (var row in Rows) row.Refresh();

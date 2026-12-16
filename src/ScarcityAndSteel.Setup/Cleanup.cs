@@ -67,8 +67,8 @@ namespace ScarcityAndSteel.Setup
             foreach (var folder in Backups(paths))
                 yield return new Leftover(folder, "copy of a replaced version", "copies of replaced versions");
 
-            foreach (var file in List(paths.Downloads, d => d.GetFiles()).Where(f => CleanupRules.IsCoopDownload(f.Name)))
-                yield return new Leftover(file.FullName, "Coop download", "Coop downloads");
+            foreach (var file in List(paths.Downloads, d => d.GetFiles()).Where(f => CleanupRules.IsDownload(f.Name)))
+                yield return new Leftover(file.FullName, "download", "downloads");
 
             string modules = Path.Combine(gameDir, "Modules");
             foreach (var path in CleanupRules.FormerDataNames.Select(n => Path.Combine(paths.DataDir, n))
@@ -99,7 +99,7 @@ namespace ScarcityAndSteel.Setup
         {
             string self = typeof(Cleanup).Assembly.Location;
             var running = Identify(self);
-            foreach (var file in List(Path.GetDirectoryName(self), d => d.GetFiles("ScarcityAndSteel-Setup*.exe")))
+            foreach (var file in List(Path.GetDirectoryName(self), d => d.GetFiles(Path.GetFileNameWithoutExtension(Program.Edition.ExeName) + "*.exe")))
             {
                 if (!file.Extension.Equals(".exe", StringComparison.OrdinalIgnoreCase)) continue;
                 var found = Identify(file.FullName);

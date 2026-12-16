@@ -9,8 +9,8 @@ namespace ScarcityAndSteel.Infrastructure
     /// <summary>
     /// Where settings come from (DECISIONS S2, S3, S14).
     ///
-    ///  * This machine's settings: Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini,
-    ///    edited in the main menu (Scarcity &amp; Steel), in a campaign's settings screen or with the console. They are
+    ///  * This machine's settings: Documents\Mount and Blade II Bannerlord\Configs\ScarcityAndSteel\settings.ini
+    ///    (settings-middle-earth.ini with Tales from the Age of Men, see <see cref="GameWorld"/>), edited in the main menu (Scarcity &amp; Steel), in a campaign's settings screen or with the console. They are
     ///    global (S14, 1.7.2): the machine that runs a campaign (single-player, or the co-op server on the host's PC)
     ///    runs every campaign with them, new or loaded. A loaded save's own copy is replaced (the differences are
     ///    logged) and the next save stores them.
@@ -20,7 +20,7 @@ namespace ScarcityAndSteel.Infrastructure
     /// </summary>
     public static class SettingsService
     {
-        public static SettingsValues LocalDefaults { get; private set; } = SettingsValues.Defaults();
+        public static SettingsValues LocalDefaults { get; private set; } = SettingsValues.Defaults(GameWorld.Edition);
 
         public static bool InCampaign { get; private set; }
 
@@ -28,7 +28,10 @@ namespace ScarcityAndSteel.Infrastructure
 
         public static string LocalFilePath =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                "Mount and Blade II Bannerlord", "Configs", "ScarcityAndSteel", "settings.ini");
+                "Mount and Blade II Bannerlord", "Configs", "ScarcityAndSteel", GameWorld.Edition.SettingsFile);
+
+        /// <summary>The settings file's name, for messages.</summary>
+        public static string LocalFileName => GameWorld.Edition.SettingsFile;
 
         public static string Source
         {
@@ -43,14 +46,14 @@ namespace ScarcityAndSteel.Infrastructure
         public static void LoadLocalDefaults()
         {
             var path = LocalFilePath;
-            var values = SettingsValues.Defaults();
+            var values = SettingsValues.Defaults(GameWorld.Edition);
             try
             {
                 if (File.Exists(path))
                 {
                     var warnings = new List<string>();
-                    values = SettingsValues.Parse(File.ReadAllText(path, Encoding.UTF8), warnings);
-                    foreach (var w in warnings) Log.Warn("settings.ini: " + w);
+                    values = SettingsValues.Parse(File.ReadAllText(path, Encoding.UTF8), GameWorld.Edition, warnings);
+                    foreach (var w in warnings) Log.Warn(LocalFileName + ": " + w);
                 }
 
                 // Rewrite so the file always lists every setting with its description (keeps the user's values).
@@ -136,14 +139,14 @@ namespace ScarcityAndSteel.Infrastructure
             {
                 // A co-op client runs with the host's settings, from the campaign the server sent (S3).
                 var warnings = new List<string>();
-                var saved = SettingsValues.Parse(text, warnings);
+                var saved = SettingsValues.Parse(text, GameWorld.Edition, warnings);
                 foreach (var w in warnings) Log.Warn("Saved settings: " + w);
                 Settings.Replace(saved, "the campaign save");
                 return;
             }
 
             // Global settings (S14): this machine's settings replace the save's copy; the next save stores them.
-            var savedCopy = SettingsValues.Parse(text);
+            var savedCopy = SettingsValues.Parse(text, GameWorld.Edition);
             var changes = GlobalSettings.DescribeChanges(savedCopy, LocalDefaults, 40, out var total);
             Settings.Replace(GlobalSettings.ForLoadedCampaign(savedCopy, LocalDefaults, true), "the main-menu settings (they apply to every campaign)");
             Log.Info(total == 0
@@ -196,7 +199,7 @@ namespace ScarcityAndSteel.Infrastructure
 
             if (!SaveLocalDefaults(values, out var error))
             {
-                reason = "settings.ini could not be written: " + error;
+                reason = LocalFileName + " could not be written: " + error;
                 return false;
             }
 

@@ -39,8 +39,8 @@ namespace ScarcityAndSteel.Tests.Setup
         [Fact]
         public void Only_saves_with_Coops_file_are_offered_newest_first()
         {
-            Assert.Equal(new[] { "My campaign", "other" }, CampaignPack.CoopSaves(_old).Select(s => s.Name));
-            Assert.Empty(CampaignPack.CoopSaves(_new));
+            Assert.Equal(new[] { "My campaign", "other" }, CampaignPack.CoopSaves(_old, SetupEdition.Calradia).Select(s => s.Name));
+            Assert.Empty(CampaignPack.CoopSaves(_new, SetupEdition.Calradia));
         }
 
         [Fact]
@@ -212,10 +212,35 @@ namespace ScarcityAndSteel.Tests.Setup
             Assert.Contains("Game Saves/My campaign.sav", text);
         }
 
-        private MemoryStream Pack(string save)
+        [Fact]
+        public void A_campaign_of_Middle_earth_takes_its_own_settings_and_names_its_own_setup()
+        {
+            Put(_old, "Configs/ScarcityAndSteel/settings-middle-earth.ini", "b=2", new DateTime(2026, 12, 1, 8, 0, 0));
+            using var zip = Pack("My campaign", SetupEdition.MiddleEarth);
+            var package = CampaignPack.Read(zip);
+
+            Assert.Contains("Configs/ScarcityAndSteel/settings-middle-earth.ini", package.Files.Select(f => f.Path));
+            Assert.DoesNotContain("Configs/ScarcityAndSteel/settings.ini", package.Files.Select(f => f.Path));
+            Assert.True(package.Fits(SetupEdition.MiddleEarth));
+            Assert.False(package.Fits(SetupEdition.Calradia));
+            Assert.Contains("ScarcityAndSteel-MiddleEarth-Setup.exe", Text(zip, "campaign.txt"));
+        }
+
+        [Fact]
+        public void A_package_without_settings_fits_every_setup()
+        {
+            using var zip = Pack("My campaign", SetupEdition.MiddleEarth); // this PC has no settings for Middle-earth
+            var package = CampaignPack.Read(zip);
+            Assert.True(package.Fits(SetupEdition.MiddleEarth));
+            Assert.True(package.Fits(SetupEdition.Calradia));
+            using var other = Pack("My campaign");
+            Assert.False(CampaignPack.Read(other).Fits(SetupEdition.MiddleEarth));
+        }
+
+        private MemoryStream Pack(string save, SetupEdition edition = null)
         {
             var zip = new MemoryStream();
-            CampaignPack.Write(zip, _old, save, "a test");
+            CampaignPack.Write(zip, _old, save, "a test", edition ?? SetupEdition.Calradia);
             return zip;
         }
 

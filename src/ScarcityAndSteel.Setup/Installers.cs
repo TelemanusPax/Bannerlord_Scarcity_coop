@@ -103,39 +103,26 @@ namespace ScarcityAndSteel.Setup
                                    !e.FullName.EndsWith("\\", StringComparison.Ordinal));
     }
 
-    /// <summary>The pinned Coop release: its checksum list (embedded), the download and the extraction.</summary>
-    internal static class CoopRelease
+    /// <summary>Downloads the files setup pins (Core\Pins.cs, Core\TaomPins.cs) and refuses anything else.</summary>
+    internal static class Downloads
     {
-        private static Dictionary<string, string> _manifest;
-
-        public static Dictionary<string, string> Manifest()
-        {
-            if (_manifest != null) return _manifest;
-            using (var stream = typeof(CoopRelease).Assembly.GetManifestResourceStream("coop.sha256")
-                                ?? throw new InvalidOperationException("This setup has no Coop checksum list built in."))
-            using (var reader = new StreamReader(stream))
-            {
-                return _manifest = FileManifest.Parse(reader.ReadToEnd());
-            }
-        }
-
         /// <summary>
-        /// A verified copy of the release zip: the one given, the one downloaded earlier, or a new download from GitHub.
-        /// Anything that doesn't match the pinned SHA-256 is refused.
+        /// A verified copy of the file: the one given, the one downloaded earlier, or a new download. Anything that doesn't
+        /// match the pinned SHA-256 is refused.
         /// </summary>
-        public static string EnsureZip(SetupPaths paths, string givenZip)
+        public static string Ensure(PinnedFile file, SetupPaths paths, string given = null)
         {
-            if (givenZip != null)
+            if (given != null)
             {
-                string given = Path.GetFullPath(givenZip);
-                if (!File.Exists(given)) throw new FileNotFoundException("No file at " + given);
-                if (!IsPinnedZip(given)) throw new InvalidDataException(given + " is not " + Pins.CoopZipName + " (its checksum differs).");
-                Ui.Detail("Using " + given + ".");
-                return given;
+                string full = Path.GetFullPath(given);
+                if (!File.Exists(full)) throw new FileNotFoundException("No file at " + full);
+                if (!IsPinned(file, full)) throw new InvalidDataException(full + " is not " + file.Name + " (its checksum differs).");
+                Ui.Detail("Using " + full + ".");
+                return full;
             }
 
-            string target = Path.Combine(paths.Downloads, Pins.CoopZipName);
-            if (File.Exists(target) && IsPinnedZip(target))
+            string target = Path.Combine(paths.Downloads, file.Name);
+            if (File.Exists(target) && IsPinned(file, target))
             {
                 Ui.Detail("Using the copy downloaded earlier: " + target);
                 return target;
@@ -143,15 +130,14 @@ namespace ScarcityAndSteel.Setup
 
             Directory.CreateDirectory(paths.Downloads);
             string part = target + ".part";
-            Ui.Detail("Downloading " + Pins.CoopZipUrl);
+            Ui.Detail("Downloading " + file.Url);
             bool complete = false;
             try
             {
-                Download(Pins.CoopZipUrl, part);
-                if (!IsPinnedZip(part))
+                Download(file, part);
+                if (!IsPinned(file, part))
                 {
-                    throw new InvalidDataException("The downloaded file doesn't match Coop " + Pins.CoopVersion +
-                                                   "'s checksum, so setup won't use it.");
+                    throw new InvalidDataException("The downloaded file doesn't match the checksum of " + file.What + ", so setup won't use it.");
                 }
                 if (File.Exists(target)) File.Delete(target);
                 File.Move(part, target);
@@ -162,7 +148,7 @@ namespace ScarcityAndSteel.Setup
                 if (File.Exists(part)) File.Delete(part);
                 if (!complete)
                 {
-                    Ui.Detail("Without this download: get " + Pins.CoopZipName + " from " + Pins.CoopReleasePage + " with a browser, " +
+                    Ui.Detail("Without this download: get " + file.Name + " from " + file.Page + " with a browser, " +
                               "on another PC if need be, put it into " + paths.Downloads + " and run setup again. Setup checks it " +
                               "either way.");
                 }
@@ -172,42 +158,34 @@ namespace ScarcityAndSteel.Setup
         }
 
         /// <summary>
-        /// Reads the zip into memory and checks it there, so the bytes unpacked are the bytes checked, whatever changes the
+        /// Reads the file into memory and checks it there, so the bytes unpacked are the bytes checked, whatever changes the
         /// file meanwhile.
         /// </summary>
-        public static byte[] ReadVerified(string zipPath)
+        public static byte[] ReadVerified(PinnedFile file, string path)
         {
-            string path = Path.GetFullPath(zipPath);
-            var info = new FileInfo(path);
-            if (!info.Exists) throw new FileNotFoundException("No file at " + path);
-            if (info.Length != Pins.CoopZipSize) throw new InvalidDataException(path + " is not " + Pins.CoopZipName + " (its size differs).");
-            byte[] bytes = File.ReadAllBytes(path);
-            if (bytes.Length != Pins.CoopZipSize ||
-                !string.Equals(FileManifest.Sha256(bytes), Pins.CoopZipSha256, StringComparison.OrdinalIgnoreCase))
+            string full = Path.GetFullPath(path);
+            var info = new FileInfo(full);
+            if (!info.Exists) throw new FileNotFoundException("No file at " + full);
+            if (info.Length != file.Size) throw new InvalidDataException(full + " is not " + file.Name + " (its size differs).");
+            byte[] bytes = File.ReadAllBytes(full);
+            if (bytes.Length != file.Size ||
+                !string.Equals(FileManifest.Sha256(bytes), file.Sha256, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidDataException(path + " is not " + Pins.CoopZipName + " (its checksum differs).");
+                throw new InvalidDataException(full + " is not " + file.Name + " (its checksum differs).");
             }
             return bytes;
         }
 
-        public static void ExtractTo(byte[] zip, string folder)
+        private static bool IsPinned(PinnedFile file, string path)
         {
-            using (var archive = new ZipArchive(new MemoryStream(zip, false), ZipArchiveMode.Read))
-            {
-                Archive.Extract(archive, Pins.CoopZipFolder, folder);
-            }
-        }
-
-        private static bool IsPinnedZip(string path)
-        {
-            if (new FileInfo(path).Length != Pins.CoopZipSize) return false;
+            if (new FileInfo(path).Length != file.Size) return false;
             using (var stream = File.OpenRead(path))
             {
-                return string.Equals(FileManifest.Sha256(stream), Pins.CoopZipSha256, StringComparison.OrdinalIgnoreCase);
+                return string.Equals(FileManifest.Sha256(stream), file.Sha256, StringComparison.OrdinalIgnoreCase);
             }
         }
 
-        private static void Download(string url, string path)
+        private static void Download(PinnedFile file, string path)
         {
             // .NET 4.7+ uses Windows' TLS defaults; only an old explicit setting could leave TLS 1.2 out.
             if (ServicePointManager.SecurityProtocol != SecurityProtocolType.SystemDefault &&
@@ -216,17 +194,17 @@ namespace ScarcityAndSteel.Setup
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             }
 
-            using (var client = new HttpClient { Timeout = TimeSpan.FromMinutes(15) })
+            using (var client = new HttpClient { Timeout = TimeSpan.FromMinutes(60) })
             {
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("ScarcityAndSteel-Setup/" + Program.Version);
-                using (var response = client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+                using (var response = client.GetAsync(file.Url, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
                 {
                     if (!response.IsSuccessStatusCode)
                     {
-                        throw new IOException("GitHub answered " + (int)response.StatusCode + " " + response.ReasonPhrase +
-                                              " for " + url + ".");
+                        throw new IOException(new Uri(file.Url).Host + " answered " + (int)response.StatusCode + " " + response.ReasonPhrase +
+                                              " for " + file.Url + ".");
                     }
-                    long total = response.Content.Headers.ContentLength ?? Pins.CoopZipSize;
+                    long total = response.Content.Headers.ContentLength ?? file.Size;
                     using (var input = response.Content.ReadAsStreamAsync().GetAwaiter().GetResult())
                     using (var output = File.Create(path))
                     {
@@ -238,7 +216,7 @@ namespace ScarcityAndSteel.Setup
                         {
                             output.Write(buffer, 0, read);
                             done += read;
-                            if (done > Pins.CoopZipSize * 2) throw new InvalidDataException("The download is much larger than expected.");
+                            if (done > file.Size) throw new InvalidDataException("The download is larger than " + file.What + " should be.");
                             int percent = (int)Math.Min(100, done * 100 / Math.Max(1, total));
                             if (percent / 10 != shown)
                             {
@@ -249,6 +227,31 @@ namespace ScarcityAndSteel.Setup
                         Console.WriteLine();
                     }
                 }
+            }
+        }
+    }
+
+    /// <summary>The modules that come out of a pinned zip: their embedded checksum lists and the unpacking.</summary>
+    internal static class ModuleRelease
+    {
+        private static readonly Dictionary<string, Dictionary<string, string>> Manifests = new Dictionary<string, Dictionary<string, string>>();
+
+        public static Dictionary<string, string> Manifest(PinnedModule module)
+        {
+            if (Manifests.TryGetValue(module.Id, out var known)) return known;
+            using (var stream = typeof(ModuleRelease).Assembly.GetManifestResourceStream(module.ManifestResource)
+                                ?? throw new InvalidOperationException("This setup has no checksum list for " + module.Name + " built in."))
+            using (var reader = new StreamReader(stream))
+            {
+                return Manifests[module.Id] = FileManifest.Parse(reader.ReadToEnd());
+            }
+        }
+
+        public static void ExtractTo(PinnedModule module, byte[] zip, string folder)
+        {
+            using (var archive = new ZipArchive(new MemoryStream(zip, false), ZipArchiveMode.Read))
+            {
+                Archive.Extract(archive, module.ZipFolder, folder);
             }
         }
     }
@@ -297,36 +300,49 @@ namespace ScarcityAndSteel.Setup
             if (Directory.Exists(work) && !FolderOps.TryDelete(work)) Ui.Log("Couldn't remove " + work + "; the game ignores it.");
         }
 
-        public static void InstallCoop(string gameDir, string zipPath)
+        public static void InstallRelease(string gameDir, PinnedModule module, string zipPath)
         {
-            byte[] zip = CoopRelease.ReadVerified(zipPath);
-            Install(gameDir, Pins.CoopId, CoopRelease.Manifest(), folder => CoopRelease.ExtractTo(zip, folder), null,
-                "The Coop zip doesn't hold the expected files");
+            byte[] zip = Downloads.ReadVerified(module.Zip, zipPath);
+            Install(gameDir, module.Id, ModuleRelease.Manifest(module), folder => ModuleRelease.ExtractTo(module, zip, folder), null,
+                module.Zip.Name + " doesn't hold the expected files of " + module.Name);
         }
 
         public static void InstallMod(string gameDir)
         {
-            string marker = "Installed by ScarcityAndSteel-Setup " + Program.Version + " on " +
+            string marker = "Installed by " + Path.GetFileNameWithoutExtension(Program.Edition.ExeName) + " " + Program.Version + " on " +
                             DateTime.Now.ToString("yyyy-MM-dd HH:mm") + ".";
             Install(gameDir, Pins.ModId, ModPayload.Manifest(), ModPayload.ExtractTo, marker,
                 "The mod built into this setup didn't unpack correctly");
         }
 
         /// <summary>
-        /// Removes the download block from every file of the two modules, skipping links inside them; returns how many
-        /// were blocked.
+        /// The files Windows may have marked as downloaded: everything in the modules setup installs, skipping links inside
+        /// them, and TAOM's programs. (The rest of TAOM is 21 GB of pictures and sounds, which the game loads either way.)
         /// </summary>
+        public static IEnumerable<string> BlockableFiles(string gameDir)
+        {
+            foreach (var module in Program.Edition.Installs)
+            {
+                foreach (var file in FileManifest.FilesOf(ModuleFolder(gameDir, module))) yield return file;
+            }
+            if (!Program.Edition.NeedsTaom) yield break;
+            foreach (var module in TaomPins.Modules)
+            {
+                string bin = Path.Combine(ModuleFolder(gameDir, module), "bin", "Win64_Shipping_Client");
+                if (!Directory.Exists(bin)) continue;
+                foreach (var file in Directory.GetFiles(bin, "*.dll")) yield return file;
+            }
+        }
+
+        /// <summary>Removes the download block from those files and returns how many had one.</summary>
         public static int UnblockModules(string gameDir)
         {
             int count = 0;
-            foreach (var id in new[] { Pins.CoopId, Pins.ModId })
+            foreach (var file in BlockableFiles(gameDir))
             {
-                foreach (var file in FileManifest.FilesOf(ModuleFolder(gameDir, id)))
-                {
-                    if (!Platform.IsBlocked(file)) continue;
-                    Platform.Unblock(file);
-                    count++;
-                }
+                if (!Platform.IsBlocked(file)) continue;
+                Platform.Unblock(file);
+                count++;
             }
             return count;
         }

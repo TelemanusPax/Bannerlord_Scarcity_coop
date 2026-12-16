@@ -1,0 +1,8 @@
+# TAOM.CoopCompat v2.0.42.3, files of the TAOM-Tools-Source/compat/TAOM.CoopCompat.157/v2.0.42.3 folder in TAOM-Tools-Source-v1.2.35.zip (sha256 bd9209c3c8781f6e60193c7a294dc3d4f590e8b0ed9b0644c56e9cb1acdbaf2d).
+# Format: sha256, two spaces, path inside the v2.0.42.3 folder.
+5434ae80fbb6568d3507a3ff100884a468ba7967e7f995480445a6907f639043  bin/Win64_Shipping_Client/TAOM.CoopCompat.Coop.dll
+f46e73db8890f2e91a6cd00e7054aae9114bf3c3d0f84a642c15d77e03be0acd  bin/Win64_Shipping_Client/TAOM.CoopCompat.dll
+5434ae80fbb6568d3507a3ff100884a468ba7967e7f995480445a6907f639043  bin/Win64_Shipping_Server/TAOM.CoopCompat.Coop.dll
+f46e73db8890f2e91a6cd00e7054aae9114bf3c3d0f84a642c15d77e03be0acd  bin/Win64_Shipping_Server/TAOM.CoopCompat.dll
+cbba7f85e9900989835fdb148a02e46091ac6350ec073e7efeebe194cab37822  LICENSE.txt
+50c5ba371df111fc5bbecc1fe6b0def15fa0080e4a3698b325e33288736a3e86  SubModule.xml

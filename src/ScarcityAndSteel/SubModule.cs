@@ -19,8 +19,10 @@ namespace ScarcityAndSteel
             base.OnSubModuleLoad();
             try
             {
+                GameWorld.Detect();
                 NetworkRole.Refresh();
                 Log.Init();
+                Log.Info("World: " + GameWorld.Edition.Name + ".");
                 SettingsService.LoadLocalDefaults();
                 FeatureHost.Load();
             }

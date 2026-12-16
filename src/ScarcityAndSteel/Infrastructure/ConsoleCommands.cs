@@ -20,6 +20,7 @@ namespace ScarcityAndSteel.Infrastructure
         {
             var sb = new StringBuilder();
             sb.AppendLine("Scarcity & Steel " + typeof(ConsoleCommands).Assembly.GetName().Version);
+            sb.AppendLine("World: " + GameWorld.Edition.Name);
             sb.AppendLine("Role: " + NetworkRole.Name + " (" + NetworkRole.CoopState + ")" +
                           "; authority: " + NetworkRole.IsAuthority);
             sb.AppendLine("Settings: " + SettingsService.Source + ", fingerprint " + Settings.Current.Fingerprint() +
@@ -57,9 +58,10 @@ namespace ScarcityAndSteel.Infrastructure
             {
                 if (filter != null && def.Key.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0 &&
                     def.Area.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (!GameWorld.Edition.Uses(def.Key)) continue;
                 var value = Settings.Current.Get(def.Key);
                 sb.AppendLine((Settings.Current.IsDefault(def.Key) ? "  " : "* ") + def.Key + " = " + def.Format(value) +
-                              "   (" + def.DescribeRange() + "; default " + def.Format(def.Default) + ")");
+                              "   (" + def.DescribeRange() + "; default " + def.Format(GameWorld.Edition.DefaultOf(def)) + ")");
             }
 
             return sb.ToString();
@@ -71,6 +73,7 @@ namespace ScarcityAndSteel.Infrastructure
             if (args == null || args.Count < 2) return "Usage: sns.set <key> <value>   (see sns.settings)";
             var def = SettingsCatalog.Find(args[0]);
             if (def == null) return "Unknown setting '" + args[0] + "'.";
+            if (!GameWorld.Edition.Uses(def.Key)) return NotUsedHere(def);
             var raw = string.Join(" ", args.Skip(1));
             if (!def.TryParse(raw, out var value)) return "'" + raw + "' is not valid for " + def.Key + " (" + def.DescribeRange() + ").";
             return Apply(Settings.Current.With(def.Key, value), def.Key + " = " + def.Format(value));
@@ -81,11 +84,16 @@ namespace ScarcityAndSteel.Infrastructure
         {
             if (args == null || args.Count == 0) return "Usage: sns.reset <key> | sns.reset all";
             if (string.Equals(args[0], "all", StringComparison.OrdinalIgnoreCase))
-                return Apply(SettingsValues.Defaults(), "all settings reset to defaults");
+                return Apply(SettingsValues.Defaults(GameWorld.Edition), "all settings reset to defaults");
             var def = SettingsCatalog.Find(args[0]);
             if (def == null) return "Unknown setting '" + args[0] + "'.";
-            return Apply(Settings.Current.With(def.Key, def.Default), def.Key + " reset to " + def.Format(def.Default));
+            if (!GameWorld.Edition.Uses(def.Key)) return NotUsedHere(def);
+            var value = GameWorld.Edition.DefaultOf(def);
+            return Apply(Settings.Current.With(def.Key, value), def.Key + " reset to " + def.Format(value));
         }
+
+        private static string NotUsedHere(SettingDef def) =>
+            def.Key + " does nothing in " + GameWorld.Edition.Name + ": " + GameWorld.Edition.ReplacedBy(def.Key) + " takes its place.";
 
         [CommandLineFunctionality.CommandLineArgumentFunction("save_defaults", "sns")]
         public static string SaveDefaults(List<string> args)
@@ -101,11 +109,11 @@ namespace ScarcityAndSteel.Infrastructure
             SettingsService.LoadLocalDefaults();
             if (SettingsService.InCampaign && NetworkRole.IsCoopClient)
             {
-                return "settings.ini read again (fingerprint " + SettingsService.LocalDefaults.Fingerprint() +
+                return SettingsService.LocalFileName + " read again (fingerprint " + SettingsService.LocalDefaults.Fingerprint() +
                        "). This co-op campaign keeps the host's settings.";
             }
 
-            return "settings.ini read again and applied (fingerprint " + SettingsService.LocalDefaults.Fingerprint() + ").";
+            return SettingsService.LocalFileName + " read again and applied (fingerprint " + SettingsService.LocalDefaults.Fingerprint() + ").";
         }
 
         private static string Apply(SettingsValues values, string what)
@@ -113,12 +121,12 @@ namespace ScarcityAndSteel.Infrastructure
             if (SettingsService.InCampaign)
             {
                 return SettingsService.TrySetCampaign(values, out var reason)
-                    ? what + ": in force now and saved in settings.ini for every campaign this PC plays or hosts."
+                    ? what + ": in force now and saved in " + SettingsService.LocalFileName + " for every campaign this PC plays or hosts."
                     : "Not changed: " + reason;
             }
 
             return SettingsService.SaveLocalDefaults(values, out var error)
-                ? what + " in settings.ini, for every campaign this PC plays or hosts."
+                ? what + " in " + SettingsService.LocalFileName + ", for every campaign this PC plays or hosts."
                 : "Not changed: " + error;
         }
     }

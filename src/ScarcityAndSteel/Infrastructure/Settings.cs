@@ -12,7 +12,7 @@ namespace ScarcityAndSteel.Infrastructure
     /// </summary>
     public static class Settings
     {
-        private static volatile SettingsValues _current = SettingsValues.Defaults();
+        private static volatile SettingsValues _current = SettingsValues.Defaults(GameWorld.Edition);
 
         public static SettingsValues Current => _current;
 

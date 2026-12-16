@@ -6,30 +6,44 @@ using System.Text;
 namespace ScarcityAndSteel.Core.Settings
 {
     /// <summary>
-    /// An immutable set of values for every setting in <see cref="SettingsCatalog"/>. Missing keys always fall back
-    /// to the catalogue default (never to a machine-local file), so two machines that parse the same text always end
-    /// up with the same values.
+    /// An immutable set of values for every setting in <see cref="SettingsCatalog"/>, in one <see cref="Settings.Edition"/>.
+    /// Missing keys always fall back to the edition's default (never to a machine-local file), so two machines that parse
+    /// the same text in the same world always end up with the same values. A feature that gives way to the world's own mod
+    /// stays off, whatever a text or a caller says.
     /// </summary>
     public sealed class SettingsValues
     {
         private readonly Dictionary<string, double> _values;
 
-        private SettingsValues(Dictionary<string, double> values)
+        private SettingsValues(Edition edition, Dictionary<string, double> values)
         {
+            Edition = edition;
             _values = values;
         }
 
-        public static SettingsValues Defaults()
+        /// <summary>The world these settings are for: it decides the defaults and the features that stay off.</summary>
+        public Edition Edition { get; }
+
+        /// <summary>The defaults of the mod's own edition, the game's Calradia.</summary>
+        public static SettingsValues Defaults() => Defaults(Edition.Calradia);
+
+        public static SettingsValues Defaults(Edition edition)
+        {
+            if (edition == null) throw new ArgumentNullException(nameof(edition));
+            return new SettingsValues(edition, DefaultValues(edition));
+        }
+
+        private static Dictionary<string, double> DefaultValues(Edition edition)
         {
             var values = new Dictionary<string, double>(StringComparer.Ordinal);
-            foreach (var def in SettingsCatalog.All) values[def.Key] = def.Default;
-            return new SettingsValues(values);
+            foreach (var def in SettingsCatalog.All) values[def.Key] = edition.DefaultOf(def);
+            return values;
         }
 
         public double Get(string key)
         {
             if (_values.TryGetValue(key, out var value)) return value;
-            return SettingsCatalog.Get(key).Default;
+            return Edition.DefaultOf(SettingsCatalog.Get(key));
         }
 
         public bool GetBool(string key) => Get(key) >= 0.5;
@@ -41,11 +55,12 @@ namespace ScarcityAndSteel.Core.Settings
         public SettingsValues With(string key, double value)
         {
             var def = SettingsCatalog.Get(key);
+            if (!Edition.Uses(key)) return this;
             var copy = new Dictionary<string, double>(_values, StringComparer.Ordinal) { [key] = def.Normalize(value) };
-            return new SettingsValues(copy);
+            return new SettingsValues(Edition, copy);
         }
 
-        public bool IsDefault(string key) => Math.Abs(Get(key) - SettingsCatalog.Get(key).Default) < 1e-9;
+        public bool IsDefault(string key) => Math.Abs(Get(key) - Edition.DefaultOf(SettingsCatalog.Get(key))) < 1e-9;
 
         /// <summary>Keys whose value differs from <paramref name="other"/>.</summary>
         public List<string> Differences(SettingsValues other)
@@ -61,14 +76,14 @@ namespace ScarcityAndSteel.Core.Settings
 
         /// <summary>
         /// INI-style text: one <c>key = value</c> per line in catalogue order. With comments it is meant for people
-        /// to edit; without, it is the compact form stored in the save.
+        /// to edit; without, it is the compact form stored in the save. Settings the edition doesn't use are left out.
         /// </summary>
         public string Serialize(bool withComments)
         {
             var sb = new StringBuilder();
             if (withComments)
             {
-                sb.AppendLine("# Scarcity & Steel settings.");
+                sb.AppendLine(Edition == Edition.Calradia ? "# Scarcity & Steel settings." : "# Scarcity & Steel settings for " + Edition.Name + ".");
                 sb.AppendLine("# These settings apply to every campaign this PC plays or hosts: new campaigns, saved ones (from their");
                 sb.AppendLine("# next load) and the co-op campaigns it hosts. In someone else's co-op campaign the host's settings apply.");
                 sb.AppendLine("# Lines are 'key = value'. Delete a line to return it to its default.");
@@ -77,6 +92,7 @@ namespace ScarcityAndSteel.Core.Settings
             string area = null;
             foreach (var def in SettingsCatalog.All)
             {
+                if (!Edition.Uses(def.Key)) continue;
                 if (withComments)
                 {
                     if (def.Area != area)
@@ -89,7 +105,7 @@ namespace ScarcityAndSteel.Core.Settings
                     sb.Append("# ").Append(def.Label);
                     if (!string.IsNullOrEmpty(def.Help)) sb.Append(". ").Append(def.Help);
                     sb.AppendLine();
-                    sb.Append("# Range: ").Append(def.DescribeRange()).Append("; default: ").AppendLine(def.Format(def.Default));
+                    sb.Append("# Range: ").Append(def.DescribeRange()).Append("; default: ").AppendLine(def.Format(Edition.DefaultOf(def)));
                 }
 
                 sb.Append(def.Key).Append(" = ").AppendLine(def.Format(Get(def.Key)));
@@ -98,11 +114,14 @@ namespace ScarcityAndSteel.Core.Settings
             return sb.ToString();
         }
 
-        public static SettingsValues Parse(string text, ICollection<string> warnings = null)
+        /// <summary>Reads the text in the mod's own edition, the game's Calradia.</summary>
+        public static SettingsValues Parse(string text, ICollection<string> warnings = null) => Parse(text, Edition.Calradia, warnings);
+
+        public static SettingsValues Parse(string text, Edition edition, ICollection<string> warnings = null)
         {
-            var values = new Dictionary<string, double>(StringComparer.Ordinal);
-            foreach (var def in SettingsCatalog.All) values[def.Key] = def.Default;
-            if (string.IsNullOrEmpty(text)) return new SettingsValues(values);
+            if (edition == null) throw new ArgumentNullException(nameof(edition));
+            var values = DefaultValues(edition);
+            if (string.IsNullOrEmpty(text)) return new SettingsValues(edition, values);
 
             var lines = text.Split(new[] { '\n' }, StringSplitOptions.None);
             for (var i = 0; i < lines.Length; i++)
@@ -125,6 +144,8 @@ namespace ScarcityAndSteel.Core.Settings
                     continue;
                 }
 
+                if (!edition.Uses(key)) continue;
+
                 if (!def.TryParse(raw, out var value))
                 {
                     warnings?.Add("Line " + (i + 1) + ": '" + raw + "' is not a valid value for " + key + " (" +
@@ -135,7 +156,7 @@ namespace ScarcityAndSteel.Core.Settings
                 values[key] = value;
             }
 
-            return new SettingsValues(values);
+            return new SettingsValues(edition, values);
         }
 
         /// <summary>

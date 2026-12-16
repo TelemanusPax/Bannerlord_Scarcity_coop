@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using ScarcityAndSteel.Core.Settings;
+using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
@@ -47,8 +48,9 @@ namespace ScarcityAndSteel.Features.SettingsUi
             var value = _get().Get(_def.Key);
             ValueText = FormatValue(_def, value);
             IsOn = value >= 0.5;
-            IsChanged = Math.Abs(value - _def.Default) > 1e-9;
-            DefaultText = IsChanged ? "default " + FormatValue(_def, _def.Default) : string.Empty;
+            var standard = GameWorld.Edition.DefaultOf(_def);
+            IsChanged = Math.Abs(value - standard) > 1e-9;
+            DefaultText = IsChanged ? "default " + FormatValue(_def, standard) : string.Empty;
         }
 
         public void ExecuteToggle()
@@ -64,7 +66,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
         public void ExecuteReset()
         {
             if (_readOnly) return;
-            _set(_def.Key, _def.Default);
+            _set(_def.Key, GameWorld.Edition.DefaultOf(_def));
         }
 
         private void Step(int direction)
@@ -137,7 +139,7 @@ namespace ScarcityAndSteel.Features.SettingsUi
         {
             var text = def.Help;
             if (!string.IsNullOrEmpty(text) && !text.EndsWith(".")) text += ".";
-            text += (string.IsNullOrEmpty(text) ? string.Empty : "\n") + "Range: " + def.DescribeRange() + ". Default: " + FormatValue(def, def.Default) + ".";
+            text += (string.IsNullOrEmpty(text) ? string.Empty : "\n") + "Range: " + def.DescribeRange() + ". Default: " + FormatValue(def, GameWorld.Edition.DefaultOf(def)) + ".";
             if (def.Kind == SettingKind.Int || def.Kind == SettingKind.Float)
                 text += "\nHold Shift for steps of " + (SettingStep.For(def) * 10).ToString("0.###", CultureInfo.InvariantCulture) +
                         ", Ctrl for steps of " + SettingStep.Fine(def, SettingStep.For(def)).ToString("0.###", CultureInfo.InvariantCulture) + ".";

@@ -30,10 +30,19 @@ namespace ScarcityAndSteel.Setup.Core
         public static bool IsBackup(string folderName) =>
             DateTime.TryParseExact(folderName, "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
 
-        /// <summary>A Coop release zip of any version, whole or half downloaded.</summary>
-        public static bool IsCoopDownload(string fileName) =>
-            fileName.StartsWith("BannerlordCoop-v", StringComparison.OrdinalIgnoreCase) &&
-            (fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".zip.part", StringComparison.OrdinalIgnoreCase));
+        /// <summary>
+        /// Something setup downloaded, of any version, whole or half: a Coop release, the archive TAOM.CoopCompat comes in,
+        /// or TAOM's launcher.
+        /// </summary>
+        public static bool IsDownload(string fileName)
+        {
+            string name = fileName.EndsWith(".part", StringComparison.OrdinalIgnoreCase) ? fileName.Substring(0, fileName.Length - 5) : fileName;
+            return IsZipOf(name, "BannerlordCoop-v") || IsZipOf(name, "TAOM-Tools-Source-v") ||
+                   name.Equals(TaomPins.Launcher.Name, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsZipOf(string name, string start) =>
+            name.StartsWith(start, StringComparison.OrdinalIgnoreCase) && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// A crash report of Coop's older than <see cref="CrashReportDays"/>, by the time in the folder's name
