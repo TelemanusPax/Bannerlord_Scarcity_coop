@@ -1,7 +1,7 @@
 # Middle-earth: Scarcity & Steel with Tales from the Age of Men
 
 The same mod, played in the world of *Tales from the Age of Men* (TAOM), with the same co-op. Made for TAOM v2.0.42.3,
-Bannerlord v1.5.7 and Coop v0.1.9. Decisions ME1 to ME15 in DECISIONS.md; README.md has the setup and the list of features
+Bannerlord v1.5.7 and Coop v0.1.9. Decisions ME1 to ME16 in DECISIONS.md; README.md has the setup and the list of features
 for players.
 
 ## How the mod knows the world
@@ -147,6 +147,23 @@ story that a single player can fight in person (fate decides them) and others. N
 In co-op TAOM alone would show them to nobody. `Features/Coop/StoryPagesFeature.cs` has the server hand them over, and both
 players read them in TAOM's own window, an hour after midnight or as soon as they are back on the map. Time runs on meanwhile.
 With TAOM's option for these announcements off on the host's PC, nobody gets them.
+
+**Extra Fast Forward (CO42).** TAOM's fourth time button (▶▶▶, 8 times the normal speed) is missing from a co-op player's map bar when
+TAOM is alone. `Features/Coop/ExtraFastForwardFeature.cs` gives it to both players: the press goes to the server, and the campaign
+runs faster for everybody. TAOM's keys for it stay off in co-op.
+
+**How fast a hosted Middle-earth runs.** 3,500 parties are more than twice as many as Calradia has. On the test PC (8 cores, 2020), with both
+games on it, a day takes:
+
+| | Fast-forward | Extra Fast Forward |
+|---|---|---|
+| Single-player | 20 s | 10 to 12 s |
+| Hosted, the campaign's first days | 24 to 27 s | 18 to 21 s |
+| Hosted, day 160, 55 wars and 10 armies | 31 s | 25 to 30 s |
+| Hosted, before CO40 and CO41 | 50 to 58 s, with stops | – |
+
+In the hosted runs the player's map ran evenly and both games had the same world after every day: fiefs, wars, clans, captive lords and
+battles.
 
 **Known limits.**
 

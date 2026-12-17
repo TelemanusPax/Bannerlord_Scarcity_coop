@@ -205,7 +205,7 @@ day soak; the days are counted after them.
   compares itself with the server (settings, clock, men, place, number of parties), uses the mod's own messages (war
   ledger, closing and opening the clan's fiefs to other recruiters), walks on the map, with `-UiShots` opens the mod's
   windows, fights `-Battles` field battles as a co-op player with the same checks as in single-player, lets `-Days` pass,
-  breaks into a besieged town, reads Coop's tournament menu, compares the recruits of every place in the world with the
+  presses Extra Fast Forward on the map bar for one more day (with `-Taom`, without `-Speed`; CO42), breaks into a besieged town, reads Coop's tournament menu, compares the recruits of every place in the world with the
   server's, buys three (in Middle-earth in a castle), and quits. `sns_recruits_player.txt` and `sns_recruits_server.txt`
   beside the log show who waits where. Every day, and once more with time standing still, the two games compare the whole
   world (`AutotestSync`): fiefs, wars, clans, captive lords and battles must be the same, and a line lists the numbers

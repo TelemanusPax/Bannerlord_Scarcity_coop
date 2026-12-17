@@ -115,6 +115,25 @@ namespace ScarcityAndSteel.Tests.Coop
         }
 
         [Fact]
+        public void A_faster_fast_forward_begins_at_the_pace_the_map_has_and_rises_to_the_servers()
+        {
+            var session = new Session(new PaceKeeper(8, Full));
+            Assert.Equal(Full, session.Speed);
+            session.Run(15, 5.5);
+            Assert.Equal(0, session.SecondsStill);
+            session.Run(10, 5.5);
+            Assert.Equal(0, session.SecondsStill);
+            Assert.InRange(session.Speed, 5.5 * 0.85, 5.5 * 1.15);
+        }
+
+        [Fact]
+        public void A_slower_one_holds_at_once_and_never_begins_below_the_normal_speed()
+        {
+            Assert.Equal(Full, new PaceKeeper(Full, 7.2).Speed);
+            Assert.Equal(PaceKeeper.Lowest, new PaceKeeper(Full, 0.2).Speed);
+        }
+
+        [Fact]
         public void One_long_frame_or_a_jump_of_the_calendar_changes_little()
         {
             var keeper = new PaceKeeper(Full);

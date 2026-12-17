@@ -222,7 +222,7 @@ kept apart from Calradia's (`settings-middle-earth.ini`); change them in the sam
 | **A tournament in every town, the tournament list, trade tips, development on the map** | The same. |
 | **Three tournament prizes** | In co-op. In single-player TAOM lets you choose a prize when you join, and that stays. |
 | **RTS camera and command system** | The same. TAOM's own camera (the Seat of Seeing) and its Marshal's Word switch themselves off beside it. |
-| **Co-op: marching together, sieges together, tournament duels, parties that react in time, the server that closes by itself, the repairs in battles** | The same. And both players get the pages in which TAOM tells the story of the War of the Ring; without this mod nobody sees them in co-op. |
+| **Co-op: marching together, sieges together, tournament duels, parties that react in time, the server that closes by itself, the repairs in battles** | The same. And two things TAOM by itself doesn't have in co-op: both players get the pages in which it tells the story of the War of the Ring, and both have its *Extra Fast Forward* button (▶▶▶) on the map bar. |
 
 ### What stays TAOM's
 
@@ -246,6 +246,9 @@ troops before an assault.
 - TAOM may tell you at the main menu that it "already provides Harmony" and other libraries when you are subscribed to their
   Steam Workshop copies. Press *Ok*. Your other mods may need them, so you can leave them.
 - If you would rather have TAOM's camera, switch `rts.enabled` off.
+- TAOM's *Extra Fast Forward* (▶▶▶ on the map bar) works together with this mod, alone and in co-op. On the test PC a day took 10 to
+  12 seconds with it in single-player and 19 to 25 in a hosted game. TAOM's key for it (E) works in single-player only: it also
+  turns the camera, and in co-op that would start the time for both of you.
 - *The Long Defeat*, TAOM's wave mode in the main menu, can be played alone. Its co-op version needs a newer Coop than v0.1.9.
 - *Dual Wield* comes with TAOM but isn't started with it here. A campaign begun with it in TAOM's launcher may miss its weapons.
 - Both players need the same version of TAOM. When its makers publish a new one, setup says so and offers it; agree on it
@@ -658,6 +661,12 @@ troop are for battles only; town, village and arena missions are shared with the
 - **No more stop-and-go at fast-forward** (1.9.0): when the host's PC couldn't keep up with fast-forward, the map on the
   players' screens ran for two seconds, stood still for two, and so on. It now runs evenly at the speed the host's PC
   manages (DECISIONS CO40).
+- **The server has more time for the campaign** (`coop.server_map.no_party_names`, 1.9.0): its window drew the names of all
+  parties in the world on a map nobody looks at. Without them a day at fast-forward in a hosted Middle-earth takes about
+  25 seconds instead of 55 (DECISIONS CO41). Your own map shows the names as always.
+- **Extra Fast Forward in co-op** (1.9.0, Middle-earth only): TAOM's fourth time button, ▶▶▶, is there in co-op too. Either
+  player can press it, and the campaign runs at up to twice the speed of fast-forward for both, as fast as the host's PC
+  manages; ▶▶ goes back (DECISIONS CO42).
 <!-- FEATURES:END -->
 
 ## Settings

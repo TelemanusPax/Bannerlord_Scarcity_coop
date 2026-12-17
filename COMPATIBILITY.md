@@ -228,6 +228,9 @@ Each feature has four items:
 | Co-op: parties near players react in time (1.7.6) | `coop.map_reactions.*` | Coop's server (a postfix on `Campaign.PartiesThink`, after Coop's own round) | Coop's sync of party movement | – | Low |
 | Co-op: the server closes after the host (1.7.6) | `coop.server_close.*` | Coop's server, only one that a host's game started | nothing to share; Coop's own save | saves `coop_closed_1` to `_3` | Medium |
 | Co-op: battles of a single-player save (1.9.0) | none | Coop's server, once after loading | Coop's sync of battles | an id on each such battle, gone with it | Low |
+| Co-op: fast-forward at the server's pace (1.9.0) | none | players' games in a session | nothing to send: it reads Coop's own clock corrections | – | Low |
+| Co-op: no names over parties on the server's map (1.9.0) | `coop.server_map.no_party_names` | Coop's server, once after its map has opened | nothing to share | – | Low |
+| Co-op: Extra Fast Forward (1.9.0, Middle-earth) | none | a press on a player's map bar; applied on Coop's server | SnsNet (`time.speed`): the press, and the server's speed every 5 s of fast-forward | – | Low |
 | Co-op: sieges together (1.6.0) | `coop.siege.*` | the break-in menu on players' games; the besieger hold on Coop's server | Coop's own break-in, battle join, siege mission and assault start | – | High (relies on Coop's private code; not tried with two players) |
 | 15 RTS camera and command system (1.7.4) | `rts.camera.*`, `rts.command.*` | local UI and mission, on a machine with a player; only agents this machine runs | nothing sent: each player commands their own troops, which Coop's battle sync carries | `settings.ini` (personal) | Medium |
 | Battle performance log (1.7.4) | `general.perf_log`, `general.perf_profile` | every machine, in battles | not shared (each machine's own log) | – | Low |
@@ -1448,6 +1451,29 @@ New in 1.9.0 (see [coop](docs/features/coop.md), DECISIONS CO40).
 - **Save safety:** nothing saved; the game sets its own speed whenever a campaign loads.
 - **Co-op risk: Low.** No patch. Should Coop pace the players' clocks itself one day, there are no corrections left and the speed
   stays as asked for.
+
+## Co-op: no names over parties on the server's map (`coop.server_map.no_party_names`)
+
+New in 1.9.0 (see [coop](docs/features/coop.md), DECISIONS CO41).
+
+- **Where it runs:** Coop's server, once, when its own map has opened: the game's view with the names over parties is taken off
+  that map (`MapScreen.RemoveMapView`). Not in single-player, and not in the players' games.
+- **How state reaches both players:** not needed; nothing of the campaign changes.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** No patch. Coop's own code asks for this view in one place, after a player has changed the banner, and goes
+  on without it. If another version of the game has no such view, the log says so and the names stay.
+
+## Co-op: Extra Fast Forward in Middle-earth
+
+New in 1.9.0 (see [coop](docs/features/coop.md), DECISIONS CO42).
+
+- **Where it runs:** TAOM's button on a player's map bar, which TAOM hides in co-op, is there again; a press goes to Coop's
+  server, which calls TAOM's own method for that button, with the speed from the host's TAOM settings. Only with TAOM and Coop.
+- **How state reaches both players:** `SnsNet`. While time runs fast each player's game asks the server for its speed every five
+  seconds. Whether time runs, and which date it is, stay Coop's business. Its option `allowClientTimeControls` holds here too.
+- **Save safety:** nothing saved; a campaign starts with the ordinary fast-forward again.
+- **Co-op risk: Low.** Three postfixes on TAOM's time service, found by name. Another version of TAOM without them has no button in
+  co-op, as TAOM by itself.
 
 ## 15. RTS camera and command system (`rts.camera.*`, `rts.command.*`)
 

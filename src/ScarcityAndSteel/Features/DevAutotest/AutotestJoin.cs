@@ -71,6 +71,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Battles,
             Fought,
             Days,
+            ExtraSpeed,
             Comparing2,
             ComparingWorld,
             BreakingIn,
@@ -326,6 +327,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
                                 AutotestPages.Seen == 0 ? "none came" : "it stood still behind " + AutotestPages.Frozen);
                         }
 
+                        if (AutotestExtraSpeed.Wanted)
+                        {
+                            Next(Step.ExtraSpeed, "a day at Extra Fast Forward, by the button on the map bar");
+                            return false;
+                        }
+
                         SetSpeed(campaign, 0);
                         Next(Step.Comparing2, null);
                         return false;
@@ -335,6 +342,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     // A meeting on the road stops the party, not the days; a menu is left as a player would.
                     if (campaign.CurrentMenuContext != null) LeaveMenu(campaign);
                     else if (campaign.TimeControlMode == CampaignTimeControlMode.Stop && (int)Seconds % 5 == 0) SetSpeed(campaign, 2);
+                    return false;
+
+                case Step.ExtraSpeed:
+                    if (!AutotestExtraSpeed.Tick(campaign)) return false;
+                    SetSpeed(campaign, 0);
+                    Next(Step.Comparing2, null);
                     return false;
 
                 case Step.Comparing2:

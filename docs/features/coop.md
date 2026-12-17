@@ -49,7 +49,10 @@ in hideouts and in the lord's hall, which co-op sieges can reach since v0.1.9.
 
 1.9.0 names the battles of a single-player save, so that players also hear when those end (DECISIONS CO39). Code:
 `src/ScarcityAndSteel/Features/Coop/LoadedBattlesFeature.cs`. It also fits a player's fast-forward to the server's pace, so
-that the map doesn't run and stop by turns (CO40): `PaceFeature.cs` with the rule in `Core/Coop/PaceKeeper.cs`.
+that the map doesn't run and stop by turns (CO40): `PaceFeature.cs` with the rule in `Core/Coop/PaceKeeper.cs`. And the
+server's own map, which nobody looks at, no longer shows the names of all parties (CO41, `ServerMapFeature.cs`): that took more
+than half of the server's time in a world as large as Middle-earth. With that time to spare, TAOM's *Extra Fast Forward* button works in
+co-op as well (CO42, `ExtraFastForwardFeature.cs`).
 
 ## What two players can do
 
@@ -80,6 +83,8 @@ that the map doesn't run and stop by turns (CO40): `PaceFeature.cs` with the rul
 | The server closes after the host (`coop.server_close`, 1.7.6) | DECISIONS CO36. Only in a server that a host's game started (Coop passes it that game's process id). While the host's game runs, or anybody is connected, nothing happens, so a friend can play on after the host has left. Host quit and nobody connected: half a minute later it saves the campaign as `coop_closed_1`, `_2` or `_3` through Coop's own save-and-stop, then quits. Host's game crashed, or the friend was the last to leave: it waits the minutes of the setting first, so people can come back. Somebody connects: it stays. Nobody ever played: it quits without saving. The save fails three times: it stays open and says so in its window and log. | `coop.server_close.enabled` (true), `coop.server_close.wait_minutes` (10, 1-120) |
 | Battles of a single-player save end for everybody (`coop.loaded_battles`, 1.9.0) | DECISIONS CO39. Every co-op campaign begins as a single-player save, and somewhere on its map parties are fighting at that moment. Coop tells the players about a battle by its id; the game gives battles none, so Coop left these out and the players' games kept them for good: two parties standing in a fight that was long over. Coop's server now gives each of them an id as soon as the campaign is loaded, before Coop lists what is in it. Battles that begin later get theirs from Coop, as before. Log: "[coop.loaded_battles] N battle(s) that were going on in the single-player save got an id ...". | none |
 | Fast-forward runs at the server's pace (`coop.pace`, 1.9.0) | DECISIONS CO40. A player's calendar runs on its own and Coop corrects it by the server's four times a second: a little ahead it is slowed by up to a quarter, about a second ahead it stands still until the server has caught up. A server that can't keep up with fast-forward, such as one with Middle-earth's 3,500 parties, made the player's map run for two seconds and stand for two, over and over. Now the player's game finds the pace the server really has from those corrections and runs its own fast-forward at it; when the server gets faster, so does the player. The date and time stay the server's. `sns.status` says how fast it runs. | none |
+| No names over parties in the server's window (`coop.server_map`, 1.9.0) | DECISIONS CO41. Coop's server has a map of its own, in its window, on which every party of the campaign counts as seen. The game drew, placed and sorted the names of all of them in every frame, and searched the whole list whenever a party entered a town. In Middle-earth that took more than half of the server's time, so a day at fast-forward lasted 50 to 58 seconds instead of 24 to 27. Once the server's map is open, the mod takes that one view off it. The players' games show names over parties as always. Log: "[coop.server_map] the server's own map shows no names over parties ...". | `coop.server_map.no_party_names` (true) |
+| Extra Fast Forward in co-op (`coop.extra_fast_forward`, 1.9.0, Middle-earth only) | DECISIONS CO42. TAOM's map bar has a fourth time button, twice as fast as fast-forward, and hides it from co-op players. With this mod both have it. A press sends the server a request (`SnsNet` topic `time.speed`); the server presses the same button of its own, so the host's TAOM settings say how fast it is, and time runs faster for everybody. The fast-forward button goes back to the ordinary speed. While time runs fast, each player's game asks for the server's speed every five seconds; with the answer it lights the right button and knows what `coop.pace` may go up to. Coop's `allowClientTimeControls`, when the host has switched it off, holds here too. TAOM's keys for it (E, Ctrl+Space) have no effect in co-op, as in TAOM alone: E also turns the camera. Log: "[coop.extra_fast_forward] a player chose Extra Fast Forward ..." on the server, "the server's fast-forward runs at 8 times ..." in the players' games. | none |
 
 ## Where each part runs
 
@@ -95,7 +100,9 @@ that the map doesn't run and stop by turns (CO40): `PaceFeature.cs` with the rul
 | Troops off the map: a prefix on the game's `Mission.SpawnAgent` and the siege watch (`StraySpawnLogic`), 1.7.0 | Every machine, in field battles, sieges and sally-outs, for every soldier it builds (Coop builds a copy of another machine's soldier where that machine says, so the prefix leaves it alone). Coop's two postfixes on `SpawnAgent` announce the soldier after it is built, at the place the prefix gave. |
 | Player duels: prefix on the game's `TournamentBehavior.FillParticipants` (1.5.0) | Acts only on the authority: Coop's server for a shared tournament (Coop builds the bracket there with the game's own `CreateTournamentTree` and `FillParticipants`), or single-player, where there is one player and nothing changes. Players are told apart with Coop's `HeroExtensions.IsPlayerHero` (by reflection, the recruiting rights' lookup). The game then fills the new round one in the order the prefix leaves. |
 | Parties near players react in time: a postfix on the game's `Campaign.PartiesThink`, 1.7.6 | Coop's server only, on the worker thread the game runs that step on. Coop's own prefix on the same method runs its round first. An error in one party's turn leaves that party to Coop's round and is logged once. |
-| Fast-forward at the server's pace, 1.9.0 | Players' games in a session, every frame of fast-forward on the map, after the campaign's own tick. No patch: it reads how far the campaign's clock came (`Campaign.CampaignDt`) and sets the game's own `Campaign.SpeedUpMultiplier`, which only the clock uses. |
+| Fast-forward at the server's pace, 1.9.0 | Players' games in a session, every frame of fast-forward on the map, after the campaign's own tick. No patch: it reads how far the calendar came (`CampaignTime.Now`, which also runs behind an open menu) and sets the game's own `Campaign.SpeedUpMultiplier`, which only the clock uses. |
+| No names over parties on the server's map, 1.9.0 | Coop's server only, once, between two frames after its map has opened (`MapScreen.RemoveMapView`). No patch. Coop's handler for a player's new banner asks for this view and does nothing without it. |
+| Extra Fast Forward: three postfixes on TAOM's `TimeAccelerationService`, found by name, 1.9.0 | Players' games in a session: whether the button is there, whether it is lit, and what a click on either fast-forward button does. The request and the query run on Coop's server, which calls TAOM's own method for the button. Without Coop, or should another TAOM have other names, nothing is patched and the log says so. |
 | The server closes after the host, 1.7.6 | Coop's server only, checked once a second on its main thread. No patch. Coop's list of connected players and its save-and-stop are found by name (reflection); without them the server stays open, as before, and the log says so. |
 
 ## How state reaches both players
@@ -116,6 +123,10 @@ which owns the AI; the lord's assault then reaches the players through Coop's as
 
 The two server features of 1.7.6 send nothing of ours. Where parties go reaches the players through Coop's own movement
 sync, and the closing save is an ordinary Coop save of the whole campaign.
+
+Extra Fast Forward (1.9.0) travels as the mod's own messages (`SnsNet`, hidden lines in Coop's chat): a request when a player
+presses one of the two buttons, and a question with a one-word answer every five seconds while time runs fast. Whether time runs
+at all, and the clock itself, stay Coop's.
 
 ## When a march ends (1.3.0, DECISIONS CO24–CO29)
 

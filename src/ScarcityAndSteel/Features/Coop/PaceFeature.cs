@@ -57,6 +57,16 @@ namespace ScarcityAndSteel.Features.Coop
             campaign.SpeedUpMultiplier = (float)_keeper.Frame(dt, NormalPace * speed * dt, _hours - before);
         }
 
+        /// <summary>The server's fast-forward has another speed from now on (<see cref="ExtraFastForward"/>); the map goes there from the pace it has.</summary>
+        internal static void Aim(double speed)
+        {
+            var campaign = Campaign.Current;
+            if (campaign == null) return;
+            _campaign = campaign;
+            _keeper = new PaceKeeper(speed, campaign.SpeedUpMultiplier);
+            campaign.SpeedUpMultiplier = (float)_keeper.Speed;
+        }
+
         /// <summary>The campaign runs at fast-forward. In a session the clock doesn't stop for a party that waits.</summary>
         internal static bool FastForward(Campaign campaign)
         {

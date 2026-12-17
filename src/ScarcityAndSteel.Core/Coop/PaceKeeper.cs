@@ -18,9 +18,16 @@ namespace ScarcityAndSteel.Core.Coop
         private const double Gain = 1;
 
         public PaceKeeper(double full)
+            : this(full, full)
+        {
+        }
+
+        /// <param name="full">The speed that is asked for.</param>
+        /// <param name="start">The speed to begin with: the one the server had until now is closer to what it can do than a higher one.</param>
+        public PaceKeeper(double full, double start)
         {
             Full = full;
-            Speed = full;
+            Speed = Math.Max(Math.Min(Lowest, full), Math.Min(full, start));
         }
 
         /// <summary>The speed that was asked for, as a multiple of the normal one.</summary>
