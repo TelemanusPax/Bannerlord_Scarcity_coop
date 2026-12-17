@@ -67,10 +67,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Leaving,
             Walking,
             Arrived,
+            Windows,
             Battles,
             Fought,
             Days,
             Comparing2,
+            ComparingWorld,
             BreakingIn,
             Visiting,
             Recruiting,
@@ -94,6 +96,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static MethodInfo _revoke;
 
         private static readonly int BattleCount = DevFlags.Int("/sns_autotest_battles:", 0);
+        private static AutotestUiShots _windows;
 
         /// <summary>The battles this player fights, once they have begun.</summary>
         internal static AutotestBattles Battles { get; private set; }
@@ -122,8 +125,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (!string.IsNullOrEmpty(signal)) File.WriteAllText(signal, "joining");
                 SnsNet.StateReceived += (topic, key) =>
                 {
-                    if (topic == AutotestServe.StateTopic || topic == AutotestBesieger.Topic || topic == AutotestRecruits.Topic || topic == WarState.QueryTopic) _answer = topic;
+                    if (topic == AutotestServe.StateTopic || topic == AutotestBesieger.Topic || topic == AutotestRecruits.Topic || topic == WarState.QueryTopic ||
+                        (topic == AutotestSync.Topic && key == AutotestSync.End)) _answer = topic;
                 };
+                SnsNet.StateReceived += AutotestSync.OnStateReceived;
                 return null;
             }
             catch (Exception ex)
@@ -263,14 +268,21 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 case Step.Arrived:
                     if (Seconds < 3 || !Asked(AutotestServe.StateTopic, "arrived")) return false;
                     Compare("arrived", party);
-                    if (BattleCount <= 0)
+                    if (!AutotestFeature.UiShotsRequested)
                     {
-                        StartDays(campaign, days);
+                        Continue(campaign, days);
                         return false;
                     }
 
-                    Next(Step.Battles, BattleCount + " battle(s) as a co-op player");
-                    Battles = new AutotestBattles(BattleCount, 0, false, true);
+                    _windows = AutotestUiShots.OfPlayer(System.IO.Path.GetDirectoryName(Log.FilePath));
+                    Next(Step.Windows, "the mod's windows as a co-op player");
+                    return false;
+
+                case Step.Windows:
+                    _windows.Tick();
+                    if (!_windows.IsDone) return false;
+                    Log.Info("[autotest] join check: " + _windows.Summary + ".");
+                    Continue(campaign, days);
                     return false;
 
                 case Step.Battles:
@@ -294,6 +306,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         _loggedDay = (int)passed;
                         Log.Info("[autotest] join check: day " + _loggedDay + " after " + Number(Seconds) + " s; " + campaign.MobileParties.Count + " parties, errors so far " +
                                  Log.ErrorCount + ".");
+                        AutotestSync.Ask(_loggedDay);
                     }
 
                     if (passed >= days)
@@ -319,6 +332,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 case Step.Comparing2:
                     if (Seconds < 5 || !Asked(AutotestServe.StateTopic, "after")) return false;
                     Compare("after", party);
+                    Next(Step.ComparingWorld, null);
+                    return false;
+
+                case Step.ComparingWorld:
+                    // The answer makes the game ask for every list that differs; those come within a few seconds.
+                    if (!Asked(AutotestSync.Topic, AutotestSync.End) || Seconds < 8) return false;
+                    AutotestSync.Verdict();
                     Next(Step.BreakingIn, null);
                     return false;
 
@@ -360,6 +380,19 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             _clicks++;
             ((MapState)state).ProcessTravel(_to);
+        }
+
+        /// <summary>The test battles, if there are any, then the days.</summary>
+        private static void Continue(Campaign campaign, int days)
+        {
+            if (BattleCount <= 0)
+            {
+                StartDays(campaign, days);
+                return;
+            }
+
+            Next(Step.Battles, BattleCount + " battle(s) as a co-op player");
+            Battles = new AutotestBattles(BattleCount, 0, false, true);
         }
 
         private static void StartDays(Campaign campaign, int days)
@@ -547,6 +580,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             SnsNet.OnQuery(AutotestBesieger.Topic, AutotestBesieger.Answer);
             SnsNet.OnQuery(AutotestRecruits.Topic, AutotestRecruits.Answer);
             SnsNet.OnQuery(AutotestPages.Topic, AutotestPages.Answer);
+            SnsNet.OnQuery(AutotestSync.Topic, AutotestSync.Answer);
         }
 
         /// <summary>The answer this game has had to a question, split into its values; empty when none came yet.</summary>

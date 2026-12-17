@@ -191,9 +191,10 @@ the other player's is fine with 16 GB. The first start with TAOM takes long, bec
 first battles against each people load longer too, for the shaders of its troops: a minute or more, with a notice by TAOM.
 The game isn't frozen then, so let it finish.
 
-**Starting a co-op campaign.** Coop hosts a saved campaign. So the host first starts a new TAOM campaign in single-player, makes
-a character, saves on the map and goes back to the main menu. Then *Host Co-op Sandbox* and that save. Your friend joins and
-makes a character of their own. Next time you host the same save again.
+**Starting a co-op campaign.** Coop hosts a saved campaign. So the host first starts a new campaign alone (*Enter The Age Of Men* in
+the main menu), makes any character, saves on the map and goes back to the main menu. Then *Host Co-op Sandbox* and that save.
+Now each of you, the host too, makes the character you will play; the first one only opened the world. Next time, host the newest
+save, and both characters are there.
 
 ### Features of Scarcity & Steel in Middle-earth
 
@@ -259,8 +260,8 @@ Every feature can be switched off and every number changed. Ctrl+F10 opens the s
 on the campaign map (also there in the Esc menu as *Scarcity & Steel*, and in the main menu as an entry). Your
 settings apply to every campaign you play or host, saved ones included. The other hotkeys work on the campaign map
 only (Ctrl+F11 also in the party screen). Setting
-keys are shown in `code`; the full list is under [Settings](#settings). Nothing has been tested in a real co-op
-session yet ([COMPATIBILITY.md](COMPATIBILITY.md#testing-status)).
+keys are shown in `code`; the full list is under [Settings](#settings). What has been tried in co-op, and what hasn't yet, is in
+[COMPATIBILITY.md](COMPATIBILITY.md#testing-status).
 
 ### 1. Recruitment scarcity
 

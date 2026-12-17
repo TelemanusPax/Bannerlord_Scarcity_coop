@@ -133,9 +133,9 @@ templates it recruits for; in battle the commander uses the one closest to the m
 ## Co-op
 
 **Starting.** Coop's *Host* button hosts a campaign that was begun and saved in single-player. So for a new co-op campaign in
-Middle-earth the host starts a TAOM campaign in single-player, makes the character, saves on the map, goes back to the main
-menu and hosts that save. The other player joins and makes a character of their own. A later session hosts the same
-save again.
+Middle-earth the host starts a TAOM campaign in single-player, makes any character, saves on the map, goes back to the main
+menu and hosts that save. Coop knows its players by their accounts, and that character belongs to none: so both players, the
+host too, make the one they will play when they first join. Later sessions host the newest save, which has both.
 
 **Who decides.** Coop runs the campaign on the host. TAOM keeps to that too: on the other player's PC its rules for war, fiefs,
 careers' gold and the like stand down, and `TAOM.CoopCompat` sends what both need (the momentum of the War of the Ring,
@@ -164,7 +164,9 @@ With TAOM's option for these announcements off on the host's PC, nobody gets the
   game's folder and downloads what is missing: six files at a time, each into `Modules\.sns-setup-taom` first, checked by
   SHA-256 and then moved to its place; each module's `SubModule.xml` last. Reading all 26 GB takes a minute on a fast drive,
   so setup remembers every file's checksum with its size and time (`taom-files.txt` in its data folder) and reads a file again
-  only when it changed. The game writes into the shader cache of TAOM's map, which is no fault. Only the files of TAOM's four
+  only when it changed. The modules of one build can carry different versions; setup also remembers with which ones it last found
+  TAOM complete, so that it knows such a build when the server can't be asked. The game writes into the shader cache of TAOM's
+  map, which is no fault. Only the files of TAOM's four
   modules are taken (`TaomPins.Modules`). The list also has *Dual Wield* and empty stand-ins for Harmony, ButterLib,
   UIExtenderEx and MCM; in the game's folder those would come before the real libraries a player has from the Workshop.
 - **Keeps trying.** A connection that breaks off is waited for, up to three hours, and an interrupted run goes on where it
@@ -189,6 +191,7 @@ With TAOM's option for these announcements off on the host's PC, nobody gets the
 ## Tests
 
 `tools\autotest.ps1 -Taom` runs the scripted tests in Middle-earth, `-World` writes down what the world is made of (peoples,
-troop trees, kingdoms, game rules, patches that meet) and a table of every realm's armies, garrisons and recruits each day, and
-`-MakeSave` makes the single-player campaign that a hosted test starts from. `tools\dev\test-setup-middle-earth.ps1` tests the
+troop trees, kingdoms, game rules, patches that meet) and each fief that changes hands, and `-MakeSave` makes the single-player
+campaign that a hosted test starts from. Every long run has a table of the realms' armies, losses, recruits and captive lords
+every ten days; `-BattleSides` lets two peoples fight each other. A hosted test compares the whole world in both games each day. `tools\dev\test-setup-middle-earth.ps1` tests the
 setup with a made-up TAOM and a stand-in for its makers' server (docs/DEV_GUIDE.md).

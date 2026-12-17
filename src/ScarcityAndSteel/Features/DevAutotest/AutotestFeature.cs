@@ -52,7 +52,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static readonly int TargetDays = ReadIntArg("/sns_autotest_days:", 30);
         private static readonly int TargetBattles = ReadIntArg("/sns_autotest_battles:", 0);
         private static readonly int TargetSieges = ReadIntArg("/sns_autotest_sieges:", 0);
-        private static readonly bool UiShotsRequested = HasFlag("/sns_autotest_ui");
+        internal static readonly bool UiShotsRequested = HasFlag("/sns_autotest_ui");
         private static readonly bool SquadRequested = HasFlag("/sns_autotest_squad");
         private static readonly string LoadSaveName = ReadStringArg("/sns_autotest_load:");
 

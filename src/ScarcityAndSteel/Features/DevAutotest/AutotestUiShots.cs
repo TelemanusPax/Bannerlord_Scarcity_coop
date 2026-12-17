@@ -52,6 +52,36 @@ namespace ScarcityAndSteel.Features.DevAutotest
             return shots;
         }
 
+        /// <summary>
+        /// The windows of a co-op player (<see cref="AutotestJoin"/>): the Governance window, whose numbers come from the host,
+        /// the skill tree with TAOM's career screen behind its button, and the settings, which only the host may change.
+        /// </summary>
+        public static AutotestUiShots OfPlayer(string folder)
+        {
+            var shots = new AutotestUiShots { _folder = folder };
+            var settlement = PickTown();
+            shots.Add("coop_governance", () => GovernancePanels.Open(settlement), 6, true);
+            shots.Add("coop_governance_realm", () => (OverlayHost.Current as GovernanceVM)?.ExecuteShowRealm(), 4, true);
+            shots.Add("coop_governance_close", OverlayHost.Close, 1, false);
+            shots.Add("coop_skill_tree", () => Skills.SkillTreeScreen.Open(null, false), 4, true);
+            if (GameWorld.MiddleEarth)
+            {
+                shots.Add("coop_career", Skills.SkillTreeScreen.OpenCareer, 5, true);
+                shots.Add("coop_career_close", CloseCareer, 2, false);
+            }
+            else shots.Add("coop_skill_tree_close", OverlayHost.Close, 1, false);
+            shots.Add("coop_settings", ModScreens.OpenSettings, 3, true);
+            shots.Add("coop_settings_close", OverlayHost.Close, 1, false);
+            return shots;
+        }
+
+        private static void CloseCareer()
+        {
+            var states = TaleWorlds.Core.GameStateManager.Current;
+            if (states?.ActiveState?.GetType().Name == "CareerScreenGameState") states.PopState();
+            else Log.Error("dev.autotest", "the skill tree's Career button didn't open TAOM's career screen (" + states?.ActiveState?.GetType().Name + ").");
+        }
+
         public AutotestUiShots(string folder)
         {
             _folder = folder;

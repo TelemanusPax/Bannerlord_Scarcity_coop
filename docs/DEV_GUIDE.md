@@ -203,13 +203,16 @@ day soak; the days are counted after them.
   `-CoopServer -NoStoryMode -LoadSave NAME`): a real co-op session on one PC. A Coop server hosts the copy of the save,
   unlisted, and a second copy of the game joins it on this PC, as the player who hosts does. The player's game then
   compares itself with the server (settings, clock, men, place, number of parties), uses the mod's own messages (war
-  ledger, closing and opening the clan's fiefs to other recruiters), walks on the map, fights `-Battles` field battles
-  as a co-op player with the same checks as in single-player, lets `-Days` pass, breaks into a besieged town, reads
-  Coop's tournament menu, compares the recruits of every place in the world with the server's, buys three (in
-  Middle-earth in a castle), and quits. `sns_recruits_player.txt` and `sns_recruits_server.txt` beside the log show who
-  waits where. The server must then save and close by itself (CO36). Both logs are in the report.
-  It needs about 12 GB of memory and 8 minutes (with TAOM about 18 GB; add `-Taom -Patience 5`). What it can't do is play two people: there is one player, so nothing
-  that needs a second person's game (battle lag, both in one battle, duels, hand-overs) is covered.
+  ledger, closing and opening the clan's fiefs to other recruiters), walks on the map, with `-UiShots` opens the mod's
+  windows, fights `-Battles` field battles as a co-op player with the same checks as in single-player, lets `-Days` pass,
+  breaks into a besieged town, reads Coop's tournament menu, compares the recruits of every place in the world with the
+  server's, buys three (in Middle-earth in a castle), and quits. `sns_recruits_player.txt` and `sns_recruits_server.txt`
+  beside the log show who waits where. Every day, and once more with time standing still, the two games compare the whole world (`AutotestSync`):
+  fiefs, wars, clans and captive lords must be the same, and a line lists the numbers (parties, men, recruits, food, ...)
+  and both games' memory. The server must then save and close by itself (CO36). Both logs are in the report.
+  It needs about 12 GB of memory and 8 minutes (with TAOM about 18 GB; add `-Taom -Patience 5`). What it can't do is play
+  two people: there is one player, so nothing that needs a second person's game (battle lag, both in one battle, duels,
+  hand-overs) is covered.
 * `-Leaks` (`/sns_autotest_leaks`, DECISIONS PF5, single-player with or without `-WithCoop`): after the days the campaign is
   left for the main menu, and every static field of the mod's assemblies is followed; anything that still leads to the
   campaign, a party, a hero, a settlement or a battle is an error. New features with static lists or caches must empty

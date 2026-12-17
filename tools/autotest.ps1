@@ -48,8 +48,9 @@
   server starts with that game as its owner (/sns_autotest_serve). The player gets the hero the save's co-op session has
   for this Steam account, compares settings, clock and party with the server, uses the mod's own messages, walks, fights
   -Battles N (-Perf, -BattleSizes) against a party the server puts beside it, lets -Days pass and quits; then the server
-  has to see in Coop's own list that nobody is left, save and quit, as for -CloseServer. Two copies of the game run at
-  once, as when hosting. While it runs, Coop shows "In a co-op campaign" on Discord if that is open.
+  has to see in Coop's own list that nobody is left, save and quit, as for -CloseServer. Each day and at the end the two
+  games compare the whole world: who owns which fief, the wars, the clans, the captive lords, and how many parties, men and
+  recruits there are. With -UiShots the player also opens the mod's windows. Two copies of the game run at once, as when hosting. While it runs, Coop shows "In a co-op campaign" on Discord if that is open.
   Before every run the script fingerprints each file in the game's save folder (and, for -LoadSave and -CoopServer
   runs, copies them aside); afterwards it compares them, puts back any file the run changed or deleted, deletes the
   copies it made and lists any other new file.
@@ -274,11 +275,12 @@ if ($Join) {
     if (-not $CoopServer -or -not $LoadSave) { throw '-Join needs -CoopServer and -LoadSave.' }
     if ($CloseServer) { throw 'Use -Join or -CloseServer, not both: -Join checks the closing with a real player.' }
     $joinSignal = Join-Path $env:TEMP ('sns_autotest_join_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt')
-    # The battles are the player's to fight; -Vanilla counts for both games.
-    $fights = @($gameArgs | Where-Object { $_ -match '^/(sns_autotest_(battles:.*|perf|perfwindow:.*|battlesizes:.*|profile)|sns_rts_off)$' })
+    # The battles are the player's to fight, and the windows theirs to open; -Vanilla and the time limit count for both games.
+    $fights = @($gameArgs | Where-Object { $_ -match '^/(sns_autotest_(battles:.*|ui|perf|perfwindow:.*|battlesizes:.*|profile)|sns_rts_off)$' })
     $gameArgs = @($gameArgs | Where-Object { $fights -notcontains $_ }) + '/sns_autotest_serve'
     $playerArgs = @('/singleplayer', '/sns_autotest', '/sns_autotest_join', "/sns_autotest_days:$Days", "/sns_autotest_join_signal:$joinSignal") + $fights
     if ($Patience -gt 1) { $playerArgs += "/sns_autotest_patience:$Patience" }
+    if ($TimeoutMinutes -gt 75) { $playerArgs += "/sns_autotest_minutes:$($TimeoutMinutes - 15)" }
     if ($Vanilla) { $playerArgs += '/sns_autotest_vanilla' }
 }
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
