@@ -363,6 +363,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         internal const string Look = "look";
         internal const string End = "end";
         internal const string Near = "near";
+        internal const string Alone = "alone";
 
         private static Settlement _place;
         private static MobileParty _lord;
@@ -377,6 +378,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (party == null) return "problem=the player has no party";
             if (request.Key == Start) return Besiege(party);
             if (request.Key == Near) return WhoIsNear(party);
+            if (request.Key == Alone) return LeaveAlone(party);
             if (_lord == null) return "problem=no siege was started";
             return request.Key == End ? Lift() : Describe(party);
         }
@@ -439,6 +441,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
         }
 
         /// <summary>For the server's log: who stands around a player that another party has met, and what each of them is after.</summary>
+        /// <summary>The test's days: the AI leaves the player's party alone, as the single-player test does with its own.</summary>
+        private static string LeaveAlone(MobileParty party)
+        {
+            party.IgnoreByOtherPartiesTill(CampaignTime.DaysFromNow(400));
+            Log.Info("[autotest] the AI leaves the player's party alone in the test's days, as in a single-player run.");
+            return "alone=yes";
+        }
+
         private static string WhoIsNear(MobileParty party)
         {
             var near = MobileParty.All.Where(p => p != party && p.IsActive && p.CurrentSettlement == null && p.Position.Distance(party.Position) < 10f)

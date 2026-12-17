@@ -9,6 +9,7 @@ using System.Text;
 using HarmonyLib;
 using ScarcityAndSteel.Core.Recruitment;
 using ScarcityAndSteel.Features.CampaignAi;
+using ScarcityAndSteel.Features.Coop;
 using ScarcityAndSteel.Features.Diplomacy;
 using ScarcityAndSteel.Features.Recruitment;
 using ScarcityAndSteel.Infrastructure;
@@ -357,7 +358,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         if (GameWorld.MiddleEarth)
                         {
                             Check("the host's story pages opened here (" + AutotestPages.Seen + ") and the campaign ran on behind them", AutotestPages.Seen > 0 && AutotestPages.Frozen == 0,
-                                AutotestPages.Seen == 0 ? "none came" : "it stood still behind " + AutotestPages.Frozen);
+                                AutotestPages.Seen > 0 ? "it stood still behind " + AutotestPages.Frozen :
+                                StoryPages.WaitingCount > 0 ? StoryPages.WaitingCount + " came and wait for the map, held by " + StoryPages.Busy() : "none came");
                         }
 
                         if (AutotestExtraSpeed.Wanted)
@@ -372,7 +374,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     }
 
                     if (Seconds > 60 + 120 * days) return Give("campaign time hardly moves: " + Number(passed) + " days in " + Number(Seconds) + " s (" + AutotestFeature.DescribeState(state) + ")");
-                    // A meeting on the road stops the party, not the days; a menu is left as a player would.
+                    // The AI leaves the party alone in these days (StartDays); a menu is left as a player would.
                     if (campaign.CurrentMenuContext != null) LeaveMenu(campaign);
                     else if (Seconds > 5 && campaign.TimeControlMode != CampaignTimeControlMode.StoppableFastForward && (int)(Seconds * 2) % 10 == 0)
                     {
@@ -458,6 +460,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             SetSpeed(campaign, 2);
             if (GameWorld.MiddleEarth && !DevFlags.Vanilla) SnsNet.Query(AutotestPages.Topic, AutotestPages.Make);
+            // As in a single-player run, the AI leaves the party alone in these days. A party of one met bandits every few
+            // seconds, each a battle for which Coop stops the time for everybody, and a test can't fight them all.
+            if (!DevFlags.Vanilla) SnsNet.Query(AutotestBesieger.Topic, AutotestBesieger.Alone);
             _startDay = CampaignTime.Now.ToDays;
             AutotestPace.Day(); // the first day counts from here
             Next(Step.Days, days + " days at fast-forward");

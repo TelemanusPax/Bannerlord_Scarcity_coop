@@ -247,7 +247,7 @@ troops before an assault.
   Steam Workshop copies. Press *Ok*. Your other mods may need them, so you can leave them.
 - If you would rather have TAOM's camera, switch `rts.enabled` off.
 - TAOM's *Extra Fast Forward* (▶▶▶ on the map bar) works together with this mod, alone and in co-op. On the test PC a day took 10 to
-  12 seconds with it in single-player and 19 to 25 in a hosted game. TAOM's key for it (E) works in single-player only: it also
+  12 seconds with it in single-player and 19 to 30 in a hosted game. TAOM's key for it (E) works in single-player only: it also
   turns the camera, and in co-op that would start the time for both of you.
 - *The Long Defeat*, TAOM's wave mode in the main menu, can be played alone. Its co-op version needs a newer Coop than v0.1.9.
 - *Dual Wield* comes with TAOM but isn't started with it here. A campaign begun with it in TAOM's launcher may miss its weapons.
@@ -1199,6 +1199,8 @@ Every setting, with its console key, default and range (generated from the mod's
 | Map: distance from players | `coop.map_reactions.distance` | 30 | 10 to 100 | How near (map units) to a player's party that applies. Lords notice an enemy at 9; towns are about 50 apart. Higher covers more of the map and makes the host's server work harder. |
 | Host: the server closes after you | `coop.server_close.enabled` | on | on / off | Co-op only, on the host's PC. Coop runs the campaign in a second Bannerlord window, the server, and leaves it running when you close your own game. With this on the server saves and closes by itself when your game is closed and nobody is connected: half a minute after you quit, or after the wait below when your game crashed or your friend was the last to leave, so whoever it was can come back. The save is called coop_closed_1, 2 or 3, the oldest being replaced. If it can't save, the server stays open and says so. |
 | Host: minutes the server waits | `coop.server_close.wait_minutes` | 10 | 1 to 120 | How long the empty server waits after the host's game crashed, or after a friend who was playing on without the host has left, before it saves and closes. |
+| Host: no party names in the server's window | `coop.server_map.no_party_names` | on | on / off | Co-op only, on the host's PC. The server's window has a map of its own on which every party of the campaign is in sight, and the game drew and sorted the names of all of them every frame. With many parties that took more than half of the server's time: in a hosted Middle-earth a day at fast-forward took 50 to 58 seconds, and without the names it takes 26. With this on the server's own map shows no names over parties. Yours and your friend's games show them as always. Switched off, the names are back the next time you host. |
+| Host: the server's window takes input only in front | `coop.server_input.enabled` | on | on / off | Co-op only, on the host's PC. Coop keeps the server running while its window is behind others, and the game then still read the game controller: each press of a gamepad button, in your own game or in any other program, reached the server's map too, and one that stops or starts the time there did so for both of you. With this on the server's window takes keyboard, mouse and controller only while it is in front. Off, it takes them always, as Coop has it. |
 
 ### Interface
 

@@ -27,8 +27,14 @@ docs/features/middle-earth.md; the decisions are ME1 to ME16, and CO39 to CO44 f
 - **Battles between peoples (ME17):** the same winners with and without this mod; its armour keeps full strength.
 - **Hosted, after CO44:** from a closed save, the server and the player's game passed every check (0 errors).
   `check-patches` 100 classes (0 failed), `check-coop` PASS.
-- **Left:** a longer hosted run from the start at Extra Fast Forward, a hosted Calradia run, the real setup's `--check`, a
-  hand test when the PC is free, the remaining documents, both exes, merge into `main`, push, clean-up.
+- **Hosted from the start, 48 days at Extra Fast Forward:** 30 minutes, 20 to 30 s a day, 0 errors on the server; the world
+  the same in both games at all 49 comparisons, clocks level, siege, break-in and recruits as on the server. TAOM's six story
+  pages of those days reached the player, but only after the days: the test's party of one had been stopped by bandits early
+  on and stood in that meeting. The test now has the AI leave the player's party alone in its days, as single-player runs
+  always did (bandits attacking it every few seconds, each a battle for which Coop stops the time, stood the campaign still
+  in a first try). The story-page feature now says in the log what holds a page that waits longer than a minute.
+- **Left:** a hosted Calradia run, the real setup's `--check`, a hand test when the PC is free, the remaining documents, both
+  exes, merge into `main`, push, clean-up.
 
 ## The source is on GitHub; work moves to a new PC (2026-12-15, mod and setup unchanged: 1.8.0.1, build ea2fe0aa)
 

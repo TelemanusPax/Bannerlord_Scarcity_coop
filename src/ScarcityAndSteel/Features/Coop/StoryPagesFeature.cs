@@ -55,9 +55,14 @@ namespace ScarcityAndSteel.Features.Coop
         private static readonly StoryPageReader Reader = new StoryPageReader();
         private static readonly Queue<StoryPage> Waiting = new Queue<StoryPage>();
 
+        /// <summary>A page that waits longer than this for the map is told in the log, once, with what holds the map.</summary>
+        private const double TellWaitSeconds = 60;
+
         private static int _askedDay = int.MinValue;
         private static int _askedTick;
         private static int _shown;
+        private static DateTime _waitingSince;
+        private static bool _toldWaiting;
 
         // ------------------------------------------------------------------ the server's game
 
@@ -88,10 +93,26 @@ namespace ScarcityAndSteel.Features.Coop
 
         // ------------------------------------------------------------------ a player's game
 
+        internal static int WaitingCount => Waiting.Count;
+
         internal static void PlayerTick()
         {
             AskForNew();
-            if (Waiting.Count > 0 && IsMapFree() && !TaomPages.IsOpen) Show(Waiting.Dequeue());
+            if (Waiting.Count == 0) return;
+            if (IsMapFree() && !TaomPages.IsOpen)
+            {
+                _waitingSince = default;
+                _toldWaiting = false;
+                Show(Waiting.Dequeue());
+                return;
+            }
+
+            if (_waitingSince == default) _waitingSince = DateTime.UtcNow;
+            else if (!_toldWaiting && (DateTime.UtcNow - _waitingSince).TotalSeconds > TellWaitSeconds)
+            {
+                _toldWaiting = true;
+                Log.Info("[" + FeatureId + "] " + Waiting.Count + " story page(s) from the host wait until the map is free: " + Busy() + ".");
+            }
         }
 
         /// <summary>
@@ -127,6 +148,24 @@ namespace ScarcityAndSteel.Features.Coop
             => PlayerEncounter.Current == null && Campaign.Current?.MainParty != null && MobileParty.MainParty.MapEvent == null &&
                Game.Current?.GameStateManager?.ActiveState is MapState map && !map.AtMenu && !map.MapConversationActive && !InformationManager.IsAnyInquiryActive();
 
+        /// <summary>What keeps the map from being free, in words for the log.</summary>
+        internal static string Busy()
+        {
+            if (PlayerEncounter.Current != null)
+            {
+                var menu = Campaign.Current?.CurrentMenuContext?.GameMenu?.StringId;
+                return "an encounter" + (menu == null ? string.Empty : " (menu " + menu + ")");
+            }
+
+            if (MobileParty.MainParty?.MapEvent != null) return "a battle";
+            var state = Game.Current?.GameStateManager?.ActiveState;
+            if (!(state is MapState map)) return state == null ? "no game state" : "the " + state.GetType().Name;
+            if (map.AtMenu) return "the menu " + (Campaign.Current?.CurrentMenuContext?.GameMenu?.StringId ?? map.GameMenuId);
+            if (map.MapConversationActive) return "a conversation";
+            if (InformationManager.IsAnyInquiryActive()) return "a pop-up";
+            return TaomPages.IsOpen ? "TAOM's own window" : "nothing now";
+        }
+
         private static void Show(StoryPage page)
         {
             _shown++;
@@ -153,13 +192,15 @@ namespace ScarcityAndSteel.Features.Coop
             Waiting.Clear();
             _askedDay = int.MinValue;
             _shown = 0;
+            _waitingSince = default;
+            _toldWaiting = false;
         }
 
         internal static string Describe()
         {
             if (TaomPages.OpenMethod == null) return "off: TAOM's window for story pages was not found";
             if (NetworkRole.IsCoopServer) return Made.Last + " story page(s) handed to the players";
-            return NetworkRole.IsCoopClient ? _shown + " story page(s) from the host" : "TAOM opens its story pages itself";
+            return NetworkRole.IsCoopClient ? _shown + " story page(s) from the host" + (Waiting.Count > 0 ? ", " + Waiting.Count + " waiting for the map" : string.Empty) : "TAOM opens its story pages itself";
         }
     }
 
