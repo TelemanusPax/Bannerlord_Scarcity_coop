@@ -36,9 +36,14 @@ docs/features/middle-earth.md; the decisions are ME1 to ME16, and CO39 to CO44 f
   11 comparisons, 3,907 recruits the same, three bought).
 - **Release:** both exes in `artifacts\setup`, version 1.9.0, mod build e8ee691b in both. Scripted setup tests: Calradia 67
   of 67, Middle-earth 66 of 66. The real setups' `--check` on this PC: Steam, Bannerlord v1.5.7 (build 26566465), Coop
-  v0.1.9, TAOM v2.0.42.3 (its makers' build 2026-12-15-232246, still the newest) and TAOM.CoopCompat v2.0.42.3 all OK; to
-  do on the first real run: keep the shader cache, replace the test copy of the mod. Source Link is off now (ST21): the
-  build id had followed every commit since the repository got its GitHub remote.
+  v0.1.9, TAOM v2.0.42.3 (its makers' build 2026-12-15-232246, still the newest) and TAOM.CoopCompat v2.0.42.3 all OK.
+  The Calradia setup then ran for real without starting the game (`--yes --no-launch`) and put the release in place of
+  the tests' copy of the mod (all 74 files as in the setup); the Middle-earth setup's first run will still let the game
+  keep its shader cache. Source Link is off now (ST21): the build id had followed every commit since the repository got
+  its GitHub remote.
+- **Cleaned up after the tests:** their saves in TEMP, the recruit lists in the game's log folder, TAOM's launcher with
+  its folder in AppData, the scratch downloads and copies. A Middle-earth settings file the tests had written before
+  ME16 (three values from Calradia) went to the Recycle Bin, so Middle-earth starts with its own defaults.
 - **Saves:** 1.9.0 adds no save data and writes Calradia's war ledger as before, so saves of 1.8.0 and 1.7.x load (by the
   code; not tried in the game).
 - **Not done:** a hand test of the setups and of a hosted game by mouse (the PC was in use the whole time); two people
