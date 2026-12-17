@@ -43,7 +43,11 @@ preferable, you can still do a simulated run of lets say the first 15 days". Ask
   by default, denied, one village only, caravans, refused requests); forced recruits 28, then 3 ten days later, then 28 a
   year later. The user's `settings.ini`, which the run rewrote with the two new keys, was put back as it was.
 - **Release:** both exes in `artifacts\setup`, version 1.10.0, mod build a0314748. The Middle-earth setup's `--check` on
-  this PC: Steam, Bannerlord v1.5.7, Coop v0.1.9, TAOM and TAOM.CoopCompat v2.0.42.3 OK.
+  this PC: Steam, Bannerlord v1.5.7, Coop v0.1.9, TAOM and TAOM.CoopCompat v2.0.42.3 OK. The tests' copy of the mod was
+  removed (`tools\deploy.ps1 -Remove`) and the Calradia setup ran for real without starting the game (`--yes --no-launch`):
+  it installed 1.10.0 (all 74 files as in the setup, its own marker), so the game holds the release as players get it.
+- **Cleaned up after the tests:** the scratch files; no test files were left in the game's log folder or TEMP, and the
+  graphics settings came back byte for byte after each run.
 - **Saves:** two new save keys, `sns_forced_recruits_v1` (both worlds) and `sns_recruit_allowed_v1` (Middle-earth); saves of
   1.9.0 and older load (by the code; not tried in the game).
 - **Settings files:** Calradia's `settings.ini` takes the two `recruit.forced.*` defaults until the mod next writes it. There
