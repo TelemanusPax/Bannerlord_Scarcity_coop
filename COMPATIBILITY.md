@@ -227,6 +227,7 @@ Each feature has four items:
 | Co-op: AI soldiers leave items on the ground (1.7.1) | `coop.pickup_guard.*` | mission: every machine, co-op battles only (the game's own switch on each soldier's AI; no patch) | nothing to send: each game stops its own AI soldiers' pickup search; players' pickups go through Coop as before | – | Low |
 | Co-op: parties near players react in time (1.7.6) | `coop.map_reactions.*` | Coop's server (a postfix on `Campaign.PartiesThink`, after Coop's own round) | Coop's sync of party movement | – | Low |
 | Co-op: the server closes after the host (1.7.6) | `coop.server_close.*` | Coop's server, only one that a host's game started | nothing to share; Coop's own save | saves `coop_closed_1` to `_3` | Medium |
+| Co-op: battles of a single-player save (1.9.0) | none | Coop's server, once after loading | Coop's sync of battles | an id on each such battle, gone with it | Low |
 | Co-op: sieges together (1.6.0) | `coop.siege.*` | the break-in menu on players' games; the besieger hold on Coop's server | Coop's own break-in, battle join, siege mission and assault start | – | High (relies on Coop's private code; not tried with two players) |
 | 15 RTS camera and command system (1.7.4) | `rts.camera.*`, `rts.command.*` | local UI and mission, on a machine with a player; only agents this machine runs | nothing sent: each player commands their own troops, which Coop's battle sync carries | `settings.ini` (personal) | Medium |
 | Battle performance log (1.7.4) | `general.perf_log`, `general.perf_profile` | every machine, in battles | not shared (each machine's own log) | – | Low |
@@ -1424,6 +1425,17 @@ New in 1.7.6 (see [coop](docs/features/coop.md), DECISIONS CO36).
 - **Co-op risk: Medium.** Three types of Coop's are found by name (checked against v0.1.8 and v0.1.9, whose list of
   players is another type: 1.7.6 would read it as empty and close the server under a friend who plays on). If one is missing, or the save
   fails three times, the server stays open, as without the feature, and the log and the server's window say why.
+
+## Co-op: battles of a single-player save
+
+New in 1.9.0 (see [coop](docs/features/coop.md), DECISIONS CO39).
+
+- **Where it runs:** Coop's server, once, when the campaign has been loaded and before Coop lists its objects (Coop does that
+  when the map opens). Each battle without an id gets one (`loaded_1`, ...). Coop gives one to every battle that begins later.
+- **How state reaches both players:** the copy of the campaign that a joining player gets has the same ids, so Coop's sync of
+  battles covers these too.
+- **Save safety:** the id is the game's own field of the battle and is gone with it.
+- **Co-op risk: Low.** No patch. Should Coop name them itself one day, nothing is left to do here.
 
 ## 15. RTS camera and command system (`rts.camera.*`, `rts.command.*`)
 

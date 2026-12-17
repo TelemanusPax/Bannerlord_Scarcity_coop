@@ -652,6 +652,9 @@ troop are for battles only; town, village and arena missions are shared with the
   walked up to them. Parties within 30 map units of a player now decide as often as in single-player (DECISIONS CO35).
 - **The server closes by itself** (`coop.server_close.*`, 1.7.6) once the host has quit and everybody has left, after
   saving the campaign (DECISIONS CO36).
+- **Battles of a single-player save end for everybody** (1.9.0): a co-op campaign begins as a single-player save, and
+  the battles going on in it at that moment stayed on both players' maps for good, because Coop never told them of
+  their end. It does now (DECISIONS CO39).
 <!-- FEATURES:END -->
 
 ## Settings

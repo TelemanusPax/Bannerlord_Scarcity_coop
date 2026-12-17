@@ -13,7 +13,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// <summary>
     /// The whole world in the co-op test (<see cref="AutotestJoin"/>), every campaign day and once more when time stands
     /// still at the end: the server describes it in some numbers and in lists (who owns which fief, which realms are at war,
-    /// which realm each clan serves, which lords are captive), and the player's game compares them with its own when the
+    /// which realm each clan serves, which lords are captive, who fights whom), and the player's game compares them with its own when the
     /// answer comes. Coop keeps them equal, so a number that drifts apart from day to day, or an entry of a list that stays
     /// different, shows something that happens in one of the two games only. Both games' memory stands in the line too.
     /// </summary>
@@ -34,6 +34,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             { "peoples", () => Town.AllFiefs.ToDictionary(f => f.Settlement.StringId, f => f.Culture?.StringId ?? "none") },
             { "clans", () => Clan.All.Where(c => !c.IsEliminated).ToDictionary(c => c.StringId, c => c.Kingdom?.StringId ?? "free") },
             { "wars", Wars },
+            { "battles", Battles },
             { "captives", () => Hero.AllAliveHeroes.Where(h => h.IsLord && h.IsPrisoner).ToDictionary(h => h.StringId, h => "captive") }
         };
 
@@ -111,32 +112,34 @@ namespace ScarcityAndSteel.Features.DevAutotest
         internal static void Verdict()
         {
             var wrong = Staying.Where(e => !GameWorld.MiddleEarth || !e.StartsWith("peoples ", StringComparison.Ordinal)).ToList();
-            AutotestJoin.Check("the world stayed the same in both games (" + _compared + " looks at the fiefs, wars, clans and captive lords)", _compared > 0 && wrong.Count == 0,
+            AutotestJoin.Check("the world stayed the same in both games (" + _compared + " looks at the fiefs, wars, clans, captive lords and battles)", _compared > 0 && wrong.Count == 0,
                 _compared == 0 ? "the server never described it" : wrong.Count + " entries differ: " + string.Join(", ", wrong.Take(MostShown)));
         }
 
         private static List<KeyValuePair<string, string>> Describe()
         {
             var campaign = Campaign.Current;
-            var lords = MobileParty.AllLordParties;
+            // Not the game's lists of lords' parties and the like: Coop adds new parties to a player's game without sorting them in.
+            var parties = campaign.MobileParties;
+            var lords = parties.Where(p => p.IsLordParty).ToList();
             var fiefs = Town.AllFiefs.ToList();
             var values = new List<KeyValuePair<string, string>>();
             void Add(string name, double value, string format = "0") => values.Add(new KeyValuePair<string, string>(name, value.ToString(format, CultureInfo.InvariantCulture)));
-            Add("parties", campaign.MobileParties.Count);
+            Add("parties", parties.Count);
             Add("lord parties", lords.Count);
             Add("lords' men", lords.Sum(p => p.MemberRoster.TotalManCount));
             Add("their wounded", lords.Sum(p => p.MemberRoster.TotalWounded));
             Add("their prisoners", lords.Sum(p => p.PrisonRoster.TotalManCount));
-            Add("garrison men", MobileParty.AllGarrisonParties.Sum(p => p.MemberRoster.TotalManCount));
-            Add("militia", MobileParty.AllMilitiaParties.Sum(p => p.MemberRoster.TotalManCount));
-            Add("caravans", MobileParty.AllCaravanParties.Count);
-            Add("villager parties", MobileParty.AllVillagerParties.Count);
-            Add("bandit parties", MobileParty.AllBanditParties.Count);
+            Add("garrison men", parties.Where(p => p.IsGarrison).Sum(p => p.MemberRoster.TotalManCount));
+            Add("militia", parties.Where(p => p.IsMilitia).Sum(p => p.MemberRoster.TotalManCount));
+            Add("caravans", parties.Count(p => p.IsCaravan));
+            Add("villager parties", parties.Count(p => p.IsVillager));
+            Add("bandit parties", parties.Count(p => p.IsBandit));
+            Add("parties in a battle", parties.Count(p => p.MapEvent != null));
             Add("recruits in towns", Recruits(s => s.IsTown));
             Add("in villages", Recruits(s => s.IsVillage));
             Add("in castles", Recruits(s => s.IsCastle));
             Add("armies", Kingdom.All.Sum(k => k.Armies.Count));
-            Add("battles", campaign.MapEventManager.MapEvents.Count);
             Add("sieges", Settlement.All.Count(s => s.IsUnderSiege));
             Add("food", fiefs.Sum(f => f.FoodStocks));
             Add("prosperity", fiefs.Sum(f => f.Prosperity));
@@ -158,6 +161,25 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 for (var j = i + 1; j < realms.Count; j++)
                     if (realms[i].IsAtWarWith(realms[j])) wars[realms[i].StringId + "/" + realms[j].StringId] = "war";
             return wars;
+        }
+
+        /// <summary>Who fights whom where. A battle of an hour or two can be missing on one side; one that stays different is a battle whose end a game never heard of.</summary>
+        private static Dictionary<string, string> Battles()
+        {
+            var battles = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var battle in Campaign.Current.MapEventManager.MapEvents)
+            {
+                if (battle.IsFinalized) continue;
+                battles[Name(battle.AttackerSide) + "/" + Name(battle.DefenderSide)] = battle.EventType + " " + Math.Floor(battle.BattleStartTime.ToDays).ToString("0", CultureInfo.InvariantCulture);
+            }
+
+            return battles;
+        }
+
+        private static string Name(TaleWorlds.CampaignSystem.MapEvents.MapEventSide side)
+        {
+            var party = side?.LeaderParty;
+            return party == null ? "nobody" : party.IsSettlement ? party.Settlement.StringId : party.MobileParty?.StringId ?? "nobody";
         }
 
         private static string Join(IEnumerable<KeyValuePair<string, string>> values) => string.Join(";", values.Select(v => v.Key + "=" + v.Value));

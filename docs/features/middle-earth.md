@@ -45,8 +45,8 @@ much already).
 
 Everything else of the mod runs in Middle-earth. These parts were fitted to TAOM's rules.
 
-**Recruits (ME6).** Every town, village and castle follows the shortage: five times the slots, each refilled after a year to a year and a half. TAOM's
-castles have notables with recruits of their own and a daily refill that knows nothing of ours, so
+**Recruits (ME6).** Every town, village and castle follows the shortage: five times the slots, each refilled after a year to a
+year and a half. TAOM's castles have notables with recruits of their own and a daily refill that knows nothing of ours, so
 `Features/Recruitment/CastleRecruits.cs` does the castles' daily update in its place. The first two days count as the
 campaign's start (`CampaignOpening`), because TAOM raises the armies of its added realms and fills its castles then. Recruits
 who would desert to the other side stop a buyer in our added slots as in TAOM's. When a conquered fief takes on its new lords'
@@ -193,5 +193,6 @@ With TAOM's option for these announcements off on the host's PC, nobody gets the
 `tools\autotest.ps1 -Taom` runs the scripted tests in Middle-earth, `-World` writes down what the world is made of (peoples,
 troop trees, kingdoms, game rules, patches that meet) and each fief that changes hands, and `-MakeSave` makes the single-player
 campaign that a hosted test starts from. Every long run has a table of the realms' armies, losses, recruits and captive lords
-every ten days; `-BattleSides` lets two peoples fight each other. A hosted test compares the whole world in both games each day. `tools\dev\test-setup-middle-earth.ps1` tests the
-setup with a made-up TAOM and a stand-in for its makers' server (docs/DEV_GUIDE.md).
+every ten days; `-BattleSides` lets two peoples fight each other. A hosted test compares the whole world in both games each day.
+`tools\dev\test-setup-middle-earth.ps1` tests the setup with a made-up TAOM and a stand-in for its makers' server
+(docs/DEV_GUIDE.md).
