@@ -511,6 +511,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Check("the party is in the same place (" + when + ")", away <= 1.5f, Number(away) + " units apart");
             Log.Info("[autotest] join check: the server has " + server.GetValueOrEmpty("parties") + " parties and " + server.GetValueOrEmpty("players") + " player(s), this game " +
                      Campaign.Current.MobileParties.Count + " parties (" + when + ").");
+            Log.Info("[autotest] join check: the party's heroes (" + when + ") here: " + AutotestServe.PartyHeroes(party, Hero.MainHero) + "; on the server: " +
+                     server.GetValueOrEmpty("heroes") + ".");
         }
 
         private static double Parse(Dictionary<string, string> values, string key)
@@ -653,6 +655,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
         internal const string BattleTopic = "autotest.battle";
         internal const string StartBattle = "start";
         internal const string EndBattle = "over";
+        internal const string Engage = "engage";
+        internal const string Defend = "defend";
+
+        /// <summary>A "defend" battle: as many opponents as attacked the player in the case it repeats.</summary>
+        private const int DefendOpponents = 11;
+        private const float DefendDistance = 2.5f;
 
         private static AutotestArmy _army;
         private static RosterSnapshot _before;
@@ -697,7 +705,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (party == null) return "problem=the player has no party";
             var parts = request.Key.Split(':');
             if (parts[0] == EndBattle) return CleanUp(party, parts[1]);
+            if (parts[0] == Engage) return AttackPlayer(party);
             if (party.MapEvent != null) return "problem=the player is in a battle already";
+            if (parts.Length > 3 && parts[3] == Defend) return PrepareDefence(party, parts[1], request.Sender);
             if (_army == null)
             {
                 _army = AutotestArmy.Pick();
@@ -707,6 +717,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (_army.IsEmpty) return "problem=no troops for the test army";
             var share = float.Parse(parts[2], CultureInfo.InvariantCulture);
             if (_before == null) _before = RosterSnapshot.Take(party);
+            Log.Info("[autotest] battle " + parts[1] + ": the player's party on the server before the test army and healing: " + PartyHeroes(party, request.Sender) + ".");
             request.Sender.HitPoints = request.Sender.MaxHitPoints;
             _army.AddTo(party.MemberRoster, share);
             var roster = TroopRoster.CreateDummyTroopRoster();
@@ -718,6 +729,54 @@ namespace ScarcityAndSteel.Features.DevAutotest
             return "enemy=" + _opponents.StringId + ";clan=" + clan + ";men=" + party.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture) +
                    ";enemies=" + _opponents.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture);
         }
+
+        /// <summary>
+        /// "start:N:share:defend": the player's party stays as it is, without test men or healing, and a small band of
+        /// bandits appears beside it; "engage:N" then has them attack it, as the map's AI does (see <see cref="AttackPlayer"/>).
+        /// </summary>
+        private static string PrepareDefence(MobileParty party, string number, Hero player)
+        {
+            if (_before == null) _before = RosterSnapshot.Take(party);
+            var clan = Clan.BanditFactions.FirstOrDefault(c => c.StringId == "looters") ?? Clan.BanditFactions.FirstOrDefault(c => !c.IsEliminated);
+            var troop = clan?.BasicTroop;
+            if (troop == null) return "problem=no bandit troop to attack with";
+            var roster = TroopRoster.CreateDummyTroopRoster();
+            roster.AddToCounts(troop, DefendOpponents);
+            Log.Info("[autotest] battle " + number + " (defending): the player's party on the server: " + PartyHeroes(party, player) + ".");
+            _opponents = AutotestArmy.SpawnOpponents(party, roster, out var clanId);
+            if (_opponents == null) return "problem=no opponents (bandit clan " + clanId + ")";
+            // A short walk away, so that they come up to the party and attack it as the map's AI does, with the time running.
+            for (var i = 0; i < 16; i++)
+            {
+                var point = LooterRules.FindPointAround(party.Position, DefendDistance + 0.5f, DefendDistance - 0.5f);
+                if (!LooterRules.Usable(point)) continue;
+                _opponents.Position = point;
+                break;
+            }
+
+            Log.Info("[autotest] battle " + number + " for the player: " + party.MemberRoster.TotalManCount + " men, attacked by " + _opponents.MemberRoster.TotalManCount +
+                     " " + troop.StringId + " (" + _opponents.StringId + "), " + Distance(party, _opponents) + " units away.");
+            return "enemy=" + _opponents.StringId + ";clan=" + clanId + ";men=" + party.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture) +
+                   ";enemies=" + _opponents.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// The opponents attack the player's party through the game's own call, as bandits on the map do: on a Coop server
+        /// that becomes Coop's request for the player's encounter, whose menu the player's game then answers.
+        /// </summary>
+        private static string AttackPlayer(MobileParty party)
+        {
+            if (_opponents == null || !_opponents.IsActive) return "problem=no opponents to attack with";
+            if (party.MapEvent != null) return "done=already in " + party.MapEvent.StringId;
+            if (_opponents.TargetParty == party) return "done=on their way";
+            Log.Info("[autotest] battle: the opponents set out to attack the player's party, " + Distance(party, _opponents) + " units away, at the time speed " +
+                     Campaign.Current.TimeControlMode + ".");
+            _opponents.SetMoveEngageParty(party, MobileParty.NavigationType.Default);
+            return "done=yes";
+        }
+
+        private static string Distance(MobileParty a, MobileParty b) =>
+            a.Position.ToVec2().Distance(b.Position.ToVec2()).ToString("0.0", CultureInfo.InvariantCulture);
 
         private static string CleanUp(MobileParty party, string number)
         {
@@ -755,8 +814,32 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 "closed=" + (closed ? "yes" : "no"),
                 "parties=" + Campaign.Current.MobileParties.Count.ToString(CultureInfo.InvariantCulture),
                 "players=" + PlayerParties.Of(Campaign.Current).Count(p => p.IsActive).ToString(CultureInfo.InvariantCulture),
-                "move=" + (party == null ? "no party" : AutotestMove.Describe(party))
+                "move=" + (party == null ? "no party" : AutotestMove.Describe(party)),
+                "heroes=" + PartyHeroes(party, hero)
             });
+        }
+
+        /// <summary>
+        /// The heroes in a party's roster, each with its health and the party it counts itself in, and whether the player's own
+        /// hero is among them: a joined player whose own hero is missing from the server's roster can't fight a battle.
+        /// No ";" or "=" in it, so that it fits into an answer.
+        /// </summary>
+        internal static string PartyHeroes(MobileParty party, Hero player)
+        {
+            if (party == null) return "no party";
+            var heroes = new List<string>();
+            foreach (var element in party.MemberRoster.GetTroopRoster())
+            {
+                var hero = element.Character?.HeroObject;
+                if (hero == null) continue;
+                heroes.Add(hero.StringId + " (" + hero.Name + " " + hero.HitPoints + "/" + hero.MaxHitPoints + " hp" + (hero.IsWounded ? " wounded" : string.Empty) + " " +
+                           hero.HeroState + " in " + (hero.PartyBelongedTo == null ? "no party" : hero.PartyBelongedTo == party ? "this party" : hero.PartyBelongedTo.StringId) + ")");
+            }
+
+            var text = party.StringId + ": " + (heroes.Count == 0 ? "no hero" : string.Join(", ", heroes)) + " and " + party.MemberRoster.TotalRegulars + " other men, the player " +
+                       (player == null ? "unknown" : player.StringId + (party.MemberRoster.Contains(player.CharacterObject) ? " among them" : " NOT among them") + " (in " +
+                                                     (player.PartyBelongedTo?.StringId ?? "no party") + ")");
+            return text.Replace(';', ',').Replace('=', '-');
         }
     }
 }

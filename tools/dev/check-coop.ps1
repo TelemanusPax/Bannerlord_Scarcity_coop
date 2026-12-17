@@ -4,7 +4,8 @@
 # unpacked into a scratch folder, or the Steam Workshop copy, steamapps\workshop\content\261550\3770450698):
 #   1. Coop's version and game dependencies, and whether its 0Harmony is the same build as ours (DECISIONS P5);
 #   2. every Coop member the mod looks up by reflection: chat (players, messages, server router, client service,
-#      chat box), the recruitment purchase, the forced volunteers' outcome, Hero.IsPlayerHero, the player registry, the session container, the server flag,
+#      chat box), the recruitment purchase, the forced volunteers' outcome, Hero.IsPlayerHero, the player registry, the option that lets
+#      wounded players fight, the session container, the server flag,
 #      the list of connected players (that it still can be read as a list: v0.1.9 changed its shape) and save-and-stop;
 #   3. the session check (DECISIONS CO3): no session reads false, Coop's SetContainer true, Clear false; and whether the mod
 #      sees a connection in Coop's real list of players (its ConnectionCollection in such a session: none, then one); and
@@ -104,6 +105,8 @@ $nulls = @(Get-NullMembers $forced @('_target', '_compute'))
 Report 'forced volunteers (VillageHostileActionInterface.ApplyForceVolunteersOutcome and ComputeVolunteerCount)' ($nulls.Count -eq 0) ($nulls -join ', ')
 $rph = $modAsm.GetType('ScarcityAndSteel.Features.Recruitment.PlayerHeroes', $true)
 Report 'HeroExtensions.IsPlayerHero (recruiting rights)' ($null -ne $rph.GetMethod('Resolve', $st).Invoke($null, @())) ''
+$blw = $modAsm.GetType('ScarcityAndSteel.Features.Coop.BattleListWatch', $true)
+Report 'ModConfigProvider.ModOptions.PlayerWoundedBattleEntry (battle lists, CO46)' ($null -ne $blw.GetMethod('WoundedPlayersFight', $st).Invoke($null, @())) ''
 $sph = $modAsm.GetType('ScarcityAndSteel.Features.Skills.PlayerHeroes', $true)
 Report 'PlayerManager.TryGetControlledObjectInfo (skills)' ($null -ne $sph.GetMethod('CoopLookup', $st).Invoke($null, @())) ''
 $cds = $modAsm.GetType('ScarcityAndSteel.Features.Coop.CoopDialogState', $true)

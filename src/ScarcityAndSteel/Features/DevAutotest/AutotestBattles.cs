@@ -56,6 +56,18 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>A co-op player's battle: the army and the opponents have to reach this game first.</summary>
         private const double CoopPrepareCapSeconds = 180;
         private const double CoopMeetingRetrySeconds = 2;
+
+        /// <summary>
+        /// /sns_autotest_battle_defend: a co-op player's battle the other way round, as bandits on the map start it: no test
+        /// army, a small band of bandits, and the server has them attack the player's party.
+        /// </summary>
+        private static readonly bool CoopDefend = DevFlags.Has("/sns_autotest_battle_defend");
+
+        private int _engageAsked;
+        private DateTime _answeredAt;
+
+        /// <summary>The player's answer to bandits who threaten his party, as in the reported battle.</summary>
+        private const string FightAnswer = "bandit_start_defender_1";
         private const double MenuCapSeconds = 20;
         private const double LoadCapSeconds = 180;
         private const double DeployCapSeconds = 120;
@@ -491,7 +503,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
 
             AutotestJoin.SetSpeed(campaign, 0);
-            _coopKey = AutotestServe.StartBattle + ":" + _number + ":" + share.ToString("0.00", CultureInfo.InvariantCulture);
+            _coopKey = AutotestServe.StartBattle + ":" + _number + ":" + share.ToString("0.00", CultureInfo.InvariantCulture) + (CoopDefend ? ":" + AutotestServe.Defend : string.Empty);
             SnsNet.Query(AutotestServe.BattleTopic, _coopKey);
         }
 
@@ -523,16 +535,33 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 if ((DateTime.UtcNow - _meetingAsked).TotalSeconds < CoopMeetingRetrySeconds) return;
                 if (_meetingAsked == default)
-                    Log.Info(Tag + "both sides are here as on the server (" + answer["men"] + " and " + answer["enemies"] + " men); asking for the meeting.");
+                    Log.Info(Tag + "both sides are here as on the server (" + answer["men"] + " and " + answer["enemies"] + " men); " +
+                             (CoopDefend ? "asking the server to have them attack." : "asking for the meeting."));
                 _meetingAsked = DateTime.UtcNow;
+                if (CoopDefend)
+                {
+                    // As in the reported battle, the bandits come up to the party while the time runs at the
+                    // fast-forward speed, and attack it on their own.
+                    if (_engageAsked == 0)
+                    {
+                        AutotestJoin.SetSpeed(campaign, 2);
+                        Log.Info(Tag + "time at the fast-forward speed (" + campaign.TimeControlMode + ") while the bandits come.");
+                    }
+
+                    // Each ask has its own key, as answers are kept per key; the server ignores one after the attack.
+                    if (_engageAsked < 10) SnsNet.Query(AutotestServe.BattleTopic, AutotestServe.Engage + ":" + _number + ":" + ++_engageAsked);
+                    return;
+                }
+
                 PlayerEncounter.RestartPlayerEncounter(_enemy.Party, PartyBase.MainParty, false, false);
                 return;
             }
 
-            // Bandits talk first: over with it, as their "attack" answer does.
+            // Bandits talk first: over with it, as their "attack" answer does; when defending, answered as the player did.
             if (campaign.ConversationManager.IsConversationInProgress)
             {
-                campaign.ConversationManager.EndConversation();
+                if (CoopDefend) AnswerBandits(campaign.ConversationManager);
+                else campaign.ConversationManager.EndConversation();
                 return;
             }
 
@@ -544,6 +573,33 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
 
             OpenEncounterMenu();
+        }
+
+        /// <summary>
+        /// As the player did when looters threatened his party: "Fight me if you dare!", then on through their answer, which
+        /// ends the conversation; the game then opens the encounter menu by itself.
+        /// </summary>
+        private void AnswerBandits(TaleWorlds.CampaignSystem.Conversation.ConversationManager conversation)
+        {
+            if ((DateTime.UtcNow - _answeredAt).TotalSeconds < 0.5) return;
+            _answeredAt = DateTime.UtcNow;
+            var options = conversation.CurOptions?.Select(o => o.Id).ToList() ?? new List<string>();
+            if (options.Contains(FightAnswer))
+            {
+                Log.Info(Tag + "answered the bandits \"Fight me if you dare!\" (" + FightAnswer + "), as the player did.");
+                conversation.DoOption(FightAnswer);
+                return;
+            }
+
+            if (options.Count == 0)
+            {
+                Log.Info(Tag + "the bandits had their say (\"" + conversation.CurrentSentenceText + "\"); continued.");
+                conversation.ContinueConversation();
+                return;
+            }
+
+            Log.Warn(Tag + "the bandits' conversation offers " + string.Join(", ", options) + " but not the fight; ended.");
+            conversation.EndConversation();
         }
 
         private void TickAttack(GameState state)
@@ -1224,6 +1280,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _outcome = null;
             _coopKey = null;
             _meetingAsked = default;
+            _engageAsked = 0;
+            _answeredAt = default;
             _enemy = null;
             _enemyClan = null;
             _logic = null;

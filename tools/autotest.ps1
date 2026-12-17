@@ -117,6 +117,8 @@
   notables, which mod's class answers each of the game's rules and which methods this mod patches together with another.
   -Sample writes down whose code the campaign map's time goes to at fast-forward (sns_samples_ROLE.txt beside the log; with
   -Join one for the server and one for the player's game): the game's, Coop's, TAOM's or this mod's, and the way there.
+  -Defend turns -Join's battles round: no test army, 11 bandits beside the player's party, and the server has them
+  attack it, as bandits on the map do (/sns_autotest_battle_defend).
   -Speed N lets the days pass at N times the normal speed, where the game's fast-forward has 4: 8 is TAOM's Extra Fast
   Forward button, 16 its turbo. With -Join it counts for both games. Every day's line in the log says how long it took.
   -MakeSave NAME ends a single-player run by saving its campaign; the script moves the save out of the save folder to
@@ -149,6 +151,7 @@ param(
     [switch]$Leaks,
     [switch]$CloseServer,
     [switch]$Join,
+    [switch]$Defend,
     [switch]$Taom,
     [switch]$World,
     [switch]$Sample,
@@ -294,7 +297,9 @@ if ($Join) {
     if ($Vanilla) { $playerArgs += '/sns_autotest_vanilla' }
     if ($Sample) { $playerArgs += '/sns_autotest_sample' }
     if ($Speed -gt 0) { $playerArgs += "/sns_autotest_speed:$Speed" }
+    if ($Defend) { $playerArgs += '/sns_autotest_battle_defend' }
 }
+if ($Defend -and -not $Join) { throw '-Defend is for -Join: the server has bandits attack the joined player.' }
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
 
 # The save folder before the run: every file's size and hash, and for -LoadSave / -CoopServer runs a copy of each, so a

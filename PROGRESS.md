@@ -2,6 +2,49 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.10.1: why a player's battle list is empty (2026-12-17, mod build 025aa6ab)
+
+The user's report from their hosted Middle-earth game, joined as a lore character they took over at character creation (TAOM's
+takeover), with the host's single-player hero in their party: in a battle against 11 looters "It kicked me out of the instance
+and back to the world map and in the logs it says "Unable to start the battle because your party's troop reserve was not
+received"". Asked whether to build a check first or playtest, the user answered "Build it first".
+
+- **What the logs of that session showed:** Coop's server made the party's list for the battle with nobody on it, twice ("Built
+  reserve ... -> 0 troops (roster was present)"); the player's game then found its own hero missing and left the battle. TAOM's
+  line on the player's game said both heroes were healthy as the battle opened. Coop writes why it leaves a man out only at debug
+  level, and its log level is fixed at information in its code, so nothing said why. Coop builds the list from the game's
+  battle roster of the party, which the game fills when Coop readies the battle (`MapEventSide.MakeReadyForMission`, which first
+  unlocks the side and builds every roster again) and which an auto-resolve set-up cuts to the men picked for it
+  (`MakeReadyForSimulation`, which also locks the side).
+- **Four test runs could not repeat it:** the player attacking an army; 11 looters attacking a joined player three times, once
+  from that session's own autosave just before the battle (both heroes on the list) and once a fresh join from the same
+  single-player save without a takeover (one hero). So the cause lived only in the running session; what it had that the tests
+  didn't: the takeover on joining and a tournament won just before. Workaround: restart the hosted game from its latest save
+  and join again.
+- **Built (DECISIONS CO46):** `coop.battle_lists`, Coop's server only, log lines only (`BattleListsFeature.cs`, the rule in
+  `Core/Coop/BattleLists.cs`). The next time, the host's `ScarcityAndSteel_server.log` has a WARN line saying why the list is
+  empty, with the party's members, their health, whether Coop counts each as a player's hero, the game's lock for an
+  auto-resolve and what changed the roster.
+- **Unit tests:** 2,005 pass (four new, BattleListsTests). `check-patches` 106 classes (87 applied, 19 skipped, 0 failed) and
+  the RTS camera's; `check-coop` PASS, with the new lookup of Coop's option for wounded players.
+- **A hosted Middle-earth battle with the check** (`-Taom -CoopServer -Join -Defend -LoadSave saveauto3 -Days 1 -Battles 1
+  -Speed 8`, on a copy of the user's autosave from just before their battle): the server's log has `[coop.battle_lists] Player
+  in Created_56 (Defender) now: 2 of 2 would take the field` with both heroes' health, the same line when Coop readied the
+  battle, and after the fight `1 of 2 ... main_hero wounded, not a player's (1/100, ...)`. Server PASS, 0 errors. The player's
+  game failed the same two test steps as before the change on this save (two heroes against 11 leave no man to take the
+  player's place in the RTS check, and no lord is free to start the siege step), so neither is the check's.
+- **Release:** both exes in `artifacts\setup`, version 1.10.1, mod build 025aa6ab. The Middle-earth setup's `--check` on this
+  PC: Steam, Bannerlord v1.5.7, Coop v0.1.9, TAOM and TAOM.CoopCompat v2.0.42.3 OK. The tests' copy of the mod was removed
+  (`tools\deploy.ps1 -Remove`) and the Calradia setup ran for real without starting the game (`--yes --no-launch`): it
+  installed 1.10.1 (all 74 files as in the setup), so the game holds the release as players get it.
+- **Cleaned up after the tests:** the recruit lists and the story-page picture in the game's log folder, the closing save in
+  TEMP; the graphics settings came back after each run, and the user's two settings files were not touched. Saves: no new
+  save key; nothing about saves changed.
+- **Not done / open:** the cause itself. Also seen in that session and not fixed: the host's single-player hero was in the
+  joined player's party after the takeover (a fresh join without a takeover doesn't do that), so he was captured when the
+  player lost, which woke the host's own party on the map until `coop.server_menu` put it back to rest. Next: repeat a join
+  with TAOM's takeover in the test (TAOM's `FactionPickService`, by name at run time).
+
 ## Version 1.10.0: simpler recruiting in Middle-earth, forced recruits over a year (2026-12-17, mod build a0314748)
 
 The user: "Changes to TAOM x S&S ONLY, keep S&S for Bannerlord the same as it used to be": tavern troops a little more often,

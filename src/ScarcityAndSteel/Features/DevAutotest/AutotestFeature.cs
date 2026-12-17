@@ -444,6 +444,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 // The player decides whether time runs, and the run ends when the player's game has quit.
                 LogDay(CampaignTime.Now.ToDays - _startDay);
+                AutotestBattleWatch.Tick();
                 return;
             }
 
@@ -969,6 +970,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             AutotestExceptions.Watch();
             AutotestServerClose.Prepare(failure => Finish(failure, failure != null));
             AutotestServe.Prepare();
+            AutotestBattleWatch.Prepare(harmony);
             Log.Info("[autotest] enabled: " + TargetDays + " days" + (TargetBattles > 0 ? " after " + TargetBattles + " field battle(s)" : string.Empty) +
                      (TargetSieges > 0 ? (TargetBattles > 0 ? " and " : " after ") + TargetSieges + " siege assault(s)" : string.Empty) +
                      ". All saving is blocked in this session.");

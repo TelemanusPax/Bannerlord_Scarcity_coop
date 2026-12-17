@@ -168,7 +168,7 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.10.0 |
+| Scarcity & Steel | v1.10.1 |
 
 ### Setting it up
 
@@ -684,6 +684,10 @@ troop are for battles only; town, village and arena missions are shared with the
 - **The server ignores your controller** (1.9.0): the server's window runs behind yours, and a game controller still reached it,
   so a button press in your own game could also click on the server's map and stop or start time for both of you. Behind
   other windows it now takes no input at all; brought to the front, it works as before (DECISIONS CO44).
+- **Why a battle sends you back to the map** (1.10.1, co-op): when Coop's server makes the list of men a player's party takes
+  into a battle and it comes out empty, that player's game leaves the battle with "your party's troop reserve was not
+  received". The server's log (`ScarcityAndSteel_server.log`) now says for each player's party what that list would hold and
+  why a man is left off, and warns when it would be empty, so the cause can be found (DECISIONS CO46).
 <!-- FEATURES:END -->
 
 ## Settings

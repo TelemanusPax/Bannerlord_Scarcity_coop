@@ -222,6 +222,12 @@ day soak; the days are counted after them.
   It needs about 12 GB of memory and 8 minutes (with TAOM about 18 GB; add `-Taom -Patience 5`). What it can't do is play
   two people: there is one player, so nothing that needs a second person's game (battle lag, both in one battle, duels,
   hand-overs) is covered.
+* `-Defend` (with `-Join`, `/sns_autotest_battle_defend`, 1.10.1): the battles come the other way round. No test army: 11
+  bandits stand about 2.5 map units from the player's party, and the server has them attack it, as bandits on the map do; the
+  player's game answers the bandits' conversation and fights. The server's log then has CO46's `[coop.battle_lists]` lines
+  for the player's party, and with `/sns_autotest_serve` also the test's own battle watch (`AutotestBattleWatch`): each time the
+  party's battle roster is built again, cut or changed, its heroes' health falling, and heroes coming into or leaving it, with
+  what did it.
 * `-Leaks` (`/sns_autotest_leaks`, DECISIONS PF5, single-player with or without `-WithCoop`): after the days the campaign is
   left for the main menu, and every static field of the mod's assemblies is followed; anything that still leads to the
   campaign, a party, a hero, a settlement or a battle is an error. New features with static lists or caches must empty
