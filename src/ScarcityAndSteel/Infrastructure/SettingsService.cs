@@ -69,9 +69,25 @@ namespace ScarcityAndSteel.Infrastructure
                 Log.Error("settings", ex, "loading " + path);
             }
 
+            if (DevFlags.Autotest) values = WithTestValues(values);
             LocalDefaults = values;
             if (!InCampaign) Settings.Replace(values, "local defaults (" + path + ")");
             else if (NetworkRole.IsAuthority) Settings.Replace(values, "the main-menu settings, read again (" + path + ")");
+        }
+
+        /// <summary>A test run's own values (/sns_autotest_set:key=value;key=value), in memory only: the file keeps the user's.</summary>
+        private static SettingsValues WithTestValues(SettingsValues values)
+        {
+            foreach (var part in (DevFlags.Value("/sns_autotest_set:") ?? string.Empty).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var pair = part.Split('=');
+                var def = pair.Length == 2 ? SettingsCatalog.Find(pair[0].Trim()) : null;
+                if (def == null || !def.TryParse(pair[1].Trim(), out var value)) throw new ArgumentException("/sns_autotest_set: " + part);
+                values = values.With(def.Key, value);
+                Log.Info("[autotest] for this run " + def.Key + " = " + def.Format(values.Get(def.Key)) + ".");
+            }
+
+            return values;
         }
 
         /// <summary>

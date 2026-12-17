@@ -45,6 +45,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// ammunition and the hand-thrown stones. Every battle but the squad test also checks the stray-spawn repair
     /// (<see cref="AutotestStray"/>) and the co-op pickup guard (<see cref="CoopPickupGuardLogic"/>: odd field battles
     /// and siege assaults are guarded as co-op battles are, even field battles count pickups as the comparison).
+    /// With /sns_autotest_sides the field battles are between two realms' men instead (<see cref="AutotestSides"/>).
     /// In a co-op player's game (<see cref="AutotestJoin"/>) the server adds the army and the opponents
     /// (<see cref="AutotestServe"/>) and takes them away again, the meeting waits for Coop's approval, and the rest is the same.
     /// </summary>
@@ -401,8 +402,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
             else
             {
-                if (!EnsureArmy()) return;
-                if (!_presetsTried && !AutotestPerf.Enabled)
+                if (!AutotestSides.Enabled && !EnsureArmy()) return;
+                if (!_presetsTried && !AutotestPerf.Enabled && !AutotestSides.Enabled)
                 {
                     _presetsTried = true;
                     SetControlGroupPresets();
@@ -417,8 +418,22 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     BattlePerfLogic.ClearLastReport();
                 }
 
-                _army.AddTo(main.MemberRoster, share);
-                _army.AddTo(opponents, AutotestArmy.EnemyShare * share);
+                if (AutotestSides.Enabled)
+                {
+                    var problem = AutotestSides.Prepare(_number, main.MemberRoster, opponents);
+                    if (problem != null)
+                    {
+                        Fail(problem);
+                        return;
+                    }
+
+                    Log.Info(Tag + AutotestSides.Describe() + ".");
+                }
+                else
+                {
+                    _army.AddTo(main.MemberRoster, share);
+                    _army.AddTo(opponents, AutotestArmy.EnemyShare * share);
+                }
             }
 
             _enemy = AutotestArmy.SpawnOpponents(main, opponents, out _enemyClan);
@@ -661,20 +676,27 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var measureOnly = !IsSiege && _number % 2 == 0;
             // A measured battle (AutotestPerf) is fought as in normal play: the features steer, no test switches.
             var perf = AutotestPerf.Enabled && !IsSiege;
-            if (perf) measureOnly = false;
+            // Two peoples against each other (AutotestSides) too, but to the end, at fast-forward and led by the AI.
+            var sides = AutotestSides.Enabled && !IsSiege;
+            var plain = perf || sides;
+            if (plain) measureOnly = false;
             SpearsFirstLogic.MeasureOnly = measureOnly;
             VeteranCohesionLogic.MeasureOnly = measureOnly;
             SpearsFirstLogic.LastSummary = null;
             VeteranCohesionLogic.LastSummary = null;
             // The co-op pickup guard (1.7.1) runs only in co-op: the same battles are guarded as if they were co-op ones,
             // the even field battles only count pickups, as the comparison.
-            CoopPickupGuardLogic.ForceForTest = !_coop && !perf && !measureOnly;
-            CoopPickupGuardLogic.CountForTest = !perf;
+            CoopPickupGuardLogic.ForceForTest = !_coop && !plain && !measureOnly;
+            CoopPickupGuardLogic.CountForTest = !plain;
             string orders;
             if (IsSiege)
             {
                 orders = DelegateToAi(team);
                 _siegeUntil = DateTime.UtcNow.AddSeconds(SiegeFightSeconds);
+            }
+            else if (sides)
+            {
+                orders = DelegateToAi(team);
             }
             else
             {
@@ -691,11 +713,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
 
             _lastCharge = DateTime.UtcNow;
-            if (perf)
+            if (plain)
             {
                 // Measured battle: normal speed until the measuring window into the fighting is over, then the test
                 // retreats; no feature checks.
-                _perfStart = DateTime.UtcNow;
+                if (perf) _perfStart = DateTime.UtcNow;
+                else mission.SetFastForwardingFromUI(true);
+                _fastForwardSeen |= mission.IsFastForward;
                 CleaveDamageModel.TestEveryAgent = false;
                 _crashTestAt = default;
                 _groupNote = null;
@@ -873,7 +897,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 KeepPlayerAgentSafe(mission, true);
                 if (_squad == null) TickCrashTest(mission, now);
                 _rts?.Tick(mission, now);
-                if ((!IsSiege || _siegeCharges) && (now - _lastCharge).TotalSeconds >= RechargeSeconds)
+                if ((!(IsSiege || AutotestSides.Enabled) || _siegeCharges) && (now - _lastCharge).TotalSeconds >= RechargeSeconds)
                 {
                     _lastCharge = now;
                     Charge(mission.PlayerTeam, true);
@@ -1099,6 +1123,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 notes.Add(squadNote);
                 if (squadNote.Contains("FAILED")) _checksFailed++;
             }
+            else if (AutotestSides.Enabled && !IsSiege)
+            {
+                if (_logic != null) notes.Add(AutotestSides.Result(_outcome ?? "not decided", _logic.For(_playerSide), _logic.For(_playerSide == BattleSideEnum.Attacker ? BattleSideEnum.Defender : BattleSideEnum.Attacker)));
+            }
             else if (AutotestPerf.Enabled && !IsSiege)
             {
                 notes.Add(BattlePerfLogic.LastReport ?? "no [perf] line (fewer than 30 measured battle frames)");
@@ -1158,6 +1186,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (_number >= _total)
             {
                 Log.Info("[autotest] battles finished: " + Summary + " (" + Totals + "), errors so far " + Log.ErrorCount + ".");
+                if (AutotestSides.Enabled) AutotestSides.LogTable();
                 SpearsFirstLogic.MeasureOnly = false;
                 VeteranCohesionLogic.MeasureOnly = false;
                 CoopPickupGuardLogic.ForceForTest = false;

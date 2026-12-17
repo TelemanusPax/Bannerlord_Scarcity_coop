@@ -13,6 +13,8 @@ namespace ScarcityAndSteel.Core.Settings
         public static readonly Edition MiddleEarth = new Edition("middle-earth", "Middle-earth", "settings-middle-earth.ini")
             .GivesWay("skills.cleave", "TAOM's own cleaving blows")
             .GivesWay("army.rarity", "TAOM's own recruits for every people and region")
+            // TAOM makes good troops count for less there than the game does, so that the many have a chance against the few.
+            .GivesWay("armour.autoresolve", "TAOM's own weight for better troops in simulated battles")
             .GivesWay("culture", "TAOM's culture conversion")
             .GivesWay("war.reunify", "TAOM's War of the Ring")
             .GivesWay("war.ai.imperial_peace_at", "TAOM's War of the Ring")

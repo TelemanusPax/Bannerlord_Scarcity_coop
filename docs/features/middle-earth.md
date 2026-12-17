@@ -29,6 +29,7 @@ The rule (the user's): where a feature of this mod directly contradicts TAOM, TA
 |---|---|---|
 | Swings that hit several enemies | `skills.cleave.*` | Its own cleaving blows |
 | The share of noble recruits that army templates ask for | `army.rarity.*` | Its own recruits for every people and region |
+| Armour in simulated battles | `armour.autoresolve.*` | Its own weight for better troops: damage follows the ratio of two troops' power to the power of 0.5, where the game has 0.7 |
 | Mixed cultures, culture that drifts with its lords, the culture map | `culture.*` | Culture conversion: a conquered settlement takes its owner's culture |
 | "Reunify the Empire" and the settings of the three imperial realms | `war.reunify.enabled`, `war.ai.imperial_*` | The War of the Ring |
 | Bigger tournament bets | `towns.tournament_bets.*` | Its own, higher bets |

@@ -208,7 +208,7 @@ kept apart from Calradia's (`settings-middle-earth.ini`); change them in the sam
 | **Vassals keep together, the front line, small parties, lords who keep running, claimed towns as war goals** | The same. Lords weigh an enemy by strength instead of heads, because 80 elves are worth 200 men. |
 | **Looters keep away from settlements** | The same. TAOM's spider broods and troll bands stay in their own haunts. |
 | **Ransoms and slower escapes** | The same, also for TAOM's second chance to escape. |
-| **Expensive armour, heavy throwables, armour in auto-resolve** | The same. A troll's skin is left as TAOM has it, and the bites of wargs and spiders hurt as TAOM means them to. |
+| **Expensive armour, heavy throwables** | The same. A troll's skin is left as TAOM has it, and the bites of wargs and spiders hurt as TAOM means them to. |
 | **Army templates and battle plans** | New ones: 40 templates for 30 peoples, from the Host of Minas Tirith to the Corsairs of Umbar, each with a battle plan. |
 | **Battle-ready troops, spears first, veterans keep together** | The same. |
 | **Cavalry AI, Follow Me, stronger charges, vulnerable horses, horse crashes** | The same for horses, camels and mules. Wargs, rams, elk and elephants keep TAOM's health and damage. |
@@ -232,6 +232,8 @@ Where TAOM has its own version of something, TAOM's is used and this mod's is of
 - **"Reunify the Empire"**: there is no empire to reunify. The War of the Ring takes its place.
 - **Recruits by people and region**: TAOM's, without this mod's shares for noble recruits.
 - **Knockdowns by riders**: TAOM's, by the weight of the beast and the strength of the race.
+- **Better troops in auto-resolve**: TAOM's own weight for them. This mod's armour counts in the battles you fight, not in
+  simulated ones, where it would give the few well-armoured peoples an easy war.
 - **Tournament bets**: TAOM's, which are higher than the game's already.
 
 Everything TAOM adds is there: careers, races, realms and their feats, the War of the Ring, its quests and battles. Some of it is

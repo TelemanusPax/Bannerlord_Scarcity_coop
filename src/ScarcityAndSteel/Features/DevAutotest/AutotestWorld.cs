@@ -8,6 +8,7 @@ using System.Text;
 using HarmonyLib;
 using ScarcityAndSteel.Core.Army;
 using ScarcityAndSteel.Features.CultureArmies;
+using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
@@ -159,7 +160,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
             var horse = equipment.Horse.Item;
             if (horse != null) arms.Add("mount " + horse.StringId + " (monster " + (horse.HorseComponent?.Monster?.StringId ?? "?") + ")");
-            return string.Join("+", arms) + ", armour " + Number(equipment.GetHumanBodyArmorSum()) + ", race " + troop.Race;
+            return string.Join("+", arms) + ", armour " + Number(equipment.GetHumanBodyArmorSum()) +
+                   (Settings.On(K.ArmourAutoResolve)
+                       ? " (falls x" + Armour.ArmourSimulationModel.Factor(troop).ToString("0.##", CultureInfo.InvariantCulture) + " in simulated battles)"
+                       : string.Empty) + ", race " + troop.Race;
         }
 
         // ------------------------------------------------------------------ realms
@@ -170,36 +174,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 text.Append(kingdom.StringId).Append(" \"").Append(kingdom.Name).Append("\" culture ").Append(kingdom.Culture?.StringId ?? "-")
                     .Append(kingdom.IsEliminated ? ", GONE" : string.Empty)
-                    .Append("; ").Append(Realm(kingdom))
+                    .Append("; ").Append(AutotestRealms.Describe(kingdom))
                     .Append("; at war with ").Append(List(Kingdom.All.Where(k => k != kingdom && k.IsAtWarWith(kingdom)).Select(k => k.StringId)))
                     .Append("; clans ").AppendLine(List(kingdom.Clans.Select(c => c.StringId + " T" + c.Tier + (c.IsUnderMercenaryService ? " hired" : string.Empty))));
-            }
-        }
-
-        /// <summary>Fiefs, parties and men of a kingdom, for the report and for the table every ten days.</summary>
-        internal static string Realm(Kingdom kingdom)
-        {
-            var fiefs = kingdom.Fiefs;
-            var lords = kingdom.AllParties.Where(p => p.IsLordParty).ToList();
-            var volunteers = kingdom.Settlements.Sum(s => s.Notables.Sum(n => n.VolunteerTypes?.Count(v => v != null) ?? 0));
-            return fiefs.Count(f => f.IsTown) + " towns, " + fiefs.Count(f => f.IsCastle) + " castles, " + lords.Count + " lord parties with " +
-                   lords.Sum(p => p.MemberRoster.TotalManCount) + " men (" + Number(lords.Count == 0 ? 0 : 100 * lords.Average(p => p.PartySizeRatio)) +
-                   "% full), garrisons " + fiefs.Sum(f => f.GarrisonParty?.MemberRoster.TotalManCount ?? 0) + ", " + volunteers + " volunteers, " +
-                   kingdom.Armies.Count + " armies, strength " + Number(kingdom.CurrentTotalStrength);
-        }
-
-        /// <summary>One line per living kingdom: whether the shortage lets one side run away with the war.</summary>
-        internal static void LogRealms()
-        {
-            try
-            {
-                Log.Info("[autotest] realms:" + Environment.NewLine + string.Join(Environment.NewLine,
-                    Kingdom.All.Where(k => !k.IsEliminated).OrderBy(k => k.StringId, StringComparer.Ordinal)
-                        .Select(k => "  " + k.StringId + ": " + Realm(k) + ", " + Kingdom.All.Count(o => o != k && !o.IsEliminated && o.IsAtWarWith(k)) + " wars")));
-            }
-            catch (Exception ex)
-            {
-                Log.Error("dev.autotest", ex, "realm table");
             }
         }
 

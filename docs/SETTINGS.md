@@ -21,6 +21,7 @@ tables below hold there too, except for this (the reasons are in docs/features/m
 |---|---|
 | `skills.cleave.*` (5 settings) | TAOM's own cleaving blows |
 | `army.rarity.*` (4 settings) | TAOM's own recruits for every people and region |
+| `armour.autoresolve.*` (2 settings) | TAOM's own weight for better troops in simulated battles |
 | `culture.*` (26 settings) | TAOM's culture conversion |
 | Reunify the Empire (`war.reunify.enabled`) | TAOM's War of the Ring |
 | Imperial peace at exhaustion (`war.ai.imperial_peace_at`) | TAOM's War of the Ring |

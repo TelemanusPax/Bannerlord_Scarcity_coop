@@ -106,6 +106,10 @@
   ScarcityAndSteel-MiddleEarth-Setup.exe --yes --no-launch puts in place. Terrain Quality stays at Medium, which TAOM's map
   needs. The first start after an installation builds TAOM's shaders, which can take an hour or more: give that run
   -Patience 10, which multiplies every time limit of the test.
+  -BattleSides 'mirkwood=150:empire_s=300;vlandia=300:isengard=300' lets two realms' men fight each other to the end, led by
+  the AI on both sides and made up as their lords' parties are (so load a save that has them); each pair fights twice, the
+  second time with the sides swapped, so give -Battles two for each. -Set 'armour.strength=0.5;...' changes settings of the
+  mod for one run, without touching your settings file.
   -World writes down the world the campaign started in (sns_world.txt beside the log): its peoples and troop trees, kingdoms,
   notables, which mod's class answers each of the game's rules and which methods this mod patches together with another.
   -MakeSave NAME ends a single-player run by saving its campaign; the script moves the save out of the save folder to
@@ -125,6 +129,8 @@ param(
     [switch]$Perf,
     [string[]]$BattleSizes = @(),
     [int]$PerfWindow = 60,
+    [string]$BattleSides,
+    [string]$Set,
     [switch]$Vanilla,
     [switch]$Profile,
     [switch]$NoRts,
@@ -241,6 +247,10 @@ if ($Perf) {
     $sizes = @(($BattleSizes -join ',') -split '[,;\s]+' | Where-Object { $_ })
     if ($sizes.Count -gt 0) { $gameArgs += ('/sns_autotest_battlesizes:' + ($sizes -join ',')) }
 }
+if ($BattleSides) { $gameArgs += "/sns_autotest_sides:$BattleSides" }
+if ($Set) { $gameArgs += "/sns_autotest_set:$Set" }
+# The test stops by itself a little before the script would stop the game.
+if ($TimeoutMinutes -gt 75) { $gameArgs += "/sns_autotest_minutes:$($TimeoutMinutes - 15)" }
 if ($Vanilla) { $gameArgs += '/sns_autotest_vanilla' }
 if ($Profile) { $gameArgs += '/sns_autotest_profile' }
 if ($NoRts) { $gameArgs += '/sns_rts_off' }

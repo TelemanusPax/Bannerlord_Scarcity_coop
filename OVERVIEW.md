@@ -46,10 +46,11 @@ The mod sees at start-up whether TAOM is loaded (`GameWorld.MiddleEarth`). Nearl
 TAOM's world too; docs/features/middle-earth.md goes through it feature by feature, and the README has it for players.
 
 - **TAOM goes first** where both change the same thing (`Settings/Editions.cs`): cleave, settlement culture, reunifying the
-  Empire, the culture armies' recruit rarities, knockdowns, body weight in charges and tournament bets give way.
+  Empire, the culture armies' recruit rarities, armour in simulated battles, knockdowns, body weight in charges and
+  tournament bets give way.
 - **Fitted to it:** recruits in castles too, with the same slow refill; TAOM's alliances of the War of the Ring, which can't
   make peace; 40 army templates and battle plans for its 30 peoples; the skill tree beside TAOM's careers; upgrades cost 4
-  times as much instead of 7, because TAOM's troop trees are longer.
+  times as much instead of 7, because TAOM's better recruits already cost twice as much.
 - **TAOM itself is never changed, copied or passed on** (DECISIONS ME3). The setup downloads it from its makers' own server
   to the player's PC (ME12).
 

@@ -42,7 +42,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     public sealed class AutotestFeature : Feature
     {
         private const float StepInterval = 0.4f;
-        private const double MaxRealMinutes = 60;
+        /// <summary>Real minutes a run may take, without its battles (/sns_autotest_minutes; the script passes a longer -TimeoutMinutes on).</summary>
+        private static readonly double MaxRealMinutes = DevFlags.Int("/sns_autotest_minutes:", 60);
 
         /// <summary>Extra real minutes the whole run may take for each requested battle.</summary>
         private const double MinutesPerBattle = 12;
@@ -381,7 +382,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.DaysFromNow(TargetDays + 60));
                     WatchFiefOwners();
                     LogSnapshot("start");
-                    AutotestWorld.LogRealms();
+                    AutotestRealms.LogTable();
                     AutotestWorld.Report();
                     AutotestRetiredAmmo.CheckAtStart();
                     AutotestTournamentDuel.Check();
@@ -468,7 +469,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             LogSnapshot("day " + day);
             if (day <= 0 || day % 10 != 0) return;
             LogWars();
-            AutotestWorld.LogRealms();
+            AutotestRealms.LogTable();
         }
 
         /// <summary>
@@ -748,6 +749,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 CampaignEvents.OnPrisonerSoldEvent.AddNonSerializedListener(this, OnPrisonerSold);
                 CampaignEvents.OnTroopsDesertedEvent.AddNonSerializedListener(this, OnTroopsDeserted);
                 CampaignEvents.OnTroopRecruitedEvent.AddNonSerializedListener(this, OnTroopRecruited);
+                CampaignEvents.HeroPrisonerTaken.AddNonSerializedListener(this, (captor, lord) => AutotestRealms.LordTaken(lord));
+                CampaignEvents.HeroPrisonerReleased.AddNonSerializedListener(this, (lord, party, captors, how, show) => AutotestRealms.LordFreed(lord, how));
                 _watchingFlows = true;
             }
             catch (Exception ex)
@@ -784,6 +787,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (mapEvent == null) return;
                 _mapEventsEnded++;
                 _killed += Died(mapEvent.AttackerSide) + Died(mapEvent.DefenderSide);
+                AutotestRealms.BattleEnded(mapEvent);
             }
             catch (Exception ex)
             {
@@ -805,7 +809,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private void OnTroopsDeserted(MobileParty party, TroopRoster deserters) => _deserted += deserters?.TotalManCount ?? 0;
 
         private void OnTroopRecruited(Hero recruiter, Settlement settlement, Hero source, CharacterObject troop, int amount)
-            => _recruited += Math.Max(0, amount);
+        {
+            _recruited += Math.Max(0, amount);
+            AutotestRealms.Recruited(recruiter, settlement, amount);
+        }
 
         private void OnSettlementOwnerChanged(Settlement settlement, bool openToClaim, Hero newOwner, Hero oldOwner, Hero capturerHero,
             ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail detail)
@@ -814,6 +821,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _fiefChanges++;
             if (detail == ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail.BySiege) _fiefCaptures++;
             if (detail == ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail.ByRebellion) _fiefRebellions++;
+            AutotestRealms.FiefChanged(settlement, oldOwner, newOwner, detail.ToString());
         }
 
         private void Enter(Phase phase, string why)
@@ -828,7 +836,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             LogSnapshot("end");
             LogWars();
-            AutotestWorld.LogRealms();
+            AutotestRealms.LogTable();
             LogStatus();
             AutotestRetiredAmmo.CheckAtEnd();
             AutotestCapture.CheckAtEnd();
