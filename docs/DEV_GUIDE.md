@@ -247,6 +247,10 @@ day soak; the days are counted after them.
   `sns_samples_<role>.txt` beside the log lists the length of a frame and of a day and, for both threads, the shares of the
   game, Coop, TAOM and this mod, the methods, and the way there. With `-Join` there is one for the server and one for the
   player's game.
+* `-Speed N` (`/sns_autotest_speed:N`) lets the days pass at N times the normal speed, where the game's fast-forward has 4: 8 is
+  TAOM's Extra Fast Forward button, 16 its turbo. With `-Join` it counts for both games. The line of each day says how long the
+  day and its frames took: the engine counts at most 0.067 s for a frame, so a PC whose frames take longer falls behind. A day
+  takes 20 s at 4 and 10 s at 8 when the PC keeps up.
 * `-Set 'armour.strength=0.5;...'` (`/sns_autotest_set`) changes settings of the mod for one run, in memory only; the user's
   settings file stays as it is. With the same save, this shows what a setting does.
 * A run stops by itself after an hour without its battles, or 15 minutes before a longer `-TimeoutMinutes`.

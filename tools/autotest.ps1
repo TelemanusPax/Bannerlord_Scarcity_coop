@@ -115,6 +115,8 @@
   notables, which mod's class answers each of the game's rules and which methods this mod patches together with another.
   -Sample writes down whose code the campaign map's time goes to at fast-forward (sns_samples_ROLE.txt beside the log; with
   -Join one for the server and one for the player's game): the game's, Coop's, TAOM's or this mod's, and the way there.
+  -Speed N lets the days pass at N times the normal speed, where the game's fast-forward has 4: 8 is TAOM's Extra Fast
+  Forward button, 16 its turbo. With -Join it counts for both games. Every day's line in the log says how long it took.
   -MakeSave NAME ends a single-player run by saving its campaign; the script moves the save out of the save folder to
   %TEMP%\sns_autotest_made\NAME.sav. -LoadSave also takes the path of such a file. That is how a world gets its first co-op
   campaign, as for players: Coop hosts a campaign begun in single-player, and -Join then makes a new character in it.
@@ -148,6 +150,7 @@ param(
     [switch]$Taom,
     [switch]$World,
     [switch]$Sample,
+    [int]$Speed = 0,
     [string]$MakeSave,
     [int]$Patience = 1,
     [int]$TimeoutMinutes = 75,
@@ -266,6 +269,7 @@ if ($Victory) { $gameArgs += '/sns_autotest_victory' }
 if ($Leaks) { $gameArgs += '/sns_autotest_leaks' }
 if ($World) { $gameArgs += '/sns_autotest_world' }
 if ($Sample) { $gameArgs += '/sns_autotest_sample' }
+if ($Speed -gt 0) { $gameArgs += "/sns_autotest_speed:$Speed" }
 if ($MakeSave) { $gameArgs += "/sns_autotest_makesave:SnsAutotest_$MakeSave" }
 $hostSignal = $null
 if ($CloseServer) {
@@ -287,6 +291,7 @@ if ($Join) {
     if ($TimeoutMinutes -gt 75) { $playerArgs += "/sns_autotest_minutes:$($TimeoutMinutes - 15)" }
     if ($Vanilla) { $playerArgs += '/sns_autotest_vanilla' }
     if ($Sample) { $playerArgs += '/sns_autotest_sample' }
+    if ($Speed -gt 0) { $playerArgs += "/sns_autotest_speed:$Speed" }
 }
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
 

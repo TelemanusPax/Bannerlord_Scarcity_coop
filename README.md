@@ -655,6 +655,9 @@ troop are for battles only; town, village and arena missions are shared with the
 - **Battles of a single-player save end for everybody** (1.9.0): a co-op campaign begins as a single-player save, and
   the battles going on in it at that moment stayed on both players' maps for good, because Coop never told them of
   their end. It does now (DECISIONS CO39).
+- **No more stop-and-go at fast-forward** (1.9.0): when the host's PC couldn't keep up with fast-forward, the map on the
+  players' screens ran for two seconds, stood still for two, and so on. It now runs evenly at the speed the host's PC
+  manages (DECISIONS CO40).
 <!-- FEATURES:END -->
 
 ## Settings

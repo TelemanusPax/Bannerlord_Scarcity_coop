@@ -306,8 +306,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     if ((int)passed > _loggedDay)
                     {
                         _loggedDay = (int)passed;
-                        Log.Info("[autotest] join check: day " + _loggedDay + " after " + Number(Seconds) + " s; " + campaign.MobileParties.Count + " parties, errors so far " +
-                                 Log.ErrorCount + ".");
+                        Log.Info("[autotest] join check: day " + _loggedDay + " after " + Number(Seconds) + " s; " + campaign.MobileParties.Count + " parties, " + AutotestPace.Day() +
+                                 "; errors so far " + Log.ErrorCount + ".");
                         if (!DevFlags.Vanilla) AutotestSync.Ask(_loggedDay);
                     }
 
@@ -408,6 +408,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             SetSpeed(campaign, 2);
             if (GameWorld.MiddleEarth && !DevFlags.Vanilla) SnsNet.Query(AutotestPages.Topic, AutotestPages.Make);
             _startDay = CampaignTime.Now.ToDays;
+            AutotestPace.Day(); // the first day counts from here
             Next(Step.Days, days + " days at fast-forward");
         }
 

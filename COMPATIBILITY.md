@@ -1437,6 +1437,18 @@ New in 1.9.0 (see [coop](docs/features/coop.md), DECISIONS CO39).
 - **Save safety:** the id is the game's own field of the battle and is gone with it.
 - **Co-op risk: Low.** No patch. Should Coop name them itself one day, nothing is left to do here.
 
+## Co-op: fast-forward at the server's pace
+
+New in 1.9.0 (see [coop](docs/features/coop.md), DECISIONS CO40).
+
+- **Where it runs:** the players' games in a session, while the map runs at fast-forward. It only sets the game's own speed of
+  fast-forward (`Campaign.SpeedUpMultiplier`) on that machine, between the normal speed and the one asked for.
+- **How state reaches both players:** nothing is sent. Coop's clock corrections, which each player's game gets anyway, say
+  whether it is ahead of the server or behind; which date it is stays the server's word.
+- **Save safety:** nothing saved; the game sets its own speed whenever a campaign loads.
+- **Co-op risk: Low.** No patch. Should Coop pace the players' clocks itself one day, there are no corrections left and the speed
+  stays as asked for.
+
 ## 15. RTS camera and command system (`rts.camera.*`, `rts.command.*`)
 
 New in 1.7.4 (DECISIONS RT1-RT7): RTS Camera and RTS Camera Command System v5.5.5 by Li Zhenhuan (MIT licence), built

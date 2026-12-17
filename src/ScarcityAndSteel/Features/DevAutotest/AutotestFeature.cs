@@ -36,7 +36,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// co-op player (<see cref="AutotestJoin"/>), which runs with /sns_autotest_serve (<see cref="AutotestServe"/>). With
     /// /sns_autotest_world it writes down what world it is in (<see cref="AutotestWorld"/>), and with /sns_autotest_makesave
     /// it ends by saving the campaign (<see cref="AutotestMakeSave"/>). /sns_autotest_sample writes down whose code the map's
-    /// time goes to (<see cref="AutotestSampler"/>).
+    /// time goes to (<see cref="AutotestSampler"/>), and /sns_autotest_speed:N sets the speed of fast-forward (<see cref="AutotestPace"/>).
     /// No other run saves. In a Coop server process it only observes (Coop creates the campaign, no battles) and quits after
     /// N days.
     /// </summary>
@@ -90,6 +90,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private int _fiefRebellions;
         private bool _watchingFlows;
         private int _mapEventsEnded;
+        private int _mapEventsYesterday;
         private int _killed;
         private int _prisonersSold;
         private int _deserted;
@@ -148,6 +149,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             if (!IsActive || _phase == Phase.Done) return;
             if (_startedUtc == default) _startedUtc = DateTime.UtcNow;
+            AutotestPace.Frame();
             AutotestSampler.Frame();
             _phaseSeconds += dt;
             if (_phase == Phase.Running && _startDay >= 0)
@@ -428,6 +430,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return;
             }
 
+            if (!AutotestChase.Busy) AutotestPace.CloseStrayMenu(state);
             if (CheckStall(state)) return;
 
             var mode = AutotestChase.TimeMode ?? CampaignTimeControlMode.UnstoppableFastForward;
@@ -469,6 +472,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (day <= _lastLoggedDay) return;
             _lastLoggedDay = day;
             LogSnapshot("day " + day);
+            if (_watchingFlows && day > 0 && _mapEventsEnded == _mapEventsYesterday)
+                Log.Warn("[autotest] not one battle ended in the last day, so the parties may be standing still: " + DescribeState(GameStateManager.Current?.ActiveState));
+            _mapEventsYesterday = _mapEventsEnded;
             if (day <= 0 || day % 10 != 0) return;
             LogWars();
             AutotestRealms.LogTable();
@@ -591,7 +597,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                          ", caravans " + MobileParty.AllCaravanParties.Count + ", villagers " + MobileParty.AllVillagerParties.Count +
                          ", volunteers " + volunteers + ", player party " + (player?.MemberRoster.TotalManCount ?? 0) +
                          " (limit " + (player?.Party.PartySizeLimit ?? 0) + "); " + DescribeCampaignAi() + "; " + DescribeTroopFlows() +
-                         "; " + DescribeTowns() + "; " + DescribeRealmEvents() + "; errors so far " + Log.ErrorCount + ".");
+                         "; " + DescribeTowns() + "; " + DescribeRealmEvents() + "; " + AutotestPace.Day() + "; errors so far " + Log.ErrorCount + ".");
             }
             catch (Exception ex)
             {
