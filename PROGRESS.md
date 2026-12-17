@@ -54,6 +54,8 @@ preferable, you can still do a simulated run of lets say the first 15 days". Ask
   was no Middle-earth settings file of the user's; the one the tests wrote went to the Recycle Bin.
 - **Not done:** a hand test in the game; in a hosted game with two people: the forced recruits, the allow row and a
   conquest's conversion at the new time (PLAYTEST "New in 1.10.0").
+- **Afterwards:** asked whether this mod should also keep parties without a kingdom, and a player's own kingdom, to one
+  side, the user chose "Leave it to TAOM"; nothing changed in the mod (ME21).
 
 ## Version 1.9.0: Middle-earth, the second setup (2026-12-17, mod build e8ee691b)
 

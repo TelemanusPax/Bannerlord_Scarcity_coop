@@ -87,7 +87,8 @@ What TAOM does about the two sides (its `alignment.json`: Free, Evil, Neutral), 
   aren't checked, a kingdom a player founds counts as of neither side, and caravans and other parties keep what they have.
 
 A mixed party of both sides is therefore rare: it takes a Neutral realm, a player's own kingdom or a party without a kingdom.
-This mod adds no rule of its own there, so as not to work against TAOM's.
+This mod adds no rule of its own there, so as not to work against TAOM's; asked whether it should, the user chose to
+leave it to TAOM.
 
 **Wars (ME7).** In the War of the Ring some wars can't end in peace. The host's war ledger names them (`WarRecord.Endless`),
 and a co-op player's game follows it: no peace is offered, votes for one change nothing, and their weariness doesn't hold a
