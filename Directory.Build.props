@@ -16,6 +16,10 @@
     <!-- Keep the git commit out of the assemblies, so a build changes only when its source does. ScarcityAndSteel-Setup
          compares installed files with its own copy, and shows a build id both players compare. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- And out of the debug files: since the repository has a GitHub remote, the SDK's Source Link wrote its address with the
+         commit into every .pdb, and the build id changed with every commit (DECISIONS ST21). -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
     <ArtifactsRoot>$(MSBuildThisFileDirectory)artifacts</ArtifactsRoot>
