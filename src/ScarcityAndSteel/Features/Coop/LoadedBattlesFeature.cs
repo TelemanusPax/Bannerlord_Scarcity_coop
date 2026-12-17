@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
@@ -25,10 +27,15 @@ namespace ScarcityAndSteel.Features.Coop
             _named = 0;
             var battles = NetworkRole.IsCoopServer ? Campaign.Current?.MapEventManager?.MapEvents : null;
             if (battles == null) return;
+            var taken = new HashSet<string>(battles.Select(b => b.StringId));
+            int number = 0;
             foreach (var battle in battles)
             {
                 if (!string.IsNullOrEmpty(battle.StringId)) continue;
-                battle.StringId = Prefix + ++_named;
+                do number++;
+                while (taken.Contains(Prefix + number));
+                battle.StringId = Prefix + number;
+                _named++;
             }
 
             if (_named > 0) Log.Info("[" + Id + "] " + _named + " battle(s) that were going on in the single-player save got an id, so that the players hear when they end.");
