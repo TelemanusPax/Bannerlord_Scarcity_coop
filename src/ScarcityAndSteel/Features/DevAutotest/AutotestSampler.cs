@@ -7,6 +7,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading;
+using HarmonyLib;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameState;
@@ -18,8 +19,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// <summary>
     /// /sns_autotest_sample: whose code the campaign map's time goes to, in sns_samples_ROLE.txt beside the log. While the
     /// campaign runs at fast-forward, a thread of its own looks every few milliseconds at what the game's main thread is
-    /// doing, and counts. Nothing is patched and nothing is measured from the inside, so the game's, Coop's, TAOM's and this
-    /// mod's parts compare fairly. Test runs only: each look holds the main thread for a moment.
+    /// doing, and at the worker on which the parties think, and counts. Nothing is measured from the inside, so the game's,
+    /// Coop's, TAOM's and this mod's parts compare fairly. Test runs only: each look holds a thread for a moment.
     /// </summary>
     internal static class AutotestSampler
     {
@@ -30,23 +31,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>Lines of the report below this share of all looks are left out.</summary>
         private const double SmallestShare = 0.01;
 
-        private sealed class Node
-        {
-            public readonly Dictionary<string, Node> Inner = new Dictionary<string, Node>(StringComparer.Ordinal);
-            public int Count;
-        }
-
-        private static readonly Node Root = new Node();
-        private static readonly Dictionary<string, int> Within = new Dictionary<string, int>(StringComparer.Ordinal);
-        private static readonly Dictionary<string, int> PartsAt = new Dictionary<string, int>(StringComparer.Ordinal);
-        private static readonly Dictionary<string, int> PartsWithin = new Dictionary<string, int>(StringComparer.Ordinal);
+        private static readonly Subject Main = new Subject("the main thread");
+        private static readonly Subject Thinking = new Subject("the parties' thinking, on a worker thread while the main thread goes on");
         private static readonly Dictionary<MethodBase, KeyValuePair<string, string>> Names = new Dictionary<MethodBase, KeyValuePair<string, string>>();
 
-        private static Thread _main;
         private static volatile bool _running;
         private static volatile bool _over;
-        private static long _heldSince;
-        private static int _looks;
+        private static int _rounds;
         private static int _failed;
         private static int _released;
         private static long _lastFrame;
@@ -61,9 +52,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
         internal static void Frame()
         {
             if (!Requested || _over) return;
-            if (_main == null)
+            if (Main.Thread == null)
             {
-                _main = Thread.CurrentThread;
+                Main.Thread = Thread.CurrentThread;
                 _collections = Collections();
                 new Thread(Look) { IsBackground = true, Name = "sns sampler", Priority = ThreadPriority.Highest }.Start();
                 new Thread(Watch) { IsBackground = true, Name = "sns sampler watch", Priority = ThreadPriority.Highest }.Start();
@@ -97,19 +88,79 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private static int[] Collections() => new[] { GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2) };
 
-#pragma warning disable 618 // Looking at another thread is obsolete because it can lock up; Watch lets the main thread go then.
         private static void Look()
         {
             while (!_over)
             {
                 Thread.Sleep(MillisecondsBetween);
                 if (!_running) continue;
+                _rounds++;
+                Main.Look();
+                Thinking.Look();
+            }
+        }
+
+        /// <summary>Looking at another thread can lock up when that thread holds something the look needs; then it is let go.</summary>
+        private static void Watch()
+        {
+            while (!_over)
+            {
+                Thread.Sleep(100);
+                Main.LetGoIfStuck();
+                Thinking.LetGoIfStuck();
+            }
+        }
+
+        /// <summary>The worker that lets the parties think, from the first party to the last.</summary>
+        [HarmonyPatch(typeof(Campaign), "LateAITickAux")]
+        private static class ThinkingPatch
+        {
+            private static bool Prepare() => Requested;
+
+            private static void Prefix() => Thinking.Thread = Thread.CurrentThread;
+
+            private static void Finalizer() => Thinking.Thread = null;
+        }
+
+        private sealed class Node
+        {
+            public readonly Dictionary<string, Node> Inner = new Dictionary<string, Node>(StringComparer.Ordinal);
+            public int Count;
+        }
+
+        /// <summary>One thread and what was seen there.</summary>
+        private sealed class Subject
+        {
+            private readonly string _title;
+            private readonly Node _root = new Node();
+            private readonly Dictionary<string, int> _methods = new Dictionary<string, int>(StringComparer.Ordinal);
+            private readonly Dictionary<string, int> _partsAt = new Dictionary<string, int>(StringComparer.Ordinal);
+            private readonly Dictionary<string, int> _partsWithin = new Dictionary<string, int>(StringComparer.Ordinal);
+            private volatile Thread _thread;
+            private Thread _held;
+            private long _heldSince;
+            private int _looks;
+
+            public Subject(string title) => _title = title;
+
+            public Thread Thread
+            {
+                get => _thread;
+                set => _thread = value;
+            }
+
+#pragma warning disable 618 // Obsolete because it can lock up: see Watch.
+            public void Look()
+            {
+                var thread = _thread;
+                if (thread == null) return;
                 StackTrace trace = null;
+                _held = thread;
                 Interlocked.Exchange(ref _heldSince, Stopwatch.GetTimestamp());
                 try
                 {
-                    _main.Suspend();
-                    trace = new StackTrace(_main, false);
+                    thread.Suspend();
+                    trace = new StackTrace(thread, false);
                 }
                 catch (Exception)
                 {
@@ -118,61 +169,102 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 finally
                 {
                     Interlocked.Exchange(ref _heldSince, 0);
-                    LetGo();
+                    LetGo(thread);
                 }
 
                 if (trace != null) Count(trace);
             }
-        }
 
-        private static void Watch()
-        {
-            while (!_over)
+            public void LetGoIfStuck()
             {
-                Thread.Sleep(100);
                 var since = Interlocked.Read(ref _heldSince);
-                if (since == 0 || Stopwatch.GetTimestamp() - since < Stopwatch.Frequency) continue;
+                if (since == 0 || Stopwatch.GetTimestamp() - since < Stopwatch.Frequency) return;
                 _released++;
-                LetGo();
+                LetGo(_held);
             }
-        }
 
-        private static void LetGo()
-        {
-            try
+            private static void LetGo(Thread thread)
             {
-                _main.Resume();
+                try
+                {
+                    thread.Resume();
+                }
+                catch (ThreadStateException)
+                {
+                    // It wasn't held, or has been let go.
+                }
             }
-            catch (ThreadStateException)
-            {
-                // It wasn't held, or the other thread has let it go.
-            }
-        }
 #pragma warning restore 618
 
-        private static void Count(StackTrace trace)
-        {
-            var frames = trace.GetFrames();
-            if (frames == null || frames.Length == 0) return;
-            _looks++;
-            var node = Root;
-            node.Count++;
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            var parts = new HashSet<string>(StringComparer.Ordinal);
-            string last = null;
-            for (int i = frames.Length - 1; i >= 0; i--)
+            private void Count(StackTrace trace)
             {
-                var named = NameOf(frames[i].GetMethod());
-                if (!node.Inner.TryGetValue(named.Key, out var next)) node.Inner[named.Key] = next = new Node();
-                node = next;
+                var frames = trace.GetFrames();
+                if (frames == null || frames.Length == 0) return;
+                _looks++;
+                var node = _root;
                 node.Count++;
-                if (seen.Add(named.Key)) Add(Within, named.Key);
-                if (named.Value == null) continue;
-                last = named.Value;
-                if (parts.Add(last)) Add(PartsWithin, last);
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                var parts = new HashSet<string>(StringComparer.Ordinal);
+                string last = null;
+                for (int i = frames.Length - 1; i >= 0; i--)
+                {
+                    var named = NameOf(frames[i].GetMethod());
+                    if (!node.Inner.TryGetValue(named.Key, out var next)) node.Inner[named.Key] = next = new Node();
+                    node = next;
+                    node.Count++;
+                    if (seen.Add(named.Key)) Add(_methods, named.Key);
+                    if (named.Value == null) continue;
+                    last = named.Value;
+                    if (parts.Add(last)) Add(_partsWithin, last);
+                }
+
+                Add(_partsAt, last ?? "?");
             }
 
-            Add(PartsAt, last ?? "?");
+            public void Write(StringBuilder text)
+            {
+                text.AppendLine().Append("==== ").Append(_title).Append(": ").Append(_looks).Append(" looks in ").Append(_rounds).AppendLine(" rounds");
+                text.AppendLine().AppendLine("== whose code it was in, the system's own aside");
+                Lines(text, _partsAt, 0);
+                text.AppendLine().AppendLine("== whose code was anywhere on the way there");
+                Lines(text, _partsWithin, 0);
+                text.AppendLine().AppendLine("== methods, with everything they call");
+                Lines(text, _methods, SmallestShare);
+                text.AppendLine().AppendLine("== the way there");
+                Tree(text, _root, 0);
+            }
+
+            private void Lines(StringBuilder text, Dictionary<string, int> counts, double smallest)
+            {
+                foreach (var pair in counts.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.Ordinal))
+                {
+                    if (pair.Value < smallest * _looks) break;
+                    text.Append(Share(pair.Value)).Append("  ").AppendLine(pair.Key);
+                }
+            }
+
+            private void Tree(StringBuilder text, Node node, int depth)
+            {
+                foreach (var pair in node.Inner.OrderByDescending(p => p.Value.Count))
+                {
+                    if (pair.Value.Count < SmallestShare * _looks) break;
+                    var name = new StringBuilder(pair.Key);
+                    var inner = pair.Value;
+                    // A method that only calls another one shares its line.
+                    while (inner.Inner.Count > 0)
+                    {
+                        var most = inner.Inner.OrderByDescending(p => p.Value.Count).First();
+                        if (most.Value.Count < 0.97 * pair.Value.Count) break;
+                        name.Append(" > ").Append(most.Key);
+                        inner = most.Value;
+                    }
+
+                    text.Append(Share(pair.Value.Count)).Append(' ').Append(' ', depth * 2).AppendLine(name.ToString());
+                    Tree(text, inner, depth + 1);
+                }
+            }
+
+            private string Share(int count) => (100.0 * count / Math.Max(1, _looks)).ToString("0.0", CultureInfo.InvariantCulture).PadLeft(5) + " %";
         }
 
         private static void Add(Dictionary<string, int> counts, string key)
@@ -209,54 +301,16 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Thread.Sleep(200);
             var path = Path.Combine(Path.GetDirectoryName(Log.FilePath) ?? ".", "sns_samples_" + NetworkRole.LogName + ".txt");
             var text = new StringBuilder();
-            var now = Collections();
             text.Append("fast-forward on the map: ").Append(_days.ToString("0.00", CultureInfo.InvariantCulture)).Append(" days in ").Append(Number(_seconds)).Append(" s (")
                 .Append(Number(_seconds / Math.Max(0.001, _days))).Append(" s a day), ").Append(_frames).Append(" frames of ").Append(Number(_seconds * 1000 / Math.Max(1, _frames)))
-                .Append(" ms, the longest ").Append(Number(_longest * 1000)).Append(" ms; ").Append(_looks).Append(" looks, ").Append(_failed).Append(" failed, ").Append(_released)
-                .Append(" let go by the watch; garbage collections in the whole run ").AppendLine(string.Join("/", now.Select((n, i) => n - (_collections?[i] ?? 0))));
-            text.AppendLine().AppendLine("== whose code it was in, the system's own aside");
-            Lines(text, PartsAt, 0);
-            text.AppendLine().AppendLine("== whose code was anywhere on the way there");
-            Lines(text, PartsWithin, 0);
-            text.AppendLine().AppendLine("== methods, with everything they call");
-            Lines(text, Within, SmallestShare);
-            text.AppendLine().AppendLine("== the way there");
-            Tree(text, Root, 0);
+                .Append(" ms, the longest ").Append(Number(_longest * 1000)).Append(" ms; ").Append(_failed).Append(" looks failed, ").Append(_released)
+                .Append(" let go by the watch; garbage collections in the whole run ")
+                .AppendLine(string.Join("/", Collections().Select((n, i) => (n - (_collections?[i] ?? 0)).ToString(CultureInfo.InvariantCulture))));
+            Main.Write(text);
+            Thinking.Write(text);
             File.WriteAllText(path, text.ToString(), new UTF8Encoding(false));
-            Log.Info("[autotest] sampler: " + path + " (" + _looks + " looks).");
+            Log.Info("[autotest] sampler: " + path + ".");
         }
-
-        private static void Lines(StringBuilder text, Dictionary<string, int> counts, double smallest)
-        {
-            foreach (var pair in counts.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.Ordinal))
-            {
-                if (pair.Value < smallest * _looks) break;
-                text.Append(Share(pair.Value)).Append("  ").AppendLine(pair.Key);
-            }
-        }
-
-        private static void Tree(StringBuilder text, Node node, int depth)
-        {
-            foreach (var pair in node.Inner.OrderByDescending(p => p.Value.Count))
-            {
-                if (pair.Value.Count < SmallestShare * _looks) break;
-                var name = new StringBuilder(pair.Key);
-                var inner = pair.Value;
-                // A method that only calls another one shares its line.
-                while (inner.Inner.Count > 0)
-                {
-                    var most = inner.Inner.OrderByDescending(p => p.Value.Count).First();
-                    if (most.Value.Count < 0.97 * pair.Value.Count) break;
-                    name.Append(" > ").Append(most.Key);
-                    inner = most.Value;
-                }
-
-                text.Append(Share(pair.Value.Count)).Append(' ').Append(' ', depth * 2).AppendLine(name.ToString());
-                Tree(text, inner, depth + 1);
-            }
-        }
-
-        private static string Share(int count) => (100.0 * count / Math.Max(1, _looks)).ToString("0.0", CultureInfo.InvariantCulture).PadLeft(5) + " %";
 
         private static string Number(double value) => value.ToString("0.0", CultureInfo.InvariantCulture);
     }

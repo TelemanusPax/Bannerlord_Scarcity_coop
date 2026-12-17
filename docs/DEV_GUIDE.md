@@ -243,9 +243,10 @@ day soak; the days are counted after them.
   them. A pair is fought twice in a row, the second time with the sides swapped. No feature check runs; a table at the end has
   each battle's losses.
 * `-Sample` (`/sns_autotest_sample`) shows whose code the campaign map's time goes to at fast-forward: a thread of its own looks
-  about 60 times a second at what the game's main thread is doing, and `sns_samples_<role>.txt` beside the log lists the
-  length of a frame and of a day, the shares of the game, Coop, TAOM and this mod, the methods, and the way there. With
-  `-Join` there is one for the server and one for the player's game.
+  some 60 times a second at what the game's main thread is doing, and at the worker on which the parties think.
+  `sns_samples_<role>.txt` beside the log lists the length of a frame and of a day and, for both threads, the shares of the
+  game, Coop, TAOM and this mod, the methods, and the way there. With `-Join` there is one for the server and one for the
+  player's game.
 * `-Set 'armour.strength=0.5;...'` (`/sns_autotest_set`) changes settings of the mod for one run, in memory only; the user's
   settings file stays as it is. With the same save, this shows what a setting does.
 * A run stops by itself after an hour without its battles, or 15 minutes before a longer `-TimeoutMinutes`.
