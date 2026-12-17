@@ -33,6 +33,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static long _still;
         private static int _halts;
         private static bool _halted;
+        private static double _hours;
         private static long _menuSeen;
 
         /// <summary>Once a frame, on the main thread, after the campaign's own tick.</summary>
@@ -45,12 +46,17 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 campaign.SpeedUpMultiplier = Speed;
             }
 
+            // The calendar itself: the campaign's own step is zero behind an open menu, though time goes on there in a session.
+            var hours = campaign == null ? 0 : CampaignTime.Now.ToHours;
+            var passed = hours - _hours;
+            _hours = hours;
+
             var now = Stopwatch.GetTimestamp();
             if (_last != 0)
             {
                 _frames++;
                 _longest = Math.Max(_longest, now - _last);
-                var halted = NetworkRole.IsCoopClient && campaign != null && campaign.CampaignDt <= 0 && Coop.PaceFeature.FastForward(campaign);
+                var halted = NetworkRole.IsCoopClient && campaign != null && passed <= 0 && Coop.PaceFeature.FastForward(campaign);
                 if (halted) _still += now - _last;
                 if (halted && !_halted) _halts++;
                 _halted = halted;

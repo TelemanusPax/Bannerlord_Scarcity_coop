@@ -188,6 +188,32 @@ With TAOM's option for these announcements off on the host's PC, nobody gets the
 
 `Core/TaomPins.cs` holds everything that belongs to one version of TAOM. docs/DEV_GUIDE.md says how to move to another.
 
+## What the test campaigns showed (ME16)
+
+Two campaigns without a player, from the same start: TAOM alone for 100 days, and with this mod for 160 days at TAOM's *Extra Fast
+Forward* (8 times the normal speed, which the test PC kept up: 10 to 12 seconds a day). Neither had an error.
+
+| | Day 30 | Day 60 | Day 90 | Day 100 | Day 160 |
+|---|---|---|---|---|---|
+| Lords' soldiers, TAOM alone | 82,100 | 58,900 | 53,200 | 55,900 | |
+| Lords' soldiers, with this mod | 60,100 | 40,900 | 38,800 | 39,700 | 38,700 |
+| Garrisons, TAOM alone | 109,200 | 114,300 | 110,900 | 111,000 | |
+| Garrisons, with this mod | 81,200 | 81,100 | 75,500 | 77,500 | 88,400 |
+| Fiefs that changed hands (by siege), TAOM alone | 0 | 28 (15) | 91 (46) | 99 (50) | |
+| Fiefs that changed hands (by siege), with this mod | 0 | 35 (19) | 87 (44) | 100 (50) | 184 (92) |
+| Strength of the Shadow against the Free Peoples, TAOM alone | 1.22 | 1.18 | 1.11 | 1.15 | |
+| Strength of the Shadow against the Free Peoples, with this mod | 1.49 | 1.42 | 1.28 | 1.22 | 0.91 |
+
+- **Soldiers are scarce, the war is not.** Lords lead about a third fewer men and garrisons are a quarter smaller, yet armies, sieges
+  and conquests come as often as in TAOM alone.
+- **The first year is a drought.** Every notable's empty slots fill again after 84 to 126 days, so recruits fall from 34,000 on the
+  first day to 6,500 on day 70 and come back to 25,700 by day 120.
+- **Either side can win.** The Shadow had 150 fiefs on day 90 (141 at the start) and 134 on day 160. The Goblins, Blue Craig,
+  Rohan and Lothlórien lost their last fiefs between day 123 and day 137. In an earlier run Rohan held 17 fiefs on day 78.
+- **Captive lords** stay few enough: at most 230 of the Shadow's 1,008 and 81 of the Free Peoples' 405, as in TAOM alone (241 and 51),
+  so the slower escapes keep Calradia's numbers here.
+- **Starvation:** never more than two lords' parties at a time.
+
 ## Tests
 
 `tools\autotest.ps1 -Taom` runs the scripted tests in Middle-earth, `-World` writes down what the world is made of (peoples,

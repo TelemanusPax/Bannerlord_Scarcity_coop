@@ -16,20 +16,35 @@ namespace ScarcityAndSteel.Features.Coop
     /// </summary>
     public sealed class PaceFeature : Feature
     {
-        /// <summary>Campaign seconds in a real second at the normal speed (the game's Campaign.TickMapTime).</summary>
-        private const float NormalPace = 0.25f;
+        /// <summary>Campaign hours in a real second at the normal speed (the game's Campaign.TickMapTime).</summary>
+        private const double NormalPace = 0.3;
 
         private static Campaign _campaign;
         private static PaceKeeper _keeper;
 
+        /// <summary>The calendar at the last frame of fast-forward, in hours; below zero when there was none just before.</summary>
+        private static double _hours = -1;
+
         public override string Id => "coop.pace";
 
-        /// <summary>Runs after the campaign's own tick of the same frame.</summary>
+        /// <summary>
+        /// Runs after the campaign's own tick of the same frame. How far the frame brought the calendar is read from the
+        /// calendar itself: the campaign's own step (<c>CampaignDt</c>) is set to zero at the end of a tick while a menu is
+        /// open, and in a session time goes on behind menus.
+        /// </summary>
         public override void OnApplicationTick(float dt)
         {
             if (!NetworkRole.IsCoopClient) return;
             var campaign = Campaign.Current;
-            if (campaign == null || !FastForward(campaign)) return;
+            if (campaign == null || !FastForward(campaign))
+            {
+                _hours = -1;
+                return;
+            }
+
+            var before = _hours;
+            _hours = CampaignTime.Now.ToHours;
+            if (before < 0) return;
             var speed = campaign.SpeedUpMultiplier;
 
             // A new campaign, or somebody else changed the speed: that is what was asked for from now on.
@@ -39,7 +54,7 @@ namespace ScarcityAndSteel.Features.Coop
                 _keeper = new PaceKeeper(speed);
             }
 
-            campaign.SpeedUpMultiplier = (float)_keeper.Frame(dt, NormalPace * speed * dt, campaign.CampaignDt);
+            campaign.SpeedUpMultiplier = (float)_keeper.Frame(dt, NormalPace * speed * dt, _hours - before);
         }
 
         /// <summary>The campaign runs at fast-forward. In a session the clock doesn't stop for a party that waits.</summary>
@@ -61,6 +76,7 @@ namespace ScarcityAndSteel.Features.Coop
         {
             _campaign = null;
             _keeper = null;
+            _hours = -1;
         }
 
         public override string Describe() => _keeper == null

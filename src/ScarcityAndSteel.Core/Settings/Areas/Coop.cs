@@ -1,8 +1,8 @@
 namespace ScarcityAndSteel.Core.Settings
 {
     // Owner: co-op march package (docs/features/coop.md, decisions CO11-CO19), co-op sieges (CO31-CO32), the reserve
-    // repair (CO33), the pickup guard (CO34), parties near players reacting in time (CO35) and the server that closes after
-    // the host (CO36).
+    // repair (CO33), the pickup guard (CO34), parties near players reacting in time (CO35), the server that closes after
+    // the host (CO36) and the server's plain map (CO41).
     // Co-op uses the host's settings.
     public static partial class K
     {
@@ -19,6 +19,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CoopMapReactionsDistance = "coop.map_reactions.distance";
         public const string CoopServerClose = "coop.server_close.enabled";
         public const string CoopServerCloseWait = "coop.server_close.wait_minutes";
+        public const string CoopServerMap = "coop.server_map.no_party_names";
     }
 
     public static partial class SettingsCatalog
@@ -86,6 +87,12 @@ namespace ScarcityAndSteel.Core.Settings
             Int(a, K.CoopServerCloseWait, 10, 1, 120, "Host: minutes the server waits",
                 "How long the empty server waits after the host's game crashed, or after a friend who was playing on without " +
                 "the host has left, before it saves and closes.");
+            Bool(a, K.CoopServerMap, true, "Host: no party names in the server's window",
+                "Co-op only, on the host's PC. The server's window has a map of its own on which every party of the campaign is in " +
+                "sight, and the game drew and sorted the names of all of them every frame. With many parties that took more than " +
+                "half of the server's time: in a hosted Middle-earth a day at fast-forward took 50 to 58 seconds, and without the names " +
+                "it takes 26. With this on the server's own map shows no names over parties. Yours and your friend's games show " +
+                "them as always. Switched off, the names are back the next time you host.");
         }
     }
 }
