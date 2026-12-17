@@ -24,9 +24,11 @@ docs/features/middle-earth.md; the decisions are ME1 to ME16, and CO39 to CO44 f
   server (CO43); a game controller reached the server's window behind the others and changed the time for both (CO44).
 - **Tests themselves:** their games ignore input while behind other windows and step back when they come to the front
   (the user may use the PC meanwhile); a player's game joins again when Coop drops the join; pop-ups are logged.
-- **Left:** a hosted run without failures after CO44, a longer hosted run from the start at Extra Fast Forward, battles
-  between peoples, `check-patches`/`check-coop`, the real setup's `--check`, a hand test when the PC is free, the remaining
-  documents, both exes, merge into `main`, push, clean-up.
+- **Battles between peoples (ME17):** the same winners with and without this mod; its armour keeps full strength.
+- **Hosted, after CO44:** from a closed save, the server and the player's game passed every check (0 errors).
+  `check-patches` 100 classes (0 failed), `check-coop` PASS.
+- **Left:** a longer hosted run from the start at Extra Fast Forward, a hosted Calradia run, the real setup's `--check`, a
+  hand test when the PC is free, the remaining documents, both exes, merge into `main`, push, clean-up.
 
 ## The source is on GitHub; work moves to a new PC (2026-12-15, mod and setup unchanged: 1.8.0.1, build ea2fe0aa)
 

@@ -76,6 +76,21 @@ better troops as TAOM does. The battles TAOM stages itself (the Long Defeat, the
 doctrine" or "Smart cavalry charge" switched on in its options, this mod's battle plans or the charges of the player's cavalry
 step back; Follow Me and couched lances stay.
 
+**Armour (ME17).** This mod's armour curve counts in the battles you fight, at full strength. Six battles between peoples, with
+the mod and without its features, had the same winners; with it the well-armoured side lost a third to a half fewer men:
+
+| Battle (AI on both sides) | Without this mod | With it |
+|---|---|---|
+| 150 of Mirkwood attack 300 of Mordor | Mirkwood wins, loses 10 of 101 | Mirkwood wins, loses 5 of 101 |
+| 300 of Mordor attack 150 of Mirkwood | Mirkwood wins, loses 124 of 150 | Mirkwood wins, loses 60 of 150 |
+| 300 of Rohan attack 300 of Isengard | Rohan wins, loses 128 of 225 | Rohan wins, loses 107 of 225 |
+| 300 of Isengard attack 300 of Rohan | Isengard wins, loses 224 of 300 | Isengard wins, loses 106 of 225 |
+| 300 of Gondor attack 300 of Mordor | Gondor wins, loses 38 of 150 | Gondor wins, loses 25 of 150 |
+| 300 of Mordor attack 300 of Gondor | Mordor wins, loses 121 of 225 | Mordor wins, loses 171 of 300 |
+
+"Of 101" and the like count the men who took the field before the battle was decided. The attacking side has the test's
+hero, who can't fall, which is why each pair is fought both ways.
+
 **Camera.** This mod's RTS camera and command system run; TAOM's Seat of Seeing and Marshal's Word switch themselves off
 beside an RTS camera. Switch `rts.enabled` off to have TAOM's.
 
