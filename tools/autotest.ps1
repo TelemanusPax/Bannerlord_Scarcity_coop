@@ -64,6 +64,8 @@
   was stopped before it could put them back leaves the copy; the next run (or -RestoreGraphics on its own) puts it
   back first, but only while engine_config.txt still holds the test's settings, so settings changed since are kept.
   -KeepGraphics runs with the user's own settings.
+  The game's windows stay behind the others, so that whoever uses the PC meanwhile keeps the keyboard, and their keys don't
+  reach the campaign (the space bar would stop the time). Measured battles (-Perf) leave the window in front.
   Requires Steam to be running. Refuses to start if Bannerlord is already running.
 
 .EXAMPLE
@@ -384,8 +386,35 @@ public static class SnsGameNotice {
         return Press(pid, "Safe Mode", "Game shut down unexpectedly on previous session.", "&No", 2,
             "answered No to \"Safe Mode\" (the game asks because another copy of it is running)");
     }
+
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr h, int how);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int t, uint flags);
+    // Somebody may be using the PC meanwhile. When the process's window comes to the front, it goes behind all others and the
+    // window that was in front before gets the keyboard back: minimising a window makes Windows activate the next one.
+    public static bool StepBack(uint pid) {
+        IntPtr front = GetForegroundWindow();
+        uint owner; GetWindowThreadProcessId(front, out owner);
+        if (front == IntPtr.Zero || owner != pid || Class(front) == "#32770") return false;
+        ShowWindowAsync(front, 6 /* SW_MINIMIZE */);
+        System.Threading.Thread.Sleep(150);
+        ShowWindowAsync(front, 4 /* SW_SHOWNOACTIVATE */);
+        SetWindowPos(front, (IntPtr)1 /* HWND_BOTTOM */, 0, 0, 0, 0, 0x4013 /* no size, no move, no activation, don't wait */);
+        return true;
+    }
 }
 '@
+
+# While the game runs, its windows leave the keyboard to whoever uses the PC. Not for measured battles: a window in the
+# background may run at another frame rate.
+function Step-Back {
+    param([System.Diagnostics.Process[]]$Games)
+    if ($Perf) { return }
+    foreach ($game in $Games) {
+        if ($game -and -not $game.HasExited -and [SnsGameNotice]::StepBack([uint32]$game.Id)) { $script:stepsBack++ }
+    }
+}
+$stepsBack = 0
 
 $graphicsLowered = $false
 $p = $null
@@ -434,7 +463,8 @@ try {
         $player = Start-Process -FilePath $exe -ArgumentList $playerArgs -WorkingDirectory $bin -PassThru
         $playerNotice = $false
         while (-not (Test-Path -LiteralPath $joinSignal)) {
-            if ($player.WaitForExit(1000)) { throw "The player's game ended before it tried to join (code $($player.ExitCode)); see its log." }
+            if ($player.WaitForExit(500)) { throw "The player's game ended before it tried to join (code $($player.ExitCode)); see its log." }
+            Step-Back $player
             if (-not $playerNotice) {
                 $notice = [SnsGameNotice]::PressOk([uint32]$player.Id)
                 if ($notice) { "Player's game, start-up: $notice."; $playerNotice = $true }
@@ -449,7 +479,8 @@ try {
     $deadline = $started.AddMinutes($waitMinutes)
     $noticeSeen = $false
     $safeModeSeen = $false
-    while (-not $p.WaitForExit(2000)) {
+    while (-not $p.WaitForExit(500)) {
+        Step-Back $player, $p
         if (-not $noticeSeen -and ((Get-Date) - $started).TotalMinutes -lt 15) {
             $notice = [SnsGameNotice]::PressOk([uint32]$p.Id)
             if ($notice) { "Game start-up: $notice."; $noticeSeen = $true }
@@ -466,6 +497,7 @@ try {
         }
     }
     "Game exited after $([int]((Get-Date) - $started).TotalMinutes) minutes with code $($p.ExitCode)."
+    if ($stepsBack -gt 0) { "The game's windows came to the front $stepsBack time(s) and were put behind the others." }
     if ($player) {
         if ($player.WaitForExit(60000)) { "The player's game ended with code $($player.ExitCode), $([Math]::Round(($p.ExitTime - $player.ExitTime).TotalSeconds)) s before the server." }
         else { "The player's game was still running a minute after the server; stopping it." }

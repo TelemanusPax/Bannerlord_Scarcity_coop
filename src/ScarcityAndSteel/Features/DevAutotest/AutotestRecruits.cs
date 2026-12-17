@@ -14,6 +14,7 @@ using ScarcityAndSteel.Features.Recruitment;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -34,7 +35,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
         internal const string Topic = "autotest.recruits";
         private const string World = "world";
         private const string Prepare = "prepare";
+        private const string Refused = "menu_castle_entry_denied";
         private const int Men = 3;
+        private const int Looks = 3;
         private const int Gold = 20000;
 
         private enum Step
@@ -55,6 +58,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             { "castle_guard", "request_shelter" }, // another realm's castle; its guard may want money from a small clan
             { "castle_enter_bribe", "castle_bribe_pay" },
             { "menu_castle_entry_granted", "str_continue" },
+            { Refused, "str_continue" },
             { "castle", "taom_castle_recruit_volunteers" },
             { "town", "recruit_volunteers" },
             { "village", "recruit_volunteers" }
@@ -68,6 +72,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static int _gold;
         private static int _cost;
         private static List<(Hero Notable, int Slot)> _taken;
+        private static int _looks;
 
         /// <summary>Every half second, after the visit to the tournament. True when this part is over, whatever came out.</summary>
         internal static bool Tick(Campaign campaign, MobileParty party)
@@ -83,8 +88,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     return false;
 
                 case Step.Comparing:
-                    if (seconds < 4 || !AutotestJoin.Asked(Topic, World)) return false;
-                    CompareWorld();
+                    if (seconds < 4 + 4 * _looks || !AutotestJoin.Asked(Topic, World) || !CompareWorld()) return false;
                     AutotestJoin.Check("the player's clan has the same tier in both games", Get(AutotestServe.Read(Topic, Prepare), "tier") == Text(Hero.MainHero.Clan?.Tier ?? -1),
                         "it has tier " + (Hero.MainHero.Clan?.Tier ?? -1) + " here");
                     _place = Choose(party);
@@ -174,7 +178,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         return true;
                     }
 
-                    AutotestJoin.LeaveMenu(campaign);
+                    if (menu == Refused) AutotestBreakIn.Click(campaign, Clicks[Refused]);
+                    else AutotestJoin.LeaveMenu(campaign);
                     return false;
             }
         }
@@ -209,12 +214,25 @@ namespace ScarcityAndSteel.Features.DevAutotest
             return "tier=" + Text(clan.Tier) + ";renown=" + Text((int)clan.Renown) + ";gold=" + Text(player.Gold);
         }
 
-        private static void CompareWorld()
+        /// <summary>
+        /// False to look once more: the campaign runs on between the two looks, and a lord may take a recruit in that moment. Only
+        /// a difference that is still there at the third look counts.
+        /// </summary>
+        private static bool CompareWorld()
         {
             var mine = Mark(Settlement.All, "player", out var count);
             var there = AutotestServe.Read(Topic, World);
-            AutotestJoin.Check("the same " + count + " recruits wait in both games", there.TryGetValue("mark", out var theirs) && theirs == mine,
+            var same = there.TryGetValue("mark", out var theirs) && theirs == mine;
+            _looks++;
+            if (!same && _looks < Looks)
+            {
+                AutotestJoin.AskAgain();
+                return false;
+            }
+
+            AutotestJoin.Check("the same " + count + " recruits wait in both games (look " + _looks + ")", same,
                 (there.TryGetValue("recruits", out var other) ? other : "?") + " on the server, and not the same ones everywhere: compare sns_recruits_server.txt and sns_recruits_player.txt");
+            return true;
         }
 
         private static bool Buy(MobileParty party)
@@ -267,8 +285,20 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>The nearest place at peace with recruits this player may take: in Middle-earth a castle if one has any.</summary>
         private static Settlement Choose(MobileParty party)
             => Settlement.All.Where(s => (s.IsVillage || s.IsFortification) && s.SiegeEvent == null && s.Party?.MapEvent == null && (!s.IsVillage || s.Village.VillageState == Village.VillageStates.Normal) &&
-                                         s.MapFaction != null && !FactionManager.IsAtWarAgainstFaction(s.MapFaction, party.MapFaction) && Open(s) >= Men)
+                                         s.MapFaction != null && !FactionManager.IsAtWarAgainstFaction(s.MapFaction, party.MapFaction) && Open(s) >= Men && LetsIn(s))
                 .OrderBy(s => s.IsCastle ? 0 : 1).ThenBy(s => s.GatePosition.DistanceSquared(party.Position)).FirstOrDefault();
+
+        /// <summary>Whether the guards let this player in, for money if they must. A castle's go by the rule for its hall.</summary>
+        private static bool LetsIn(Settlement place)
+        {
+            if (!place.IsFortification) return true;
+            var rule = Campaign.Current.Models.SettlementAccessModel;
+            SettlementAccessModel.AccessDetails access;
+            if (place.IsCastle) rule.CanMainHeroEnterLordsHall(place, out access);
+            else rule.CanMainHeroEnterSettlement(place, out access);
+            return access.AccessLevel == SettlementAccessModel.AccessLevel.FullAccess ||
+                   (access.AccessLevel == SettlementAccessModel.AccessLevel.LimitedAccess && access.LimitedAccessSolution == SettlementAccessModel.LimitedAccessSolution.Bribe);
+        }
 
         private static int Count(Settlement place) => place.Notables.Where(CastleRecruits.CanHoldRecruits).Sum(n => n.VolunteerTypes.Count(t => t != null));
 

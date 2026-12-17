@@ -53,6 +53,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// </summary>
         private const double DayTolerance = 0.06;
 
+        /// <summary>How long the player's clock may take to come level with the server's after a battle.</summary>
+        private const double CatchUpSeconds = 25;
+
         /// <summary>So often the party walks on after somebody met it on its way.</summary>
         private const int MostMeetings = 6;
 
@@ -84,6 +87,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static Step _step = Step.Joining;
         private static DateTime _since;
         private static bool _asked;
+        private static double? _gap;
+        private static int _slowed;
         private static string _answer;
         private static CampaignVec2 _from;
         private static CampaignVec2 _to;
@@ -197,7 +202,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     return false;
 
                 case Step.Comparing:
-                    if (!Asked(AutotestServe.StateTopic, "before")) return false;
+                    if (!Described("before")) return false;
                     Compare("before", party);
                     if (Hero.MainHero.Clan?.Leader != Hero.MainHero)
                     {
@@ -269,7 +274,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     return false;
 
                 case Step.Arrived:
-                    if (Seconds < 3 || !Asked(AutotestServe.StateTopic, "arrived")) return false;
+                    if (Seconds < 3 || !Described("arrived")) return false;
                     Compare("arrived", party);
                     if (!AutotestFeature.UiShotsRequested)
                     {
@@ -297,7 +302,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     return false;
 
                 case Step.Fought:
-                    if (Seconds < 5 || !Asked(AutotestServe.StateTopic, "fought")) return false;
+                    if (Seconds < 5 || !Described("fought")) return false;
                     Compare("fought", party);
                     StartDays(campaign, days);
                     return false;
@@ -315,6 +320,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     if (passed >= days)
                     {
                         Check(days + " days passed in " + Number(Seconds) + " s", true, null);
+                        if (_slowed > 0) Log.Warn("[autotest] join check: the campaign left fast-forward " + _slowed + " time(s) without this test; a key pressed in one of the windows does that.");
                         if (DevFlags.Vanilla)
                         {
                             _step = Step.Done;
@@ -341,7 +347,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     if (Seconds > 60 + 120 * days) return Give("campaign time hardly moves: " + Number(passed) + " days in " + Number(Seconds) + " s (" + AutotestFeature.DescribeState(state) + ")");
                     // A meeting on the road stops the party, not the days; a menu is left as a player would.
                     if (campaign.CurrentMenuContext != null) LeaveMenu(campaign);
-                    else if (campaign.TimeControlMode == CampaignTimeControlMode.Stop && (int)Seconds % 5 == 0) SetSpeed(campaign, 2);
+                    else if (Seconds > 5 && campaign.TimeControlMode != CampaignTimeControlMode.StoppableFastForward && (int)(Seconds * 2) % 10 == 0)
+                    {
+                        _slowed++;
+                        SetSpeed(campaign, 2);
+                    }
+
                     return false;
 
                 case Step.ExtraSpeed:
@@ -351,7 +362,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     return false;
 
                 case Step.Comparing2:
-                    if (Seconds < 5 || !Asked(AutotestServe.StateTopic, "after")) return false;
+                    if (Seconds < 5 || !Described("after")) return false;
                     Compare("after", party);
                     Next(Step.ComparingWorld, null);
                     return false;
@@ -382,7 +393,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     return false;
 
                 case Step.Comparing3:
-                    if (Seconds < 3 || !Asked(AutotestServe.StateTopic, "siege")) return false;
+                    if (Seconds < 3 || !Described("siege")) return false;
                     Compare("siege", party);
                     _step = Step.Done;
                     return true;
@@ -423,6 +434,29 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _startDay = CampaignTime.Now.ToDays;
             AutotestPace.Day(); // the first day counts from here
             Next(Step.Days, days + " days at fast-forward");
+        }
+
+        /// <summary>
+        /// Asks the server what it has, again and again until both clocks agree. Coop lets the player's clock run up to twice as
+        /// fast after a battle or a long loading, so it needs some seconds to come level. One that never does fails in
+        /// <see cref="Compare"/>.
+        /// </summary>
+        private static bool Described(string when)
+        {
+            if (!Asked(AutotestServe.StateTopic, when)) return false;
+            var gap = Parse(AutotestServe.Read(AutotestServe.StateTopic, when), "day") - CampaignTime.Now.ToDays;
+            if (_gap == null) _gap = gap;
+            if (Math.Abs(gap) > DayTolerance && Seconds < CatchUpSeconds)
+            {
+                _asked = false;
+                return false;
+            }
+
+            if (Math.Abs(_gap.Value) > DayTolerance)
+                Log.Info("[autotest] join check: the server's clock was " + _gap.Value.ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture) + " days ahead at first (" + when + "); after " + Number(Seconds) +
+                         " s it is " + gap.ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture) + ".");
+            _gap = null;
+            return true;
         }
 
         /// <summary>What the player's game must have in common with the server.</summary>
@@ -491,6 +525,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _step = step;
             Begin(what);
         }
+
+        /// <summary>The same question once more, with the step's clock running on.</summary>
+        internal static void AskAgain() => _asked = false;
 
         /// <summary>The clock and the question of the next step start anew.</summary>
         internal static void Begin(string what)
