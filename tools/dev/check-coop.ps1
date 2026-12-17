@@ -4,7 +4,7 @@
 # unpacked into a scratch folder, or the Steam Workshop copy, steamapps\workshop\content\261550\3770450698):
 #   1. Coop's version and game dependencies, and whether its 0Harmony is the same build as ours (DECISIONS P5);
 #   2. every Coop member the mod looks up by reflection: chat (players, messages, server router, client service,
-#      chat box), the recruitment purchase, Hero.IsPlayerHero, the player registry, the session container, the server flag,
+#      chat box), the recruitment purchase, the forced volunteers' outcome, Hero.IsPlayerHero, the player registry, the session container, the server flag,
 #      the list of connected players (that it still can be read as a list: v0.1.9 changed its shape) and save-and-stop;
 #   3. the session check (DECISIONS CO3): no session reads false, Coop's SetContainer true, Clear false; and whether the mod
 #      sees a connection in Coop's real list of players (its ConnectionCollection in such a session: none, then one); and
@@ -98,6 +98,10 @@ $fee = $modAsm.GetType('ScarcityAndSteel.Features.Recruitment.CoopRecruitFeePatc
 $fee.GetMethod('Resolve', $st).Invoke($null, @()) | Out-Null
 $nulls = @(Get-NullMembers $fee @('_target', '_objectManager', '_tryGetObject', '_sellerId', '_troopId', '_slotIndex'))
 Report 'recruitment purchase (TroopRosterInterface.HandleOnRecruitmentDone and its cart)' ($nulls.Count -eq 0) ($nulls -join ', ')
+$forced = $modAsm.GetType('ScarcityAndSteel.Features.Recruitment.CoopForcedRecruitsPatch', $true)
+$forced.GetMethod('Resolve', $st).Invoke($null, @()) | Out-Null
+$nulls = @(Get-NullMembers $forced @('_target', '_compute'))
+Report 'forced volunteers (VillageHostileActionInterface.ApplyForceVolunteersOutcome and ComputeVolunteerCount)' ($nulls.Count -eq 0) ($nulls -join ', ')
 $rph = $modAsm.GetType('ScarcityAndSteel.Features.Recruitment.PlayerHeroes', $true)
 Report 'HeroExtensions.IsPlayerHero (recruiting rights)' ($null -ne $rph.GetMethod('Resolve', $st).Invoke($null, @())) ''
 $sph = $modAsm.GetType('ScarcityAndSteel.Features.Skills.PlayerHeroes', $true)

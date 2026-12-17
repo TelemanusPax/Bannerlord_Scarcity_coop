@@ -79,6 +79,17 @@ if ($edition.Defaults.Count -gt 0) {
         [void]$me.AppendLine("| $(ConvertTo-Cell $def.Label) | ``$($def.Key)`` | $(Get-DefaultText $def) | $($def.Format($edition.DefaultOf($def))) |")
     }
 }
+# The settings Calradia leaves out (they exist only in Middle-earth).
+$calradia = $asm.GetType('ScarcityAndSteel.Core.Settings.Edition', $true).GetField('Calradia').GetValue($null)
+if (@($calradia.Replaced).Count -gt 0) {
+    [void]$me.AppendLine().AppendLine('| Only in Middle-earth | In Calradia instead |').AppendLine('|---|---|')
+    foreach ($entry in $calradia.Replaced) {
+        $keys = @($all | Where-Object { $_.Key -eq $entry.Key -or $_.Key.StartsWith($entry.Key + '.') })
+        if ($keys.Count -eq 0) { throw "Editions.cs names $($entry.Key), which no setting has." }
+        $name = if ($keys.Count -eq 1) { "$($keys[0].Label) (``$($keys[0].Key)``)" } else { ($keys | ForEach-Object { "$($_.Label) (``$($_.Key)``)" }) -join ', ' }
+        [void]$me.AppendLine("| $(ConvertTo-Cell $name) | $(ConvertTo-Cell $entry.Value) |")
+    }
+}
 $middleEarth = $me.ToString().TrimEnd()
 
 $settingsDoc = @"
@@ -99,7 +110,8 @@ Where settings live:
   campaign settings are read-only.
 
 With Tales from the Age of Men the mod keeps a file of its own, ``settings-middle-earth.ini`` in the same folder. The
-tables below hold there too, except for this (the reasons are in docs/features/middle-earth.md):
+tables below hold there too, except for this (the reasons are in docs/features/middle-earth.md); the last table lists
+the settings that only Middle-earth has, which Calradia's file leaves out:
 
 $middleEarth
 

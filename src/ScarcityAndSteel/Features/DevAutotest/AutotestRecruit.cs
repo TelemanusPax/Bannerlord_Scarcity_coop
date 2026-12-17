@@ -20,6 +20,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// <summary>
     /// /sns_autotest_recruit: whether a player's "Recruiting by lords" choice (recruit.lord_access, DECISIONS RE45) decides who
     /// recruits in their fiefs, checked in a running campaign that is never saved. A player's clan without a town is given one.
+    /// Middle-earth checks its own rule instead (AutotestRecruitMiddleEarth.cs); both worlds check the forced recruits.
     /// <list type="number">
     /// <item>At once: an AI lord of the player's realm, one of another realm and another clan's caravan recruit through the
     ///   game's own RecruitmentCampaignBehavior.CheckRecruiting, with money, room and volunteers for it, while allowed,
@@ -29,7 +30,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// </list>
     /// A wrong answer is an error, which fails the run.
     /// </summary>
-    internal static class AutotestRecruit
+    internal static partial class AutotestRecruit
     {
         internal static readonly bool Requested = DevFlags.Autotest && DevFlags.Has("/sns_autotest_recruit");
 
@@ -65,6 +66,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     _changeDay = elapsed + Math.Max(0.1, (days - elapsed) / 2);
                 }
 
+                if (GameWorld.MiddleEarth) WatchConquest();
                 if (_clan == null || _denied || elapsed < _changeDay) return;
                 Report("allowed", elapsed);
                 _denied = true;
@@ -88,12 +90,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
 
             Report("denied", elapsed);
+            if (GameWorld.MiddleEarth) EndMiddleEarth();
             if (_recruits > 0) Log.Error(Feature, "recruiting check: other clans got " + _recruits + " men in fiefs that were closed to them.");
             else if (_wrong == 0) Log.Info("[autotest] recruiting check: every answer as it should be.");
         }
 
         private static void Begin()
         {
+            CheckForced();
             var clan = Clan.All.Where(MercenaryCaptures.IsPlayers).OrderByDescending(c => c.Settlements.Count).First();
             var town = clan.Settlements.FirstOrDefault(s => s.IsTown) ?? GiveTown(clan);
             var village = clan.Settlements.FirstOrDefault(IsOpenVillage);
@@ -109,6 +113,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var behavior = Campaign.Current.GetCampaignBehavior<RecruitmentCampaignBehavior>();
             Log.Info("[autotest] recruiting check: fiefs of " + clan.Name + " (" + clan.MapFaction?.Name + "): " +
                      string.Join(", ", clan.Settlements.Where(PartnerRights.IsFief).Select(s => s.Name)) + "; checked at " + village.Name + " and " + town.Name + ".");
+            if (GameWorld.MiddleEarth)
+            {
+                BeginMiddleEarth(clan, town, village, behavior);
+                Clear();
+                return;
+            }
 
             var realm = FindLord(clan, village, town, true);
             var foreign = FindLord(clan, village, town, false);
@@ -203,7 +213,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 {
                     foreach (var notable in kept.Keys)
                         for (var slot = 0; slot < notable.VolunteerTypes.Length; slot++) notable.VolunteerTypes[slot] = notable.Culture.BasicTroop;
-                    data?.ChangeMercenaryType(mercenary ?? place.Culture.BasicMercenaryTroops.First(), 40);
+                    var hire = mercenary ?? place.Culture.BasicMercenaryTroops?.FirstOrDefault();
+                    if (hire != null) data?.ChangeMercenaryType(hire, 40);
                     MakeReady(party);
                     if (i == 0 && party.LeaderHero != null && visit != null)
                         seen = ((ValueTuple<int, float>)rough.Invoke(visit, new object[] { party.LeaderHero, place })).Item1;
@@ -229,12 +240,16 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 }
             }
 
-            // A caravan takes only tavern mercenaries, a village has only volunteers; a lord in a town takes both.
-            var right = allowed ? volunteers + hired > 0 : volunteers + hired == 0;
+            // A caravan takes only tavern mercenaries, a village has only volunteers; a lord in a town takes both. A lord whose
+            // army template passes over every troop there takes none though the rights let him: his own count when planning a
+            // visit, which the rights cut to 0 where they refuse, says what they allow.
+            var declined = allowed && volunteers + hired == 0 && seen > 0 && passedOver > 0;
+            var right = allowed ? volunteers + hired > 0 || declined : volunteers + hired == 0;
             if (party.LeaderHero != null && seen >= 0 && seen > 0 != allowed) right = false;
             var text = what + ", " + party.Name + (party.IsCaravan ? string.Empty : " (" + party.ActualClan?.Name + " of " + party.MapFaction?.Name + ")") + " at " + place.Name +
                        ": " + volunteers + " volunteers and " + hired + " tavern mercenaries in " + Visits + " visits" +
-                       (seen >= 0 ? ", expects " + seen + " volunteers when planning a visit" : string.Empty);
+                       (seen >= 0 ? ", expects " + seen + " volunteers when planning a visit" : string.Empty) +
+                       (declined ? "; the rights let him, but his army template passes over these troops (" + passedOver + " in all visits)" : string.Empty);
             if (right) Log.Info("[autotest] recruiting check, " + text + ". As it should be.");
             else Wrong(text + "; he should have got " + (allowed ? "some" : "nobody") + " (" + Standing(party, place) + ", volunteers his army template passes over: " + passedOver + " in all visits)");
         }
@@ -318,6 +333,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>A man without a leader or a notable came from the tavern to a caravan; without a leader but from a notable, to the garrison.</summary>
         private static void OnRecruited(Hero recruiter, Settlement settlement, Hero source, CharacterObject troop, int count)
         {
+            if (GameWorld.MiddleEarth) Comply(recruiter, settlement, source, count);
             if (_clan == null || !IsWatched(settlement)) return;
             var clan = recruiter?.Clan;
             if (clan == _clan || recruiter == null && source != null)
@@ -342,7 +358,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private static void Report(string state, double elapsed)
         {
-            Log.Info("[autotest] recruiting check, the campaign by itself with everybody " + state + " for " + (elapsed - _startDay).ToString("0.0", CultureInfo.InvariantCulture) +
+            Log.Info("[autotest] recruiting check, the campaign by itself with everybody " + (GameWorld.MiddleEarth && state == "allowed" ? "under the rule" : state) + " for " + (elapsed - _startDay).ToString("0.0", CultureInfo.InvariantCulture) +
                      " days: " + _visits + " visits of other clans' lords to " + _clan.Name + "'s towns and villages, " + _recruits + " men recruited there by other clans" +
                      (TakenBy.Count == 0 ? string.Empty : " (" + string.Join(", ", TakenBy.OrderByDescending(p => p.Value).Select(p => p.Key + " " + p.Value)) + ")") +
                      ", " + _ownRecruits + " by the clan itself.");

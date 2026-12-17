@@ -24,7 +24,12 @@ namespace ScarcityAndSteel.Core.Recruitment
         /// </summary>
         PartnerRefuses = 4,
         /// <summary>The owner keeps this fief to their own clan (the Clan screen's Fiefs page, DECISIONS RE45).</summary>
-        FiefClosed = 5
+        FiefClosed = 5,
+        /// <summary>
+        /// Middle-earth's rule (DECISIONS ME18): the requester is no lord of the settlement's realm and their relation with
+        /// its lord is not above the line.
+        /// </summary>
+        NotRealmOrRelation = 6
     }
 
     /// <summary>Order matches the choice list of recruit.rights.partner_policy.</summary>
@@ -57,6 +62,21 @@ namespace ScarcityAndSteel.Core.Recruitment
         public int Relation;
         /// <summary>The owner keeps this fief to their own clan (<see cref="FiefRecruitingTable"/>).</summary>
         public bool ClosedByOwner;
+        /// <summary>
+        /// The requester's clan is a vassal or the ruler of the settlement's realm, not a mercenary in its service
+        /// (Middle-earth's rule).
+        /// </summary>
+        public bool RequesterIsRealmMember;
+        /// <summary>
+        /// The owner, a human player, allows the requester by name, by clan or by realm (Middle-earth's list on the Clan
+        /// screen's Fiefs page, <see cref="RecruitAllowTable"/>).
+        /// </summary>
+        public bool AllowedByOwner;
+        /// <summary>
+        /// Middle-earth: the relation of the ruler of the settlement's realm with the requester, when the ruler is someone
+        /// other than the settlement's lord and the requester; a good relation with the realm counts like one with its lord.
+        /// </summary>
+        public int? RulerRelation;
     }
 
     /// <summary>The rule settings.</summary>
@@ -71,6 +91,13 @@ namespace ScarcityAndSteel.Core.Recruitment
         public PartnerPolicy Partner;
         /// <summary>The other human player's in-game answers count (recruit.rights.partner_requests).</summary>
         public bool PartnerRequests;
+        /// <summary>
+        /// Middle-earth's simpler rule (DECISIONS ME18) instead of the relation bands: lords of the settlement's realm, and
+        /// others whose relation with its lord is above <see cref="RealmRelation"/>; no fee, no clan tier, no partner policy.
+        /// </summary>
+        public bool Simple;
+        /// <summary>Simple rule: the relation above which a lord lets those outside his realm recruit (recruit.rights.realm_relation).</summary>
+        public int RealmRelation;
 
         /// <summary>The spec defaults (DECISIONS F2).</summary>
         public static RightsRules Defaults => new RightsRules
@@ -80,8 +107,20 @@ namespace ScarcityAndSteel.Core.Recruitment
             PaidRelation = -10,
             FeePercent = 100,
             Partner = PartnerPolicy.RelationBased,
-            PartnerRequests = true
+            PartnerRequests = true,
+            RealmRelation = 20
         };
+
+        /// <summary>Middle-earth's defaults: the simple rule with relation above 20 (DECISIONS ME18).</summary>
+        public static RightsRules MiddleEarthDefaults
+        {
+            get
+            {
+                var rules = Defaults;
+                rules.Simple = true;
+                return rules;
+            }
+        }
     }
 
     public struct RightsDecision
@@ -123,11 +162,13 @@ namespace ScarcityAndSteel.Core.Recruitment
     /// <item>relation at least the free threshold: free; at least the paid threshold: paid (fee to the lord);
     ///   otherwise refused.</item>
     /// </list>
+    /// Middle-earth uses <see cref="DecideSimple"/> instead (<see cref="RightsRules.Simple"/>).
     /// </summary>
     public static class RecruitingRights
     {
         public static RightsDecision Decide(RightsRequest request, RightsRules rules)
         {
+            if (rules.Simple) return DecideSimple(request, rules);
             if (request.RequesterClanOwnsSettlement) return RightsDecision.Free();
             if (IsClosedTo(request, rules)) return RightsDecision.Refused(RightsRefusal.FiefClosed);
             if (request.RequesterIsPlayer && request.RequesterClanTier < rules.PlayerMinTier)
@@ -150,6 +191,39 @@ namespace ScarcityAndSteel.Core.Recruitment
             if (request.Relation >= rules.FreeRelation) return RightsDecision.Free();
             if (request.Relation >= rules.PaidRelation) return RightsDecision.Paid(Math.Max(0, rules.FeePercent) / 100.0);
             return RightsDecision.Refused(RightsRefusal.Relation);
+        }
+
+        /// <summary>
+        /// Middle-earth's rule (DECISIONS ME18), the same for players and AI lords, never a fee:
+        /// <list type="number">
+        /// <item>the owner's clan always recruits at its own settlements, and a settlement without an owner refuses nobody;</item>
+        /// <item>at war: refused;</item>
+        /// <item>whom the owner (a human player) allows by name, clan or realm, or has granted rights in-game: free;
+        ///   refused in-game: refused;</item>
+        /// <item>a fief its owner keeps to their own clan (every human player's fief until they open it): refused;</item>
+        /// <item>a vassal or the ruler of the settlement's realm (a player not as a mercenary): free;</item>
+        /// <item>relation with the settlement's lord, or with its realm's ruler, above <see cref="RightsRules.RealmRelation"/>:
+        ///   free; otherwise refused.</item>
+        /// </list>
+        /// </summary>
+        /// <summary>
+        /// Middle-earth: the requester counts as a lord of the settlement's realm when their clan is in it, a player's clan
+        /// not as a mercenary (the user named mercenaries for players only; an AI mercenary clan serves the realm too).
+        /// </summary>
+        public static bool IsRealmMember(bool sameRealm, bool mercenary, bool requesterIsPlayer)
+            => sameRealm && !(requesterIsPlayer && mercenary);
+
+        public static RightsDecision DecideSimple(RightsRequest request, RightsRules rules)
+        {
+            if (request.RequesterClanOwnsSettlement || !request.HasOwner) return RightsDecision.Free();
+            if (request.AtWar) return RightsDecision.Refused(RightsRefusal.AtWar);
+            var answers = request.RequesterIsPlayer && request.OwnerIsOtherPlayer && rules.PartnerRequests;
+            if (request.AllowedByOwner || (answers && request.PartnerDecision == PartnerDecision.Granted)) return RightsDecision.Free();
+            if (answers && request.PartnerDecision == PartnerDecision.Refused) return RightsDecision.Refused(RightsRefusal.PartnerRefuses);
+            if (request.ClosedByOwner) return RightsDecision.Refused(RightsRefusal.FiefClosed);
+            if (request.RequesterIsRealmMember || request.Relation > rules.RealmRelation
+                || (request.RulerRelation.HasValue && request.RulerRelation.Value > rules.RealmRelation)) return RightsDecision.Free();
+            return RightsDecision.Refused(RightsRefusal.NotRealmOrRelation);
         }
 
         /// <summary>
@@ -193,8 +267,10 @@ namespace ScarcityAndSteel.Core.Recruitment
         /// </summary>
         /// <param name="partnerAnswered">For <see cref="RightsRefusal.PartnerRefuses"/>: the other player refused in-game
         /// (otherwise the partner-policy setting refuses).</param>
+        /// <param name="rulerName">Middle-earth: the realm's ruler, when someone else than the settlement's lord (or null).</param>
+        /// <param name="rulerRelation">Middle-earth: the ruler's relation with the requester.</param>
         public static string RefusalReason(RightsRefusal refusal, bool ownerIsFemale, int relation, RightsRules rules,
-            bool partnerAnswered)
+            bool partnerAnswered, string rulerName = null, int rulerRelation = 0)
         {
             var he = ownerIsFemale ? "she" : "he";
             var him = ownerIsFemale ? "her" : "him";
@@ -212,7 +288,13 @@ namespace ScarcityAndSteel.Core.Recruitment
                         ? "Scarcity & Steel: " + he + " refused your request for recruiting rights."
                         : "Scarcity & Steel: the setting \"Rights at the other player's fiefs\" is \"Never grant\".";
                 case RightsRefusal.FiefClosed:
-                    return "Scarcity & Steel: " + he + " lets only " + his + " own clan recruit here.";
+                    return rules.Simple
+                        ? "Scarcity & Steel: " + he + " lets only " + his + " own clan and those " + he + " allows recruit here."
+                        : "Scarcity & Steel: " + he + " lets only " + his + " own clan recruit here.";
+                case RightsRefusal.NotRealmOrRelation:
+                    return "Scarcity & Steel: " + he + " lets the lords of " + his + " realm recruit here, not its mercenaries, and others whose relation with "
+                           + him + (string.IsNullOrEmpty(rulerName) ? "" : " or with " + rulerName) + " is above " + rules.RealmRelation
+                           + "; yours is " + relation + (string.IsNullOrEmpty(rulerName) ? "" : " and " + rulerRelation) + ".";
                 default:
                     return string.Empty;
             }
@@ -220,11 +302,11 @@ namespace ScarcityAndSteel.Core.Recruitment
 
         /// <summary>The full refusal shown to a human player: the spec's message plus the reason, or the clan-tier message.</summary>
         public static string RefusalMessage(RightsRefusal refusal, string ownerName, bool ownerIsFemale, bool isVillage,
-            int relation, RightsRules rules, int clanTier, bool partnerAnswered)
+            int relation, RightsRules rules, int clanTier, bool partnerAnswered, string rulerName = null, int rulerRelation = 0)
         {
             if (refusal == RightsRefusal.ClanTier) return ClanTierMessage(rules.PlayerMinTier, clanTier);
             var message = NoRightsMessage(ownerName, ownerIsFemale, isVillage);
-            var reason = RefusalReason(refusal, ownerIsFemale, relation, rules, partnerAnswered);
+            var reason = RefusalReason(refusal, ownerIsFemale, relation, rules, partnerAnswered, rulerName, rulerRelation);
             return reason.Length == 0 ? message : message + " " + reason;
         }
     }

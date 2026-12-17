@@ -6,6 +6,10 @@ Second feature list, item 1 ("Kingdom Government & City Management"). Settings a
 Tests: `tests/ScarcityAndSteel.Tests/Governance/`. Window: `module/ScarcityAndSteel/GUI/Prefabs/SnsGovernance.xml`,
 brushes `GUI/Brushes/SnsGovernanceBrushes.xml`. Vanilla behaviour quoted below was read from the v1.5.7 IL.
 
+Off in Middle-earth since 1.10.0 (DECISIONS ME20): every `gov.*` setting gives way there, so loyalty, security and taxes
+are the game's and TAOM's own and the Governance window is gone. In a Middle-earth save from 1.9.0 its government data
+has no effect any more. Calradia is unchanged.
+
 ## Features and settings
 
 **Approval is the game's loyalty** (`Town.Loyalty` of towns and castles, 0 to 100), shown as "Approval". Villages

@@ -4,7 +4,8 @@ Spec sections 1 (recruitment scarcity), 2 (ransom, escape) and 8 (party size, wa
 a larger companion limit for the players' clans and every sandbox start unlocked (DECISIONS RE41, RE42). 1.6.0 makes
 tavern mercenaries five times rarer (RE43). 1.7.6 lets a player keep the recruits of their fiefs to their own clan, with a
 switch in the Clan screen's Fiefs section (RE45). Since 1.9.0 the same rules hold in Middle-earth, in its castles too (ME6,
-[middle-earth.md](middle-earth.md)).
+[middle-earth.md](middle-earth.md)); since 1.10.0 Middle-earth has a simpler rule for recruiting rights and lists of whom a
+player allows (ME18). 1.10.0 also makes forced recruits come back over a year, in both worlds (RE46, CO45).
 Code: `src/ScarcityAndSteel/Features/Recruitment/`, `src/ScarcityAndSteel/Features/Economy/`,
 `src/ScarcityAndSteel/Features/Starts/`; pure maths in `src/ScarcityAndSteel.Core/Recruitment/` and
 `src/ScarcityAndSteel.Core/Economy/` (tests in `tests/ScarcityAndSteel.Tests/Recruitment/` and `/Economy/`). Vanilla
@@ -22,6 +23,7 @@ formulas below were read from the v1.5.7 IL.
 | Own-fief price (`recruit.own_fief`) | Spec 1.6: a recruit in the buyer's own fief (the buyer's clan owns the town; a village belongs to the owner of its town or castle) costs `price_percent` (25%) of the price, at least 1 gold; nothing at all while the owner clan's kingdom has the **Serfdom** or **Noble Retinues** policy (`free_by_policy`; the mod adds no laws, so these game laws about lords raising their tenants stand in for the spec's "government policies / laws"). Clans without a kingdom pay the percentage. Players and AI lords alike (the same PartyWageModel decorator as the premium, tooltip line "Own fief (Scarcity & Steel)"; a free price lifts the game's 1-gold minimum). Works with recruiting rights on or off; nobody receives the discount. | `recruit.own_fief.enabled` (true, new), `.price_percent` (25, 0 to 100, new; 0 = free), `.free_by_policy` (true, new) |
 | In-game partner rights (`recruit.rights.partner`, co-op) | The other human player grants or refuses rights in-game. Requester: town/village menu option *Ask {LORD} for recruiting rights* sends a direct chat message to the lord's player (natural text plus a short tag such as `[sns:ask:town_V1:lord_1:Created_17]`, hidden in the chat box). Owner: a pop-up offers *Grant rights at {fief}* / *Grant rights at all my fiefs* / *Refuse rights at {fief}*; closing it (*Later*) changes nothing. Later changes: owner's fief menu option *Recruiting rights for other players* (grant / refuse here or at all fiefs, withdraw one or all answers) or typing `!grant`, `!refuse` or `!withdraw` with an optional fief name (unique prefix is enough) or `all` in a direct chat with that player. A fief answer beats the all-fiefs answer; a new all-fiefs answer replaces the earlier fief answers to that player. Withdrawing one fief removes only that fief's own answer, so an all-fiefs answer (`!grant all` / `!refuse all`) still applies there; the withdraw message says which answer now applies. Nobody waits: until an answer is confirmed, `partner_policy` applies, and the requester's menu tooltip says what applies now. | `recruit.rights.partner_requests` (true) |
 | Allow or deny lords in your fiefs (`recruit.lord_access`, 1.7.6) | DECISIONS RE45. A panel *Recruiting by lords* on the right of the Clan screen's Fiefs page, below the governor, has **Allow** and **Deny** for *All my fiefs* and, below it, for the selected town and each village of the selected town or castle (more than five places scroll, 1.9.0). Nothing is denied until the player does it. Where it is denied, lords of every other clan (the player's own realm included) get no volunteers and don't count any when they choose where to go, and neither they nor other clans' caravans hire in the tavern. The owner's clan always recruits there. The other human player may only where the owner has granted them recruiting rights in-game; the tavern menu stays open to them. The choice for all fiefs replaces earlier choices for single ones and also holds for fiefs won later; a fief that changes hands follows its new owner's choice. Works with the recruiting rights rules on or off | `recruit.lord_access.enabled` (true) |
+| Forced recruits (`recruit.forced`, 1.10.0) | DECISIONS RE46. The game's hostile action *Force notables to give you volunteers* gives ceil(hearth / 30) basic troops (plus one per notable with the Roguery perk In Best Light), then lowers the village's hearth by half that number; its own wait between hostile actions at one village is 10 days. Now a village gives that full number only when it gave none for `refill_days`; sooner it gives floor(full × days since / refill_days), and the hearth loss follows what it gives. Each forcing starts the count again (`ForcedRecruits`, `ForcedRecruitLedger` in Core). The menu option is greyed out with the days until the village has recruits again while it has none, and its tooltip says how many it can give. Single-player: a transpiler on the game's consequence; co-op: a transpiler on Coop's server-side outcome (CO45). | `recruit.forced.enabled` (true), `.refill_days` (84) |
 | Ransom (`captivity.ransom`) | Lords' ransom value ×5 (`RansomValueCalculationModel`): ransom barters, selling lords, AI "let them go" scoring, prison-break prices. Human players' own characters, companions and regular troops unchanged. | `captivity.ransom.enabled` (true), `.mult` (5) |
 | Escape (`captivity.escape`) | Vanilla rolls a captured hero's escape once a day (base 4%, party size and perk modifiers). For captured lords the roll now happens only with probability 1/mult: daily chance p/mult, expected captivity ×mult (×3 in a party, ×10 in a town or castle dungeon). Human players' own captivity and the over-capacity escape of excess prisoners stay vanilla. | `captivity.escape.enabled` (true), `.party_mult` (3), `.dungeon_mult` (10) |
 | Party size (`party.size`) | Replaces vanilla's clan-tier bonus (25/tier for the clan leader, 15/tier for members). Leader base size (20 + tier bonus) follows a geometric curve 20, 47, 109, 255, 596, 1391, **3250** at tiers 0–6 (exactly the setting at `ClanTierModel.MaxClanTier`); other clan members get the member share of the leader's bonus, except human players' heroes, who count as leaders (a co-op player who joined the other player's clan keeps a leader's party size; DECISIONS CO20). Steward skill, perks and the faction-leader bonus stay additive on top. Players and AI; garrisons, caravans, villagers, prisoners, battle size and reinforcements unchanged. Vanilla during new-campaign creation so starting armies keep vanilla size. | `party.size.enabled` (true), `.top_tier_limit` (3250), `.member_share` (0.6, new) |
@@ -97,7 +99,7 @@ sit in captivity ×3 / ×10 longer and cost ×5 to ransom.
 
 ## Save safety
 
-Three strings are saved, each by its own campaign behaviour, no saveable types:
+These strings are saved, each by its own campaign behaviour, no saveable types:
 
 * the partner-rights answers table, key `sns_partner_rights_v1` (`v1;owner|requester|settlement|G or R|day;...`,
   hero and settlement StringIds, `*` for all fiefs). Single-player saves hold an empty table. An unknown format or
@@ -111,7 +113,14 @@ Three strings are saved, each by its own campaign behaviour, no saveable types:
 
 * the fiefs closed to lords (1.7.6), key `sns_fief_recruiting_v1` (`v1;clan|settlement|C or O;...`, `*` for all fiefs). A
   save from before this version has none: every fief is open. Unreadable entries are skipped with a log warning; those
-  fiefs are open again.
+  fiefs are open again. In Middle-earth (1.10.0) a human player's fiefs are closed without an entry, so the string holds
+  what they opened.
+
+* Middle-earth only (1.10.0): whom a player allows in all their fiefs, key `sns_recruit_allowed_v1`
+  (`v1;owner clan|K, C or H|realm, clan or lord;...`). A save without it allows nobody by name.
+
+* the day each village last gave forced recruits (1.10.0), key `sns_forced_recruits_v1` (`v1;village|day;...`, days more
+  than `refill_days` back dropped daily). A save without it lets every village give its full number once.
 
 Without the mod these strings are simply ignored, so the save stays loadable (the game's own daily refill resumes
 for the empty slots). Values already applied (smaller mercenary stock, emptier garrisons and parties, paid fees and

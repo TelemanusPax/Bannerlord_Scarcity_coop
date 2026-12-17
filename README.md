@@ -168,7 +168,7 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.9.0 |
+| Scarcity & Steel | v1.10.0 |
 
 ### Setting it up
 
@@ -205,7 +205,9 @@ kept apart from Calradia's (`settings-middle-earth.ini`); change them in the sam
 |---|---|
 | **Recruit shortage** | The same: 30 recruits for each notable, and an empty place stays empty for a year or more, in towns, villages and also in TAOM's castles, which have notables of their own. Which troops they offer is TAOM's. |
 | **No free troops for the AI** | The same. TAOM raises the first armies of the realms it adds during the first two days; the shortage starts after that. |
-| **Tavern mercenaries, recruiting rights, cheap recruits at home, Allow/Deny for lords, rights between the two players** | The same, in castles too. |
+| **Tavern mercenaries** | Four times rarer than in the game instead of five (DECISIONS ME19). |
+| **Recruiting rights, Allow/Deny for lords, rights between the two players** | One simpler rule for players and AI lords alike, without fee, premium or clan tier: in a town, castle or village of another clan a lord recruits when his clan serves its realm, as vassal or ruler (a player's clan serving as mercenaries doesn't count), or when his relation with the place's lord or with the realm's ruler is above 20 (`recruit.rights.realm_relation`); never at war. Your own fiefs are kept to your clan until you allow others: on the Clan screen's Fiefs page, *Allow* opens a fief to that rule, and the row *Lords, clans, realms* allows a lord, a clan or a whole realm by name in all your fiefs (*Deny* takes them off again). The other player's answer, asked in the game, still comes first (DECISIONS ME18). |
+| **Cheap recruits at home, forced recruits that come back over a year** | The same, in castles too. |
 | **Vassals keep together, the front line, small parties, lords who keep running, claimed towns as war goals** | The same. Lords weigh an enemy by strength instead of heads, because 80 elves are worth 200 men. |
 | **Looters keep away from settlements** | The same. TAOM's spider broods and troll bands stay in their own haunts. |
 | **Ransoms and slower escapes** | The same, also for TAOM's second chance to escape. |
@@ -215,7 +217,7 @@ kept apart from Calradia's (`settings-middle-earth.ini`); change them in the sam
 | **Cavalry AI, Follow Me, stronger charges, vulnerable horses, horse crashes** | The same for horses, camels and mules. Wargs, rams, elk and elephants keep TAOM's health and damage. |
 | **Skill tree, experience pool, both perks of a tier, ×4 experience, faster companions, experience for victories** | The same, beside TAOM's careers. A *Career* button in the skill tree opens your career. |
 | **Party size by clan tier, more companions, wages, workshops, every start unlocked, control groups** | The same. Upgrades cost 4 times the game's price instead of 7, because TAOM's better recruits already cost twice as much. |
-| **Approval, unrest, taxes, noble tax, the Governance window** | The same. The loyalty TAOM gives some peoples counts below approval. |
+| **Approval, unrest, taxes, noble tax, the Governance window** | Off: there is no government to manage. Loyalty, security and taxes are the game's and TAOM's own (DECISIONS ME20). |
 | **Food from villages, raids, refugees, hoarding, livestock** | The same rules, on TAOM's larger amounts. |
 | **War exhaustion, claims, AI war and peace** | The same for wars that can end. In the War of the Ring the Free Peoples and the Shadow fight to the end: the mod knows those wars and offers no peace there. |
 | **Sieges: stronger defenders, auto-resolve at 1:2, patient AI, more ammunition, hand-thrown stones, mercenaries keep what they take** | The same. |
@@ -229,7 +231,11 @@ kept apart from Calradia's (`settings-middle-earth.ini`); change them in the sam
 Where TAOM has its own version of something, TAOM's is used and this mod's is off:
 
 - **Cleaving swings**: TAOM's.
-- **Culture**: a conquered settlement takes its new owner's culture, as TAOM does it. This mod's mixture of cultures is off.
+- **Culture**: a conquered settlement takes its new owner's culture, as TAOM does it, but at once: within the hour after the
+  fighting there ends instead of after TAOM's *Days To Convert*, and with as many recruits as it had, now of the new people,
+  so orcs who take a town of Gondor recruit orcs there (`recruit.conquest.at_once`, DECISIONS ME21). This mod's mixture of
+  cultures is off. Who may recruit which people stays TAOM's: realms of the Free Peoples and of the Shadow get no
+  recruits from each other's peoples, and troops of the other side desert.
 - **"Reunify the Empire"**: there is no empire to reunify. The War of the Ring takes its place.
 - **Recruits by people and region**: TAOM's, without this mod's shares for noble recruits.
 - **Knockdowns by riders**: TAOM's, by the weight of the beast and the strength of the race.
@@ -294,6 +300,11 @@ keys are shown in `code`; the full list is under [Settings](#settings). What has
   selected fief. Where you deny it, lords of other clans, your own realm's included, recruit nobody, and neither they nor
   other clans' caravans hire in the tavern. Your own clan always recruits; the other player does once you grant them
   recruiting rights. Everything is allowed until you deny it.
+- **Forced recruits come back over a year** (`recruit.forced.*`, 1.10.0): a village you force to give volunteers (*Take a
+  hostile action*) gives the game's full number again only when it gave none for a year (84 days); sooner it gives that
+  share, rounded down: of 24 recruits, 2 after the game's ten-day wait, 12 after half a year. Each time starts the year
+  again, and the village loses hearth only for the recruits it gives. The option is greyed out while the village has none,
+  and its tooltip says how many it can give. In co-op too.
 - **Between the two co-op players:** *Ask {lord} for recruiting rights* in a town or village menu sends the other
   player a request. They answer in a pop-up, in their fief's menu, or by typing `!grant`, `!refuse` or `!withdraw` in
   a direct chat. Until they answer, `recruit.rights.partner_policy` decides (default: by relation, as with an AI
@@ -715,6 +726,9 @@ Every setting, with its console key, default and range (generated from the mod's
 | Slow recruit replenishment | `recruit.slow_refill.enabled` | on | on / off | Town and village recruits refill over a year or more instead of days: every empty recruit slot refills on a random day between the two settings below. |
 | Earliest refill (days) | `recruit.slow_refill.min_days` | 84 | 1 to 1000 | An empty recruit slot of a notable refills no sooner than this many in-game days after it was emptied (84 = one in-game year). The game's own refill modifiers (such as the campaign's recruitment-rate option) still lengthen or shorten the wait in proportion. |
 | Latest refill (days) | `recruit.slow_refill.max_days` | 126 | 1 to 1000 | An empty recruit slot refills no later than this many in-game days after it was emptied (126 = a year and a half). Below the earliest refill, the earliest refill is used. |
+| Forced recruits come back over a year | `recruit.forced.enabled` | on | on / off | A village forced to give recruits (Take a hostile action, Force notables to give you volunteers) gives the game's full number again only when it hasn't given any for the days below; sooner it gives that share of them, rounded down: of 24, 2 after a week and 12 after half a year. In co-op too. |
+| Days until forced recruits are back | `recruit.forced.refill_days` | 84 | 1 to 1000 | How long a village needs after giving forced recruits before it can give its full number again (84 = one in-game year). |
+| Conquered fiefs change culture at once | `recruit.conquest.at_once` | on | on / off | Middle-earth: Tales from the Age of Men turns a conquered town or castle and its villages to the new owner's culture a day or two later (its setting Days To Convert). With this on, that happens within the hour after the fighting there ends, so orcs who take a town of Gondor recruit orcs there. This takes the place of Days To Convert; TAOM's other conditions stay (if you have it wait for stable loyalty, it still waits). |
 | More recruits per notable | `recruit.slots.enabled` | on | on / off | Each notable in towns and villages offers several times vanilla's 6 recruit slots (the next setting); the recruitment screen shows them in a grid. |
 | Recruit slots per vanilla slot | `recruit.slots.mult` | 5 | 1 to 10 | Each of a notable's 6 vanilla recruit slots becomes this many (5 = 30 slots). Every slot refills on its own; relation and perks open them in groups, as vanilla opens single slots; AI parties take up to this many recruits per notable when they recruit. |
 | AI can't spawn troops | `recruit.no_spawn.enabled` | on | on / off | After the starting armies, lords, clans, kingdoms and their garrisons only gain troops by recruiting volunteers, hiring mercenaries, taking garrison troops or recruiting prisoners. Bandits, caravans, villagers and militia spawn as usual. |
@@ -730,7 +744,8 @@ Every setting, with its console key, default and range (generated from the mod's
 | Recruiting premium (% of recruit price) | `recruit.rights.premium_percent` | 50 | 0 to 500 | Recruiting in another lord's town or village costs this percentage of the price more, paid to that lord, whenever he grants the rights: by relation, for a fee (the fee comes on top) or by the other player's answer. Your own fiefs and settlements without an owner have no premium; 0 turns it off. |
 | Rights at the other player's fiefs | `recruit.rights.partner_policy` | Relation based | Relation based \| Always grant \| Never grant | How a human player's fiefs treat the other human player until that player answers in-game (see the next setting), or always when in-game answers are off. |
 | Ask the other player for rights | `recruit.rights.partner_requests` | on | on / off | Co-op: ask the other human player for recruiting rights at their town or village from its menu. They grant (here or at all their fiefs) or refuse in a pop-up, a fief menu or by typing !grant / !refuse in a direct chat; their answer replaces the setting above for you, and nobody waits: until they answer the setting above applies. |
-| AI respects recruiting rights | `recruit.rights.ai_respects` | on | on / off | AI lords only recruit where they hold rights, paying the recruiting premium and any fee as players do, and don't travel to settlements where they have none. |
+| AI respects recruiting rights | `recruit.rights.ai_respects` | on | on / off | AI lords only recruit where they hold rights (in Calradia paying the recruiting premium and any fee as players do) and don't travel to settlements where they have none. |
+| Relation needed outside the realm | `recruit.rights.realm_relation` | 20 | -100 to 100 | Middle-earth: a lord lets the lords of his own realm recruit in his towns, castles and villages, and others only when their relation with him or with the realm's ruler is above this; a player's clan serving as mercenaries counts as others. No fee, no premium, for players and AI lords alike. A player's own fiefs are kept to their clan until they allow others (the Clan screen's Fiefs page). |
 | Allow or deny lords in your fiefs | `recruit.lord_access.enabled` | on | on / off | A panel on the Clan screen's Fiefs page lets a clan's leader allow or deny everybody outside the clan recruiting in the clan's towns and villages, all at once or one by one (allowed until changed). Denied, lords of other clans get no volunteers there, and they and other clans' caravans hire nobody in the tavern; another player needs the leader's own answer (see the settings about rights). Off: the panel is hidden and nobody is denied; the choices stay in the save. |
 | Cheaper recruits in your own fiefs | `recruit.own_fief.enabled` | on | on / off | Recruits in your clan's own towns and villages (a village belongs to the owner of its town or castle) cost less, for players and AI lords alike (the next two settings). |
 | Own-fief recruit price (% of price) | `recruit.own_fief.price_percent` | 25 | 0 to 100 | What a recruit costs in your own fief, as a percentage of the normal price (0 = free). |

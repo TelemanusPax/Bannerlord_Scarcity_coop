@@ -6,8 +6,10 @@
      game's governor portrait and name, which end above 412. Hidden while the screen's selection popup is open (IsShown).
      Its height follows its rows: all fiefs, then the selected fief's town and villages; a town with four villages, the
      most there are in Calradia, ends at 988, above the bar at 1005. Middle-earth's towns have more villages and its
-     governors longer names: five rows show there, a little lower, and the others scroll (PanelTop, RowsHeight). The
-     scroll bar takes the margin right of the rows, so nothing moves when it shows. -->
+     governors longer names: the panel begins a little lower there, and below "All my fiefs" a row of the realms, clans
+     and lords the clan allows by name (HasAllowRow, AllowRow: RecruitAllowRowVM) takes the room of one place, so four
+     places show and the others scroll (PanelTop, RowsHeight); it ends at 1004. The scroll bar takes the margin right of
+     the rows, so nothing moves when it shows. -->
 <Prefab>
   <Window>
     <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
@@ -30,6 +32,11 @@
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginRight="8">
                       <Children>
                         <SnsFiefRecruitingRow DataSource="{AllRow}" />
+                      </Children>
+                    </Widget>
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginRight="8" IsVisible="@HasAllowRow">
+                      <Children>
+                        <SnsFiefRecruitingRow DataSource="{AllowRow}" />
                       </Children>
                     </Widget>
 

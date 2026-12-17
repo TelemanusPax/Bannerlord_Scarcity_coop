@@ -241,6 +241,9 @@ namespace ScarcityAndSteel.Features.Recruitment
         private static MethodBase _target;
         private static PropertyInfo _settlementId;
 
+        /// <summary>Found TAOM's conversion (Prepare ran in Middle-earth).</summary>
+        internal static bool Installed => _settlementId != null;
+
         private static bool Prepare()
         {
             if (!GameWorld.MiddleEarth) return false;

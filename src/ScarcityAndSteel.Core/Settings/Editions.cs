@@ -3,8 +3,10 @@ namespace ScarcityAndSteel.Core.Settings
     /// <summary>The two worlds. docs/features/middle-earth.md explains every line of Middle-earth's list.</summary>
     public sealed partial class Edition
     {
-        /// <summary>The game's own world: the catalogue as it is.</summary>
-        public static readonly Edition Calradia = new Edition("calradia", "Calradia", "settings.ini");
+        /// <summary>The game's own world: the catalogue as it is, without the settings only Middle-earth has.</summary>
+        public static readonly Edition Calradia = new Edition("calradia", "Calradia", "settings.ini")
+            .GivesWay("recruit.rights.realm_relation", "the recruiting rights by relation, with their fee and premium")
+            .GivesWay("recruit.conquest", "this mod's own culture rules (Middle-earth's conquests follow Tales from the Age of Men)");
 
         /// <summary>
         /// Tales from the Age of Men (TAOM). Where TAOM has its own version of a feature, TAOM's stays and this mod's is off
@@ -29,6 +31,22 @@ namespace ScarcityAndSteel.Core.Settings
             .Default("ai.frontline.defend_village_mult", 1.0)
             .Default("ai.goals.overextension_days", 3.0)
             // TAOM's recruits of tier 3 to 6 cost twice as much, and the price of an upgrade follows them.
-            .Default("economy.upgrade.mult", 4.0);
+            .Default("economy.upgrade.mult", 4.0)
+            // The user's simpler recruiting rights for Middle-earth (DECISIONS ME18): lords of the realm, or relation above
+            // recruit.rights.realm_relation; no fee, premium, clan tier or partner policy. A player's own fiefs stay closed
+            // to others until they allow them.
+            .GivesWay("recruit.rights.player_min_tier", SimplerRights)
+            .GivesWay("recruit.rights.free_relation", SimplerRights)
+            .GivesWay("recruit.rights.paid_relation", SimplerRights)
+            .GivesWay("recruit.rights.fee_percent", SimplerRights)
+            .GivesWay("recruit.rights.premium_percent", SimplerRights)
+            .GivesWay("recruit.rights.partner_policy", SimplerRights)
+            // A little more often than in Calradia (one day in five), still far below the game's every day (ME19).
+            .Default("recruit.mercenaries.rarity", 4.0)
+            // The user: no government to manage in Middle-earth (ME20). Fiefs run on the game's and TAOM's own loyalty,
+            // security and taxes.
+            .GivesWay("gov", "the game's and TAOM's own loyalty, security and taxes (no government to manage in Middle-earth)");
+
+        private const string SimplerRights = "Middle-earth's simpler recruiting rights: the lords of a realm, or a good relation with the place's lord or its ruler (recruit.rights.realm_relation)";
     }
 }

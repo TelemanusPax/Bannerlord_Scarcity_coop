@@ -21,7 +21,8 @@ namespace ScarcityAndSteel.Core.Recruitment
     /// The fiefs a clan keeps to its own recruiters (DECISIONS RE45): owner clan x settlement, or all of the clan's
     /// fiefs, -> closed or open to everybody else. A fief's own entry beats the clan-wide one; a clan-wide choice
     /// replaces the clan's earlier entries for single fiefs (the latest choice wins) and holds for fiefs won later;
-    /// without any entry a fief is open. Entries belong to the clan that made them, so a fief that changes hands
+    /// without any entry a fief is open in Calradia and, in Middle-earth, closed when it is a human player's (the caller
+    /// passes that default, DECISIONS ME18). Entries belong to the clan that made them, so a fief that changes hands
     /// follows its new owner's choice. The AI's worker threads read the table while the game thread changes it: every
     /// change builds new dictionaries and swaps them in. Serialised to one string for the save and the co-op answers.
     /// </summary>
@@ -53,26 +54,30 @@ namespace ScarcityAndSteel.Core.Recruitment
             }
         }
 
-        /// <summary>Whether <paramref name="clanId"/> keeps <paramref name="settlementId"/> to its own recruiters.</summary>
-        public bool IsClosed(string clanId, string settlementId)
+        /// <summary>
+        /// Whether <paramref name="clanId"/> keeps <paramref name="settlementId"/> to its own recruiters.
+        /// <paramref name="defaultClosed"/> is what holds without any choice: open in Calradia, closed for a human
+        /// player's clan in Middle-earth (DECISIONS ME18).
+        /// </summary>
+        public bool IsClosed(string clanId, string settlementId, bool defaultClosed = false)
         {
-            if (clanId == null || settlementId == null || !_clans.TryGetValue(clanId, out var fiefs)) return false;
+            if (clanId == null || settlementId == null || !_clans.TryGetValue(clanId, out var fiefs)) return defaultClosed;
             if (fiefs.TryGetValue(settlementId, out var closed)) return closed;
-            return fiefs.TryGetValue(AllFiefs, out closed) && closed;
+            return fiefs.TryGetValue(AllFiefs, out closed) ? closed : defaultClosed;
         }
 
         /// <summary>The clan-wide choice, which fiefs without their own entry (and fiefs won later) follow.</summary>
-        public bool IsClosedByDefault(string clanId)
-            => clanId != null && _clans.TryGetValue(clanId, out var fiefs) && fiefs.TryGetValue(AllFiefs, out var closed) && closed;
+        public bool IsClosedByDefault(string clanId, bool defaultClosed = false)
+            => clanId != null && _clans.TryGetValue(clanId, out var fiefs) && fiefs.TryGetValue(AllFiefs, out var closed) ? closed : defaultClosed;
 
         /// <summary>How the clan's fiefs (<paramref name="settlementIds"/>) stand together; with none, the clan-wide choice.</summary>
-        public FiefAccessState StateOf(string clanId, IEnumerable<string> settlementIds)
+        public FiefAccessState StateOf(string clanId, IEnumerable<string> settlementIds, bool defaultClosed = false)
         {
             var any = false;
-            var closed = IsClosedByDefault(clanId);
+            var closed = IsClosedByDefault(clanId, defaultClosed);
             foreach (var id in settlementIds ?? new string[0])
             {
-                var here = IsClosed(clanId, id);
+                var here = IsClosed(clanId, id, defaultClosed);
                 if (!any) closed = here;
                 else if (here != closed) return FiefAccessState.Mixed;
                 any = true;
@@ -83,9 +88,10 @@ namespace ScarcityAndSteel.Core.Recruitment
 
         /// <summary>
         /// Records the clan's choice for one fief, or for all of them (<see cref="AllFiefs"/>, which forgets the choices
-        /// for single fiefs). Returns false for unusable ids (nothing changes).
+        /// for single fiefs). <paramref name="defaultClosed"/> as for <see cref="IsClosed"/>: what equals it needs no entry.
+        /// Returns false for unusable ids (nothing changes).
         /// </summary>
-        public bool Set(string clanId, string settlementId, bool closed)
+        public bool Set(string clanId, string settlementId, bool closed, bool defaultClosed = false)
         {
             if (!PartnerRightsTable.IsValidId(clanId) || !PartnerRightsTable.IsValidId(settlementId)) return false;
             lock (_gate)
@@ -94,13 +100,13 @@ namespace ScarcityAndSteel.Core.Recruitment
                 var fiefs = NewFiefs();
                 if (settlementId == AllFiefs)
                 {
-                    if (closed) fiefs[AllFiefs] = true; // open is what applies without any entry
+                    if (closed != defaultClosed) fiefs[AllFiefs] = closed; // the default applies without any entry
                 }
                 else
                 {
                     if (clans.TryGetValue(clanId, out var before))
                         foreach (var pair in before) fiefs[pair.Key] = pair.Value;
-                    var byDefault = fiefs.TryGetValue(AllFiefs, out var all) && all;
+                    var byDefault = fiefs.TryGetValue(AllFiefs, out var all) ? all : defaultClosed;
                     if (closed == byDefault) fiefs.Remove(settlementId);
                     else fiefs[settlementId] = closed;
                 }

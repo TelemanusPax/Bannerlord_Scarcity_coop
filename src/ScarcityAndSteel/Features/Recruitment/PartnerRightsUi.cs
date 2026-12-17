@@ -88,7 +88,10 @@ namespace ScarcityAndSteel.Features.Recruitment
         /// <summary>What applies at the fief without its owner's answer: closed by the owner, else the campaign's default.</summary>
         private static string Fallback(Settlement settlement) => Fallback(FiefRecruiting.IsClosed(settlement));
 
-        private static string Fallback(bool closed) => closed ? RightsChat.ClosedFiefText : RightsChat.FallbackText(Policy());
+        private static string Fallback(bool closed)
+            => GameWorld.MiddleEarth
+                ? closed ? RightsChat.ClosedFiefTextMiddleEarth : RightsChat.SimpleRuleText
+                : closed ? RightsChat.ClosedFiefText : RightsChat.FallbackText(Policy());
 
         private static PartnerPolicy Policy() => RecruitingRights.PolicyFromSetting(Settings.Int(K.RecruitRightsPartnerPolicy));
 
@@ -100,7 +103,10 @@ namespace ScarcityAndSteel.Features.Recruitment
         {
             if (tag.IsAllFiefs) return Fallback(FiefRecruiting.IsClosedByDefault(Hero.Find(tag.OwnerId)?.Clan));
             var allFiefs = PartnerRights.Table.Get(tag.OwnerId, tag.RequesterId, PartnerRightsTable.AllFiefs);
-            return allFiefs == PartnerDecision.None ? Fallback(Settlement.Find(tag.SettlementId)) : RightsChat.AfterWithdrawText(allFiefs, Policy());
+            if (allFiefs == PartnerDecision.None) return Fallback(Settlement.Find(tag.SettlementId));
+            return GameWorld.MiddleEarth && allFiefs != PartnerDecision.Granted && allFiefs != PartnerDecision.Refused
+                ? RightsChat.SimpleRuleText
+                : RightsChat.AfterWithdrawText(allFiefs, Policy());
         }
 
         // ---------------------------------------------------------------- menus
@@ -157,7 +163,8 @@ namespace ScarcityAndSteel.Features.Recruitment
                 MBTextManager.SetTextVariable(LordVariable, owner.Name);
                 args.optionLeaveType = GameMenuOption.LeaveType.Conversation;
                 var ownerName = owner.Name.ToString();
-                var minTier = Settings.Int(K.RecruitRightsPlayerMinTier);
+                // Middle-earth's simpler rights have no clan tier (DECISIONS ME18).
+                var minTier = GameWorld.MiddleEarth ? 0 : Settings.Int(K.RecruitRightsPlayerMinTier);
                 var clanTier = main.Clan?.Tier ?? 0;
                 if (clanTier < minTier) return Disabled(args, RecruitingRights.ClanTierMessage(minTier, clanTier));
                 if (AtWar(main, settlement))

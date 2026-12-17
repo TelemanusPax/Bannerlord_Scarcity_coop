@@ -2,6 +2,55 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.10.0: simpler recruiting in Middle-earth, forced recruits over a year (2026-12-17, mod build a0314748)
+
+The user: "Changes to TAOM x S&S ONLY, keep S&S for Bannerlord the same as it used to be": tavern troops a little more often,
+still below the game's own; a much simpler rule for who recruits where (the same realm, or a relation above 20; players too
+as vassals, rulers or lords, not as mercenaries); players keep allowing and denying recruiters in their fiefs, nobody but
+themselves by default; no government; a conquered fief's culture at once, without parties of good and evil mixed. For both
+worlds: forced recruits should take a whole year to come back in full. Then: "concise case specific unit tests are
+preferable, you can still do a simulated run of lets say the first 15 days". Asked about co-op: "Yes, patch Coop" (CO45).
+
+- **Middle-earth only (DECISIONS ME18 to ME21):**
+  - Tavern mercenaries: `recruit.mercenaries.rarity` 4 there (Calradia keeps 5; the game's own is 1).
+  - Recruiting rights, one rule: the owner's clan always; never at war; whoever the owner allows by name; nobody else in a
+    closed fief; otherwise a lord of the place's realm (a player's clan not while it serves as mercenaries) or anyone whose
+    relation with the place's lord or the realm's ruler is above 20 (`recruit.rights.realm_relation`). No fee, premium,
+    clan tier or partner policy there.
+  - A player's fiefs are closed to other clans from the start (a 1.9.0 save loads so too, except fiefs opened one by one);
+    Clan > Fiefs lets them open fiefs and allow realms, clans and lords by name (`recruit.allow`).
+  - Government off (`gov.*` gives way); the government data of a 1.9.0 save has no effect any more.
+  - Conquests: TAOM's culture conversion runs within the hour after the fighting ends (`recruit.conquest.at_once`), through
+    all of TAOM's own checks; the recruits stay, as since 1.9.0 (ME6). Good and evil: TAOM keeps them apart itself
+    (alignment, realm block, troop guard, desertion); its gaps are written down in docs/features/middle-earth.md, nothing
+    added.
+- **Both worlds (DECISIONS RE46, CO45):** a village forced to give recruits gives the game's number only after
+  `recruit.forced.refill_days` (84, a year in the game) and sooner only that share, rounded down; the option is greyed out
+  with the days to wait while it has none. Single-player in the game's consequence; co-op in Coop's server outcome
+  (`ApplyForceVolunteersOutcome`, read, not copied).
+- **Unit tests:** 2,001 pass; the new ones are short, one rule each (MiddleEarthRightsTests, RecruitAllowTableTests,
+  ForcedRecruitsTests). `check-patches` 103 classes (71 applied, 32 skipped: Coop, TAOM or tests only; 0 failed) and the RTS
+  camera's 59; `check-coop` PASS (84 classes applied with Coop, 19 shared methods, none skippable).
+- **Middle-earth for 15 days at Extra Fast Forward** with Coop loaded (`-Taom -WithCoop -Recruit -Days 15 -Speed 8`): 5.2
+  minutes; 8,563 men recruited by lords outside the owner's clan, none against the rule; nobody else recruited in the
+  player's closed fiefs for 7.5 days; the allow, deny and relation checks right; forced recruits 25, then 2 ten days later,
+  then 25 a year later. Two errors, both fixed: the conquest hook asked TAOM's service for the wait, which TAOM keeps on its
+  settings object (so conquests waited for TAOM's own time); and the test took a lord whose army template passes over every
+  troop there for a refused one.
+- **Again for 3 days after the fixes:** PASS, 0 errors; a conquered town took its new culture 1.0 hour after the conquest
+  with all 721 recruits.
+- **Calradia for 3 days** with Coop loaded, the release build: PASS, 0 errors; every recruiting check as before (fiefs open
+  by default, denied, one village only, caravans, refused requests); forced recruits 28, then 3 ten days later, then 28 a
+  year later. The user's `settings.ini`, which the run rewrote with the two new keys, was put back as it was.
+- **Release:** both exes in `artifacts\setup`, version 1.10.0, mod build a0314748. The Middle-earth setup's `--check` on
+  this PC: Steam, Bannerlord v1.5.7, Coop v0.1.9, TAOM and TAOM.CoopCompat v2.0.42.3 OK.
+- **Saves:** two new save keys, `sns_forced_recruits_v1` (both worlds) and `sns_recruit_allowed_v1` (Middle-earth); saves of
+  1.9.0 and older load (by the code; not tried in the game).
+- **Settings files:** Calradia's `settings.ini` takes the two `recruit.forced.*` defaults until the mod next writes it. There
+  was no Middle-earth settings file of the user's; the one the tests wrote went to the Recycle Bin.
+- **Not done:** a hand test in the game; in a hosted game with two people: the forced recruits, the allow row and a
+  conquest's conversion at the new time (PLAYTEST "New in 1.10.0").
+
 ## Version 1.9.0: Middle-earth, the second setup (2026-12-17, mod build e8ee691b)
 
 The user: "create a second executable, this time it combines The Latest Version of Bannerlord, The Latest Version of the Coop

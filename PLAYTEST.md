@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,36 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.10.0
+
+Middle-earth recruits by one simple rule, players choose who else recruits in their fiefs, there is no government, and a
+conquered fief takes its new people at once. In both worlds a village forced to give recruits needs a year to give them all
+again. Calradia is otherwise unchanged.
+
+### Both worlds
+
+- [ ] **S1** Both run the setup of 1.10.0 before you play again (`ScarcityAndSteel-Setup.exe` for Calradia,
+  `ScarcityAndSteel-MiddleEarth-Setup.exe` for Middle-earth): a PC with 1.9.0 can't join one with 1.10.0. **Expect:** the same
+  "mod build" on both PCs.
+- [ ] **S2** Force a village's notables to give you recruits (the village menu's hostile actions). **Expect:** the usual number the
+  first time. Ten days later at the same village only about a ninth of it (2 of 25, say); a small village may have none yet,
+  and then the option is greyed out and its tooltip says in how many days it will have some and all. A year after the first
+  time the usual number again. In co-op both of you see the same, whoever forced the village.
+
+### Middle-earth
+
+- [ ] **S1** A opens Clan > Fiefs. **Expect:** your fiefs are closed to other clans from the start, and a row lets you allow realms,
+  clans or lords by name in all of them.
+- [ ] **S1** B tries to recruit in A's village. **Expect:** refused. A allows B (by name, clan or realm): B can recruit there now; A
+  stops allowing B: refused again.
+- [ ] **S2** As a lord of a realm, recruit in a village of another lord of the same realm. **Expect:** allowed at any relation. In a
+  village of a realm at peace with yours, only when your relation with its lord or with its ruler is above 20; the refusal
+  names both. A clan serving as mercenaries counts as outsiders.
+- [ ] **S2** **Expect:** no government window and no government messages in Middle-earth.
+- [ ] **S2** Take a town (or see one change hands). **Expect:** within the hour after the fighting there ends, its notables and
+  recruits are of the new owner's people, as many recruits as before.
+- [ ] **S3** **Expect:** taverns offer mercenaries a little more often than in 1.9.0, still far less often than without this mod.
 
 ## New in 1.9.0
 

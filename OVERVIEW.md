@@ -11,7 +11,7 @@ bundled).
 **Two worlds, two setups (since 1.9.0):** the same mod plays in Calradia and, beside *Tales from the Age of Men* (TAOM, the
 overhaul by Haterade and Team TAOM), in Middle-earth. Each world has its own setup exe; see "Middle-earth" below.
 
-**Status (2026-12-17):** version **1.9.0**, mod build e8ee691b, with Coop v0.1.9, in Calradia and in Middle-earth beside
+**Status (2026-12-17):** version **1.10.0**, mod build a0314748, with Coop v0.1.9, in Calradia and in Middle-earth beside
 Tales from the Age of Men v2.0.42.3. Players get it only through `artifacts\setup\ScarcityAndSteel-Setup.exe` (Calradia) and
 `artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe` (Middle-earth). The game runs are automated, since 1.8.0 with a
 co-op player too; most features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing
@@ -21,7 +21,7 @@ status".
 
 | Area | What it does | Settings | Spec |
 |---|---|---|---|
-| Recruitment | 5x recruit slots that refill over a year or more; no free troops for AI lords; tavern mercenaries 5x rarer; recruiting in others' fiefs needs the lord's goodwill or a fee; cheap recruits in your own fiefs; Allow/Deny for lords recruiting in your fiefs on the Clan screen's Fiefs page (1.7.6) | `recruit.*` | recruitment-economy.md |
+| Recruitment | 5x recruit slots that refill over a year or more; no free troops for AI lords; tavern mercenaries 5x rarer; recruiting in others' fiefs needs the lord's goodwill or a fee; cheap recruits in your own fiefs; Allow/Deny for lords recruiting in your fiefs on the Clan screen's Fiefs page (1.7.6); a village forced to give recruits gives them all again only after a year (1.10.0) | `recruit.*` | recruitment-economy.md |
 | Campaign AI, captivity | Vassals keep together in war, defend a front line, small parties stay out of enemy land, looters avoid settlements; lords keep running from a player's larger army (1.7.6); captive lords escape slower; ransoms x5 | `ai.*`, `captivity.*` | campaign-ai.md |
 | Armour | Armour values grow with quality (25 becomes 35, 57 becomes 87); thrown javelins wreck shields; auto-resolve counts armour | `armour.*` | armour-tactics.md |
 | Culture armies, tactics | Each AI clan follows one of its culture's two army templates; AI armies fight by a culture battle plan; spears first; veteran infantry keep together | `army.*`, `tactics.*` | armour-tactics.md |
@@ -53,6 +53,10 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
 - **Fitted to it:** recruits in castles too, with the same slow refill; TAOM's alliances of the War of the Ring, which can't
   make peace; 40 army templates and battle plans for its 30 peoples; the skill tree beside TAOM's careers; upgrades cost 4
   times as much instead of 7, because TAOM's better recruits already cost twice as much.
+- **Simpler there (1.10.0, ME18-ME21):** recruiting rights by one rule (the same realm, or a relation above 20 with the place's
+  lord or the realm's ruler; never at war; no fee or premium), players' fiefs closed to others until they allow realms,
+  clans or lords by name, no government, tavern mercenaries 4x rarer instead of 5x, and a conquered fief takes its new
+  people within the hour through TAOM's own conversion.
 - **TAOM itself is never changed, copied or passed on** (DECISIONS ME3). The setup downloads it from its makers' own server
   to the player's PC (ME12).
 
@@ -125,7 +129,7 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
   quits, and waits for the server to save and close. Since 1.9.0 it also compares every recruit in the world with the
   server's and buys some. `-Taom` runs any of this in Middle-earth.
 - **Offline checks:** `tools/dev/check-patches.ps1` applies all 100 Harmony patch classes and the RTS camera's 59
-  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 17 methods both Coop and the mod patch,
+  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 19 methods both Coop and the mod patch,
   confirms that no prefix of ours (RTS camera included) can skip Coop's patch, and runs the mod's code on Coop's own lists
   of players and objects.
 - **Settings system:** one catalogue (key, default, range, label, help) drives the settings window, `settings.ini`
@@ -150,7 +154,7 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
   or TAOM's files, never put TAOM's files into this repository or an exe, and copy none of its code or data: its makers
   forbid passing it on, and want to be asked before anybody changes it with AI (ME3). Coop's source may be read, never copied. Patches
   to the game's methods follow the rules that `check-coop.ps1` checks; patch nothing more in Coop's own code without the
-  user's go-ahead.
+  user's go-ahead (the latest one given: the forced recruits' count in Coop's `ApplyForceVolunteersOutcome`, CO45).
 - Never change the user's saves: test on copies (`autotest.ps1 -LoadSave NAME` copies and deletes them). Don't touch
   config files while Bannerlord runs; autotest lowers graphics and puts the user's settings back.
 - Clean up what builds, tests and sessions leave on the user's PCs (DECISIONS P11, ST19), but never saves or settings.

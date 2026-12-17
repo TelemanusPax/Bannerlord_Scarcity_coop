@@ -8,6 +8,11 @@ namespace ScarcityAndSteel.Core.Settings
         // rolls; before that days_per_recruit, 63): a saved days_per_slot line is ignored with a log warning.
         public const string RecruitRefillMinDays = "recruit.slow_refill.min_days";
         public const string RecruitRefillMaxDays = "recruit.slow_refill.max_days";
+        // Forced recruits come back over a year (DECISIONS RE46).
+        public const string RecruitForced = "recruit.forced.enabled";
+        public const string RecruitForcedRefillDays = "recruit.forced.refill_days";
+        // Middle-earth: a conquered fief changes culture at once (DECISIONS ME21).
+        public const string RecruitConquestAtOnce = "recruit.conquest.at_once";
         public const string RecruitSlots = "recruit.slots.enabled";
         public const string RecruitSlotsMult = "recruit.slots.mult";
         public const string RecruitNoSpawn = "recruit.no_spawn.enabled";
@@ -25,6 +30,8 @@ namespace ScarcityAndSteel.Core.Settings
         public const string RecruitRightsPartnerPolicy = "recruit.rights.partner_policy";
         public const string RecruitRightsPartnerRequests = "recruit.rights.partner_requests";
         public const string RecruitRightsAiRespects = "recruit.rights.ai_respects";
+        // Middle-earth's simpler rights (DECISIONS ME18): the relation above which lords let those outside their realm recruit.
+        public const string RecruitRightsRealmRelation = "recruit.rights.realm_relation";
         // Spec 1.7: the premium in other lords' fiefs (DECISIONS RE38, RE39).
         public const string RecruitRightsPremiumPercent = "recruit.rights.premium_percent";
         // Who else may recruit in a player's own fiefs (DECISIONS RE45).
@@ -46,6 +53,12 @@ namespace ScarcityAndSteel.Core.Settings
                 "An empty recruit slot of a notable refills no sooner than this many in-game days after it was emptied (84 = one in-game year). The game's own refill modifiers (such as the campaign's recruitment-rate option) still lengthen or shorten the wait in proportion.");
             Int(a, K.RecruitRefillMaxDays, 126, 1, 1000, "Latest refill (days)",
                 "An empty recruit slot refills no later than this many in-game days after it was emptied (126 = a year and a half). Below the earliest refill, the earliest refill is used.");
+            Bool(a, K.RecruitForced, true, "Forced recruits come back over a year",
+                "A village forced to give recruits (Take a hostile action, Force notables to give you volunteers) gives the game's full number again only when it hasn't given any for the days below; sooner it gives that share of them, rounded down: of 24, 2 after a week and 12 after half a year. In co-op too.");
+            Int(a, K.RecruitForcedRefillDays, 84, 1, 1000, "Days until forced recruits are back",
+                "How long a village needs after giving forced recruits before it can give its full number again (84 = one in-game year).");
+            Bool(a, K.RecruitConquestAtOnce, true, "Conquered fiefs change culture at once",
+                "Middle-earth: Tales from the Age of Men turns a conquered town or castle and its villages to the new owner's culture a day or two later (its setting Days To Convert). With this on, that happens within the hour after the fighting there ends, so orcs who take a town of Gondor recruit orcs there. This takes the place of Days To Convert; TAOM's other conditions stay (if you have it wait for stable loyalty, it still waits).");
             Bool(a, K.RecruitSlots, true, "More recruits per notable",
                 "Each notable in towns and villages offers several times vanilla's 6 recruit slots (the next setting); the recruitment screen shows them in a grid.");
             Int(a, K.RecruitSlotsMult, 5, 1, 10, "Recruit slots per vanilla slot",
@@ -78,7 +91,9 @@ namespace ScarcityAndSteel.Core.Settings
             Bool(a, K.RecruitRightsPartnerRequests, true, "Ask the other player for rights",
                 "Co-op: ask the other human player for recruiting rights at their town or village from its menu. They grant (here or at all their fiefs) or refuse in a pop-up, a fief menu or by typing !grant / !refuse in a direct chat; their answer replaces the setting above for you, and nobody waits: until they answer the setting above applies.");
             Bool(a, K.RecruitRightsAiRespects, true, "AI respects recruiting rights",
-                "AI lords only recruit where they hold rights, paying the recruiting premium and any fee as players do, and don't travel to settlements where they have none.");
+                "AI lords only recruit where they hold rights (in Calradia paying the recruiting premium and any fee as players do) and don't travel to settlements where they have none.");
+            Int(a, K.RecruitRightsRealmRelation, 20, -100, 100, "Relation needed outside the realm",
+                "Middle-earth: a lord lets the lords of his own realm recruit in his towns, castles and villages, and others only when their relation with him or with the realm's ruler is above this; a player's clan serving as mercenaries counts as others. No fee, no premium, for players and AI lords alike. A player's own fiefs are kept to their clan until they allow others (the Clan screen's Fiefs page).");
             Bool(a, K.RecruitLordAccess, true, "Allow or deny lords in your fiefs",
                 "A panel on the Clan screen's Fiefs page lets a clan's leader allow or deny everybody outside the clan recruiting in the clan's towns and villages, all at once or one by one (allowed until changed). Denied, lords of other clans get no volunteers there, and they and other clans' caravans hire nobody in the tavern; another player needs the leader's own answer (see the settings about rights). Off: the panel is hidden and nobody is denied; the choices stay in the save.");
             Bool(a, K.RecruitOwnFief, true, "Cheaper recruits in your own fiefs",

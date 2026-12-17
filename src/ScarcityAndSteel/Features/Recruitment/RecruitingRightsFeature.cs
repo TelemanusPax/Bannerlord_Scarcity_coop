@@ -257,9 +257,11 @@ namespace ScarcityAndSteel.Features.Recruitment
             var partnerAnswered = decision.Refusal == RightsRefusal.PartnerRefuses && owner != null && requester != null
                                   && Settings.On(K.RecruitRightsPartnerRequests)
                                   && PartnerRights.Lookup(owner, requester, settlement) == PartnerDecision.Refused;
+            var ruler = GameWorld.MiddleEarth ? (settlement?.MapFaction as Kingdom)?.Leader : null;
+            if (ruler == owner || ruler == requester) ruler = null;
             return RecruitingRights.RefusalMessage(decision.Refusal, owner?.Name?.ToString() ?? "", owner != null && owner.IsFemale,
                 settlement != null && settlement.IsVillage, relation, RightsService.CurrentRules(), requester?.Clan?.Tier ?? 0,
-                partnerAnswered);
+                partnerAnswered, ruler?.Name?.ToString(), ruler != null && requester != null ? ruler.GetRelation(requester) : 0);
         }
     }
 

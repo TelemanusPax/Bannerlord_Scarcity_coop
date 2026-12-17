@@ -86,6 +86,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.7.6: lords keep running from players (DECISIONS CA19, CO35), fiefs closed to other recruiters (RE45), victory XP in co-op (SK42), the server closes itself (CO36), memory (PF5), setup for a PC from scratch (ST15-ST18) | Unit tests (1,750). Outside the game: check-patches and check-coop PASS (all 81 mod patch classes apply; 16 methods shared with Coop, the new one is `Campaign.PartiesThink`). In game on 2026-12-15, on Coop servers (unlisted, nobody joined) with copies of the user's newest save: an army of 1,124 men sent at 56 lords caught 35 as the game and Coop do it and none with the mod. In a fresh single-player campaign the game alone let 12 of 36 lords be caught, the mod none of 36. Recruiting, through the game's own methods: lords of the same realm and of another one, and a caravan, recruited in the player's town and village while allowed and got nobody while denied, at all fiefs and at single ones; left to itself the campaign had 11 men recruited there in 2 days allowed and none in 2 days denied; requests from strangers were refused. Victory XP: the same for losses recorded as Coop does it for fought battles and as the game counts its own. The server's closing: it stayed while a player (simulated) was connected, called the countdown off when one came back, then saved through Coop and quit 32 s after the last one left; that save loaded on a new server with the same parties, garrisons and both players. The panel was pressed in a campaign with Coop loaded but no session: only on the Fiefs page, all fiefs and single ones, a castle's villages, gone with the page. Memory: after a campaign was left for the menu nothing of the mod led to it any more (1,540 static fields followed). Not tested: two real players, the buttons pressed in a player's co-op game. |
 | 1.8.0: Coop v0.1.9 (DECISIONS CO37), the automated co-op player (CO38), CO32 and TW14 repaired, the pickup guard in hideouts and halls (CO34) | Unit tests (1,750). Outside the game: check-patches and check-coop PASS on v0.1.8 and v0.1.9 (81 patch classes; 16 and 17 shared methods, none skippable by a prefix of ours). In game on 2026-12-15 on v0.1.9, on copies of the user's newest co-op save (made with 1.7.5 on v0.1.8): a server for 4 days with the recruiting, capture and victory checks; `-Join`: a player's game and the server agree on settings, clock, men, place and number of parties at five points over 2 days, a co-op battle of 1,006 soldiers is won with 0 errors, the besiegers stay free while the player waits inside a besieged castle, and Coop's menu names three prizes; `-Chase`: 36 of 56 lords caught as Coop does it, none with the mod; `-CloseServer` on a save of a v0.1.9 server, which loads with the same parties, men and garrisons; `-UiShots -Leaks` with Coop loaded: every window opens, the settings window lies above Coop's news card in the main menu, and nothing of the mod holds on to a campaign that was left. The `-Join` run was repeated with the released build. All passed with 0 errors. Going back: a campaign saved by 1.8.0 on v0.1.9 ran two days in 1.7.6 on v0.1.8, and 1.8.0's `-Join` run passes on v0.1.8 with a save of a v0.1.9 server. |
 | 1.9.0: Middle-earth beside TAOM v2.0.42.3 (DECISIONS ME1-ME17), the co-op repairs CO39-CO44 | Unit tests (1,965). Outside the game: check-patches 100 patch classes (81 applied; 19 skipped, all for TAOM or for the tests; 0 failed) and the RTS camera's 59; check-coop PASS (17 shared methods, none skippable). In game, mostly at Extra Fast Forward (`-Speed 8`): Middle-earth alone for 160 days (0 errors, the war balanced as with TAOM alone), TAOM alone for 100 days; hosted runs with the server and a player's game on one PC from the start, from day 160 and from closed saves (every join check passed after CO44); six battles between peoples with and without the mod (ME17); a hosted Calradia campaign for 10 days (every join check passed). The release exes: the scripted setup tests passed (Calradia 67 of 67 checks, Middle-earth 66 of 66), and on the development PC both setups' `--check` found Steam, Bannerlord v1.5.7, Coop v0.1.9 (91 files), TAOM v2.0.42.3 (4,544 files as its makers published them) and TAOM.CoopCompat in order. Two people playing together in Middle-earth: untested. |
+| 1.10.0: Middle-earth's simpler recruiting, allow lists, no government, conquests at once (DECISIONS ME18-ME21); forced recruits over a year in both worlds (RE46, CO45) | Unit tests (2,001). Outside the game: check-patches 103 patch classes (71 applied; 32 skipped, all for Coop, TAOM or the tests; 0 failed) and the RTS camera's 59; check-coop PASS (19 shared methods, none skippable). In game at Extra Fast Forward, Coop loaded: Middle-earth for 15 days (no recruit against the rule in 8,563; the two errors found were fixed) and again for 3 days (0 errors, a conquest converted within the hour with its recruits); Calradia for 3 days (0 errors, the recruiting checks as before, forced recruits 28, 3, 28). A hosted game and two people together: untested. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result. 1.7.6: the save a closing Coop server wrote was loaded on a new server and held the same campaign. Removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens the Governance window, the skill tree, the settings window, the control-group editor and the recruitment screen for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested, and so are the hotkeys pressed by hand. In the user's co-op game (as a client) on 2026-12-13 neither the Esc entry nor Ctrl+F10 opened the settings, and the logs did not say why; 1.7.2 logs it ("[settings-ui] ...") |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | SnsNet itself works in a session: the automated co-op player gets the war ledger from the server in 0.8 s and closes and opens its fiefs to other recruiters there (1.8.0). The rest is not tested ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -144,6 +145,16 @@ a feature runs and how it reaches both players holds there too. In addition:
   message Coop uses for those (`CoopRecruitSlots`).
 - **Memory.** Each copy of the game takes about 7 GB, and the server up to 8 GB while it saves. The host's PC runs both, so it
   should have 32 GB.
+- **Recruiting rights (1.10.0, DECISIONS ME18).** One rule for everybody, asked the same way on every machine as in Calradia;
+  the realms, clans and lords a player allows travel as SnsNet requests (`recruit.allow`, key `K|`, `C|` or `H|` and the id,
+  value `allow` or `deny`), taken only from the leader of the clan whose list it is, and are read back with the query of the
+  same name. Saved as `sns_recruit_allowed_v1`, in Middle-earth only.
+- **Conquests (1.10.0, DECISIONS ME21).** On the server, the hour after the fighting at a conquered town or castle is over,
+  this mod has TAOM convert it at once: it calls TAOM's own daily check, found by name, with TAOM's wait already passed. The
+  players' games get the new culture, notables and recruits as they get every conversion, from the server (Coop's sync of
+  what TAOM changes, and this mod's recruit slots; TAOM.CoopCompat sends nothing of its own for it); not yet seen in a hosted
+  game with this timing. Nothing is saved:
+  a fief conquered just before a save converts at TAOM's own time after loading.
 - **A game without TAOM is untouched:** the mod's Middle-earth parts only install themselves when TAOM is loaded.
 
 ## How to read the feature sections
@@ -182,6 +193,7 @@ Each feature has four items:
 | 1 Recruiting rights, premium, fee, clan tier | `recruit.rights.*` | every machine; UI local; AI and payments to lords on authority | same rule; gold via Coop | – | Medium |
 | 1 Rights between the two players | `recruit.rights.partner_*` | both clients and the Coop server | Coop's direct chat, server-stamped | `sns_partner_rights_v1` | High (fails safe) |
 | 1 Allow or deny lords in your fiefs (1.7.6) | `recruit.lord_access.enabled` | who may recruit: every machine asks the same rule; decided and stored on authority; buttons local | the owner's choice by SnsNet request, read back by query; the save | `sns_fief_recruiting_v1` | Medium |
+| 1 Forced recruits come back over a year (1.10.0) | `recruit.forced.*` | authority (the game's consequence in single-player, Coop's outcome on the server); the menu option on every machine | the server's days by SnsNet query; Coop gives the men | `sns_forced_recruits_v1` | Medium |
 | 1 Cheaper recruits in your own fiefs | `recruit.own_fief.*` | every machine (price) | same rule (ownership, clan, kingdom policies; Coop syncs policy changes) | – | Low |
 | 2 Campaign AI | `ai.cohesion.*`, `ai.frontline.*`, `ai.small_party.*` | authority | Coop's sync of vanilla AI actions | – | Low |
 | 2 Ransom ×5 | `captivity.ransom.*` | every machine | same model; gold via Coop | – | Low |
@@ -479,6 +491,28 @@ it.
 - **Co-op risk: Medium.** It needs Coop's chat like every request; without it a press says so in red and nothing changes.
   Denied places see hardly any visits by lords, the realm's own included, so its armies refill elsewhere. The buttons have
   not been used in a live co-op session yet.
+- **Middle-earth (1.10.0, DECISIONS ME18):** a human player's fiefs are closed until the player opens them, and the panel's
+  row *Lords, clans, realms* allows others by name; see "Middle-earth" above.
+
+### Forced recruits come back over a year (`recruit.forced.*`)
+
+New in 1.10.0 (DECISIONS RE46, CO45), in both worlds.
+
+- **Where it runs:** the count on the authority. In single-player a transpiler on the game's
+  `VillageHostileActionCampaignBehavior.village_force_volunteers_ended_successfully_on_consequence` passes the game's number
+  through it right after the game computes it, so the men given and the hearth lost follow the count. In co-op Coop does the
+  hostile action on the server instead (`VillageHostileActionInterface.ApplyForceVolunteersOutcome`), and a transpiler on that
+  method of Coop's own code does the same with Coop's number (the user's go-ahead: CO45). A postfix (last) on the menu
+  option's condition greys it out while the village has none to give and adds the count to its tooltip, on every machine.
+- **How state reaches both players:** the server keeps the day each village last gave; a player's game asks for a village's
+  day (SnsNet query `recruit.forced`, at most every 10 s per village) when its menu shows the option and refreshes the menu
+  when the answer changes it. The men themselves come through Coop as before; Coop's synced 10-day wait stays.
+- **Save safety:** key `sns_forced_recruits_v1`, format `v1;village|day;…`; days more than a year back are dropped daily.
+  Without the mod the string is ignored and villages give the game's full number again. If either transpiler doesn't find
+  its spot (another game or Coop version), that game gives the full number and the log says so; `check-coop.ps1` checks
+  Coop's method.
+- **Co-op risk: Medium.** A patch of Coop's own code; a player's menu may show the old count for a moment until the server's
+  answer arrives, but the server's count is the one given.
 
 ### Cheaper recruits in your own fiefs (`recruit.own_fief.*`)
 

@@ -107,7 +107,10 @@ namespace ScarcityAndSteel.Features.Recruitment
             PaidRelation = Settings.Int(K.RecruitRightsPaidRelation),
             FeePercent = Settings.Double(K.RecruitRightsFeePercent),
             Partner = RecruitingRights.PolicyFromSetting(Settings.Int(K.RecruitRightsPartnerPolicy)),
-            PartnerRequests = Settings.On(K.RecruitRightsPartnerRequests)
+            PartnerRequests = Settings.On(K.RecruitRightsPartnerRequests),
+            // Middle-earth's simpler rule (DECISIONS ME18); Calradia keeps the relation bands.
+            Simple = GameWorld.MiddleEarth,
+            RealmRelation = GameWorld.MiddleEarth ? Settings.Int(K.RecruitRightsRealmRelation) : RightsRules.Defaults.RealmRelation
         };
 
         /// <summary>True when rights apply to this requester at all (feature on; AI only if AI respects rights).</summary>
@@ -154,7 +157,26 @@ namespace ScarcityAndSteel.Features.Recruitment
                 Relation = owner != null && owner != requester ? owner.GetRelation(requester) : 0,
                 ClosedByOwner = FiefRecruiting.IsClosed(settlement)
             };
+            if (GameWorld.MiddleEarth)
+            {
+                var ruler = (settlementFaction as Kingdom)?.Leader;
+                request.RulerRelation = ruler != null && ruler != requester && ruler != owner ? ruler.GetRelation(requester) : (int?)null;
+                request.RequesterIsRealmMember = IsRealmMember(requester, settlementFaction, requesterIsPlayer);
+                request.AllowedByOwner = FiefRecruiting.Allows(ownerClan, requester);
+            }
+
             return RecruitingRights.Decide(request, CurrentRules());
+        }
+
+        /// <summary>
+        /// Middle-earth (DECISIONS ME18): the requester's clan serves the settlement's realm as a vassal or its ruler. The
+        /// user named mercenaries only for players: a player's clan in mercenary service doesn't count, an AI clan's does.
+        /// </summary>
+        public static bool IsRealmMember(Hero requester, IFaction settlementFaction, bool requesterIsPlayer)
+        {
+            var clan = requester?.Clan;
+            var sameRealm = clan != null && settlementFaction is Kingdom kingdom && clan.Kingdom == kingdom;
+            return RecruitingRights.IsRealmMember(sameRealm, clan != null && clan.IsUnderMercenaryService, requesterIsPlayer);
         }
 
         /// <summary>The settlement whose notables currently offer <paramref name="troop"/> to a hero standing there.</summary>
@@ -186,7 +208,8 @@ namespace ScarcityAndSteel.Features.Recruitment
             OwnFiefEnabled = Settings.On(K.RecruitOwnFief),
             OwnFiefPercent = Settings.Double(K.RecruitOwnFiefPricePercent),
             FreeByPolicy = Settings.On(K.RecruitOwnFiefFreeByPolicy),
-            PremiumPercent = Settings.Double(K.RecruitRightsPremiumPercent)
+            // Middle-earth's simpler rights have no premium (DECISIONS ME18).
+            PremiumPercent = GameWorld.MiddleEarth ? 0 : Settings.Double(K.RecruitRightsPremiumPercent)
         };
 
         /// <summary>The own-fief price or the rights terms (premium, fee) can change a price at all.</summary>

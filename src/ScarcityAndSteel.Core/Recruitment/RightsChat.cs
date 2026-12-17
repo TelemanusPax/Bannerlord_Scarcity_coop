@@ -280,6 +280,12 @@ namespace ScarcityAndSteel.Core.Recruitment
         /// <summary>What applies without the owner's answer at a fief they keep to their own clan, in words.</summary>
         public const string ClosedFiefText = "only the owner's own clan recruits there (the Fiefs page of their Clan screen)";
 
+        /// <summary>Middle-earth (DECISIONS ME18): a player's fief kept to their clan and to those they allow by name.</summary>
+        public const string ClosedFiefTextMiddleEarth = "only the owner's own clan and those they allow recruit there (the Fiefs page of their Clan screen)";
+
+        /// <summary>Middle-earth: what applies at an open fief while the owner hasn't answered.</summary>
+        public const string SimpleRuleText = "the usual rule applies (lords of the realm recruit, and others with a good relation)";
+
         /// <summary>What applies while the owner hasn't answered (the partner policy setting), in words.</summary>
         public static string FallbackText(PartnerPolicy policy)
         {

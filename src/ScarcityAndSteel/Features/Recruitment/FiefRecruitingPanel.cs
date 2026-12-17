@@ -177,8 +177,9 @@ namespace ScarcityAndSteel.Features.Recruitment
     internal sealed class FiefRecruitingVM : ViewModel
     {
         // The prefab's sizes: a row and its margin (72), and how many fit above the screen's bar; more of them scroll.
+        // Middle-earth's row of realms, clans and lords takes the room of one.
         private const float RowHeight = 72;
-        private const int RowsShown = 5;
+        private static int RowsShown => GameWorld.MiddleEarth ? 4 : 5;
 
         private string _titleText = "Recruiting by lords";
         private string _summaryText = string.Empty;
@@ -188,15 +189,27 @@ namespace ScarcityAndSteel.Features.Recruitment
         private float _rowsHeight;
         private HintViewModel _titleHint;
         private FiefRecruitingRowVM _allRow;
+        private RecruitAllowRowVM _allowRow;
+        private bool _hasAllowRow;
         private MBBindingList<FiefRecruitingRowVM> _rows;
 
         public FiefRecruitingVM()
         {
-            TitleHint = new HintViewModel(new TaleWorlds.Localization.TextObject("{=!}Allow: other clans recruit here as usual.\n"
-                + "Deny: only your own clan does. Lords of other clans, your realm's too, get no volunteers, and neither they nor other clans' caravans hire in the tavern.\n"
-                + "Another player still may where you have granted them recruiting rights.\n"
-                + "Fiefs you win later follow \"All my fiefs\"."));
+            TitleHint = new HintViewModel(new TaleWorlds.Localization.TextObject("{=!}" + (GameWorld.MiddleEarth
+                ? "Your fiefs are denied until you allow them.\n"
+                  + "Allow: the lords of the fief's realm (not its mercenaries) recruit here, and others whose relation with you or the realm's ruler is above "
+                  + Settings.Int(K.RecruitRightsRealmRelation) + ".\n"
+                  + "Deny: only your own clan does, and those you allow by name.\n"
+                  + "Lords, clans, realms: whom you allow by name in all your fiefs, open or denied, unless at war with them.\n"
+                  + "Another player still may where you have granted them recruiting rights.\n"
+                  + "Fiefs you win later follow \"All my fiefs\"."
+                : "Allow: other clans recruit here as usual.\n"
+                  + "Deny: only your own clan does. Lords of other clans, your realm's too, get no volunteers, and neither they nor other clans' caravans hire in the tavern.\n"
+                  + "Another player still may where you have granted them recruiting rights.\n"
+                  + "Fiefs you win later follow \"All my fiefs\".")));
             AllRow = new FiefRecruitingRowVM(FiefRecruitingTable.AllFiefs, "All my fiefs");
+            AllowRow = new RecruitAllowRowVM();
+            HasAllowRow = GameWorld.MiddleEarth;
             Rows = new MBBindingList<FiefRecruitingRowVM>();
         }
 
@@ -206,12 +219,15 @@ namespace ScarcityAndSteel.Features.Recruitment
             if (clan == null) return;
             var table = FiefRecruiting.Table;
             var canChange = clan.Leader == Hero.MainHero && SnsNet.Available;
-            SummaryText = canChange ? "Deny keeps the recruits there for your own clan."
-                : clan.Leader != Hero.MainHero ? "Only the leader of your clan can change this."
-                : "The host's game can't be reached from here (see the mod's log).";
+            SummaryText = !canChange
+                ? clan.Leader != Hero.MainHero ? "Only the leader of your clan can change this." : "The host's game can't be reached from here (see the mod's log)."
+                : GameWorld.MiddleEarth ? "Nobody else recruits in your fiefs until you allow them."
+                : "Deny keeps the recruits there for your own clan.";
 
+            var defaultClosed = FiefRecruiting.DefaultClosed(clan);
             var own = clan.Settlements.Where(PartnerRights.IsFief).Select(s => s.StringId);
-            AllRow.Update(clan, table.StateOf(clan.StringId, own), canChange);
+            AllRow.Update(clan, table.StateOf(clan.StringId, own, defaultClosed), canChange);
+            if (HasAllowRow) AllowRow.Update(clan, canChange);
 
             var places = PlacesOf(clan, fief);
             HasFief = places.Count > 0;
@@ -226,7 +242,7 @@ namespace ScarcityAndSteel.Features.Recruitment
 
             RowsHeight = RowHeight * Math.Min(Rows.Count, RowsShown);
             foreach (var row in Rows)
-                row.Update(clan, table.IsClosed(clan.StringId, row.SettlementId) ? FiefAccessState.Closed : FiefAccessState.Open, canChange);
+                row.Update(clan, table.IsClosed(clan.StringId, row.SettlementId, defaultClosed) ? FiefAccessState.Closed : FiefAccessState.Open, canChange);
         }
 
         /// <summary>Where recruits are offered in a town or castle: the place itself where it has any (a castle only in Middle-earth) and its villages.</summary>
@@ -244,6 +260,7 @@ namespace ScarcityAndSteel.Features.Recruitment
         {
             base.OnFinalize();
             AllRow?.OnFinalize();
+            AllowRow?.OnFinalize();
             foreach (var row in Rows) row.OnFinalize();
         }
 
@@ -346,6 +363,31 @@ namespace ScarcityAndSteel.Features.Recruitment
                 if (value == _allRow) return;
                 _allRow = value;
                 OnPropertyChangedWithValue(value, nameof(AllRow));
+            }
+        }
+
+        /// <summary>Middle-earth: the realms, clans and lords the clan allows in all its fiefs.</summary>
+        [DataSourceProperty]
+        public RecruitAllowRowVM AllowRow
+        {
+            get => _allowRow;
+            set
+            {
+                if (value == _allowRow) return;
+                _allowRow = value;
+                OnPropertyChangedWithValue(value, nameof(AllowRow));
+            }
+        }
+
+        [DataSourceProperty]
+        public bool HasAllowRow
+        {
+            get => _hasAllowRow;
+            set
+            {
+                if (value == _hasAllowRow) return;
+                _hasAllowRow = value;
+                OnPropertyChangedWithValue(value, nameof(HasAllowRow));
             }
         }
 

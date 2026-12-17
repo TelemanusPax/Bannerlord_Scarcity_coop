@@ -35,11 +35,15 @@ The rule (the user's): where a feature of this mod directly contradicts TAOM, TA
 | Bigger tournament bets | `towns.tournament_bets.*` | Its own, higher bets |
 | Knockdowns by a charging horse, and the weight that goes into them | `cav.knockdown.*`, `cav.weight.*` | Knockdowns by the weight of the beast and the strength of the race |
 | Spacing of mounted formations in the command system | `rts.command.*mounted_spacing` | Its own spacing of mixed formations |
+| Government: approval, unrest, rebellion, taxes, the noble tax, the Governance window (1.10.0, ME20) | `gov.*` | Its own loyalty, security and taxes, with the game's |
+| Recruiting rights by relation bands, with their fee, premium, clan tier and partner policy (1.10.0, ME18) | `recruit.rights.player_min_tier`, `.free_relation`, `.paid_relation`, `.fee_percent`, `.premium_percent`, `.partner_policy` | Nothing of its own: this mod's simpler rule for Middle-earth (below) |
 
-Three settings have another default: AI lords defend villages as TAOM wants it (`ai.frontline.defend_village_mult` 1,
-because TAOM's lords prefer defending already) and forgive a far campaign for longer (`ai.goals.overextension_days` 3), and
+Four settings have another default: AI lords defend villages as TAOM wants it (`ai.frontline.defend_village_mult` 1,
+because TAOM's lords prefer defending already) and forgive a far campaign for longer (`ai.goals.overextension_days` 3),
 upgrades cost 4 times the game's price instead of 7 (`economy.upgrade.mult`, because TAOM's better recruits cost twice as
-much already).
+much already), and tavern mercenaries are four times rarer than in the game instead of five (`recruit.mercenaries.rarity` 4,
+1.10.0, ME19: the user asked for a few more, still fewer than in the game). Two settings exist only in Middle-earth:
+`recruit.rights.realm_relation` and `recruit.conquest.at_once`.
 
 ## What works differently because of TAOM
 
@@ -52,6 +56,38 @@ campaign's start (`CampaignOpening`), because TAOM raises the armies of its adde
 who would desert to the other side stop a buyer in our added slots as in TAOM's. When a conquered fief takes on its new lords'
 people, it keeps as many recruits as it had, now of that people. Castles show in the recruiting rights, in the fiefs panel
 and in the menus.
+
+**Recruiting rights (1.10.0, ME18).** One rule for players and AI lords alike, without fee, premium or clan tier: in a town,
+castle or village of another clan a lord recruits when his clan serves its realm, as vassal or ruler, or when his relation
+with the place's lord or with the realm's ruler is above 20 (`recruit.rights.realm_relation`); never at war. A player's clan
+serving as mercenaries doesn't count as the realm's (the user: "not a mercenary"); an AI clan's does, as the user named
+mercenaries only for players. A human player's fiefs are kept to their clan until they allow others: *Allow* on the Clan
+screen's Fiefs page opens a fief to the rule, and the row *Lords, clans, realms* there allows a lord, a clan or a whole realm
+by name in all of the player's fiefs (`RecruitAllowTable`, `RecruitAllowUi`); then he recruits there whatever his relation.
+The other player's answer, asked in the game, still comes first. Tavern mercenaries are open to every lord but in a closed fief,
+as in Calradia. The in-game test (`autotest.ps1 -Taom -Recruit`) checks each case through the game's own recruiting and then
+every recruit lords take in the days that follow.
+
+**Conquests (1.10.0, ME21).** TAOM turns a conquered town or castle and its villages to the new owner clan's culture at its
+first daily check a day or more after the conquest (its setting *Days To Convert*, 1 by default): the old people's notables
+make way for new ones, garrison and militia are swapped, and the recruit slots are emptied, which this mod fills again with
+as many recruits of the new people (ME6). With `recruit.conquest.at_once` this happens within the hour after the fighting at
+the place ends: the hour after, `ConquestCultureFeature` calls TAOM's own daily check (`ICultureConversionService.RunDailyChecks`,
+found by name) with the wait already passed (the wait read where TAOM keeps it, its service's settings:
+`ICultureConversionSettingsProvider.RequiredHoldDays`), so all of TAOM's rules still apply, and other conversions then waiting land as
+well. Orcs who take a town of Gondor recruit orcs there the same hour. TAOM's option to wait for stable loyalty (off by
+default) still holds a conversion back until the town's loyalty reaches 50.
+
+What TAOM does about the two sides (its `alignment.json`: Free, Evil, Neutral), and this mod leaves to it:
+
+- a realm of one side gets no recruits from a notable of the other side's people (its volunteer model answers "none");
+- troops of the other side can't be taken from recruit slots, taverns, prisoners or garrisons, and half of those in a party
+  desert it each day;
+- what it leaves open: peoples of neither side (Neutral) recruit anywhere and anyone recruits them, parties without a kingdom
+  aren't checked, a kingdom a player founds counts as of neither side, and caravans and other parties keep what they have.
+
+A mixed party of both sides is therefore rare: it takes a Neutral realm, a player's own kingdom or a party without a kingdom.
+This mod adds no rule of its own there, so as not to work against TAOM's.
 
 **Wars (ME7).** In the War of the Ring some wars can't end in peace. The host's war ledger names them (`WarRecord.Endless`),
 and a co-op player's game follows it: no peace is offered, votes for one change nothing, and their weariness doesn't hold a

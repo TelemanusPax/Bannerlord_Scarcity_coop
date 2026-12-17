@@ -16,16 +16,24 @@ namespace ScarcityAndSteel.Tests.Settings
 
         private static IEnumerable<SettingDef> Replaced => SettingsCatalog.All.Where(d => !World.Uses(d.Key));
 
+        /// <summary>The settings only Middle-earth has (DECISIONS ME18, ME21).</summary>
+        private static bool OnlyInMiddleEarth(string key)
+            => key == "recruit.rights.realm_relation" || key.StartsWith("recruit.conquest.", StringComparison.Ordinal);
+
         [Fact]
-        public void Calradia_is_the_catalogue_as_it_is()
+        public void Calradia_is_the_catalogue_as_it_is_without_what_only_Middle_earth_has()
         {
-            Assert.Empty(Edition.Calradia.Replaced);
             Assert.Empty(Edition.Calradia.Defaults);
             foreach (var def in SettingsCatalog.All)
             {
-                Assert.True(Edition.Calradia.Uses(def.Key));
-                Assert.Equal(def.Default, Edition.Calradia.DefaultOf(def));
+                Assert.Equal(!OnlyInMiddleEarth(def.Key), Edition.Calradia.Uses(def.Key));
+                if (OnlyInMiddleEarth(def.Key)) Assert.True(World.Uses(def.Key), def.Key);
+                if (def.Kind != SettingKind.Bool || !OnlyInMiddleEarth(def.Key)) Assert.Equal(def.Default, Edition.Calradia.DefaultOf(def));
             }
+
+            string file = SettingsValues.Defaults().Serialize(true);
+            Assert.DoesNotContain("recruit.rights.realm_relation", file);
+            Assert.DoesNotContain("recruit.conquest.", file);
         }
 
         [Fact]
@@ -50,9 +58,39 @@ namespace ScarcityAndSteel.Tests.Settings
         [Fact]
         public void The_shortage_of_recruits_is_the_same_in_Middle_earth()
         {
-            foreach (var def in SettingsCatalog.All.Where(d => d.Key.StartsWith("recruit.", StringComparison.Ordinal))) Assert.True(World.Uses(def.Key), def.Key);
-            Assert.True(SettingsValues.Defaults(World).GetBool("recruit.slow_refill.enabled"));
-            Assert.True(SettingsValues.Defaults(World).GetBool("recruit.no_spawn.enabled"));
+            // Only the rights' relation bands, fee, premium, clan tier and partner policy give way to the simpler rule (ME18).
+            var simpler = new[]
+            {
+                "recruit.rights.player_min_tier", "recruit.rights.free_relation", "recruit.rights.paid_relation",
+                "recruit.rights.fee_percent", "recruit.rights.premium_percent", "recruit.rights.partner_policy"
+            };
+            foreach (var def in SettingsCatalog.All.Where(d => d.Key.StartsWith("recruit.", StringComparison.Ordinal)))
+                Assert.Equal(!simpler.Contains(def.Key), World.Uses(def.Key));
+            var defaults = SettingsValues.Defaults(World);
+            Assert.True(defaults.GetBool("recruit.slow_refill.enabled"));
+            Assert.True(defaults.GetBool("recruit.no_spawn.enabled"));
+            Assert.True(defaults.GetBool("recruit.rights.enabled"));
+            Assert.True(defaults.GetBool("recruit.lord_access.enabled"));
+            Assert.True(defaults.GetBool("recruit.forced.enabled"));
+            Assert.Equal(20, defaults.GetInt("recruit.rights.realm_relation"));
+        }
+
+        [Fact]
+        public void Taverns_have_mercenaries_a_little_more_often_and_there_is_no_government_in_Middle_earth()
+        {
+            Assert.Equal(5, SettingsValues.Defaults().Get("recruit.mercenaries.rarity"));
+            Assert.Equal(4, SettingsValues.Defaults(World).Get("recruit.mercenaries.rarity"));
+            Assert.True(SettingsValues.Defaults(World).Get("recruit.mercenaries.rarity") > 1); // still rarer than the game's every day
+            var gov = SettingsCatalog.All.Where(d => d.Key.StartsWith("gov.", StringComparison.Ordinal)).ToList();
+            Assert.NotEmpty(gov);
+            foreach (var def in gov)
+            {
+                Assert.False(World.Uses(def.Key), def.Key);
+                Assert.True(Edition.Calradia.Uses(def.Key), def.Key);
+            }
+
+            Assert.False(SettingsValues.Defaults(World).GetBool("gov.window.enabled"));
+            Assert.True(SettingsValues.Defaults().GetBool("gov.window.enabled"));
         }
 
         [Fact]
