@@ -11,9 +11,11 @@ bundled).
 **Two worlds, two setups (since 1.9.0):** the same mod plays in Calradia and, beside *Tales from the Age of Men* (TAOM, the
 overhaul by Haterade and Team TAOM), in Middle-earth. Each world has its own setup exe; see "Middle-earth" below.
 
-**Status (2026-12-15):** version **1.8.0**, mod build ea2fe0aa, with Coop v0.1.9. Players get it only through
-`artifacts\setup\ScarcityAndSteel-Setup.exe`. The game runs are automated, since 1.8.0 with a co-op player too; most
-features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing status".
+**Status (2026-12-17):** version **1.9.0**, mod build e8ee691b, with Coop v0.1.9, in Calradia and in Middle-earth beside
+Tales from the Age of Men v2.0.42.3. Players get it only through `artifacts\setup\ScarcityAndSteel-Setup.exe` (Calradia) and
+`artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe` (Middle-earth). The game runs are automated, since 1.8.0 with a
+co-op player too; most features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing
+status".
 
 ## Features
 

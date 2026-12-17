@@ -2,7 +2,7 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
-## Version 1.9.0: Middle-earth, the second setup (in progress, branch `middle-earth`, since 2026-12-16)
+## Version 1.9.0: Middle-earth, the second setup (2026-12-17, mod build e8ee691b)
 
 The user: "create a second executable, this time it combines The Latest Version of Bannerlord, The Latest Version of the Coop
 mod, Scarcity and Steel, and Tales of the Age of Men", with nearly every feature carried over, "most importantly the
@@ -13,8 +13,7 @@ docs/features/middle-earth.md; the decisions are ME1 to ME16, and CO39 to CO44 f
 
 - **Done:** one mod for both worlds, two setups from the same sources; every setting decided (keep, fit or give way); recruits
   in castles, wars without end, AI strength, food, loyalty, escapes, skill tree beside careers, battles, 40 armies for 30
-  peoples; the setup downloads TAOM from its makers' server. Both scripted setup tests passed (67 and 66 checks, before
-  CO39), and 1,965 unit tests pass.
+  peoples; the setup downloads TAOM from its makers' server. 1,965 unit tests pass.
 - **Tested at Extra Fast Forward (the user: "test on extra fast forward"):** Middle-earth alone for 160 days (31 minutes, 0
   errors, the war stays balanced, as with TAOM alone); hosted games with the server and a player's game on this PC, from
   the start and from day 160, at fast-forward and at Extra Fast Forward, worlds compared every day.
@@ -33,8 +32,17 @@ docs/features/middle-earth.md; the decisions are ME1 to ME16, and CO39 to CO44 f
   on and stood in that meeting. The test now has the AI leave the player's party alone in its days, as single-player runs
   always did (bandits attacking it every few seconds, each a battle for which Coop stops the time, stood the campaign still
   in a first try). The story-page feature now says in the log what holds a page that waits longer than a minute.
-- **Left:** a hosted Calradia run, the real setup's `--check`, a hand test when the PC is free, the remaining documents, both
-  exes, merge into `main`, push, clean-up.
+- **Hosted Calradia, 10 days from a fresh campaign:** both games passed every check (0 errors, the world the same at all
+  11 comparisons, 3,907 recruits the same, three bought).
+- **Release:** both exes in `artifacts\setup`, version 1.9.0, mod build e8ee691b in both. Scripted setup tests: Calradia 67
+  of 67, Middle-earth 66 of 66. The real setups' `--check` on this PC: Steam, Bannerlord v1.5.7 (build 26566465), Coop
+  v0.1.9, TAOM v2.0.42.3 (its makers' build 2026-12-15-232246, still the newest) and TAOM.CoopCompat v2.0.42.3 all OK; to
+  do on the first real run: keep the shader cache, replace the test copy of the mod. Source Link is off now (ST21): the
+  build id had followed every commit since the repository got its GitHub remote.
+- **Saves:** 1.9.0 adds no save data and writes Calradia's war ledger as before, so saves of 1.8.0 and 1.7.x load (by the
+  code; not tried in the game).
+- **Not done:** a hand test of the setups and of a hosted game by mouse (the PC was in use the whole time); two people
+  together in Middle-earth.
 
 ## The source is on GitHub; work moves to a new PC (2026-12-15, mod and setup unchanged: 1.8.0.1, build ea2fe0aa)
 

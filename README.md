@@ -209,7 +209,7 @@ kept apart from Calradia's (`settings-middle-earth.ini`); change them in the sam
 | **Vassals keep together, the front line, small parties, lords who keep running, claimed towns as war goals** | The same. Lords weigh an enemy by strength instead of heads, because 80 elves are worth 200 men. |
 | **Looters keep away from settlements** | The same. TAOM's spider broods and troll bands stay in their own haunts. |
 | **Ransoms and slower escapes** | The same, also for TAOM's second chance to escape. |
-| **Expensive armour, heavy throwables** | The same. A troll's skin is left as TAOM has it, and the bites of wargs and spiders hurt as TAOM means them to. |
+| **Expensive armour, heavy throwables** | The same, at full strength: in six test battles between peoples the winners were the same as with TAOM alone, and the well-armoured side lost a third to half fewer men (DECISIONS ME17). A troll's skin is left as TAOM has it, and the bites of wargs and spiders hurt as TAOM means them to. |
 | **Army templates and battle plans** | New ones: 40 templates for 30 peoples, from the Host of Minas Tirith to the Corsairs of Umbar, each with a battle plan. |
 | **Battle-ready troops, spears first, veterans keep together** | The same. |
 | **Cavalry AI, Follow Me, stronger charges, vulnerable horses, horse crashes** | The same for horses, camels and mules. Wargs, rams, elk and elephants keep TAOM's health and damage. |
