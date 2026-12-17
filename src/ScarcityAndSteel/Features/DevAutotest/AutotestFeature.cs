@@ -49,7 +49,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>Extra real minutes the whole run may take for each requested battle.</summary>
         private const double MinutesPerBattle = 12;
 
-        private static readonly bool IsActive = HasFlag("/sns_autotest");
+        internal static readonly bool IsActive = HasFlag("/sns_autotest");
         private static readonly int TargetDays = ReadIntArg("/sns_autotest_days:", 30);
         private static readonly int TargetBattles = ReadIntArg("/sns_autotest_battles:", 0);
         private static readonly int TargetSieges = ReadIntArg("/sns_autotest_sieges:", 0);
@@ -156,6 +156,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 AutotestChase.Tick();
                 AutotestServerClose.Tick();
+                AutotestServerMenu.Tick(dt);
             }
 
             _cooldown -= dt;
@@ -386,6 +387,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.DaysFromNow(TargetDays + 60));
                     WatchFiefOwners();
                     LogSnapshot("start");
+                    if (NetworkRole.IsCoopServer) Log.Info("[autotest] " + AutotestServerMenu.Standing());
                     AutotestRealms.LogTable();
                     AutotestWorld.Report();
                     AutotestRetiredAmmo.CheckAtStart();

@@ -667,6 +667,9 @@ troop are for battles only; town, village and arena missions are shared with the
 - **Extra Fast Forward in co-op** (1.9.0, Middle-earth only): TAOM's fourth time button, ▶▶▶, is there in co-op too. Either
   player can press it, and the campaign runs at up to twice the speed of fast-forward for both, as fast as the host's PC
   manages; ▶▶ goes back (DECISIONS CO42).
+- **No frozen world** (1.9.0): a campaign begun in single-player and saved in a town could stand still from its second hosted
+  session on: the clock ran, but no army, lord or caravan moved, because the town's menu had opened in the server, where nobody
+  sees it. That can't happen any more, and a campaign saved in that state recovers when you host it (DECISIONS CO43).
 <!-- FEATURES:END -->
 
 ## Settings
