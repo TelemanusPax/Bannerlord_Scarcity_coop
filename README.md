@@ -670,6 +670,9 @@ troop are for battles only; town, village and arena missions are shared with the
 - **No frozen world** (1.9.0): a campaign begun in single-player and saved in a town could stand still from its second hosted
   session on: the clock ran, but no army, lord or caravan moved, because the town's menu had opened in the server, where nobody
   sees it. That can't happen any more, and a campaign saved in that state recovers when you host it (DECISIONS CO43).
+- **The server ignores your controller** (1.9.0): the server's window runs behind yours, and a game controller still reached it,
+  so a button press in your own game could also click on the server's map and stop or start time for both of you. Behind
+  other windows it now takes no input at all; brought to the front, it works as before (DECISIONS CO44).
 <!-- FEATURES:END -->
 
 ## Settings

@@ -15,7 +15,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// <summary>
     /// No menu may stay open in Coop's server (DECISIONS CO43). Nobody plays there, so nobody would ever leave it, and behind
     /// an open menu the game lets the calendar run while no party thinks, fights or arrives. The run names each menu that
-    /// opens in the server, with what opened it and how the server's own party stands, and fails when one stays.
+    /// opens in the server, with what opened it and how the server's own party stands, and fails when one stays. It also names
+    /// what in the server itself changes the speed of time, which Coop then applies for everybody.
     /// </summary>
     internal static class AutotestServerMenu
     {
@@ -25,6 +26,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static float _open;
         private static bool _told;
         private static int _logged;
+        private static int _speeds;
 
         public static void Tick(float dt)
         {
@@ -78,11 +80,35 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 if (!NetworkRole.IsCoopServer || _logged >= LogAtMost) return;
                 _logged++;
-                var way = string.Join(" < ", new StackTrace(2, false).GetFrames()?.Take(16)
-                    .Select(frame => frame.GetMethod()).Where(method => method != null)
-                    .Select(method => method.DeclaringType?.Name + "." + method.Name) ?? Array.Empty<string>());
-                Log.Info("[autotest] a menu opens in the server: " + (__instance.GameMenuId ?? "without a name") + ", from " + way + ". " + Standing());
+                Log.Info("[autotest] a menu opens in the server: " + (__instance.GameMenuId ?? "without a name") + ", from " + Way() + ". " + Standing());
             }
+        }
+
+        private static string Way() => string.Join(" < ", new StackTrace(3, false).GetFrames()?.Take(16)
+            .Select(frame => frame.GetMethod()).Where(method => method != null)
+            .Select(method => method.DeclaringType?.Name + "." + method.Name) ?? Array.Empty<string>());
+
+        private static void Speed(string what)
+        {
+            if (!NetworkRole.IsCoopServer || _speeds >= LogAtMost * 5) return;
+            _speeds++;
+            Log.Info("[autotest] the server itself sets the time: " + what + " (now " + Campaign.Current?.TimeControlMode + "), from " + Way() + ".");
+        }
+
+        [HarmonyPatch(typeof(Campaign), nameof(Campaign.TimeControlMode), MethodType.Setter)]
+        private static class ModePatch
+        {
+            private static bool Prepare() => AutotestFeature.IsActive;
+
+            private static void Prefix(CampaignTimeControlMode value) => Speed(value.ToString());
+        }
+
+        [HarmonyPatch(typeof(Campaign), nameof(Campaign.SetTimeSpeed))]
+        private static class SpeedPatch
+        {
+            private static bool Prepare() => AutotestFeature.IsActive;
+
+            private static void Prefix(int speed) => Speed("speed " + speed);
         }
     }
 }

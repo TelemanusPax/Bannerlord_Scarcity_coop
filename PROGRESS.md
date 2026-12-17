@@ -9,15 +9,24 @@ mod, Scarcity and Steel, and Tales of the Age of Men", with nearly every feature
 recruits shortage", TAOM's version wherever the two contradict each other, and a README that lists what came along.
 
 Bannerlord is installed on this PC again since 2026-12-16, with TAOM v2.0.42.3. The page for all of it is
-docs/features/middle-earth.md; the decisions are ME1 to ME13.
+docs/features/middle-earth.md; the decisions are ME1 to ME16, and CO39 to CO44 for what hosted games showed.
 
 - **Done:** one mod for both worlds, two setups from the same sources; every setting decided (keep, fit or give way); recruits
   in castles, wars without end, AI strength, food, loyalty, escapes, skill tree beside careers, battles, 40 armies for 30
-  peoples; the setup downloads TAOM from its makers' server. Both scripted setup tests pass (67 and 49 checks), and 1,894
-  unit tests.
-- **Being tested:** campaign days with armies and recruits compared to TAOM alone, a hosted game with two copies of the
-  game, the War of the Ring after day 44, sieges, big battles, memory.
-- **Left:** the README's chapter (draft in the session's scratch folder), both exes, merge into `main`, push.
+  peoples; the setup downloads TAOM from its makers' server. Both scripted setup tests passed (67 and 66 checks, before
+  CO39), and 1,965 unit tests pass.
+- **Tested at Extra Fast Forward (the user: "test on extra fast forward"):** Middle-earth alone for 160 days (31 minutes, 0
+  errors, the war stays balanced, as with TAOM alone); hosted games with the server and a player's game on this PC, from
+  the start and from day 160, at fast-forward and at Extra Fast Forward, worlds compared every day.
+- **Found and fixed in hosted games, Calradia too:** battles of a single-player save never ended for players (CO39); a
+  player's fast-forward ran and stopped by turns (CO40); the server's map drew every party's name, half its time (CO41);
+  TAOM's Extra Fast Forward button in co-op (CO42); a campaign hosted again could stand still behind a town's menu in the
+  server (CO43); a game controller reached the server's window behind the others and changed the time for both (CO44).
+- **Tests themselves:** their games ignore input while behind other windows and step back when they come to the front
+  (the user may use the PC meanwhile); a player's game joins again when Coop drops the join; pop-ups are logged.
+- **Left:** a hosted run without failures after CO44, a longer hosted run from the start at Extra Fast Forward, battles
+  between peoples, `check-patches`/`check-coop`, the real setup's `--check`, a hand test when the PC is free, the remaining
+  documents, both exes, merge into `main`, push, clean-up.
 
 ## The source is on GitHub; work moves to a new PC (2026-12-15, mod and setup unchanged: 1.8.0.1, build ea2fe0aa)
 

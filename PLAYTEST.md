@@ -160,6 +160,12 @@ chapter [Middle-earth](README.md#middle-earth-with-tales-from-the-age-of-men) sa
   your settings changes.
 - [ ] **S3** Open the Clan screen's Fiefs page with a town that has many villages. **Expect:** the list of places where lords may
   recruit can be scrolled.
+- [ ] **S1** Host your campaign again on the next evening. **Expect:** armies, lords and caravans move from the first minute. Before
+  1.9.0 a campaign whose single-player character had been saved in a town could stand still for the whole session (DECISIONS
+  CO43).
+- [ ] **S2** Only if the host has a game controller plugged in: play a while with fast-forward running, then press a few
+  controller buttons in your own game and in another program. **Expect:** time keeps the speed one of you chose. Before 1.9.0
+  each press also reached the server's window and could pause the campaign for both (DECISIONS CO44).
 
 ### Middle-earth: the first evening
 
@@ -179,6 +185,8 @@ Let setup do its part some hours before you play: it downloads 26 GB.
   the same date and the same parties.
 - [ ] **S1** Fight a first battle together. **Expect:** it can take a minute or more to load while the game builds the shaders of those
   troops; TAOM shows a notice. The next battle against the same people loads normally.
+- [ ] **S1** One of you presses ▶▶▶ on the map bar, TAOM's *Extra Fast Forward*. **Expect:** it lights up in both games and the days
+  pass about a third faster than with ▶▶, which goes back to the ordinary speed.
 - [ ] **S1** Look at the recruits in a town, a village and a castle together. **Expect:** both of you see the same men. After one
   has bought some, their places are empty for the other too, and they stay empty for a year or more. Another realm's castle
   lets you in through its guard, who may ask a small clan for money.

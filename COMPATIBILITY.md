@@ -232,6 +232,7 @@ Each feature has four items:
 | Co-op: no names over parties on the server's map (1.9.0) | `coop.server_map.no_party_names` | Coop's server, once after its map has opened | nothing to share | – | Low |
 | Co-op: Extra Fast Forward (1.9.0, Middle-earth) | none | a press on a player's map bar; applied on Coop's server | SnsNet (`time.speed`): the press, and the server's speed every 5 s of fast-forward | – | Low |
 | Co-op: no menu in the server (1.9.0) | none | Coop's server only: its own party at rest, menus closed | – | – | Low |
+| Co-op: the server's window takes input only in front (1.9.0) | `coop.server_input.enabled` | Coop's server only: five times a second, whether its window is in front | – | – | Low |
 | Co-op: sieges together (1.6.0) | `coop.siege.*` | the break-in menu on players' games; the besieger hold on Coop's server | Coop's own break-in, battle join, siege mission and assault start | – | High (relies on Coop's private code; not tried with two players) |
 | 15 RTS camera and command system (1.7.4) | `rts.camera.*`, `rts.command.*` | local UI and mission, on a machine with a player; only agents this machine runs | nothing sent: each player commands their own troops, which Coop's battle sync carries | `settings.ini` (personal) | Medium |
 | Battle performance log (1.7.4) | `general.perf_log`, `general.perf_profile` | every machine, in battles | not shared (each machine's own log) | – | Low |
@@ -1487,6 +1488,18 @@ New in 1.9.0 (see [coop](docs/features/coop.md), DECISIONS CO43).
 - **Save safety:** it repairs campaigns that were saved in this state. Nothing new is saved.
 - **Co-op risk: Low.** No patch. Coop itself drops a menu stored in a save and keeps the captivity menu shut in the server, for the
   same reason.
+
+## Co-op: the server's window takes input only in front
+
+New in 1.9.0 (see [coop](docs/features/coop.md), DECISIONS CO44).
+
+- **Where it runs:** in Coop's server alone, five times a second between two frames. While its window is behind other windows it
+  gets the game's empty input, by the game's own switch for an on-screen keyboard; in front it takes input as before. Before, a game
+  controller reached it there, and a button press in the host's own game also clicked on the server's map and changed the time.
+- **How state reaches both players:** it doesn't have to. Coop's chat and player list in the server's window can't be opened while
+  it is behind others, which nobody does.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** No patch. Off (`coop.server_input.enabled`), the server takes input always, as Coop has it.
 
 ## 15. RTS camera and command system (`rts.camera.*`, `rts.command.*`)
 

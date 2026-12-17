@@ -211,7 +211,12 @@ day soak; the days are counted after them.
   world (`AutotestSync`): fiefs, wars, clans, captive lords and battles must be the same, and a line lists the numbers
   (parties, men, recruits, food, ...) and both games' memory. The server must then save and close by itself (CO36). Both
   logs are in the report. On a Coop server every run also fails when a game menu stays open in the server for three seconds
-  (`AutotestServerMenu`, CO43), and names each menu that opens there and what opened it. With `-Vanilla` as well, both games run without the mod's features and only the days pass, which
+  (`AutotestServerMenu`, CO43), and names each menu that opens there and what opened it, and what in the server changes the
+  speed of time. Coop can end a join before the campaign arrives (it says why only in a pop-up): the player's game then
+  joins again, up to three times. Every test game writes each pop-up into its log (`AutotestPopups`), and, like Coop's
+  server (CO44), takes no keys, clicks or controller buttons while its window is behind others, so somebody using the PC
+  meanwhile can't play it by accident. Whenever a test game's window comes to the front by itself, the script puts it back
+  behind the others. With `-Vanilla` as well, both games run without the mod's features and only the days pass, which
   shows the pace of a hosted campaign without them.
   It needs about 12 GB of memory and 8 minutes (with TAOM about 18 GB; add `-Taom -Patience 5`). What it can't do is play
   two people: there is one player, so nothing that needs a second person's game (battle lag, both in one battle, duels,

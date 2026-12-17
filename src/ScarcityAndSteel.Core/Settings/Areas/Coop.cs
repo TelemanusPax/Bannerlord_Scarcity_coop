@@ -2,7 +2,7 @@ namespace ScarcityAndSteel.Core.Settings
 {
     // Owner: co-op march package (docs/features/coop.md, decisions CO11-CO19), co-op sieges (CO31-CO32), the reserve
     // repair (CO33), the pickup guard (CO34), parties near players reacting in time (CO35), the server that closes after
-    // the host (CO36) and the server's plain map (CO41).
+    // the host (CO36), the server's plain map (CO41) and its window that ignores input from behind (CO44).
     // Co-op uses the host's settings.
     public static partial class K
     {
@@ -20,6 +20,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CoopServerClose = "coop.server_close.enabled";
         public const string CoopServerCloseWait = "coop.server_close.wait_minutes";
         public const string CoopServerMap = "coop.server_map.no_party_names";
+        public const string CoopServerInput = "coop.server_input.enabled";
     }
 
     public static partial class SettingsCatalog
@@ -93,6 +94,11 @@ namespace ScarcityAndSteel.Core.Settings
                 "half of the server's time: in a hosted Middle-earth a day at fast-forward took 50 to 58 seconds, and without the names " +
                 "it takes 26. With this on the server's own map shows no names over parties. Yours and your friend's games show " +
                 "them as always. Switched off, the names are back the next time you host.");
+            Bool(a, K.CoopServerInput, true, "Host: the server's window takes input only in front",
+                "Co-op only, on the host's PC. Coop keeps the server running while its window is behind others, and the game then " +
+                "still read the game controller: each press of a gamepad button, in your own game or in any other program, reached " +
+                "the server's map too, and one that stops or starts the time there did so for both of you. With this on the server's " +
+                "window takes keyboard, mouse and controller only while it is in front. Off, it takes them always, as Coop has it.");
         }
     }
 }

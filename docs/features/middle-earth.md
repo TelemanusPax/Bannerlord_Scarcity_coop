@@ -163,7 +163,9 @@ games on it, a day takes:
 | Hosted, before CO40 and CO41 | 50 to 58 s, with stops | – |
 
 In the hosted runs the player's map ran evenly and both games had the same world after every day: fiefs, wars, clans, captive lords and
-battles.
+battles. Two faults showed up only when a test hosted a save that a server had made: the campaign could stand still behind a town's
+menu that opened in the server (CO43), and a game controller in use on the same PC changed the time from the server's window, which
+runs behind the others (CO44). Both are repaired, in Calradia as well.
 
 **Known limits.**
 

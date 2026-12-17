@@ -87,6 +87,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static Step _step = Step.Joining;
         private static DateTime _since;
         private static bool _asked;
+        private static bool _listening;
         private static double? _gap;
         private static int _slowed;
         private static string _answer;
@@ -109,9 +110,33 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         internal static double Seconds => (DateTime.UtcNow - _since).TotalSeconds;
 
+        /// <summary>How often the player's game may start joining: Coop can end a join before the campaign arrives.</summary>
+        internal const int MostAttempts = 3;
+
+        /// <summary>How often the player's game started joining.</summary>
+        internal static int Attempts { get; private set; }
+
+        /// <summary>
+        /// Whether Coop has ended the session that <see cref="Start"/> began: it then holds no session at all. Coop does so when
+        /// a join fails before the campaign is sent, and says why only in a pop-up (<see cref="AutotestPopups"/> logs it).
+        /// </summary>
+        internal static bool SessionEnded()
+        {
+            try
+            {
+                var coop = AccessTools.TypeByName("Coop.CoopMod")?.GetField("Coop", BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+                return coop != null && AccessTools.Field(coop.GetType(), "container")?.GetValue(coop) == null;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         /// <summary>At the main menu: what Coop's Host button does once the server process is started. Null, or what went wrong.</summary>
         internal static string Start()
         {
+            Attempts++;
             try
             {
                 var coop = AccessTools.TypeByName("Coop.CoopMod")?.GetField("Coop", BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
@@ -129,6 +154,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (!(bool)start.Invoke(coop, new[] { address, advertisement, intent })) return "Coop refused to start as a player's game";
                 var signal = DevFlags.Value("/sns_autotest_join_signal:");
                 if (!string.IsNullOrEmpty(signal)) File.WriteAllText(signal, "joining");
+                if (_listening) return null;
+                _listening = true;
                 SnsNet.StateReceived += (topic, key) =>
                 {
                     if (topic == AutotestServe.StateTopic || topic == AutotestBesieger.Topic || topic == AutotestRecruits.Topic || topic == WarState.QueryTopic ||
@@ -320,7 +347,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     if (passed >= days)
                     {
                         Check(days + " days passed in " + Number(Seconds) + " s", true, null);
-                        if (_slowed > 0) Log.Warn("[autotest] join check: the campaign left fast-forward " + _slowed + " time(s) without this test; a key pressed in one of the windows does that.");
+                        if (_slowed > 0) Log.Warn("[autotest] join check: the campaign left fast-forward " + _slowed + " time(s) without this test: something in one of the games changed the speed (the server names it in its log).");
                         if (DevFlags.Vanilla)
                         {
                             _step = Step.Done;

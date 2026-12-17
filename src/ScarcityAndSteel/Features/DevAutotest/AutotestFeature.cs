@@ -222,6 +222,21 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     {
                         Enter(Phase.Running, "campaign is on the map");
                     }
+                    else if (AutotestJoin.Requested && state is InitialState && _phaseSeconds > 20 && AutotestJoin.SessionEnded())
+                    {
+                        if (AutotestJoin.Attempts >= AutotestJoin.MostAttempts)
+                        {
+                            Finish("Coop ended the player's session before the campaign arrived, " + AutotestJoin.Attempts + " times");
+                            break;
+                        }
+
+                        if (InformationManager.IsAnyInquiryActive()) InformationManager.HideInquiry();
+                        Enter(Phase.StartingGame, "Coop ended the player's session before the campaign arrived (its reason is in the pop-up above); joining again, attempt " +
+                                                  (AutotestJoin.Attempts + 1) + " of " + AutotestJoin.MostAttempts);
+                        var again = AutotestJoin.Start();
+                        if (again != null) Finish(again);
+                        break;
+                    }
 
                     if (_phase == Phase.StartingGame && _phaseSeconds > Patience * (AutotestJoin.Requested ? AutotestJoin.JoinLimitSeconds : 600))
                         Finish("STUCK starting the campaign (state " + state?.GetType().Name + ")");
