@@ -192,7 +192,7 @@ try {
     # Files setup didn't bring itself, as TAOM's launcher leaves them.
     Remove-Item -LiteralPath (Join-Path $data 'taom-files.txt')
     $r = Invoke-Setup @('--check')
-    Check 'files setup doesn''t know are read once and recognised' (($r.Out -cnotmatch 'FIX|TODO') -and (@(Get-Content -LiteralPath (Join-Path $data 'taom-files.txt')).Count -eq 168)) $r.Out
+    Check 'files setup doesn''t know are read once and recognised' (($r.Out -cnotmatch 'FIX|TODO') -and (@(Get-Content -LiteralPath (Join-Path $data 'taom-files.txt') | Where-Object { $_ -match '^[0-9a-f]{64} ' }).Count -eq 168)) $r.Out
 
     # What the game writes itself.
     $cache = Join-Path $modules 'TAOM_Map\SceneObj\Main_map\ShaderCache\D3D11\terrain.bin'
@@ -262,6 +262,11 @@ try {
     Set-Build 'v2.0.64' 'v1.5.7' 'v2.0.63'
     $r = Invoke-Setup @('--yes', '--no-launch', '--update-taom')
     Check 'a build whose modules don''t all carry its version is complete when every file is there' (($r.Code -eq 0) -and ((Test-Build) -eq '') -and ($r.Flat -match 'TAOM is v2\.0\.64\. This setup was made for')) "$(Test-Build)`n$($r.Out)"
+
+    $taomServer = 'none'
+    $r = Invoke-Setup @('--check')
+    $taomServer = $server.Address
+    Check 'setup remembers that when the server is away' (($r.Out -cnotmatch 'FIX|TODO') -and ($r.Flat -match 'TAOM is v2\.0\.64\.')) $r.Out
 
     # One published while setup downloads, which has lost some files.
     Remove-Taom

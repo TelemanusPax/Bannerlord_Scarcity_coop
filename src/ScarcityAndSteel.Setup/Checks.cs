@@ -155,6 +155,12 @@ namespace ScarcityAndSteel.Setup
 
         public string TaomVersion => Taom.TryGetValue(TaomPins.MainId, out var info) ? info?.Version : null;
 
+        /// <summary>"TAOM_Map v2.0.42.3, ...": the versions of all its modules.</summary>
+        public string TaomVersions => string.Join(", ", TaomPins.Modules.Select(id => id + " " + (Taom[id]?.Version ?? "-")));
+
+        /// <summary>With just these versions setup has found every file of TAOM in place before.</summary>
+        public bool TaomSeenComplete { get; set; }
+
         /// <summary>TAOM.CoopCompat fits the TAOM that is installed, so the game may load it.</summary>
         public bool CompatFits => Compat?.Info != null && TaomVersion != null &&
                                   string.Equals(Compat.Info.Version, TaomVersion, StringComparison.OrdinalIgnoreCase);
@@ -273,7 +279,9 @@ namespace ScarcityAndSteel.Setup
                 long room = TaomDownload.RoomFor(state.GameDir, state.TaomDifferences, out long arrived);
                 state.TaomBytes = state.TaomDifferences.Sum(f => f.Size) - arrived;
                 state.TaomGigabytes = room / (1024.0 * 1024 * 1024) + 1;
+                if (state.TaomDifferences.Count == 0) TaomFiles.RememberComplete(paths, state.TaomVersions);
             }
+            state.TaomSeenComplete = TaomFiles.Known(paths).Complete == state.TaomVersions;
             state.Compat = Look(state.GameDir, TaomPins.CompatId, () => ModuleRelease.Manifest(TaomPins.Compat));
             state.EngineConfig = Path.Combine(Campaigns.Documents(options), EngineConfig.RelativePath);
             string graphics = ReadGraphics(state.EngineConfig, options);
@@ -630,7 +638,9 @@ namespace ScarcityAndSteel.Setup
             string version = state.TaomVersion;
             if (TaomPins.Modules.All(id => state.Taom[id] == null)) return TaomPins.Name + " (TAOM) isn't installed.";
 
-            var wrong = TaomPins.Modules.Where(id => state.Taom[id] == null || state.Taom[id].Version != version).ToList();
+            var wrong = state.TaomSeenComplete
+                ? new List<string>()
+                : TaomPins.Modules.Where(id => state.Taom[id] == null || state.Taom[id].Version != version).ToList();
             if (version == null || wrong.Count > 0)
             {
                 return "TAOM isn't complete: " + string.Join(", ", wrong.Select(id =>

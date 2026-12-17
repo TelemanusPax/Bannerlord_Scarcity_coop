@@ -26,6 +26,17 @@ namespace ScarcityAndSteel.Tests.Setup
         }
 
         [Fact]
+        public void The_versions_of_a_complete_TAOM_are_kept_with_them()
+        {
+            Assert.Null(KnownFiles.Parse(Sum + " 5 " + Then.Ticks + " x").Complete);
+            var files = new KnownFiles { Complete = "TAOM_Map v2.0.63, TAOM v2.0.64" };
+            files.Set("x", 5, Then, Sum);
+            files = KnownFiles.Parse(files.Format().Replace("\n", "\r\n"));
+            Assert.Equal("TAOM_Map v2.0.63, TAOM v2.0.64", files.Complete);
+            Assert.Equal(Sum, files.ChecksumOf("x", 5, Then));
+        }
+
+        [Fact]
         public void Lines_that_are_not_like_the_others_are_left_out()
         {
             string good = Sum + " 5 " + Then.Ticks + " Modules/TAOM/x.xml";

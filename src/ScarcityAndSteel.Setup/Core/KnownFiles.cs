@@ -13,6 +13,8 @@ namespace ScarcityAndSteel.Setup.Core
     /// </summary>
     public sealed class KnownFiles
     {
+        private const string CompleteMark = "complete ";
+
         private readonly Dictionary<string, Known> _files = new Dictionary<string, Known>(StringComparer.OrdinalIgnoreCase);
 
         private struct Known
@@ -21,6 +23,12 @@ namespace ScarcityAndSteel.Setup.Core
             public long Size;
             public long Time;
         }
+
+        /// <summary>
+        /// The versions of TAOM's modules when setup last found every file as its makers have it. In one build they need not be
+        /// the same for all modules, and without the server only this tells such a build from half of an update.
+        /// </summary>
+        public string Complete { get; set; }
 
         /// <summary>The checksum of this file, or null when setup hasn't read it as it is now.</summary>
         public string ChecksumOf(string path, long size, DateTime written)
@@ -31,12 +39,13 @@ namespace ScarcityAndSteel.Setup.Core
 
         public void Remove(string path) => _files.Remove(path);
 
-        /// <summary>"sha256 size time path" lines. One that isn't like that is left out, and setup reads its file again.</summary>
+        /// <summary>"sha256 size time path" lines, after one for <see cref="Complete"/>. One that isn't like that is left out, and setup reads its file again.</summary>
         public static KnownFiles Parse(string text)
         {
             var files = new KnownFiles();
             foreach (var line in (text ?? string.Empty).Split('\n'))
             {
+                if (line.StartsWith(CompleteMark, StringComparison.Ordinal)) files.Complete = line.Substring(CompleteMark.Length).TrimEnd('\r');
                 string[] parts = line.TrimEnd('\r').Split(new[] { ' ' }, 4);
                 if (parts.Length != 4 || parts[0].Length != 64 || !parts[0].All(Uri.IsHexDigit) || parts[3].Length == 0 ||
                     !long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out long size) ||
@@ -49,6 +58,7 @@ namespace ScarcityAndSteel.Setup.Core
         public string Format()
         {
             var text = new StringBuilder();
+            if (!string.IsNullOrEmpty(Complete)) text.Append(CompleteMark).Append(Complete).Append('\n');
             foreach (var pair in _files.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
             {
                 text.Append(pair.Value.Sha256).Append(' ').Append(pair.Value.Size.ToString(CultureInfo.InvariantCulture)).Append(' ')

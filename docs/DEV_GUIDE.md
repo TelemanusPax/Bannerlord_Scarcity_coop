@@ -229,8 +229,17 @@ day soak; the days are counted after them.
 * `-World` (`/sns_autotest_world`) describes the world the campaign started in, in `sns_world.txt` beside the log: peoples
   with their troop trees by role, kingdoms, clans without one, notables and their recruits, party sizes, every game rule
   with the classes that answer it and their order, the methods this mod patches together with another mod, and the patches
-  of other mods that can skip a method of the game. Run it with every new version of TAOM and compare. Every run also logs
-  a table of the kingdoms at the start, every ten days and at the end.
+  of other mods that can skip a method of the game. Run it with every new version of TAOM and compare. It also logs each
+  fief that changes hands. Every run logs a table of the kingdoms at the start, every ten days and at the end: fiefs, men,
+  recruits and captive lords of each, with what it lost (in the open, storming, holding walls), killed and recruited since the
+  table before, and one line on how long captive lords are held and how they get out.
+* `-BattleSides 'mirkwood=150:empire_s=300;...'` (`/sns_autotest_sides`) with `-Battles N` lets two realms' men fight each
+  other to the end, led by the AI on both sides. Each side is made up as that realm's lord parties are, so load a save that has
+  them. A pair is fought twice in a row, the second time with the sides swapped. No feature check runs; a table at the end has
+  each battle's losses.
+* `-Set 'armour.strength=0.5;...'` (`/sns_autotest_set`) changes settings of the mod for one run, in memory only; the user's
+  settings file stays as it is. With the same save, this shows what a setting does.
+* A run stops by itself after an hour without its battles, or 15 minutes before a longer `-TimeoutMinutes`.
 * `-MakeSave NAME` (`/sns_autotest_makesave`, single-player, with `-WithCoop` for a co-op campaign) ends a run by saving its
   campaign, which the script takes out of the save folder to `%TEMP%\sns_autotest_made\NAME.sav`; `-LoadSave` also takes
   the path of such a file. Coop hosts a campaign that was begun in single-player, so this is how a test gets a world's first
@@ -272,7 +281,7 @@ ME13 for `ScarcityAndSteel-MiddleEarth-Setup.exe`, which is the same program for
   modules' `SubModule.xml` files. A Workshop duplicate is `steamapps\workshop\content\261550\<item>\SubModule.xml`
   in any library.
 * `tools/dev/test-setup-middle-earth.ps1 -CoopZip <zip> -CompatZip <TAOM-Tools-Source zip>` does the same for the other exe
-  (NNN checks): TAOM missing, half installed, changed, too old and too new, its download with lost connections, expired
+  (66 checks): TAOM missing, half installed, changed, too old and too new, its download with lost connections, expired
   addresses, a busy server and a new build in the middle, updates with and without a yes, builds for another Bannerlord, a full
   drive, graphics settings that can't be changed, the co-op module, the module order the game gets, the clean-up and a campaign
   moved to another PC. No file of TAOM is needed: the modules are made up, and `taom-test-server.cs` stands in for its makers'

@@ -135,6 +135,15 @@ namespace ScarcityAndSteel.Setup
             }
         }
 
+        /// <summary>Every file is as TAOM's makers have it, with these versions of its modules.</summary>
+        public static void RememberComplete(SetupPaths paths, string versions)
+        {
+            var known = Known(paths);
+            if (known.Complete == versions) return;
+            known.Complete = versions;
+            Remember(paths, known);
+        }
+
         public static void Remember(SetupPaths paths, KnownFiles known)
         {
             try
