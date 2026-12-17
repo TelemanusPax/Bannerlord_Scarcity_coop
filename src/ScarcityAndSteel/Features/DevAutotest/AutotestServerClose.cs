@@ -34,6 +34,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             if (!Requested && !AutotestServe.Requested) return;
             _finish = finish;
+            if (DevFlags.Vanilla)
+            {
+                // The bare comparison run has none of the mod's features, so the test itself ends the server with the player's game.
+                ServerClose.Start();
+                return;
+            }
+
             ServerClose.SavePrefix = "SnsAutotest_closed_";
             ServerClose.BeforeQuit = () =>
             {
@@ -49,6 +56,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (_step > 5) return;
             if (_stepUtc == default) _stepUtc = DateTime.UtcNow;
             var passed = (DateTime.UtcNow - _stepUtc).TotalSeconds;
+            if (DevFlags.Vanilla)
+            {
+                if (AutotestServe.Requested && passed > 5 && !ServerClose.HostRuns) _finish(null);
+                return;
+            }
+
             if (AutotestServe.Requested) TickWithPlayer(passed);
             if (!Requested) return;
             switch (_step)

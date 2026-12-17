@@ -113,6 +113,8 @@
   mod for one run, without touching your settings file.
   -World writes down the world the campaign started in (sns_world.txt beside the log): its peoples and troop trees, kingdoms,
   notables, which mod's class answers each of the game's rules and which methods this mod patches together with another.
+  -Sample writes down whose code the campaign map's time goes to at fast-forward (sns_samples_ROLE.txt beside the log; with
+  -Join one for the server and one for the player's game): the game's, Coop's, TAOM's or this mod's, and the way there.
   -MakeSave NAME ends a single-player run by saving its campaign; the script moves the save out of the save folder to
   %TEMP%\sns_autotest_made\NAME.sav. -LoadSave also takes the path of such a file. That is how a world gets its first co-op
   campaign, as for players: Coop hosts a campaign begun in single-player, and -Join then makes a new character in it.
@@ -145,6 +147,7 @@ param(
     [switch]$Join,
     [switch]$Taom,
     [switch]$World,
+    [switch]$Sample,
     [string]$MakeSave,
     [int]$Patience = 1,
     [int]$TimeoutMinutes = 75,
@@ -218,7 +221,7 @@ if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { throw 'Ste
 
 # Earlier runs' screenshots and crash reports go. Coop's crash reporter writes a report whenever a game is stopped by
 # force; a test's reports get a folder of their own (COOP_CRASH_OUTPUT, below) instead of the player's Documents.
-Get-ChildItem -LiteralPath $logDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'sns_ui_*.png' -or $_.Name -like 'sns_recruits_*.txt' -or $_.Name -eq 'sns_world.txt' } | Remove-Item -Force
+Get-ChildItem -LiteralPath $logDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'sns_ui_*.png' -or $_.Name -like 'sns_recruits_*.txt' -or $_.Name -like 'sns_samples_*.txt' -or $_.Name -eq 'sns_world.txt' } | Remove-Item -Force
 $crashReports = Join-Path $env:TEMP 'sns_autotest_crash_reports'
 if (Test-Path -LiteralPath $crashReports) { Remove-Item -LiteralPath $crashReports -Recurse -Force }
 
@@ -262,6 +265,7 @@ if ($Recruit) { $gameArgs += '/sns_autotest_recruit' }
 if ($Victory) { $gameArgs += '/sns_autotest_victory' }
 if ($Leaks) { $gameArgs += '/sns_autotest_leaks' }
 if ($World) { $gameArgs += '/sns_autotest_world' }
+if ($Sample) { $gameArgs += '/sns_autotest_sample' }
 if ($MakeSave) { $gameArgs += "/sns_autotest_makesave:SnsAutotest_$MakeSave" }
 $hostSignal = $null
 if ($CloseServer) {
@@ -282,6 +286,7 @@ if ($Join) {
     if ($Patience -gt 1) { $playerArgs += "/sns_autotest_patience:$Patience" }
     if ($TimeoutMinutes -gt 75) { $playerArgs += "/sns_autotest_minutes:$($TimeoutMinutes - 15)" }
     if ($Vanilla) { $playerArgs += '/sns_autotest_vanilla' }
+    if ($Sample) { $playerArgs += '/sns_autotest_sample' }
 }
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
 

@@ -35,7 +35,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// mod's memory (<see cref="AutotestLeaks"/>). With /sns_autotest_join the game joins a test server on this PC as a
     /// co-op player (<see cref="AutotestJoin"/>), which runs with /sns_autotest_serve (<see cref="AutotestServe"/>). With
     /// /sns_autotest_world it writes down what world it is in (<see cref="AutotestWorld"/>), and with /sns_autotest_makesave
-    /// it ends by saving the campaign (<see cref="AutotestMakeSave"/>).
+    /// it ends by saving the campaign (<see cref="AutotestMakeSave"/>). /sns_autotest_sample writes down whose code the map's
+    /// time goes to (<see cref="AutotestSampler"/>).
     /// No other run saves. In a Coop server process it only observes (Coop creates the campaign, no battles) and quits after
     /// N days.
     /// </summary>
@@ -147,6 +148,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             if (!IsActive || _phase == Phase.Done) return;
             if (_startedUtc == default) _startedUtc = DateTime.UtcNow;
+            AutotestSampler.Frame();
             _phaseSeconds += dt;
             if (_phase == Phase.Running && _startDay >= 0)
             {
@@ -850,6 +852,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         {
             var left = _phase == Phase.Leaving;
             _phase = Phase.Done;
+            AutotestSampler.Finish();
             var days = left ? _daysRun : _startDay >= 0 ? CampaignTime.Now.ToDays - _startDay : 0;
             var minutes = (DateTime.UtcNow - _startedUtc).TotalMinutes;
             if (_startDay >= 0 && !left) LogEnd(days);

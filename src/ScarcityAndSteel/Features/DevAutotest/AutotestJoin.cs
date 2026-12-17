@@ -169,7 +169,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             switch (_step)
             {
                 case Step.Joining:
-                    if (!(state is MapState) || LoadingWindow.IsLoadingWindowActive || !NetworkRole.IsCoopClient || !SnsNet.Available)
+                    if (!(state is MapState) || LoadingWindow.IsLoadingWindowActive || !NetworkRole.IsCoopClient || !(SnsNet.Available || DevFlags.Vanilla))
                     {
                         if (Seconds > 300 * AutotestFeature.Patience)
                             return Give("the campaign was loaded but the player never got in (role " + NetworkRole.Name + ", the mod's messages " +
@@ -183,7 +183,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
                 case Step.Settling:
                     if (Seconds < SettleSeconds) return false;
-                    Next(Step.AskingWars, null);
+                    // Without the mod's features (-Vanilla) there are no messages of its own and nothing to compare: the days' pace is all.
+                    if (DevFlags.Vanilla) StartDays(campaign, days);
+                    else Next(Step.AskingWars, null);
                     return false;
 
                 case Step.AskingWars:
@@ -306,12 +308,18 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         _loggedDay = (int)passed;
                         Log.Info("[autotest] join check: day " + _loggedDay + " after " + Number(Seconds) + " s; " + campaign.MobileParties.Count + " parties, errors so far " +
                                  Log.ErrorCount + ".");
-                        AutotestSync.Ask(_loggedDay);
+                        if (!DevFlags.Vanilla) AutotestSync.Ask(_loggedDay);
                     }
 
                     if (passed >= days)
                     {
                         Check(days + " days passed in " + Number(Seconds) + " s", true, null);
+                        if (DevFlags.Vanilla)
+                        {
+                            _step = Step.Done;
+                            return true;
+                        }
+
                         if (GameWorld.MiddleEarth)
                         {
                             Check("the host's story pages opened here (" + AutotestPages.Seen + ") and the campaign ran on behind them", AutotestPages.Seen > 0 && AutotestPages.Frozen == 0,
@@ -398,7 +406,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private static void StartDays(Campaign campaign, int days)
         {
             SetSpeed(campaign, 2);
-            if (GameWorld.MiddleEarth) SnsNet.Query(AutotestPages.Topic, AutotestPages.Make);
+            if (GameWorld.MiddleEarth && !DevFlags.Vanilla) SnsNet.Query(AutotestPages.Topic, AutotestPages.Make);
             _startDay = CampaignTime.Now.ToDays;
             Next(Step.Days, days + " days at fast-forward");
         }

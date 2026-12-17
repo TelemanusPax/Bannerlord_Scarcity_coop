@@ -207,9 +207,11 @@ day soak; the days are counted after them.
   windows, fights `-Battles` field battles as a co-op player with the same checks as in single-player, lets `-Days` pass,
   breaks into a besieged town, reads Coop's tournament menu, compares the recruits of every place in the world with the
   server's, buys three (in Middle-earth in a castle), and quits. `sns_recruits_player.txt` and `sns_recruits_server.txt`
-  beside the log show who waits where. Every day, and once more with time standing still, the two games compare the whole world (`AutotestSync`):
-  fiefs, wars, clans and captive lords must be the same, and a line lists the numbers (parties, men, recruits, food, ...)
-  and both games' memory. The server must then save and close by itself (CO36). Both logs are in the report.
+  beside the log show who waits where. Every day, and once more with time standing still, the two games compare the whole
+  world (`AutotestSync`): fiefs, wars, clans, captive lords and battles must be the same, and a line lists the numbers
+  (parties, men, recruits, food, ...) and both games' memory. The server must then save and close by itself (CO36). Both
+  logs are in the report. With `-Vanilla` as well, both games run without the mod's features and only the days pass, which
+  shows the pace of a hosted campaign without them.
   It needs about 12 GB of memory and 8 minutes (with TAOM about 18 GB; add `-Taom -Patience 5`). What it can't do is play
   two people: there is one player, so nothing that needs a second person's game (battle lag, both in one battle, duels,
   hand-overs) is covered.
@@ -240,6 +242,10 @@ day soak; the days are counted after them.
   other to the end, led by the AI on both sides. Each side is made up as that realm's lord parties are, so load a save that has
   them. A pair is fought twice in a row, the second time with the sides swapped. No feature check runs; a table at the end has
   each battle's losses.
+* `-Sample` (`/sns_autotest_sample`) shows whose code the campaign map's time goes to at fast-forward: a thread of its own looks
+  about 60 times a second at what the game's main thread is doing, and `sns_samples_<role>.txt` beside the log lists the
+  length of a frame and of a day, the shares of the game, Coop, TAOM and this mod, the methods, and the way there. With
+  `-Join` there is one for the server and one for the player's game.
 * `-Set 'armour.strength=0.5;...'` (`/sns_autotest_set`) changes settings of the mod for one run, in memory only; the user's
   settings file stays as it is. With the same save, this shows what a setting does.
 * A run stops by itself after an hour without its battles, or 15 minutes before a longer `-TimeoutMinutes`.
