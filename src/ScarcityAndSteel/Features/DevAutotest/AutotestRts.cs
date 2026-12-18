@@ -69,7 +69,16 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
         }
 
-        private string Passed() => _passed.Count == 0 ? string.Empty : ": " + string.Join("; ", _passed);
+        private string Passed() => (_passed.Count == 0 ? string.Empty : ": " + string.Join("; ", _passed)) + Removals();
+
+        /// <summary>DECISIONS RT8: how the RTS code met the agents removed so far this run, by their state then.</summary>
+        private static string Removals()
+        {
+            var byState = RtsHost.RemovalsByState;
+            var states = string.Join(", ", Enumerable.Range(0, byState.Length).Where(i => byState[i] > 0).Select(i => byState[i] + " " + (AgentState)i));
+            return " (removals so far: " + (states.Length == 0 ? "none" : states) + "; outlines taken off bodies " + RtsHost.OutlineCallsMade + ", left alone " +
+                   RtsHost.OutlineCallsSkipped + "; ground markers left alone " + RtsHost.MarkerCallsSkipped + ")";
+        }
 
         public void Tick(Mission mission, DateTime now)
         {

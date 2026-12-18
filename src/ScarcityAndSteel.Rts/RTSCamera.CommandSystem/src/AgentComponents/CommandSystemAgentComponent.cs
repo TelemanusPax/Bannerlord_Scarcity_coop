@@ -329,7 +329,14 @@ namespace RTSCamera.CommandSystem.AgentComponents
                 return;
             }
             ClearColor();
-            Agent?.AgentVisuals?.GetEntity()?.RemoveComponent(_mesh);
+            // Scarcity & Steel (DECISIONS RT8): the marker is taken off a body that stays on the field (killed or knocked
+            // out). An agent that leaves none (faded out) takes it along, and asking the engine for its visuals then can
+            // fail inside the engine and close the game.
+            var state = Agent?.State;
+            if (state == AgentState.Killed || state == AgentState.Unconscious)
+                Agent.AgentVisuals?.GetEntity()?.RemoveComponent(_mesh);
+            else
+                RtsHost.MarkerCallsSkipped++;
             _mesh = null;
         }
 

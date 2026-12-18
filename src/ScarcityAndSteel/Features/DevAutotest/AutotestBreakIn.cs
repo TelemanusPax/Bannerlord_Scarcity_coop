@@ -37,7 +37,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             GoingOut
         }
 
-        private static readonly Dictionary<string, string> Clicks = new Dictionary<string, string>(StringComparer.Ordinal)
+        internal static readonly Dictionary<string, string> Clicks = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "join_siege_event", "join_siege_event_break_in" },
             { "break_in_menu", "break_in_menu_accept" },
@@ -235,7 +235,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private const string Preparation = "coop_tournament_preparation";
 
-        private static readonly Dictionary<string, string> Clicks = new Dictionary<string, string>(StringComparer.Ordinal)
+        internal static readonly Dictionary<string, string> Clicks = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "town_outside", "approach_gates" },
             { "town", "town_arena" },

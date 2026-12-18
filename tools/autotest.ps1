@@ -119,6 +119,10 @@
   -Join one for the server and one for the player's game): the game's, Coop's, TAOM's or this mod's, and the way there.
   -Defend turns -Join's battles round: no test army, 11 bandits beside the player's party, and the server has them
   attack it, as bandits on the map do (/sns_autotest_battle_defend).
+  -Tournament has -Join's player enter the nearest tournament in Coop's menus instead of the battles and days: they join
+  their matches and win them at once, watch the others, and the View Character key ("`") is pressed again and again
+  whenever their character is not fighting, as a player did when their game stopped after a won match
+  (/sns_autotest_tournament). The run ends when the tournament does.
   -Speed N lets the days pass at N times the normal speed, where the game's fast-forward has 4: 8 is TAOM's Extra Fast
   Forward button, 16 its turbo. With -Join it counts for both games. Every day's line in the log says how long it took.
   -MakeSave NAME ends a single-player run by saving its campaign; the script moves the save out of the save folder to
@@ -152,6 +156,7 @@ param(
     [switch]$CloseServer,
     [switch]$Join,
     [switch]$Defend,
+    [switch]$Tournament,
     [switch]$Taom,
     [switch]$World,
     [switch]$Sample,
@@ -298,8 +303,10 @@ if ($Join) {
     if ($Sample) { $playerArgs += '/sns_autotest_sample' }
     if ($Speed -gt 0) { $playerArgs += "/sns_autotest_speed:$Speed" }
     if ($Defend) { $playerArgs += '/sns_autotest_battle_defend' }
+    if ($Tournament) { $playerArgs += '/sns_autotest_tournament' }
 }
 if ($Defend -and -not $Join) { throw '-Defend is for -Join: the server has bandits attack the joined player.' }
+if ($Tournament -and -not $Join) { throw '-Tournament is for -Join: the joined player enters a tournament.' }
 $saveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mount and Blade II Bannerlord\Game Saves'
 
 # The save folder before the run: every file's size and hash, and for -LoadSave / -CoopServer runs a copy of each, so a
@@ -421,6 +428,26 @@ function Step-Back {
 }
 $stepsBack = 0
 
+# The game's own crash watchdog (Watchdog\Watchdog.exe -p <pid> beside the game) is attached to each game as a debugger.
+# When the game crashes it writes "Crash occurred" in watchdog_log_<pid>.txt and holds the game, waiting for a dump that
+# doesn't come: the game can't be stopped until its watchdog is.
+function Test-GameCrashed([System.Diagnostics.Process]$game) {
+    if (-not $game -or $game.HasExited) { return $false }
+    $log = Join-Path $logDir "watchdog_log_$($game.Id).txt"
+    return (Test-Path -LiteralPath $log) -and [bool](Select-String -LiteralPath $log -SimpleMatch 'Crash occurred' -Quiet)
+}
+
+# Stops a game this run started, its watchdog first.
+function Stop-TestGame([System.Diagnostics.Process]$game) {
+    if (-not $game -or $game.HasExited) { return }
+    Get-CimInstance Win32_Process -Filter "Name = 'Watchdog.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -match "\s-p\s+$($game.Id)(\s|$)" } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Stop-Process -Id $game.Id -Force -ErrorAction SilentlyContinue
+    $game.WaitForExit(30000) | Out-Null
+}
+$crashCheckAt = Get-Date
+
 $graphicsLowered = $false
 $p = $null
 $hostStandIn = $null
@@ -486,6 +513,18 @@ try {
     $safeModeSeen = $false
     while (-not $p.WaitForExit(500)) {
         Step-Back $player, $p
+        if (((Get-Date) - $crashCheckAt).TotalSeconds -ge 10) {
+            $crashCheckAt = Get-Date
+            if (Test-GameCrashed $player) {
+                "CRASH: the player's game crashed (its watchdog asked for a dump); stopping it. The stack, if the mod saw it, is in the player's log."
+                Stop-TestGame $player
+            }
+            if (Test-GameCrashed $p) {
+                "CRASH: the game crashed (its watchdog asked for a dump); stopping it. The stack, if the mod saw it, is in its log."
+                Stop-TestGame $p
+                break
+            }
+        }
         if (-not $noticeSeen -and ((Get-Date) - $started).TotalMinutes -lt 15) {
             $notice = [SnsGameNotice]::PressOk([uint32]$p.Id)
             if ($notice) { "Game start-up: $notice."; $noticeSeen = $true }
@@ -496,8 +535,7 @@ try {
         }
         if ((Get-Date) -ge $deadline) {
             "TIMEOUT after $waitMinutes minutes; stopping the game."
-            Stop-Process -Id $p.Id -Force
-            $p.WaitForExit(30000) | Out-Null
+            Stop-TestGame $p
             break
         }
     }
@@ -509,7 +547,7 @@ try {
     }
 } finally {
     Remove-Item Env:\COOP_CRASH_OUTPUT -ErrorAction SilentlyContinue
-    if ($player -and -not $player.HasExited) { Stop-Process -Id $player.Id -Force -ErrorAction SilentlyContinue; $player.WaitForExit(30000) | Out-Null }
+    if ($player -and -not $player.HasExited) { Stop-TestGame $player }
     if ($joinSignal -and (Test-Path -LiteralPath $joinSignal)) { Remove-Item -LiteralPath $joinSignal -Force }
     if ($hostStandIn -and -not $hostStandIn.HasExited) { Stop-Process -Id $hostStandIn.Id -Force -ErrorAction SilentlyContinue }
     if ($hostSignal -and (Test-Path -LiteralPath $hostSignal)) { Remove-Item -LiteralPath $hostSignal -Force }

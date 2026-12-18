@@ -2,6 +2,57 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.10.2: no crash between tournament matches (2026-12-18, mod build 3deccb9e)
+
+The user passed on a report from the other player of their co-op games, hosted in Calradia on the user's other laptop: "was in
+a tournament, at the end of a round i won, i spammed the tilde " ` " key for the freecam, which i then abruptly crashed", and
+after rejoining, tournaments in other towns said they were "currently enrolled in another tournament". Their crash report came
+with it.
+
+- **What the report showed:** the same crash twice, on 2026-12-15 and 2026-12-17, each about five seconds after a match ended,
+  as Coop opened its menu for the next match (Windows: an unhandled .NET exception). No log said where.
+- **The enrolment is Coop's rule:** Coop 0.1.9 keeps a disconnected player's place in a tournament (the bracket waits, with no
+  time limit, in memory only), and its check for "another tournament" counts that place. Way out: in that town's arena, Coop's
+  menu offers *Continue tournament* and *Leave tournament* (an AI takes the place, which lifts the block); or the host saves,
+  quits and loads, which empties Coop's tournament state. Changing that would mean patching Coop's own code: not done.
+- **A test for it:** `-Join -Tournament` (`AutotestTournament`): the joined player enters the nearest tournament through Coop's
+  menus, joins its matches and watches the others, wins its own, and presses the View Character key ("`") again and again
+  whenever its character is not fighting (`AutotestViewKey`). `AutotestExceptions` now also takes the exceptions .NET hands to
+  no handler unless asked (AccessViolationException), so a crash inside the engine leaves its C# path in the log.
+- **The cause, found by two runs that crashed as the player's did:** the first crashed without the key ever being pressed, so
+  the key had nothing to do with it; the second logged the path. Between matches Coop clears the fighters still standing with
+  `Agent.FadeOut(hideInstantly: true, hideMount: true)` (`TournamentMatchLifecycle.ClearNativeAgents`); in the removal callback
+  the RTS camera built into the mod asked the engine to take an outline off each one (`RTSCameraSelectCharacterView` and
+  `RTSCameraComponent.ClearContourColor`), outline or not, after its visuals were gone: an AccessViolationException, which no
+  catch stops. The game's own single-player tournaments clear their fighters the same way (`OnMatchEnded`, hidden at once).
+- **Fixed (DECISIONS RT8):** at a removal the RTS code asks the engine to take an outline off only when it had put one on,
+  once, and only when a body stays on the field (killed or knocked out); the Command System's ground marker likewise, and a
+  rider leaving without a body leaves its mount's outline alone. A first version went by the state Deleted; run 3 showed the
+  game doesn't report a faded-out fighter that way (64 removals, none Deleted; it held only because no outline was on), so the
+  rule now goes by the body. Counters in `RtsHost` (removals by state, engine calls made and left out) let the test see it.
+- **The test with the fix** (`-CoopServer -NoStoryMode -LoadSave CoopPrePatchSave -Join -Tournament -Days 1 -Speed 8`): run 3,
+  with the first version, played the tournament to its end without a crash (6 matches, 4 of them the player's, the key pressed
+  3,653 times); it then sat in Coop's closing screen until the test's limit, so the test now leaves with Coop's Leave button
+  once the final is over. Run 4, with the rule as released (the release adds only the mount's guard when its rider leaves
+  without a body, and counters for the battle test): PASS on both games, 0 errors; 5 matches, 4 of them the player's (all won),
+  the key pressed 646 times, and the RTS camera saw 39 fighters leave the arena without a body (the game reports them as
+  Routed), 18 knocked out and 1 killed, and asked the engine about none of the 39. The script now also stops a crashed test
+  game through its watchdog, which otherwise holds it until the run's time limit (DEV_GUIDE). A single-player field battle with
+  the RTS check on the release build (`-Battles 1 -Days 1 -Speed 8`): PASS, 0 errors; the RTS check passed (free camera, an
+  order from it, the character falls, command carries on) with 59 removals counted (34 killed, 20 knocked out, 5 routed). No
+  outline was on any of them, so the engine call for a body's outline (upstream's, unchanged) wasn't exercised.
+- **Unit tests:** 2,005 pass (none new: the fault is the engine's, which unit tests can't load). `check-patches` 106 classes
+  (87 applied, 19 skipped, 0 failed) and the RTS camera's 59 applied; `check-coop` PASS (21 shared methods, none skippable).
+- **Release:** both exes in `artifacts\setup`, version 1.10.2, mod build 3deccb9e. The Middle-earth setup's `--check` on this
+  PC: Steam, Bannerlord v1.5.7, Coop v0.1.9, TAOM v2.0.42.3 (all 4,544 files) and TAOM.CoopCompat v2.0.42.3 OK. The tests' copy
+  of the mod was removed (`tools\deploy.ps1 -Remove`) and the Calradia setup ran for real without starting the game (`--yes
+  --no-launch`): it installed 1.10.2 (all 74 files as in the setup), so the game holds the release as players get it.
+- **Cleaned up after the tests:** the closing save in TEMP; the graphics settings came back after each run (the user's values
+  checked afterwards). The frozen games of runs 1 and 2 were ended through their watchdogs; no crash dump was written. Saves:
+  no new save key; nothing about saves changed, so 1.10.1 saves load as before.
+- **Not done / open:** from 1.10.1, the host's single-player hero in a joined player's party after TAOM's takeover (the user
+  wants it looked at after their playtest). The enrolment block stays Coop's.
+
 ## Version 1.10.1: why a player's battle list is empty (2026-12-17, mod build 025aa6ab)
 
 The user's report from their hosted Middle-earth game, joined as a lore character they took over at character creation (TAOM's

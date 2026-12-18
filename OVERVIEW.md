@@ -11,7 +11,7 @@ bundled).
 **Two worlds, two setups (since 1.9.0):** the same mod plays in Calradia and, beside *Tales from the Age of Men* (TAOM, the
 overhaul by Haterade and Team TAOM), in Middle-earth. Each world has its own setup exe; see "Middle-earth" below.
 
-**Status (2026-12-17):** version **1.10.1**, mod build 025aa6ab, with Coop v0.1.9, in Calradia and in Middle-earth beside
+**Status (2026-12-18):** version **1.10.2**, mod build 3deccb9e, with Coop v0.1.9, in Calradia and in Middle-earth beside
 Tales from the Age of Men v2.0.42.3. Players get it only through `artifacts\setup\ScarcityAndSteel-Setup.exe` (Calradia) and
 `artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe` (Middle-earth). The game runs are automated, since 1.8.0 with a
 co-op player too; most features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing
@@ -35,7 +35,7 @@ status".
 | Sieges | Assault defenders x1.25 health and x1.1 damage; auto-resolve at 1:2; patient AI besiegers; defenders' ammunition x4-x8 by wall level; gentler hand stones; mercenary players keep the castles and towns they take on their own (1.7.5) | `siege.*` | siege.md |
 | Towns | A tournament in every town, the arena's tournament list, three prizes, bigger bets, trade tips, building levels on nameplates | `towns.*` | towns.md |
 | Co-op | March together, merged families, tournament duels, sieges together, besiegers who still assault while a player waits inside (working since 1.8.0); fixes for stray spawns and AI item pickups in co-op battles; parties near players decide as often as in single-player and the server saves and closes by itself after the host (1.7.6); recruiting rights and skill requests between players; since 1.9.0 battles of a single-player save end for players, fast-forward keeps the server's pace, TAOM's Extra Fast Forward works for both, and the server draws no party names, lets no menu stop the campaign and ignores input behind other windows; since 1.10.1 the server's log says why a player's battle list would be empty (CO46) | `coop.*` | coop.md |
-| RTS camera (1.7.4) | RTS Camera and its Command System built in (MIT, Li Zhenhuan): free camera, orders from it, taking over a troop, time controls (single-player), hide the interface; when your character falls you keep commanding your formations from the camera, in co-op too | `rts.*` (personal) | DECISIONS RT1-RT7 |
+| RTS camera (1.7.4) | RTS Camera and its Command System built in (MIT, Li Zhenhuan): free camera, orders from it, taking over a troop, time controls (single-player), hide the interface; when your character falls you keep commanding your formations from the camera, in co-op too | `rts.*` (personal) | DECISIONS RT1-RT8 |
 | Battle performance (1.7.4) | A `[perf]` line per battle in the log (fps, slow frames, soldiers, the game's own tick); an optional profile of the mod's own cost. LAG.md has the measurements | `general.perf_*` | DECISIONS PF1-PF4, LAG.md |
 | Settings, interface | Settings window (main menu, Esc menu, Ctrl+F10). Your settings apply to every campaign you play or host; in someone else's co-op game the host's apply (DECISIONS S14) | `ui.*` (personal) | skills-ui.md |
 | Saves | Long saved state is split so saves load; saves broken by 1.2.0-1.4.0 are repaired (S12-S13) | – | DECISIONS S12-S13 |
@@ -127,7 +127,8 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
   (docs/DEV_GUIDE.md). `-Join` (1.8.0) hosts a copy of a save and plays in it as a co-op player, with two copies of the game
   on one PC: it compares the player's game with the server, walks, fights a co-op battle, breaks into a besieged town,
   quits, and waits for the server to save and close. Since 1.9.0 it also compares every recruit in the world with the
-  server's and buys some. `-Taom` runs any of this in Middle-earth.
+  server's and buys some. `-Taom` runs any of this in Middle-earth. `-Join -Tournament` (1.10.2) has the player enter a
+  tournament and play it to the end, pressing keys between matches.
 - **Offline checks:** `tools/dev/check-patches.ps1` applies all 100 Harmony patch classes and the RTS camera's 59
   to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 19 methods both Coop and the mod patch,
   confirms that no prefix of ours (RTS camera included) can skip Coop's patch, and runs the mod's code on Coop's own lists

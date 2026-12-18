@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Security;
+using ScarcityAndSteel.Rts;
+using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
@@ -97,6 +99,24 @@ namespace RTSCameraAgentComponent
                     _colors[i].Color = null;
                 }
 
+                // Scarcity & Steel (DECISIONS RT8): only the two removal callbacks call this. The engine is asked to take an
+                // outline off only when one was put on, once, and only when a body stays on the field (killed or knocked
+                // out). An agent that leaves none, such as one faded out (tournaments clear the fighters still standing
+                // this way when a match ends), may have no visuals left by now, and the call then fails inside the engine
+                // (an AccessViolationException, which no catch stops: the game closes).
+                var state = Agent.State;
+                if ((int)state >= 0 && (int)state < RtsHost.RemovalsByState.Length)
+                    RtsHost.RemovalsByState[(int)state]++;
+                var bodyStays = state == AgentState.Killed || state == AgentState.Unconscious;
+                if (!_shouldClearColorOnRemove || !bodyStays)
+                {
+                    _shouldClearColorOnRemove = false;
+                    RtsHost.OutlineCallsSkipped++;
+                    return;
+                }
+
+                _shouldClearColorOnRemove = false;
+                RtsHost.OutlineCallsMade++;
                 Agent.AgentVisuals?.SetContourColor(null);
                 SetMountContour(GetBoundMount(), null);
             }
@@ -138,6 +158,9 @@ namespace RTSCameraAgentComponent
             try
             {
                 SetMountContour(mount, CurrentColor, CurrentAlwaysVisible);
+                // Scarcity & Steel (DECISIONS RT8): an outline on the mount is taken off with the rider's.
+                if (CurrentColor != null)
+                    _shouldClearColorOnRemove = true;
             }
             catch (Exception e)
             {
@@ -152,6 +175,10 @@ namespace RTSCameraAgentComponent
 
             try
             {
+                // Scarcity & Steel (DECISIONS RT8): a rider leaving the field without a body (faded out) leaves the mount alone.
+                var state = Agent.State;
+                if (state != AgentState.Active && state != AgentState.Killed && state != AgentState.Unconscious)
+                    return;
                 var rider = mount?.RiderAgent;
                 if (CurrentColor != null && (rider == null || rider == Agent))
                     SetMountContour(mount, null);
@@ -215,7 +242,12 @@ namespace RTSCameraAgentComponent
 
             var visuals = mount.AgentVisuals;
             if (visuals?.IsValid() == true)
+            {
                 visuals.SetContourColor(color, alwaysVisible);
+                // Scarcity & Steel (DECISIONS RT8): the mount's own removal takes off an outline left on it.
+                if (color != null)
+                    component._shouldClearColorOnRemove = true;
+            }
         }
 
         internal void MarkAgentLeavingMission() => _agentLeavingMission = true;

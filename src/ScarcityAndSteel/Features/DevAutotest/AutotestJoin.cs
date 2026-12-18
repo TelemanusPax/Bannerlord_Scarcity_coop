@@ -82,6 +82,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Visiting,
             Recruiting,
             Comparing3,
+            Tournament,
             Done
         }
 
@@ -427,6 +428,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     _step = Step.Done;
                     return true;
 
+                case Step.Tournament:
+                    if (LeaveMeeting(campaign) || !AutotestTournament.Tick(campaign, party)) return false;
+                    SetSpeed(campaign, 0);
+                    _step = Step.Done;
+                    return true;
+
                 default:
                     return true;
             }
@@ -446,6 +453,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>The test battles, if there are any, then the days.</summary>
         private static void Continue(Campaign campaign, int days)
         {
+            if (AutotestTournament.Requested)
+            {
+                Next(Step.Tournament, "a tournament as a co-op player");
+                return;
+            }
+
             if (BattleCount <= 0)
             {
                 StartDays(campaign, days);

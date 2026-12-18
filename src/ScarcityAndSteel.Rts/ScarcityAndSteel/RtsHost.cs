@@ -73,6 +73,16 @@ namespace ScarcityAndSteel.Rts
         /// <summary>The mod's log (errors); null writes nothing.</summary>
         public static Action<string, Exception> Error;
 
+        /// <summary>
+        /// Counted for test runs (DECISIONS RT8): the agents whose removal the RTS camera handled, by their state then (the
+        /// index is the game's AgentState), and how often the RTS code left the engine alone at a removal: outlines (none to
+        /// take off, or no body left on the field) and the Command System's ground markers (no body left).
+        /// </summary>
+        public static readonly int[] RemovalsByState = new int[8];
+
+        /// <summary>See <see cref="RemovalsByState"/>.</summary>
+        public static int OutlineCallsSkipped, OutlineCallsMade, MarkerCallsSkipped;
+
         /// <summary>The RTS code should do anything at all this session.</summary>
         public static bool Runs(bool partOn) => !Hosted || (!Suppressed && partOn);
 

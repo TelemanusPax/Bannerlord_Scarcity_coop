@@ -228,6 +228,18 @@ day soak; the days are counted after them.
   for the player's party, and with `/sns_autotest_serve` also the test's own battle watch (`AutotestBattleWatch`): each time the
   party's battle roster is built again, cut or changed, its heroes' health falling, and heroes coming into or leaving it, with
   what did it.
+* `-Tournament` (with `-Join`, `/sns_autotest_tournament`, 1.10.2): the joined player enters a tournament. The player's party
+  is put beside the nearest town at peace that holds one and signs up through Coop's own arena menus; in the arena it joins
+  each of its matches and watches the others (Coop's tournament screen, found by name). The test fells the other sides 4 s
+  into a match of the player's and all sides but one 8 s into a watched match. Whenever the player's character is not
+  fighting, the game's View Character key is pressed again and again, as a co-op player did just before their game closed
+  a few seconds after a won match. It passes when the tournament runs to its end with at least one match of the player's, and the
+  RTS camera saw fighters leave the arena without a body (Coop clears the ones still standing when a match ends) and asked
+  the engine about none of them; the line lists the removals by the state the game gave them (DECISIONS RT8). `AutotestExceptions` also logs an AccessViolationException with its stack, which .NET hands to no
+  handler without being asked, so a crash inside the engine leaves the C# path that led to it in the log.
+* A test game that crashes is held by the game's own crash watchdog (`Watchdog.exe -p <pid>`, attached to each game as a
+  debugger): it waits for a dump that doesn't come, and the game can't be stopped until the watchdog is. Since 1.10.2 the
+  script reads `watchdog_log_<pid>.txt` every 10 s; on "Crash occurred" it says CRASH and stops that game, its watchdog first.
 * `-Leaks` (`/sns_autotest_leaks`, DECISIONS PF5, single-player with or without `-WithCoop`): after the days the campaign is
   left for the main menu, and every static field of the mod's assemblies is followed; anything that still leads to the
   campaign, a party, a hero, a settlement or a battle is an error. New features with static lists or caches must empty

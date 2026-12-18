@@ -168,7 +168,7 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.10.1 |
+| Scarcity & Steel | v1.10.2 |
 
 ### Setting it up
 
@@ -619,6 +619,11 @@ the standalone RTS Camera modules enabled in the launcher, the mod's copy stays 
 Every key is a choice in the settings, among keys the game leaves unbound, so none clashes with the game's keys or the
 mod's own (Ctrl + F keys); keys never count while you type in a text box. In co-op the free camera and taking over a
 troop are for battles only; town, village and arena missions are shared with the other player and stay as they are.
+
+- **No crash between tournament matches** (1.10.2): when a match ends, the arena is cleared for the next one by removing
+  the fighters still standing, and the RTS code asked the game about each of them as it went; that could close the game a
+  few seconds after a match, as it did twice for a co-op player. It now leaves alone anyone who leaves the field without a
+  body. The game's own tournaments clear the arena the same way, so single-player tournaments are covered too (DECISIONS RT8).
 
 ### Saves
 

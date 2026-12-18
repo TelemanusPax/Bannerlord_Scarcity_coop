@@ -971,6 +971,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             AutotestServerClose.Prepare(failure => Finish(failure, failure != null));
             AutotestServe.Prepare();
             AutotestBattleWatch.Prepare(harmony);
+            AutotestViewKey.Prepare(harmony);
             Log.Info("[autotest] enabled: " + TargetDays + " days" + (TargetBattles > 0 ? " after " + TargetBattles + " field battle(s)" : string.Empty) +
                      (TargetSieges > 0 ? (TargetBattles > 0 ? " and " : " after ") + TargetSieges + " siege assault(s)" : string.Empty) +
                      ". All saving is blocked in this session.");
