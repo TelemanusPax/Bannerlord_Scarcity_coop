@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
+using TaleWorlds.MountAndBlade;
 
 namespace ScarcityAndSteel.Infrastructure
 {
@@ -13,6 +14,7 @@ namespace ScarcityAndSteel.Infrastructure
 
         private static readonly List<Feature> FeatureList = new List<Feature>();
         private static readonly List<string> PatchResults = new List<string>();
+        private static readonly List<Type> WaitingPatches = new List<Type>();
 
         public static Harmony Harmony { get; private set; }
 
@@ -53,23 +55,32 @@ namespace ScarcityAndSteel.Infrastructure
             Harmony = new Harmony(HarmonyId);
             foreach (var type in types.Where(IsPatchClass).OrderBy(t => t.FullName, StringComparer.Ordinal))
             {
-                try
-                {
-                    Harmony.CreateClassProcessor(type).Patch();
-                    PatchClassesApplied++;
-                }
-                catch (Exception ex)
-                {
-                    PatchClassesFailed++;
-                    PatchResults.Add(type.FullName + ": " + ex.Message);
-                    Log.Error("harmony", ex, "patch class " + type.FullName);
-                }
+                if (PatchesAgent(type)) WaitingPatches.Add(type);
+                else Apply(type);
             }
 
             Log.Info("Harmony " + typeof(Harmony).Assembly.GetName().Version + " (" + typeof(Harmony).Assembly.Location +
-                     "): " + PatchClassesApplied + " patch classes applied, " + PatchClassesFailed + " failed.");
+                     "): " + PatchClassesApplied + " patch classes applied, " + PatchClassesFailed + " failed" +
+                     (WaitingPatches.Count > 0 ? ", " + WaitingPatches.Count + " to come at game start." : "."));
 
             ForEach("OnLoad", f => f.OnLoad(Harmony));
+        }
+
+        /// <summary>
+        /// The patches on the game's Agent class, which wait for the first game to start (DECISIONS CO48). Patching Agent makes
+        /// .NET run its static constructor, and that looks up the number of every animation the game's code knows by name. At
+        /// module load the engine has no animations yet: every number becomes -1 for good, and characters lie flat in the
+        /// party and inventory screens (1.12.1).
+        /// </summary>
+        public static void ApplyWaitingPatches()
+        {
+            if (WaitingPatches.Count == 0) return;
+            foreach (var type in WaitingPatches) Apply(type);
+            Log.Info("Harmony: " + WaitingPatches.Count + " patch class(es) on Agent applied at game start; " + PatchClassesApplied +
+                     " applied in all, " + PatchClassesFailed + " failed.");
+            WaitingPatches.Clear();
+            if (ActionIndexCache.act_inventory_idle_start.Index < 0)
+                Log.Warn("The game's animations were looked up before they were loaded: characters will lie flat in the party and inventory screens.");
         }
 
         public static void ForEach(string hook, Action<Feature> action)
@@ -107,6 +118,23 @@ namespace ScarcityAndSteel.Infrastructure
                 }
             }
         }
+
+        private static void Apply(Type type)
+        {
+            try
+            {
+                Harmony.CreateClassProcessor(type).Patch();
+                PatchClassesApplied++;
+            }
+            catch (Exception ex)
+            {
+                PatchClassesFailed++;
+                PatchResults.Add(type.FullName + ": " + ex.Message);
+                Log.Error("harmony", ex, "patch class " + type.FullName);
+            }
+        }
+
+        private static bool PatchesAgent(Type type) => HarmonyMethodExtensions.GetFromType(type).Any(m => m.declaringType == typeof(Agent));
 
         private static bool KeptInVanilla(Type type)
         {

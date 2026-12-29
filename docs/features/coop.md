@@ -36,8 +36,9 @@ in the Coop area.
 
 1.12.1 answers a crash at the end of a battle with many horsemen (DECISIONS CO47): the game followed a soldier who had just
 appeared to a horse that was already gone. It happened in a battle that had reached Coop's limit of 2,000 soldiers and
-horses. Code: `src/ScarcityAndSteel/Features/Coop/NewbornGuardFeature.cs`; setting in the Coop area. A smaller `battleSize` in
-Coop's `mod-config.json` (the hosting player's; 200-1000) keeps battles below that limit: horses count, so 1,000 horsemen are 2,000.
+horses. Code: `src/ScarcityAndSteel/Features/Coop/NewbornGuardFeature.cs`; setting in the Coop area. Its patch waits for the
+game to start (DECISIONS CO48): applied at module load, as in 1.12.1, it left the game without its animations by name.
+A smaller `battleSize` in Coop's `mod-config.json` (the hosting player's; 200-1000) keeps battles below that limit: horses count, so 1,000 horsemen are 2,000.
 
 1.7.6 brings two changes on the server. Parties near a player decide as often as in single-player again (DECISIONS CO35),
 one of the causes of the user's report that lords stood still while a large army walked up to them; where they then run

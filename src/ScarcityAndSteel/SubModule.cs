@@ -54,6 +54,7 @@ namespace ScarcityAndSteel
         {
             base.OnGameStart(game, gameStarterObject);
             NetworkRole.Refresh();
+            FeatureHost.ApplyWaitingPatches();
             Log.Info("Game start: " + game?.GameType?.GetType().Name + ", role " + NetworkRole.Name + ".");
             if (game?.GameType is Campaign && gameStarterObject is CampaignGameStarter starter)
             {

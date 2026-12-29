@@ -168,7 +168,7 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.12.1 |
+| Scarcity & Steel | v1.12.2 |
 
 ### Setting it up
 

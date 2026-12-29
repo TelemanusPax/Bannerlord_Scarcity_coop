@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,14 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.12.2
+
+Characters no longer lie flat in the inventory and party screens (1.12.1).
+
+- [ ] **S1** Both run the setup of 1.12.2 before you play again. **Expect:** the same "mod build" on both PCs.
+- [ ] **S1** Open the inventory and the party screen and look at yourself, a companion and a troop. **Expect:** they stand.
+- [ ] **S1** Fight a battle. **Expect:** soldiers cheer, pick up and use things with the usual movements.
 
 ## New in 1.12.1
 

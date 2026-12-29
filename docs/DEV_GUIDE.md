@@ -478,7 +478,8 @@ Concrete `Feature` subclasses are discovered by reflection (public parameterless
   authority; only if Coop's session state can't be found does the old rule apply (Coop enabled = client).
 * `NetworkRole.IsCoopServer`: Coop's server (host's `/server` process or dedicated server). No player hero, no UI.
 * `NetworkRole.HasLocalPlayer`: a human is at this machine (UI allowed).
-* Harmony applies every patch class once, when the module loads, before anyone can host or join, so a player's game
+* Harmony applies every patch class once, when the module loads (patches on `Agent` when the first game
+  starts, DECISIONS CO48), before anyone can host or join, so a player's game
   is still `local` then. A `Prepare()` gate may ask `NetworkRole.CoopEnabled` (Coop loaded) but never the role
   (`CoopActive`, `IsCoopServer`, `IsCoopClient`, `IsAuthority`, `HasLocalPlayer`); check the role inside the patch,
   when it runs. `PatchGateTests` fails otherwise (DECISIONS CO6). Anything else fixed at load follows the same rule,

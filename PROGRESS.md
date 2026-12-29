@@ -2,6 +2,22 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.12.2: characters stand again in the inventory and party screens (2026-12-29, mod build b9e05ab3)
+
+The user, with a screenshot of the inventory: "All Players and NPCs have this visual bug, please fix. Minimal Testing and compatitable
+with the same save file".
+
+- **The cause was 1.12.1 (CO48):** its new patch on `Agent.FadeOut` was the mod's first on the `Agent` class. Applying it at module load
+  made .NET look up the game's animations by name before the engine had any, and the empty answers stayed until the game was closed.
+- **Fixed:** `FeatureHost` holds back every patch class that names `Agent` until a game starts. The crash fix of 1.12.1 is otherwise as
+  it was. Nothing in the save is touched. If it ever happens again, the log says so at game start.
+- **Tests:** seen in the party and trade screens before and after, with the mod's features off for comparison; `-Newborns` again; one
+  co-op run on a copy of the user's newest save. Numbers in COMPATIBILITY, "Testing status".
+- **Both setups' `--check`:** all 78 files match. They exit 1 on this PC because a `Coop.CrashReporter` of the user's own last game was
+  still running (and, for Middle-earth, the shader setting of the test's Documents folder).
+- **Not tested:** the inventory in co-op, Middle-earth, two people together (PLAYTEST "New in 1.12.2"). **To keep in mind:** 1.12.1's tests
+  passed with this fault in them, because they count errors and nobody looked at the screenshots.
+
 ## Version 1.12.1: no crash when a horse leaves before its rider is seen (2026-12-29, mod build 3222a71a)
 
 The user: "There was a crash on my computer just now, please diagnose, address, and fix it. It may have been due to the high number
