@@ -383,13 +383,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
             return request.Key == End ? Lift() : Describe(party);
         }
 
-        /// <summary>The nearest town or castle of the player's realm; the strongest free enemy lord besieges it.</summary>
+        /// <summary>The nearest town or castle of the player's realm (or the one /sns_autotest_siege_at: names); the strongest free enemy lord besieges it.</summary>
         private static string Besiege(MobileParty party)
         {
             Hire(party);
             var realm = party.MapFaction;
+            var wanted = DevFlags.Value("/sns_autotest_siege_at:");
             _place = Settlement.All.Where(s => s.IsFortification && s.MapFaction == realm && s.SiegeEvent == null && s.Party?.MapEvent == null)
-                .OrderBy(s => s.GatePosition.DistanceSquared(party.Position)).FirstOrDefault();
+                .OrderByDescending(s => s.StringId == wanted).ThenBy(s => s.GatePosition.DistanceSquared(party.Position)).FirstOrDefault();
             if (_place == null) return "problem=the player's realm has no town or castle";
             _lord = MobileParty.All.Where(p => p.IsLordParty && p.IsActive && p.LeaderHero != null && p.Army == null && p.MapEvent == null && p.BesiegerCamp == null &&
                                                p.CurrentSettlement == null && !p.IsCurrentlyAtSea && FactionManager.IsAtWarAgainstFaction(p.MapFaction, realm))

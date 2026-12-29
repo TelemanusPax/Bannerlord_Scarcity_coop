@@ -56,6 +56,16 @@ namespace ScarcityAndSteel.Core.Settings
         public const string FoodAiRequisitionMinHoard = "food.ai_requisition_min_hoard";
         public const string FoodAiRequisitionMinApproval = "food.ai_requisition_min_approval";
 
+        // Donations and the market feeding the players' fiefs
+        public const string FoodDonation = "food.donation";
+        public const string FoodPerItem = "food.food_per_item";
+        public const string FoodMarketFeed = "food.market_feed";
+        public const string FoodMarketFeedBelowDays = "food.market_feed_below_days";
+        public const string FoodMarketFeedKeepDays = "food.market_feed_keep_days";
+        public const string FoodMarketFeedPrice = "food.market_feed_price";
+        public const string FoodMarketFeedCastles = "food.market_feed_castles";
+        public const string FoodReliefCalmDays = "food.relief_calm_days";
+
         // Governance window and co-op
         public const string FoodPanel = "food.panel";
         public const string FoodClientRefreshDays = "food.client_refresh_days";
@@ -166,6 +176,29 @@ namespace ScarcityAndSteel.Core.Settings
                 "An AI owner requisitions (when besieged or short of food) only hoards at least this large.");
             Float(a, K.FoodAiRequisitionMinApproval, 20, 0, 100, "AI keeps approval above",
                 "An AI owner doesn't requisition when it would bring approval below this.");
+
+            Bool(a, K.FoodDonation, true, "Donate food from the party",
+                "The town and castle menus of every fief a player owns get 'Donate food': food from your party's baggage " +
+                "goes straight into the stores, as much as fits. Any player may give to either player's fiefs.");
+            Float(a, K.FoodPerItem, 1, 0.1, 10, "Food per item",
+                "Food one item of food (a sack of grain, a load of fish) adds to the stores, donated or taken from the market. " +
+                "1 = as in a party: one item feeds 20 men for a day.");
+            Bool(a, K.FoodMarketFeed, true, "Your fiefs eat from the market",
+                "When a player's town runs short of food it takes grain and fish, and nothing else, from its own market each " +
+                "day to feed the town and the garrison. Works during a siege too.");
+            Float(a, K.FoodMarketFeedBelowDays, 10, 0, 100, "Market feeds below (days of food)",
+                "The market is used once the stores last fewer days than this (0 = only when they are empty).");
+            Float(a, K.FoodMarketFeedKeepDays, 20, 1, 100, "Market fills up to (days of food)",
+                "It then brings in enough grain and fish to last this many days, if the market has them and they fit.");
+            Float(a, K.FoodMarketFeedPrice, 0, 0, 200, "Price paid to the market (%)",
+                "Share of the goods' usual price the fief's owner pays the town for them. 0 = the town feeds itself for free; " +
+                "an owner who can't pay gets only what their gold buys.");
+            Bool(a, K.FoodMarketFeedCastles, true, "Castles eat from the clan's nearest town",
+                "Castles have no market: a player's castle that runs short takes grain and fish from the nearest town of the " +
+                "same clan, but only what that town doesn't need itself, and not while either is besieged.");
+            Float(a, K.FoodReliefCalmDays, 3, 0, 30, "A fed town waits again before it rebels (days of food)",
+                "When a player's town whose stores had run out gets at least this many days of food, given by a party or taken from " +
+                "the market, its days towards a rebellion start over from 0. 0 = food doesn't change that count.");
 
             Bool(a, K.FoodPanel, true, "Food in the Governance window",
                 "Shows the 'Food & stockpiles' section (stocks, villages, refugees, hoard, livestock, decrees).");

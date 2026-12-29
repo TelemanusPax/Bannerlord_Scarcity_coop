@@ -6,6 +6,10 @@ the save, and how much co-op risk each part carries. The features themselves are
 
 ## Testing status
 
+**Version 1.11.0** adds food donations and fiefs that eat from their market (section 11), names and looks of clan members and
+soldiers who become companions (section 16), and the Merchant's Guild (section 17; DECISIONS FD6-FD8, CH1-CH3, MG1-MG6,
+PR1-PR6). A save made with it holds one new settlement, the Guild's; older saves get it when they are loaded.
+
 **Co-op is played, but not tested item by item.** The user and a friend have played several sessions since version 1.0,
 with battles of 1000 soldiers and sieges, on Coop v0.1.8; their reports and logs led to most co-op fixes since 1.6.0.
 Most co-op statements on this page still come from reading Coop's source (v0.1.8, compared with v0.1.9), not from play:
@@ -89,6 +93,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.10.0: Middle-earth's simpler recruiting, allow lists, no government, conquests at once (DECISIONS ME18-ME21); forced recruits over a year in both worlds (RE46, CO45) | Unit tests (2,001). Outside the game: check-patches 103 patch classes (71 applied; 32 skipped, all for Coop, TAOM or the tests; 0 failed) and the RTS camera's 59; check-coop PASS (19 shared methods, none skippable). In game at Extra Fast Forward, Coop loaded: Middle-earth for 15 days (no recruit against the rule in 8,563; the two errors found were fixed) and again for 3 days (0 errors, a conquest converted within the hour with its recruits); Calradia for 3 days (0 errors, the recruiting checks as before, forced recruits 28, 3, 28). A hosted game and two people together: untested. |
 | 1.10.1: the server's log says why a player's battle list is empty (DECISIONS CO46) | Unit tests (2,005). Outside the game: check-patches 106 patch classes (87 applied; 19 skipped, all for TAOM or the tests; 0 failed) and the RTS camera's; check-coop PASS (the new lookup of Coop's option for wounded players found; 21 shared methods, none skippable). In game at Extra Fast Forward, a hosted Middle-earth game on a copy of the user's autosave, 11 looters attacking the joined player: the check's lines on the server (2 of 2 when the party came into the battle and when Coop readied it, 1 of 2 after the fight), 0 errors there; the player's game failed only the two test steps this save always fails (no man left for the RTS takeover, no lord free for the siege step). Two people together: untested. |
 | 1.10.2: no crash between tournament matches (DECISIONS RT8) | Unit tests (2,005; none new: the fault is inside the engine). Outside the game: check-patches 106 patch classes (87 applied; 19 skipped, all for TAOM or the tests; 0 failed) and the RTS camera's 59; check-coop PASS (21 shared methods, none skippable). In game at Extra Fast Forward, a hosted Calradia game on a copy of a co-op save, its joined player in a tournament (`-Join -Tournament`): before the fix the player's game crashed twice at the end of a match, as the reported game did; with it the tournament ran to its end (5 matches, 4 of them the player's, the View Character key pressed 646 times between matches), PASS on both games, 0 errors, and the RTS camera asked the engine about none of the 39 fighters cleared without a body. A single-player field battle with the RTS check: PASS, 0 errors. Two people together: untested. |
+| 1.11.0: food for the fiefs, names and faces, the Merchant's Guild, promoted soldiers (DECISIONS FD6-FD8, CH1-CH3, MG1-MG6, PR1-PR6) | Unit tests (2,057). Outside the game: check-patches 107 patch classes (88 applied; 19 skipped, all for TAOM or the tests; 0 failed) and the RTS camera's 59; check-coop PASS (21 shared methods, none skippable). In game with `-Additions`: sandbox, story campaign (`-Story`) and a loaded save PASS, 0 errors. Hosted on a copy of the user's co-op save with one automated player: 18 of 18 feature checks (food given, name and faces, a Guild purchase, a promotion after a battle), the same in both games, and all of it still there after the server's save was hosted again (PASS). A starving town of that save fed itself from its market over 10 days: stores 0 to 300, wounded 538 to 333, approval 11 to 33. 1.10.2 loads and plays a save with the Guild in it. On this save the test finds the player's party 2 to 16 units apart in the two games after its first walk; the released 1.10.2 does the same there. One of seven break-ins into a besieged town ended inside without a menu, not seen again in two repeats at the same town. In Middle-earth, single-player: food, names, faces and a promotion PASS (no Guild there). Promotions ran with 4 kills instead of 10. Two people together: untested. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result. 1.7.6: the save a closing Coop server wrote was loaded on a new server and held the same campaign. Removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens the Governance window, the skill tree, the settings window, the control-group editor and the recruitment screen for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested, and so are the hotkeys pressed by hand. In the user's co-op game (as a client) on 2026-12-13 neither the Esc entry nor Ctrl+F10 opened the settings, and the logs did not say why; 1.7.2 logs it ("[settings-ui] ...") |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | SnsNet itself works in a session: the automated co-op player gets the war ledger from the server in 0.8 s and closes and opens its fiefs to other recruiters there (1.8.0). The rest is not tested ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -231,6 +236,7 @@ Each feature has four items:
 | 10 Governance window | `gov.window.*` | local UI | answers to `gov.state`, `food.state`, `war.state` | – | Low |
 | 11 Villages, raids, refugees, hoarding, livestock | `food.*` | every machine (food model); daily step on authority | Coop's sync of stocks, loyalty, prosperity, hearths; `food.state` | `sns_food_v1` | Medium |
 | 11 Requisition and slaughter decrees | `food.requisition*`, `food.slaughter`, `food.ai_decisions` | authority (players: SnsNet requests) | the same synced values | `sns_food_v1` | Medium |
+| 11 Donating food; fiefs that eat from their market (1.11.0) | `food.donation`, `food.food_per_item`, `food.market_feed*` | authority (donations: SnsNet requests); the menu option local | Coop's sync of baggage, stores, markets and gold | – | Low |
 | 12 War exhaustion, claims, Reunify | `war.exhaustion.*`, `war.claims.*`, `war.reunify.*` | every machine (exhaustion); claims on authority | synced war statistics; claims by `war.state` | `sns_war_v1` | Medium |
 | 12 AI war and peace | `war.ai.*` | every machine (models); decided on authority | Coop's sync of the game's wars and peace | – | Low |
 | 12 AI war goals | `ai.goals.*` | authority | Coop's sync of vanilla AI actions | – | Low |
@@ -262,6 +268,9 @@ Each feature has four items:
 | Co-op: why a player's battle list is empty (1.10.1) | none | Coop's server only: three postfixes on the game's battle methods and a check once a second; log lines only | – | – | Low |
 | Co-op: sieges together (1.6.0) | `coop.siege.*` | the break-in menu on players' games; the besieger hold on Coop's server | Coop's own break-in, battle join, siege mission and assault start | – | High (relies on Coop's private code; not tried with two players) |
 | 15 RTS camera and command system (1.7.4) | `rts.camera.*`, `rts.command.*` | local UI and mission, on a machine with a player; only agents this machine runs | nothing sent: each player commands their own troops, which Coop's battle sync carries | `settings.ini` (personal) | Medium |
+| 16 Names and looks of clan members (1.11.0) | `characters.rename`, `characters.appearance*`, `characters.age` | buttons and face editor local; the change on authority (SnsNet requests) | Coop's hero sync (name, face, weight, build, birthday) | – (the hero itself) | Low |
+| 16 Exceptional soldiers become companions (1.11.0) | `characters.promotion*` | kills counted on each player's own game; the companion made on authority (SnsNet request) | Coop's sync of heroes, companions and rosters | – (the hero itself) | Medium |
+| 17 The Merchant's Guild (1.11.0) | `guild.*` | the place on every machine; menus and store local; the purchase applied by Coop's server | Coop's trade and roster sync | the place itself, in campaigns without StoryMode | Medium |
 | Battle performance log (1.7.4) | `general.perf_log`, `general.perf_profile` | every machine, in battles | not shared (each machine's own log) | – | Low |
 | Settings screen and hotkeys | `ui.*` | local UI | not shared (personal) | `settings.ini` | Low |
 
@@ -324,7 +333,7 @@ Each feature has four items:
 New in 1.1.0: one channel for players' choices and for the numbers only the host's game keeps (DECISIONS CO10).
 
 - **Where it runs:** a player's game sends *requests*, which are choices (`gov.tax`, `gov.noble_tax`,
-  `food.requisition`, `food.slaughter`, `recruit.access` since 1.7.6; `ammo.restock` until 1.4.0), and *queries*, which
+  `food.requisition`, `food.slaughter`, `recruit.access` since 1.7.6, `food.donate`, `characters.*` since 1.11.0; `ammo.restock` until 1.4.0), and *queries*, which
   ask for a window's numbers (`gov.state`, `food.state`, `war.state`, `recruit.access`). The authority checks each request against the hero who sent it and
   applies it, or answers the query. In single-player both run at once, inside the call.
 - **How state reaches both players:** in co-op each message is a tagged line `[snsnet:…]` of at most 256 characters
@@ -1112,6 +1121,18 @@ DECISIONS RE42).
   the host. AI decrees need Coop's `HeroExtensions.IsPlayerHero` (by reflection) to tell players apart; without it AI
   owners make no decrees (logged once).
 
+### Donating food, and fiefs that eat from their market (1.11.0: `food.donation`, `food.food_per_item`, `food.market_feed*`)
+
+- **Where it runs:** *Donate food* is a request (`food.donate`: the fief, `grain=120;fish=4`) that the authority checks:
+  a player's party in a player's fief, only what it carries, only what fits. Feeding from the market is the last part of the
+  authority's daily food step, for fiefs of human players only. It also runs once on the first tick after a load. Food that
+  ends a famine sets the town's days towards a rebellion (governance's own state) back to 0.
+- **How state reaches both players:** the party's baggage, the town's stores, its market and any gold paid are the game's
+  own and synchronised by Coop.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** Seen with the automated co-op player on a copy of the user's campaign: 300 given, the same numbers in
+  both games. Players are told apart by Coop's `HeroExtensions.IsPlayerHero`; without it no fief is fed.
+
 ## 12. War and diplomacy (`war.*`, `ai.goals.*`)
 
 ### War exhaustion, claims and Reunify the Empire (`war.exhaustion.*`, `war.claims.*`, `war.reunify.*`)
@@ -1593,6 +1614,42 @@ into the mod from source. The README's section 15 describes what they do.
   agent that leaves without a body (faded out, as tournaments do with the fighters still standing when a match ends, Coop's
   and the game's own) is left alone: asking the engine about its visuals could fail inside the engine and close the game.
   Nothing about it is sent or saved.
+
+## 16. Characters (`characters.*`, 1.11.0)
+
+### Names and looks (`characters.rename`, `characters.appearance*`, `characters.age`)
+
+- **Where it runs:** the buttons and the face editor on the player's own game; the change on the authority, by request
+  (`characters.name`, `characters.look`, `characters.age`), for members of the sender's own clan only and never for another
+  player's own character.
+- **How state reaches both players:** Coop's own sync of a hero's name, face, weight, build and birthday. A party's figure on
+  the map is drawn again when its leader's face changes.
+- **Save safety:** the game saves all of it with the hero; it stays when the mod is removed.
+- **Co-op risk: Low.** Tried with the automated co-op player: the new name and faces were the same in the player's game and on
+  the server, and in the save the server wrote. The second player's screen hasn't been looked at yet.
+
+### Exceptional soldiers (`characters.promotion*`)
+
+- **Where it runs:** each player's own game counts the kills of that player's own party in a battle and asks; the authority
+  makes the companion (`characters.promote`).
+- **How state reaches both players:** the new hero, the clan's companions and the party's roster through Coop's sync.
+- **Save safety:** the companion is an ordinary hero of the game and stays when the mod is removed.
+- **Co-op risk: Medium.** The server can't recount a player's kills and takes that game's number. Kills are counted from the
+  killer the battle names; in a battle with both players each game counts its own party. Tried with one automated player, not
+  with two people in one battle.
+
+## 17. The Merchant's Guild (`guild.*`, 1.11.0)
+
+- **Where it runs:** the place is made on every machine at every start and load, whatever the settings say. Menus and store
+  are local; the purchase goes through Coop's own trade, checked and applied by the server.
+- **How state reaches both players:** Coop's sync of the party's baggage, gold and equipment. The place's visibility is set
+  by the authority.
+- **Patches:** one postfix on `InventoryLogic.CurrentSettlementComponent`, which answers "none" for the Guild's own trade. Coop
+  knows ids for towns, villages and hideouts only, and drops a trade with any other settlement (DECISIONS MG6).
+- **Save safety:** in sandbox and co-op campaigns the save holds the Guild's place (`sns_merchants_guild`). 1.10.2, which doesn't know the place, loads such
+  a save and plays it (two co-op days with the automated player, 0 errors); the place then has no store. Loading it without the
+  mod at all is untried.
+- **Co-op risk: Medium.** Tried with the automated co-op player: entering, buying and leaving.
 
 ## Battle performance log (`general.perf_log`, `general.perf_profile`)
 

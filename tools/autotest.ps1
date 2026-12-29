@@ -99,6 +99,12 @@
   through the game's own recruiting, then with half of -Days allowed and half denied while the campaign runs by itself.
   -Victory checks the skill XP for a battle that players fight themselves in co-op (DECISIONS SK42, only with -CoopServer):
   its losses are recorded the way Coop does it, then once more the way the game counts a battle it resolves itself.
+  -SiegeAt <settlement id> (with -Join) names the fief the test has besieged for the player to break into; without it the
+  nearest one of the player's realm (1.11.0).
+  -Story starts the game's story campaign instead of a sandbox one and skips its tutorial (1.11.0): with -Additions the Guild is
+  then the story's own training field.
+  -Additions uses the features of 1.11.0 as a player does (DECISIONS FD6, CH1, CH2, MG1, PR1): food for a fief, a new name and
+  face, a purchase at the Merchant's Guild, and with -Battles a promoted soldier; in single-player and with -Join.
   -Leaks (single-player, with or without -WithCoop) leaves the campaign for the main menu after the days and checks that
   nothing of it is left in the mod's memory (DECISIONS PF5).
   With -WithCoop it measures Coop loaded outside a session. The graphics are lowered as for every run, so the numbers
@@ -153,6 +159,8 @@ param(
     [switch]$Recruit,
     [switch]$Victory,
     [switch]$Leaks,
+    [switch]$Additions,
+    [switch]$Story,
     [switch]$CloseServer,
     [switch]$Join,
     [switch]$Defend,
@@ -161,6 +169,7 @@ param(
     [switch]$World,
     [switch]$Sample,
     [int]$Speed = 0,
+    [string]$SiegeAt,
     [string]$MakeSave,
     [int]$Patience = 1,
     [int]$TimeoutMinutes = 75,
@@ -277,9 +286,15 @@ if ($ChaseQuick) { $gameArgs += '/sns_autotest_chase_quick' }
 if ($Recruit) { $gameArgs += '/sns_autotest_recruit' }
 if ($Victory) { $gameArgs += '/sns_autotest_victory' }
 if ($Leaks) { $gameArgs += '/sns_autotest_leaks' }
+if ($Additions) { $gameArgs += "/sns_autotest_additions" }
+if ($Story) {
+    if ($NoStoryMode -or $CoopServer -or $LoadSave) { throw "-Story starts a new story campaign: not with -NoStoryMode, -CoopServer or -LoadSave." }
+    $gameArgs += "/sns_autotest_story"
+}
 if ($World) { $gameArgs += '/sns_autotest_world' }
 if ($Sample) { $gameArgs += '/sns_autotest_sample' }
 if ($Speed -gt 0) { $gameArgs += "/sns_autotest_speed:$Speed" }
+if ($SiegeAt) { $gameArgs += "/sns_autotest_siege_at:$SiegeAt" }
 if ($MakeSave) { $gameArgs += "/sns_autotest_makesave:SnsAutotest_$MakeSave" }
 $hostSignal = $null
 if ($CloseServer) {
@@ -303,6 +318,7 @@ if ($Join) {
     if ($Sample) { $playerArgs += '/sns_autotest_sample' }
     if ($Speed -gt 0) { $playerArgs += "/sns_autotest_speed:$Speed" }
     if ($Defend) { $playerArgs += '/sns_autotest_battle_defend' }
+    if ($Additions) { $playerArgs += "/sns_autotest_additions" }
     if ($Tournament) { $playerArgs += '/sns_autotest_tournament' }
 }
 if ($Defend -and -not $Join) { throw '-Defend is for -Join: the server has bandits attack the joined player.' }
@@ -393,10 +409,10 @@ public static class SnsGameNotice {
         return Press(pid, "Mod change detected", "A change in your active mods was detected.", "OK", 1,
             "pressed OK on \"Mod change detected\" (the game clears its runtime shader cache)");
     }
-    // "Safe Mode": No. The game asks while another copy of it runs, which hasn't exited yet (-Join; also when hosting).
+    // "Safe Mode": No. The game asks while another copy of it runs, which hasn't exited yet (-Join; also when hosting), and after a session that was cut off.
     public static string PressNo(uint pid) {
         return Press(pid, "Safe Mode", "Game shut down unexpectedly on previous session.", "&No", 2,
-            "answered No to \"Safe Mode\" (the game asks because another copy of it is running)");
+            "answered No to \"Safe Mode\" (another copy of the game is running, or the last session was cut off)");
     }
 
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -494,12 +510,17 @@ try {
         "Launching the player's game: Bannerlord.exe $($playerArgs -join ' ')"
         $player = Start-Process -FilePath $exe -ArgumentList $playerArgs -WorkingDirectory $bin -PassThru
         $playerNotice = $false
+        $playerSafeMode = $false
         while (-not (Test-Path -LiteralPath $joinSignal)) {
             if ($player.WaitForExit(500)) { throw "The player's game ended before it tried to join (code $($player.ExitCode)); see its log." }
             Step-Back $player
             if (-not $playerNotice) {
                 $notice = [SnsGameNotice]::PressOk([uint32]$player.Id)
                 if ($notice) { "Player's game, start-up: $notice."; $playerNotice = $true }
+            }
+            if (-not $playerSafeMode) {
+                $notice = [SnsGameNotice]::PressNo([uint32]$player.Id)
+                if ($notice) { "Player's game, start-up: $notice."; $playerSafeMode = $true }
             }
             if (((Get-Date) - $started).TotalMinutes -gt 15 * $Patience) { throw "The player's game did not reach the main menu in $(15 * $Patience) minutes." }
         }
@@ -529,7 +550,7 @@ try {
             $notice = [SnsGameNotice]::PressOk([uint32]$p.Id)
             if ($notice) { "Game start-up: $notice."; $noticeSeen = $true }
         }
-        if ($player -and -not $safeModeSeen) {
+        if (-not $safeModeSeen) {
             $notice = [SnsGameNotice]::PressNo([uint32]$p.Id)
             if ($notice) { "Game start-up: $notice."; $safeModeSeen = $true }
         }

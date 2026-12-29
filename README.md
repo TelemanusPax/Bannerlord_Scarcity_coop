@@ -168,7 +168,7 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.10.2 |
+| Scarcity & Steel | v1.11.0 |
 
 ### Setting it up
 
@@ -521,6 +521,15 @@ For every hero of a player's clan (player, companions, family):
   filled by herding villages and fed with fodder. During a siege or a shortage the owner or the governor can
   slaughter 25%, 50% or 100% for meat, which spoils at 10% a day. AI fiefs slaughter when besieged with under 5 days
   of food.
+- **Donate food** (1.11.0, `food.donation`, `food.food_per_item`): the town and castle menus of every fief one of you owns
+  have *Donate food to the stores*. Pick how much of each food to give, or *Fill the stores*; it goes straight from your
+  baggage into the fief's stores, as much as fits. Each of you can feed the other's fiefs too.
+- **Your fiefs eat from the market** (1.11.0, `food.market_feed*`): when a town of yours has food for fewer than 10 days, it
+  takes grain and fish, nothing else, from its own market every day until the stores last 20 days, and goes on doing so
+  under siege. It is free; `food.market_feed_price` makes you pay the town for it. Castles have no market: yours take what
+  the nearest town of your clan can spare, as long as neither is besieged. They also eat once right after a campaign
+  has loaded. A town that had run out of food and gets at least 3 days' worth again, from you or its market, starts its days
+  towards a rebellion over (`food.relief_calm_days`).
 - The Governance window's *Food & stockpiles* section shows all of this, with the decrees as buttons; `sns.food` in
   the console.
 
@@ -624,6 +633,34 @@ troop are for battles only; town, village and arena missions are shared with the
   the fighters still standing, and the RTS code asked the game about each of them as it went; that could close the game a
   few seconds after a match, as it did twice for a co-op player. It now leaves alone anyone who leaves the field without a
   body. The game's own tournaments clear the arena the same way, so single-player tournaments are covered too (DECISIONS RT8).
+
+### 16. Your characters (1.11.0)
+
+- **Rename anyone in your clan** (`characters.rename`): on the Clan screen's *Members* page, click a character's name (or
+  *Rename*). It works for yourself, your family and your companions, as often as you like.
+- **Edit appearance** (`characters.appearance`): the button beside it opens the face editor of the character creation, with
+  everything it offers, for every grown member of your clan. It is free and changes looks only: skills, age, origins and
+  story stay as they are. Two switches go further and are off, because they change more than looks: *gender too*
+  (`characters.appearance_gender`, never for someone who is married or has children) and *Change age* (`characters.age`,
+  18 to 90).
+- **Exceptional soldiers become companions** (`characters.promotion*`): when a soldier of tier 5 or higher in your own party
+  kills or knocks out 10 enemies in one battle, a window after the loot and prisoners offers to make them a companion. The
+  companion has a name from their culture, the soldier's gear and slightly better skills (+15 on each combat skill they
+  have). You may promote up to 3 per battle while your clan has room for companions; wounded soldiers count, the dead
+  don't. Whoever you leave stays in the ranks as before. Battles you let the game decide offer nobody.
+
+### 17. The Merchant's Guild (1.11.0)
+
+- **One store for all gear** (`guild.enabled`): every weapon, armour, piece of clothing and shield of every culture, in any
+  number, at its standard price. Pick a counter, then *Everything* or one culture's make, and buy on the usual trade screen.
+- **Where:** on the old training field just north of Poros, between the villages Zestea and Tevea. A story campaign's training field offers
+  the Guild in its menu and still trains you. Sandbox and co-op campaigns have no training field, so the Guild stands there
+  by itself, in campaigns you already play too.
+- **Prices** (`guild.price`, `guild.sell_price`): 100% of an item's standard value, whatever the towns ask that day. The
+  Guild takes your goods at only 25%, and only against what you buy at the same time, so sell your loot in towns.
+- **Mounts and their harness** are sold too, noble breeds included (`guild.mounts`). Banners, test and unfinished items are
+  not.
+- Not in Middle-earth.
 
 ### Saves
 
@@ -887,8 +924,42 @@ Every setting, with its console key, default and range (generated from the mod's
 | AI slaughter a day (% of herd) | `food.ai_slaughter_share` | 25 | 1 to 100 | Share of the herd an AI owner slaughters each day while that holds. |
 | AI requisitions from hoard | `food.ai_requisition_min_hoard` | 50 | 0 to 10000 | An AI owner requisitions (when besieged or short of food) only hoards at least this large. |
 | AI keeps approval above | `food.ai_requisition_min_approval` | 20 | 0 to 100 | An AI owner doesn't requisition when it would bring approval below this. |
+| Donate food from the party | `food.donation` | on | on / off | The town and castle menus of every fief a player owns get 'Donate food': food from your party's baggage goes straight into the stores, as much as fits. Any player may give to either player's fiefs. |
+| Food per item | `food.food_per_item` | 1 | 0.1 to 10 | Food one item of food (a sack of grain, a load of fish) adds to the stores, donated or taken from the market. 1 = as in a party: one item feeds 20 men for a day. |
+| Your fiefs eat from the market | `food.market_feed` | on | on / off | When a player's town runs short of food it takes grain and fish, and nothing else, from its own market each day to feed the town and the garrison. Works during a siege too. |
+| Market feeds below (days of food) | `food.market_feed_below_days` | 10 | 0 to 100 | The market is used once the stores last fewer days than this (0 = only when they are empty). |
+| Market fills up to (days of food) | `food.market_feed_keep_days` | 20 | 1 to 100 | It then brings in enough grain and fish to last this many days, if the market has them and they fit. |
+| Price paid to the market (%) | `food.market_feed_price` | 0 | 0 to 200 | Share of the goods' usual price the fief's owner pays the town for them. 0 = the town feeds itself for free; an owner who can't pay gets only what their gold buys. |
+| Castles eat from the clan's nearest town | `food.market_feed_castles` | on | on / off | Castles have no market: a player's castle that runs short takes grain and fish from the nearest town of the same clan, but only what that town doesn't need itself, and not while either is besieged. |
+| A fed town waits again before it rebels (days of food) | `food.relief_calm_days` | 3 | 0 to 30 | When a player's town whose stores had run out gets at least this many days of food, given by a party or taken from the market, its days towards a rebellion start over from 0. 0 = food doesn't change that count. |
 | Food in the Governance window | `food.panel` | on | on / off | Shows the 'Food & stockpiles' section (stocks, villages, refugees, hoard, livestock, decrees). |
 | Co-op: refresh own fiefs (days) | `food.client_refresh_days` | 1 | 0 to 84 | In a co-op player's game, how often the numbers only the host keeps (refugees, hoard, herd, meat) are fetched for the player's own towns and castles. 0 = only when the Governance window opens. |
+
+### Characters and companions
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Rename clan members | `characters.rename` | on | on / off | On the Clan screen's Members page, click a character's name (or 'Rename') to change it: yourself, family and companions alike. Free, any time. |
+| Edit appearance | `characters.appearance` | on | on / off | The Clan screen's Members page gets an 'Edit appearance' button for every grown member of your clan, with everything the character creation's face editor offers. Free, any time; skills, age, origins and story stay as they are. |
+| Edit appearance: gender too | `characters.appearance_gender` | off | on / off | Lets the editor change a character's gender as well. This is more than looks (marriage and children depend on it), so it is off, and never offered for someone who is married or has children. |
+| Change age | `characters.age` | off | on / off | Adds 'Change age' for grown clan members (18 to 90). This is more than looks: age decides who can have children and when people die of old age. |
+| Promote exceptional soldiers | `characters.promotion` | on | on / off | After a battle, a soldier of your own party with enough kills can become a companion: a screen after the loot and prisoners asks. The troop leaves the party's ranks and a hero with a name from their culture, their gear and slightly better skills joins. |
+| Kills needed in one battle | `characters.promotion_kills` | 10 | 1 to 200 | Enemies one soldier must have killed or knocked out in the battle you fought. |
+| Lowest troop tier | `characters.promotion_tier` | 5 | 1 to 10 | Troops below this tier are never offered. |
+| Skill bonus | `characters.promotion_skill_bonus` | 15 | 0 to 200 | Added to each combat skill the troop type has. |
+| Attribute bonus | `characters.promotion_attribute_bonus` | 1 | 0 to 5 | Added to the new companion's Vigor, Control and Endurance (never above 10). |
+| Wounded soldiers count | `characters.promotion_wounded` | on | on / off | A soldier who was knocked out in the battle can still be promoted; they join wounded. The dead can't. |
+| Promotions per battle | `characters.promotion_per_battle` | 3 | 1 to 20 | How many of a battle's eligible soldiers you may promote, best first. |
+| Ignore the companion limit | `characters.promotion_over_limit` | off | on / off | Off: with no free companion place, the screen says so and nobody can be promoted. On: promotions may go over the limit. |
+
+### Merchant's Guild
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| Merchant's Guild | `guild.enabled` | on | on / off | The training field of the campaign's start is a Merchant's Guild: a store with every weapon, armour and piece of clothing of every culture, as many as you like. In sandbox and co-op campaigns, which have no training field, the Guild stands at the same place on the map. Off = the store is closed. Not in Middle-earth. |
+| Guild prices (%) | `guild.price` | 100 | 10 to 1000 | What the Guild asks, as a share of an item's standard value. 100 = the standard price, whatever the towns ask today. |
+| Guild buys at (%) | `guild.sell_price` | 25 | 0 to 100 | What the Guild pays for your goods, as a share of their standard value. It takes them only against what you buy at the same time and never hands out coin. |
+| Guild sells mounts and harness | `guild.mounts` | on | on / off | Horses, camels and their armour are in the store, too, noble breeds included. |
 
 ### Campaign AI
 

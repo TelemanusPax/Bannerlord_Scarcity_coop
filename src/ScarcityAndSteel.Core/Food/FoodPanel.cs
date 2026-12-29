@@ -115,6 +115,12 @@ namespace ScarcityAndSteel.Core.Food
         /// <summary>The player leads the clan that owns the settlement.</summary>
         public bool PlayerIsOwner;
 
+        /// <summary>Grain and fish in the market that feeds this fief (its own, or its clan's nearest town's), or -1 when none does.</summary>
+        public int MarketGoods = -1;
+
+        /// <summary>The town whose market feeds a castle; null for a town (its own market).</summary>
+        public string MarketTown;
+
         /// <summary>The player may order a slaughter (owner clan leader or the governor's side).</summary>
         public bool PlayerMaySlaughter;
     }
@@ -131,6 +137,7 @@ namespace ScarcityAndSteel.Core.Food
             var rows = new List<FoodRow>();
             AddSourceNote(rows, p);
             AddStocks(rows, p, r);
+            if (r.MarketFeed && p.MarketGoods >= 0) AddMarketFeed(rows, p, r);
             if (r.Villages) AddVillages(rows, p, r);
             if (r.RaidRecovery) AddRecovering(rows, p);
             if (r.Refugees && p.IsTown) AddRefugees(rows, p, r);
@@ -222,6 +229,26 @@ namespace ScarcityAndSteel.Core.Food
             }
 
             rows.Add(lasts);
+        }
+
+        private static void AddMarketFeed(List<FoodRow> rows, FoodPanelInput p, FoodRules r)
+        {
+            var feeding = p.Starving || MarketFeed.Need(p.Stocks, p.Change, p.Limit, 1, r) > 0;
+            var row = new FoodRow
+            {
+                Kind = FoodRowKind.Line,
+                Label = p.MarketTown == null
+                    ? new Txt("sns_food_market", "Grain and fish in the market")
+                    : new Txt("sns_food_market_town", "Grain and fish in {TOWN}'s market").With("TOWN", p.MarketTown),
+                Value = feeding
+                    ? new Txt("sns_food_market_feeding", "{GOODS}, feeding the stores").With("GOODS", p.MarketGoods)
+                    : Txt.Literal(Fmt.Num(p.MarketGoods)),
+                Tone = feeding && p.MarketGoods == 0 ? FoodTone.Bad : FoodTone.Neutral,
+            };
+            row.Tooltip.Add(new Txt("sns_food_market_tip",
+                "When the stores last fewer than {BELOW} days, the settlement takes grain and fish from this market every day, up to {KEEP} days of food.")
+                .With("BELOW", r.MarketFeedBelowDays).With("KEEP", r.MarketFeedKeepDays));
+            rows.Add(row);
         }
 
         private static void AddVillages(List<FoodRow> rows, FoodPanelInput p, FoodRules r)

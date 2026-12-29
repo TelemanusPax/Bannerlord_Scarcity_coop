@@ -55,6 +55,11 @@ namespace ScarcityAndSteel.Infrastructure
         {
         }
 
+        /// <summary>A campaign starts or loads, right after the game has read its own settlements and items: add the mod's objects here, the same on every machine.</summary>
+        public virtual void OnRegisterObjects(bool isSavedCampaign)
+        {
+        }
+
         public virtual void OnGameLoaded(Game game)
         {
         }

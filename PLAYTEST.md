@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,48 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.11.0
+
+Food for your fiefs from your baggage and their own market, names and faces for everyone in your clans, the Merchant's Guild,
+and soldiers who become companions. The checks that need both of you come first.
+
+**Before you play**
+
+- [ ] **S1** Both run the setup of 1.11.0 (`ScarcityAndSteel-Setup.exe` for Calradia, `ScarcityAndSteel-MiddleEarth-Setup.exe`
+  for Middle-earth). **Expect:** the same "mod build" on both PCs. Keep a copy of your save from before, as always with a
+  new version.
+
+**With both of you**
+
+- [ ] **S1** *Names:* each renames a companion (Clan screen, *Members*, click the name). **Expect:** the other sees the new name
+  over the party or in the encyclopedia without loading again.
+- [ ] **S1** *Faces:* each changes their own face (*Edit appearance*) while the other stands beside them on the map, then you
+  meet in a battle. **Expect:** the other sees the new face on the map figure, in the portrait and in the battle.
+- [ ] **S1** *Donation:* one gives food to the **other's** fief (town menu, *Donate food to the stores*). **Expect:** both see the
+  stores go up by what was given, and the giver's food go down by it.
+- [ ] **S1** *Guild:* both go to the Merchant's Guild, just north of Poros, and buy something. **Expect:** it is in the buyer's
+  baggage, the price is gone from their purse, and both can leave.
+- [ ] **S1** *Promotion:* fight a battle together with tier 5+ soldiers in both parties. **Expect:** each is offered only their own
+  soldiers, after the loot and prisoner screens; the other sees the new companion in that clan.
+- [ ] **S1** The host saves, closes the game and hosts the save again. **Expect:** names, faces, new companions and bought goods
+  are still there for both.
+
+**Alone or together**
+
+- [ ] **S1** Look at Pen Cannoc for a few days. **Expect:** its stores no longer stand at 0 while its market has grain or fish,
+  the wounded in the garrison get well, approval rises, and it doesn't rebel. It eats more than it grows, so it still needs food from you when
+  its market is empty.
+- [ ] **S2** Give a castle of yours food, and look at one that runs short while your clan's nearest town has plenty. **Expect:** it
+  takes grain and fish from there.
+- [ ] **S2** Leave eligible soldiers in the ranks (*Leave them in the ranks*). **Expect:** the party is as before, and you aren't
+  asked again for that battle.
+- [ ] **S2** Promote someone when your clan has no free companion place. **Expect:** the window says so and the buttons are off.
+- [ ] **S2** Try on armour in the Guild's store and drag a weapon straight onto a companion, then *Done*. **Expect:** they wear it,
+  and you paid for it.
+- [ ] **S2** Break into a besieged town of yours, then leave it when the siege is over. **Expect:** the siege menu inside, and
+  other towns still open to you afterwards. The test once ended inside without any menu and couldn't enter a town after that; if
+  it happens to you, note the time, save, and send both logs.
 
 ## New in 1.10.2
 

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: rename and edit the selected clan member (characters.rename, characters.appearance). Data source:
+     ScarcityAndSteel.Features.Characters.ClanMemberVM (ClanMemberPanel.cs), in its own layer on the Clan screen's Members
+     page, in the strip of 290 the game leaves right of the member's details. The root takes no events, so the screen keeps
+     every click outside the panel and the keyboard. -->
+<Prefab>
+  <Window>
+    <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+      <Children>
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="276" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="8" MarginTop="420" Brush="Sns.Frame" IsVisible="@IsShown">
+          <Children>
+            <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" Brush="Sns.Panel">
+              <Children>
+                <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="12" MarginRight="12" MarginTop="8" MarginBottom="12" StackLayout.LayoutMethod="VerticalTopToBottom">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Brush="Sns.Text.Center" Text="@NameText" />
+                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginTop="6" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteRename" IsVisible="@CanRename">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@RenameText" />
+                      </Children>
+                    </ButtonWidget>
+                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginTop="6" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteEdit" IsVisible="@CanEdit">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@EditText" />
+                      </Children>
+                    </ButtonWidget>
+                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginTop="6" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteAge" IsVisible="@CanAge">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@AgeText" />
+                      </Children>
+                    </ButtonWidget>
+                  </Children>
+                </ListPanel>
+              </Children>
+            </BrushWidget>
+          </Children>
+        </BrushWidget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

@@ -2,6 +2,49 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.11.0: food for the fiefs, names and faces, the Merchant's Guild, promoted soldiers (2026-12-29, mod build fd69fa09)
+
+The user's prompt: "four features for the co-op overhaul mod": city food balance, companion customization, a Merchant's Guild on
+the training field, and exceptional soldiers who become companions; everything in co-op for both, on the current save (Pen
+Cannoc, `town_B5`, is starving in it), first work on a new laptop (what differs there: DEV_GUIDE).
+
+- **What Pen Cannoc's trouble was** (a copy of the save, day ~561): stores 0 of 300, 33 a day too little, all 538 men of the
+  garrison wounded by hunger, approval 11, and 23 days already counted towards a rebellion, while its market held 205 grain and
+  fish and the player's party 2,576 food. Nothing in the game or the mod connected the three.
+- **Food (FD6-FD8):** *Donate food* in the menus of the players' fiefs (`FoodDonationWindow`, request `food.donate`); a player's
+  fief takes grain and fish from its market in the daily step (`FoodMarkets.Feed`), castles from the clan's nearest town; food
+  that ends a famine sets the days towards a rebellion back to 0, and the fiefs are fed once right after a load. That last
+  rule came from the tests: in one of the first two co-op runs the town rebelled the day after it had been fed.
+- **Characters (CH1-CH3):** rename and *Edit appearance* on the Clan screen's Members page (`ClanMemberPanel`,
+  `AppearanceScreen` with the game's own face editor); gender and age as switches, off.
+- **Merchant's Guild (MG1-MG6):** 1,117 goods in the game's own trade screen. In a story campaign it is the training field; in
+  sandbox and co-op, which have none, a place of the mod's own at the same spot.
+- **Promotion (PR1-PR6):** kills counted per soldier of the player's own party (`VeteranCountLogic`), a window after the loot and
+  prisoner screens, the companion made on the authority.
+- **Found by the tests and fixed before release:** Coop dropped the Guild's purchases, because it knows no id for a settlement
+  that is no town, village or hideout (MG6); the Guild's entry was added before StoryMode's training field menu existed, so a
+  story campaign would have had none; the promotion window now also waits while one of the game's random events is open.
+- **In game, automated** (`-Additions`, new):
+  - Single-player sandbox and story (`-Story`, new): PASS, 0 errors; a loaded save keeps names, faces, companion and Guild.
+  - Co-op on a copy of the user's save, one automated player: all 18 feature checks passed (300 food given, new name and faces,
+    a purchase and its price the same in both games, a soldier promoted after a battle of 1,278 against 256), and the save the
+    server wrote was hosted again with all of it there: PASS on both games.
+  - Pen Cannoc without any donation, 10 co-op days: stores 0 to 300, wounded 538 to 333, approval 11 to 33, no rebellion.
+  - 1.10.2 loads and plays a save that holds the Guild: PASS.
+  - The test said "the party is in the same place" is wrong by 2 to 16 units on this save right after walking from where its
+    party stands. The released 1.10.2 does the same there, so it is older than this version. The places agree again later.
+- **The test itself:** it answers the game's "Safe Mode" box and its random map events (one kept the engine paused and froze a
+  battle's clock); `-Story`, `-SiegeAt`.
+- **Unit tests:** 2,057 pass. `check-patches` 107 classes (88 applied, 19 skipped, 0 failed) and the RTS camera's 59 applied;
+  `check-coop` PASS (21 shared methods, none skippable).
+- **Release:** both exes in `artifacts\setup`, version 1.11.0, mod build fd69fa09; `--check` with that build in place: all 78 files
+  match, exit 0 on both. The last co-op pass on the final build: 18 of 18 feature checks, server PASS. The user installs it
+  themself; the game folder holds their 1.10.2 again. TAOM published v2.0.42.4 on 2026-12-29: the Middle-earth setup is made
+  for v2.0.42.3 and says so.
+- **Not tested:** two people together (PLAYTEST "New in 1.11.0"): the other player's screen for names and faces, both promoting
+  after one battle, both in the Guild at once. The new features in Middle-earth's co-op. A promotion at the default 10 kills in a real
+  battle: the test's battles are short, so it ran with 4 (the best soldier had 9).
+
 ## Version 1.10.2: no crash between tournament matches (2026-12-18, mod build 3deccb9e)
 
 The user passed on a report from the other player of their co-op games, hosted in Calradia on the user's other laptop: "was in

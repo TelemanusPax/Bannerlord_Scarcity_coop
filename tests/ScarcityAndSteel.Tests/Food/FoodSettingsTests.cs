@@ -58,9 +58,14 @@ namespace ScarcityAndSteel.Tests.Food
             Same(K.FoodAiSlaughterShare, 0.01, r.AiSlaughterShare);
             Same(K.FoodAiRequisitionMinHoard, 1, r.AiRequisitionMinHoard);
             Same(K.FoodAiRequisitionMinApproval, 1, r.AiRequisitionMinApproval);
+            Same(K.FoodPerItem, 1, r.FoodPerItem);
+            Same(K.FoodMarketFeedBelowDays, 1, r.MarketFeedBelowDays);
+            Same(K.FoodMarketFeedKeepDays, 1, r.MarketFeedKeepDays);
+            Same(K.FoodMarketFeedPrice, 0.01, r.MarketFeedPrice);
+            Same(K.FoodReliefCalmDays, 1, r.ReliefCalmDays);
 
             foreach (var toggle in new[] { K.FoodVillages, K.FoodRaidRecovery, K.FoodRefugees, K.FoodHoarding, K.FoodRequisition,
-                         K.FoodLivestock, K.FoodSlaughter, K.FoodAiDecisions, K.FoodPanel })
+                         K.FoodLivestock, K.FoodSlaughter, K.FoodAiDecisions, K.FoodPanel, K.FoodDonation, K.FoodMarketFeed, K.FoodMarketFeedCastles })
                 Assert.Equal(1, SettingsCatalog.Get(toggle).Default);
         }
 

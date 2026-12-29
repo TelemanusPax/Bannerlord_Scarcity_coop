@@ -71,6 +71,12 @@ namespace ScarcityAndSteel
             FeatureHost.ForEach("OnNewGameCreated", f => f.OnNewGameCreated(game));
         }
 
+        public override void RegisterSubModuleObjects(bool isSavedCampaign)
+        {
+            base.RegisterSubModuleObjects(isSavedCampaign);
+            FeatureHost.ForEach("OnRegisterObjects", f => f.OnRegisterObjects(isSavedCampaign));
+        }
+
         public override void OnGameLoaded(Game game, object initializerObject)
         {
             base.OnGameLoaded(game, initializerObject);

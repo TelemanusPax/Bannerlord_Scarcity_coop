@@ -47,11 +47,29 @@ namespace ScarcityAndSteel.Features.Food
         public override void RegisterEvents()
         {
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
+            CampaignEvents.TickEvent.AddNonSerializedListener(this, OnTick);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnDailyTick);
             CampaignEvents.DailyTickSettlementEvent.AddNonSerializedListener(this, OnDailyTickSettlement);
             CampaignEvents.VillageBeingRaided.AddNonSerializedListener(this, OnVillageBeingRaided);
             CampaignEvents.VillageLooted.AddNonSerializedListener(this, OnVillageLooted);
             CampaignEvents.VillageBecomeNormal.AddNonSerializedListener(this, OnVillageBecomeNormal);
+        }
+
+        private bool _fedAtStart;
+
+        /// <summary>The first tick after a load: the players' fiefs that are short of food eat from their market at once.</summary>
+        private void OnTick(float dt)
+        {
+            if (_fedAtStart || !NetworkRole.IsAuthority || !FoodPlayers.Known) return;
+            _fedAtStart = true;
+            try
+            {
+                FoodMarkets.FeedAll();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(FoodGame.FeatureId, ex, "feeding the players' fiefs after loading");
+            }
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -199,6 +217,7 @@ namespace ScarcityAndSteel.Features.Food
                           " animals lost for lack of fodder.");
 
             if (rules.AiDecisions && FoodPlayers.Known) AiDecide(town, state, rules, today);
+            FoodMarkets.Feed(town, rules);
         }
 
         private static void SettleRefugees(Town town, TownFood state, FoodRules rules)

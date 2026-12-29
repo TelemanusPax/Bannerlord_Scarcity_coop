@@ -31,6 +31,16 @@ The source is at <https://github.com/TelemanusPax/Bannerlord_Scarcity_coop>, bra
   commit e86563e), Coop's files and source, and saves, settings and logs. Keep it that way: saves and logs hold Steam ids
   and names.
 
+**The PC of 1.11.0** (a new laptop, set up 2026-12-25): Windows 11, 32 GB of memory, Core Ultra 7 255HX, RTX 5070 Ti; the game
+v1.5.7, Coop v0.1.9 and TAOM v2.0.42.3 with its CoopCompat in Steam's default folder. What differs from the notes above:
+
+* .NET SDK 10.0.405, without the .NET 8 runtime: run the tests with `DOTNET_ROLL_FORWARD=Major` set.
+* A fresh clone fails once with MSB3644 in the RTS projects, because the four share one `obj` folder: run
+  `dotnet restore <project> --force --no-dependencies` for each of them, one after another, then build.
+* No `ildasm` (no Windows SDK) and no `gh`.
+* The user's Documents folder is in OneDrive: their game uses `OneDrive\Documents\Mount and Blade II Bannerlord`, a game the
+  test script starts uses `Documents\Mount and Blade II Bannerlord`. The user's campaign saves are in the first.
+
 ## 1. Targets
 
 | Thing | Value |
@@ -237,6 +247,18 @@ day soak; the days are counted after them.
   RTS camera saw fighters leave the arena without a body (Coop clears the ones still standing when a match ends) and asked
   the engine about none of them; the line lists the removals by the state the game gave them (DECISIONS RT8). `AutotestExceptions` also logs an AccessViolationException with its stack, which .NET hands to no
   handler without being asked, so a crash inside the engine leaves the C# path that led to it in the log.
+* `-Additions` (`/sns_autotest_additions`, 1.11.0; in single-player and with `-Join`): the run first uses the new features as a
+  player does, through the menus and screens (`AutotestAdditions`). It empties the stores of a player's fief and gives it food,
+  renames a clan member, edits that member's face and the player's own, buys at the Merchant's Guild, opens its other counters
+  and leaves; after a battle it promotes a soldier. Each step is compared with the authority, a screenshot goes beside the
+  log (`sns_ui_add_*.png`), and the players' fiefs and clans are logged at the start, every day and at the end, so a run that
+  loads the save another one made (`-MakeSave`, or what a closing server wrote) shows whether everything lasted. The test
+  battle rarely gives one soldier 10 kills: add `-Set 'characters.promotion_kills=4'`.
+* `-Story` (1.11.0) starts the story campaign instead of a sandbox one and skips its tutorial: with `-Additions`, the Guild is then
+  the training field itself. `-SiegeAt <settlement id>` (with `-Join`) names the fief that is besieged for the break-in test.
+* Every run answers "No" to the game's "Safe Mode" box (it also comes after a session that was cut off), and answers the game's
+  random map events with the first choice (`AutotestPopups.AnswerMapEvent`): an open one keeps the engine paused, even in a
+  battle entered meanwhile, whose clock then stands still (1.11.0).
 * A test game that crashes is held by the game's own crash watchdog (`Watchdog.exe -p <pid>`, attached to each game as a
   debugger): it waits for a dump that doesn't come, and the game can't be stopped until the watchdog is. Since 1.10.2 the
   script reads `watchdog_log_<pid>.txt` every 10 s; on "Crash occurred" it says CRASH and stops that game, its watchdog first.

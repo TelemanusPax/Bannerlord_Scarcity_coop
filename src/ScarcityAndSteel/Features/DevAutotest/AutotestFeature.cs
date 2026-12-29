@@ -162,6 +162,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _cooldown -= dt;
             if (_cooldown > 0) return;
             _cooldown = StepInterval;
+            AutotestPopups.AnswerMapEvent();
 
             if ((DateTime.UtcNow - _startedUtc).TotalMinutes > MaxRunMinutes)
             {
@@ -201,8 +202,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     else if (state is InitialState && _phaseSeconds > 3)
                     {
                         AutotestLeaks.AtMenu();
-                        Enter(Phase.StartingGame, "starting a new sandbox campaign");
-                        MBGameManager.StartNewGame(new SandBox.SandBoxGameManager(
+                        Enter(Phase.StartingGame, "starting a new " + (AutotestStory.Requested ? "story" : "sandbox") + " campaign");
+                        if (AutotestStory.Requested) AutotestStory.Start();
+                        else MBGameManager.StartNewGame(new SandBox.SandBoxGameManager(
                             () => new Campaign(CampaignGameMode.Campaign, new TaleWorlds.CampaignSystem.AdvancedStartOptions.AdvancedStartOptionsData())));
                     }
 
@@ -250,6 +252,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     CloseInterruptions();
                     if (!AutotestJoin.Tick(state, TargetDays)) break;
                     LogSnapshot("end");
+                    AutotestAdditions.LogStanding("end");
                     LogStatus();
                     Log.Info("[autotest] " + AutotestJoin.Summary + ".");
                     Finish(null);
@@ -345,6 +348,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return;
             }
 
+            if (AutotestStory.Requested && _creationSteps == 1) AutotestStory.SkipTutorialMission();
             var content = manager.CharacterCreationContent;
             switch (stage)
             {
@@ -376,6 +380,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var campaign = Campaign.Current;
             // A UI shot step can have the party screen, a market's trade screen or the Clan screen open: the game's
             // PartyState, InventoryState or ClanState sits on top of the map.
+            if (campaign != null && _startLogged && !_battlesConsidered && AutotestAdditions.Requested && !(state is TaleWorlds.CampaignSystem.GameState.MapState) && (_ui == null || _ui.IsDone))
+            {
+                AutotestAdditions.Tick();
+                return;
+            }
+
             if (campaign != null && _ui != null && !_ui.IsDone &&
                 (state is TaleWorlds.CampaignSystem.GameState.PartyState || state is TaleWorlds.CampaignSystem.GameState.InventoryState ||
                  state is TaleWorlds.CampaignSystem.GameState.ClanState))
@@ -398,6 +408,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (!_startLogged)
                 {
                     _startLogged = true;
+                    if (AutotestStory.Requested) AutotestStory.EndTutorial();
                     if (MobileParty.MainParty != null && !NetworkRole.IsCoopServer)
                         MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.DaysFromNow(TargetDays + 60));
                     WatchFiefOwners();
@@ -408,6 +419,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     AutotestRetiredAmmo.CheckAtStart();
                     AutotestTournamentDuel.Check();
                     AutotestSaveCheck.Run("start");
+                    AutotestAdditions.LogStanding("start");
                     AutotestCapture.LogCaptures("start");
                     if (UiShotsRequested && !NetworkRole.IsCoopServer)
                         _ui = new AutotestUiShots(System.IO.Path.GetDirectoryName(Log.FilePath));
@@ -421,6 +433,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     _lastProgressUtc = DateTime.UtcNow;
                     if (!_ui.IsDone) return;
                     Log.Info("[autotest] UI shots done: " + _ui.Summary);
+                }
+
+                if (!NetworkRole.IsCoopServer && !AutotestAdditions.Tick())
+                {
+                    _lastProgressUtc = DateTime.UtcNow;
+                    return;
                 }
 
                 if (!_battlesConsidered)
@@ -490,6 +508,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (day <= _lastLoggedDay) return;
             _lastLoggedDay = day;
             LogSnapshot("day " + day);
+            AutotestAdditions.LogStanding("day " + day);
             if (_watchingFlows && day > 0 && _mapEventsEnded == _mapEventsYesterday)
                 Log.Warn("[autotest] not one battle ended in the last day, so the parties may be standing still: " + DescribeState(GameStateManager.Current?.ActiveState));
             _mapEventsYesterday = _mapEventsEnded;
@@ -505,7 +524,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// </summary>
         private void CloseInterruptions()
         {
-            if (InformationManager.IsAnyInquiryActive())
+            if (!AutotestAdditions.KeepsPopups && InformationManager.IsAnyInquiryActive())
             {
                 InformationManager.HideInquiry();
                 _inquiriesClosed++;
@@ -861,6 +880,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private void LogEnd(double days)
         {
             LogSnapshot("end");
+            AutotestAdditions.LogStanding("end");
             LogWars();
             AutotestRealms.LogTable();
             LogStatus();
@@ -970,6 +990,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             AutotestExceptions.Watch();
             AutotestServerClose.Prepare(failure => Finish(failure, failure != null));
             AutotestServe.Prepare();
+            AutotestAdditions.Prepare();
             AutotestBattleWatch.Prepare(harmony);
             AutotestViewKey.Prepare(harmony);
             Log.Info("[autotest] enabled: " + TargetDays + " days" + (TargetBattles > 0 ? " after " + TargetBattles + " field battle(s)" : string.Empty) +

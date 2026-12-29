@@ -61,5 +61,15 @@ namespace ScarcityAndSteel.Core.Food
         public double AiSlaughterShare = 0.25;
         public double AiRequisitionMinHoard = 50;
         public double AiRequisitionMinApproval = 20;
+
+        // Donations, and the market feeding the players' own fiefs
+        public bool Donation = true;
+        public bool MarketFeed = true;
+        public bool MarketFeedCastles = true;
+        public double FoodPerItem = 1;
+        public double MarketFeedBelowDays = 10;
+        public double MarketFeedKeepDays = 20;
+        public double MarketFeedPrice = 0;
+        public double ReliefCalmDays = 3;
     }
 }

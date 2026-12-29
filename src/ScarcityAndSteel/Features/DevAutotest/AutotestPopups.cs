@@ -1,7 +1,11 @@
 using HarmonyLib;
+using SandBox.GauntletUI.Map;
+using SandBox.View.Map;
+using SandBox.ViewModelCollection.Map.Incidents;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
+using TaleWorlds.ScreenSystem;
 
 namespace ScarcityAndSteel.Features.DevAutotest
 {
@@ -24,6 +28,27 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _last = text;
             _logged++;
             Log.Info("[autotest] " + what + ": " + text.Replace('\r', ' ').Replace('\n', ' '));
+        }
+
+        /// <summary>
+        /// Answers a random event of the game's on the map (its "map incidents") as a player does, with the first choice that can be
+        /// confirmed. Unanswered it keeps the engine paused, also in a battle entered meanwhile, whose clock then never starts.
+        /// </summary>
+        internal static void AnswerMapEvent()
+        {
+            var map = MapScreen.Instance;
+            if (map == null || !map.IsMapIncidentActive || ScreenManager.TopScreen != map) return;
+            var view = map.GetMapView<GauntletMapIncidentView>();
+            if (view == null || !(AccessTools.Field(typeof(GauntletMapIncidentView), "_dataSource")?.GetValue(view) is MapIncidentVM incident)) return;
+            foreach (var option in incident.Options)
+            {
+                option.ExecuteSelect();
+                if (incident.CanConfirm) break;
+            }
+
+            if (!incident.CanConfirm) return;
+            Log.Info("[autotest] map event: " + incident.Title + ": " + incident.SelectedOption?.Description + ".");
+            incident.ExecuteConfirm();
         }
 
         [HarmonyPatch(typeof(InformationManager), nameof(InformationManager.ShowInquiry))]

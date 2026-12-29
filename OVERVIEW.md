@@ -4,14 +4,14 @@ A one-page map of the mod for reviewing features and for new sessions. The detai
 
 **What it is:** an overhaul for Mount & Blade II: Bannerlord **v1.5.7**, built for a two-player campaign with
 **Bannerlord Coop v0.1.9** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
-campaigns like a real commander. Every feature has an on/off switch and every number is a setting (506 settings in
-21 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
+campaigns like a real commander. Every feature has an on/off switch and every number is a setting (534 settings in
+23 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
 bundled).
 
 **Two worlds, two setups (since 1.9.0):** the same mod plays in Calradia and, beside *Tales from the Age of Men* (TAOM, the
 overhaul by Haterade and Team TAOM), in Middle-earth. Each world has its own setup exe; see "Middle-earth" below.
 
-**Status (2026-12-18):** version **1.10.2**, mod build 3deccb9e, with Coop v0.1.9, in Calradia and in Middle-earth beside
+**Status (2026-12-29):** version **1.11.0**, mod build fd69fa09, with Coop v0.1.9, in Calradia and in Middle-earth beside
 Tales from the Age of Men v2.0.42.3. Players get it only through `artifacts\setup\ScarcityAndSteel-Setup.exe` (Calradia) and
 `artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe` (Middle-earth). The game runs are automated, since 1.8.0 with a
 co-op player too; most features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing
@@ -30,10 +30,12 @@ status".
 | Party, clan, economy | Party size by clan tier; 5x companions; wages x0.2, upgrades x7, workshops x10; all sandbox starts; control-group presets (Ctrl+F11) | `party.*`, `economy.*`, `control_groups.*` | recruitment-economy.md, skills-ui.md |
 | Settlement culture | Each settlement holds a culture mixture that drifts; conquest effects | `culture.*` | culture.md |
 | Government | Approval with a daily target; unrest and rebellion; tax sliders 0-200%; noble tax; Governance window (Ctrl+F7) | `gov.*` | governance.md |
-| Food | Villages feed towns; raid recovery; refugees; hoarding and requisition; livestock | `food.*` | food.md |
+| Food | Villages feed towns; raid recovery; refugees; hoarding and requisition; livestock; food given from a party to a player's fief, and players' fiefs that take grain and fish from their market before they starve (1.11.0) | `food.*` | food.md |
 | War, diplomacy | War exhaustion, claims, reunifying the Empire, AI peace from 60 exhaustion, AI war goals | `war.*`, `ai.goals.*` | diplomacy.md |
 | Sieges | Assault defenders x1.25 health and x1.1 damage; auto-resolve at 1:2; patient AI besiegers; defenders' ammunition x4-x8 by wall level; gentler hand stones; mercenary players keep the castles and towns they take on their own (1.7.5) | `siege.*` | siege.md |
 | Towns | A tournament in every town, the arena's tournament list, three prizes, bigger bets, trade tips, building levels on nameplates | `towns.*` | towns.md |
+| Characters (1.11.0) | Rename anyone in your clan and edit their looks from the Clan screen, free (gender and age as separate switches, off); a tier 5+ soldier with 10+ kills in a battle can become a companion | `characters.*` | characters.md |
+| Merchant's Guild (1.11.0) | A store with every weapon, armour, shield and mount of every culture, without end, at standard prices, on the old training field; not in Middle-earth | `guild.*` | guild.md |
 | Co-op | March together, merged families, tournament duels, sieges together, besiegers who still assault while a player waits inside (working since 1.8.0); fixes for stray spawns and AI item pickups in co-op battles; parties near players decide as often as in single-player and the server saves and closes by itself after the host (1.7.6); recruiting rights and skill requests between players; since 1.9.0 battles of a single-player save end for players, fast-forward keeps the server's pace, TAOM's Extra Fast Forward works for both, and the server draws no party names, lets no menu stop the campaign and ignores input behind other windows; since 1.10.1 the server's log says why a player's battle list would be empty (CO46) | `coop.*` | coop.md |
 | RTS camera (1.7.4) | RTS Camera and its Command System built in (MIT, Li Zhenhuan): free camera, orders from it, taking over a troop, time controls (single-player), hide the interface; when your character falls you keep commanding your formations from the camera, in co-op too | `rts.*` (personal) | DECISIONS RT1-RT8 |
 | Battle performance (1.7.4) | A `[perf]` line per battle in the log (fps, slow frames, soldiers, the game's own tick); an optional profile of the mod's own cost. LAG.md has the measurements | `general.perf_*` | DECISIONS PF1-PF4, LAG.md |
@@ -49,7 +51,7 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
 
 - **TAOM goes first** where both change the same thing (`Settings/Editions.cs`): cleave, settlement culture, reunifying the
   Empire, the culture armies' recruit rarities, armour in simulated battles, knockdowns, body weight in charges and
-  tournament bets give way.
+  tournament bets give way. The Merchant's Guild is Calradia's only.
 - **Fitted to it:** recruits in castles too, with the same slow refill; TAOM's alliances of the War of the Ring, which can't
   make peace; 40 army templates and battle plans for its 30 peoples; the skill tree beside TAOM's careers; upgrades cost 4
   times as much instead of 7, because TAOM's better recruits already cost twice as much.
@@ -128,9 +130,10 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
   on one PC: it compares the player's game with the server, walks, fights a co-op battle, breaks into a besieged town,
   quits, and waits for the server to save and close. Since 1.9.0 it also compares every recruit in the world with the
   server's and buys some. `-Taom` runs any of this in Middle-earth. `-Join -Tournament` (1.10.2) has the player enter a
-  tournament and play it to the end, pressing keys between matches.
-- **Offline checks:** `tools/dev/check-patches.ps1` applies all 100 Harmony patch classes and the RTS camera's 59
-  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 19 methods both Coop and the mod patch,
+  tournament and play it to the end, pressing keys between matches. `-Additions` (1.11.0) uses the new
+  features of 1.11.0 as a player does: food for a fief, a new name and face, the Guild, a promoted soldier.
+- **Offline checks:** `tools/dev/check-patches.ps1` applies all 107 Harmony patch classes and the RTS camera's 59
+  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 21 methods both Coop and the mod patch,
   confirms that no prefix of ours (RTS camera included) can skip Coop's patch, and runs the mod's code on Coop's own lists
   of players and objects.
 - **Settings system:** one catalogue (key, default, range, label, help) drives the settings window, `settings.ini`

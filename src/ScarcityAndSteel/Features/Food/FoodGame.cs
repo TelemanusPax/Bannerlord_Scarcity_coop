@@ -65,6 +65,15 @@ namespace ScarcityAndSteel.Features.Food
             AiSlaughterShare = Settings.Double(K.FoodAiSlaughterShare) / 100,
             AiRequisitionMinHoard = Settings.Double(K.FoodAiRequisitionMinHoard),
             AiRequisitionMinApproval = Settings.Double(K.FoodAiRequisitionMinApproval),
+
+            Donation = Settings.On(K.FoodDonation),
+            MarketFeed = Settings.On(K.FoodMarketFeed),
+            MarketFeedCastles = Settings.On(K.FoodMarketFeedCastles),
+            FoodPerItem = Settings.Double(K.FoodPerItem),
+            MarketFeedBelowDays = Settings.Double(K.FoodMarketFeedBelowDays),
+            MarketFeedKeepDays = Settings.Double(K.FoodMarketFeedKeepDays),
+            MarketFeedPrice = Settings.Double(K.FoodMarketFeedPrice) / 100,
+            ReliefCalmDays = Settings.Double(K.FoodReliefCalmDays),
         };
     }
 
@@ -75,6 +84,7 @@ namespace ScarcityAndSteel.Features.Food
         public const string TopicState = "food.state";
         public const string TopicRequisition = "food.requisition";
         public const string TopicSlaughter = "food.slaughter";
+        public const string TopicDonate = "food.donate";
 
         private static readonly Dictionary<string, (VillageFoodKind Food, HerdKind Herd)> Kinds =
             new Dictionary<string, (VillageFoodKind, HerdKind)>(StringComparer.Ordinal);

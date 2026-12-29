@@ -326,6 +326,15 @@ namespace ScarcityAndSteel.Features.Governance
             GovernancePanels.NotifyChanged();
         }
 
+        /// <summary>Authority: a town's days at or below the rebellion line start over (its people were fed; DECISIONS FD8).</summary>
+        internal static int StartOver(Settlement settlement)
+        {
+            var state = CurrentState;
+            var days = settlement == null || state == null ? 0 : state.Days(settlement.StringId);
+            if (days > 0) state.SetDays(settlement.StringId, 0);
+            return days;
+        }
+
         /// <summary>Rebellion days of a town as this machine knows them (exact on the authority).</summary>
         internal static int DaysAtOrBelow(Settlement settlement)
             => settlement == null ? 0 : CurrentState?.Days(settlement.StringId) ?? 0;

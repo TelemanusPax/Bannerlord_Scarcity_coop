@@ -22,6 +22,8 @@ namespace ScarcityAndSteel.Core.Settings
             .GivesWay("war.ai.imperial_peace_at", "TAOM's War of the Ring")
             .GivesWay("war.ai.imperial_war_weight", "TAOM's War of the Ring")
             .GivesWay("war.ai.imperial_rewar_below", "TAOM's War of the Ring")
+            // The old training field and every culture it sells for are Calradia's (DECISIONS MG2).
+            .GivesWay("guild", "the towns and peoples of Middle-earth, whose gear is only made there")
             .GivesWay("towns.tournament_bets", "TAOM's tournament bets")
             .GivesWay("cav.knockdown", "TAOM's knockdowns by the weight of the beast and the strength of the race")
             .GivesWay("cav.weight", "TAOM's knockdowns by the weight of the beast and the strength of the race")

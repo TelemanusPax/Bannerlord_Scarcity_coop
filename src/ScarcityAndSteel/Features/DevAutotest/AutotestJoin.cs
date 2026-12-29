@@ -71,6 +71,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Leaving,
             Walking,
             Arrived,
+            Additions,
             Windows,
             Battles,
             Fought,
@@ -305,6 +306,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 case Step.Arrived:
                     if (Seconds < 3 || !Described("arrived")) return false;
                     Compare("arrived", party);
+                    Next(Step.Additions, null);
+                    return false;
+
+                case Step.Additions:
+                    if (!AutotestAdditions.Tick()) return false;
                     if (!AutotestFeature.UiShotsRequested)
                     {
                         Continue(campaign, days);
@@ -655,7 +661,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
         private static string GetValueOrEmpty(this Dictionary<string, string> values, string key) => values.TryGetValue(key, out var value) ? value : "?";
 
-        internal static string Summary => _failed == 0 ? "every join check passed" : _failed + " join check(s) FAILED";
+        internal static string Summary => (AutotestAdditions.Requested ? AutotestAdditions.Summary + "; " : string.Empty) + (_failed == 0 ? "every join check passed" : _failed + " join check(s) FAILED");
     }
 
     /// <summary>

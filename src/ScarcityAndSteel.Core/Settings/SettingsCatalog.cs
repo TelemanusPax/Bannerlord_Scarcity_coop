@@ -28,6 +28,8 @@ namespace ScarcityAndSteel.Core.Settings
             RegisterEconomy();
             RegisterGovernance();
             RegisterFood();
+            RegisterCharacters();
+            RegisterGuild();
             RegisterCampaignAi();
             RegisterDiplomacy();
             RegisterArmour();
@@ -59,6 +61,8 @@ namespace ScarcityAndSteel.Core.Settings
         static partial void RegisterRts();
         static partial void RegisterGovernance();
         static partial void RegisterFood();
+        static partial void RegisterCharacters();
+        static partial void RegisterGuild();
         static partial void RegisterDiplomacy();
         static partial void RegisterSiege();
         static partial void RegisterTowns();
@@ -131,6 +135,8 @@ namespace ScarcityAndSteel.Core.Settings
             public const string Culture = "Settlement culture";
             public const string Governance = "Government and approval";
             public const string Food = "Food and stockpiles";
+            public const string Characters = "Characters and companions";
+            public const string Guild = "Merchant's Guild";
             public const string Diplomacy = "War and diplomacy";
             public const string Siege = "Sieges";
             public const string Towns = "Towns";

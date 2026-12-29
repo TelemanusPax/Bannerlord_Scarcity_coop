@@ -1120,6 +1120,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return;
             }
 
+            if (AutotestAdditions.HoldForPromotion()) return;
             Complete();
         }
 

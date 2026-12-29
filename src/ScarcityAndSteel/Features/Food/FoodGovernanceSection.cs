@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ScarcityAndSteel.Core.Food;
 using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Infrastructure;
@@ -94,6 +95,13 @@ namespace ScarcityAndSteel.Features.Food
                 PlayerIsOwner = FoodGame.IsOwnerLeader(town, Hero.MainHero),
                 PlayerMaySlaughter = FoodGame.MaySlaughter(town, Hero.MainHero),
             };
+
+            var market = rules.MarketFeed && FoodDonations.IsPlayersFief(town) ? FoodMarkets.SourceFor(town, rules) : null;
+            if (market != null)
+            {
+                input.MarketGoods = FoodMarkets.Goods(market).Sum(stack => stack.Value);
+                input.MarketTown = market == town ? null : market.Name?.ToString();
+            }
 
             foreach (var (name, number) in explanation.GetLines())
                 input.ChangeLines.Add(new KeyValuePair<string, double>(name ?? "", number));
