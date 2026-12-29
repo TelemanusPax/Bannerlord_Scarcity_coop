@@ -25,6 +25,7 @@ namespace ScarcityAndSteel.Features.Skills
             starter.AddModel(new SnsGenericXpModel());
             starter.AddBehavior(new SkillPoolBehavior());
             starter.AddBehavior(new SkillAwardBehavior());
+            starter.AddBehavior(new AutoPerkBehavior());
             if (!SkillPoolService.Available) Log.Warn("Skills: the skill pool cannot spend XP in this game version (see above).");
         }
 
@@ -38,6 +39,9 @@ namespace ScarcityAndSteel.Features.Skills
                    ", XP x" + (Settings.On(K.SkillsXpBoost) ? Settings.Double(K.SkillsXpMult).ToString("0.##", CultureInfo.InvariantCulture) : "1") +
                    (Settings.On(K.SkillsCompanionXp)
                        ? " (companions and family x" + Settings.Double(K.SkillsCompanionXpMult).ToString("0.##", CultureInfo.InvariantCulture) + " more)"
+                       : string.Empty) +
+                   (Settings.On(K.SkillsAutoPerks)
+                       ? ", companions and family take perks by themselves for " + Settings.Int(K.SkillsAutoPerksXpPercent).ToString(CultureInfo.InvariantCulture) + "% of the XP"
                        : string.Empty) +
                    ", learning " + (Settings.On(K.SkillsFlatLearning)
                        ? "flat " + Settings.Double(K.SkillsLearningRate).ToString("0.##", CultureInfo.InvariantCulture)

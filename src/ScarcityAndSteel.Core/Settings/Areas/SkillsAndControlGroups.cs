@@ -4,7 +4,7 @@ namespace ScarcityAndSteel.Core.Settings
     public static partial class K
     {
         public const string SkillsPool = "skills.pool.enabled";
-        public const string SkillsPoolAutoInvest = "skills.pool.auto_invest";
+        public const string SkillsPoolAutoSpend = "skills.pool.auto_spend";
         public const string SkillsPoolCoopRequests = "skills.pool.coop_requests";
         public const string SkillsPoolAutoMode = "skills.pool.auto_pick";
         public const string SkillsPoolReminder = "skills.pool.reminder";
@@ -13,6 +13,8 @@ namespace ScarcityAndSteel.Core.Settings
         public const string SkillsTreeMilestoneStep = "skills.tree.milestone_step";
         public const string SkillsTreeBothPerks = "skills.tree.both_perks";
         public const string SkillsTreeSecondPerkPercent = "skills.tree.second_perk_percent";
+        public const string SkillsAutoPerks = "skills.auto_perks.enabled";
+        public const string SkillsAutoPerksXpPercent = "skills.auto_perks.xp_percent";
         public const string SkillsAwards = "skills.awards.enabled";
         public const string SkillsAwardXpPerStrength = "skills.awards.xp_per_enemy_strength";
         public const string SkillsAwardTournamentXp = "skills.awards.tournament_xp";
@@ -46,8 +48,8 @@ namespace ScarcityAndSteel.Core.Settings
             const string a = AreaNames.Skills;
             Bool(a, K.SkillsPool, true, "Skill XP pool",
                 "Player, companions and family put all skill XP into one pool that buys levels in any skill on the skill tree (XP earned riding can buy Trade and the other way round; a level costs what it costs in vanilla). Their skills no longer level up by themselves.");
-            Choice(a, K.SkillsPoolAutoInvest, 0, new[] { "Companions and family", "Everyone", "Nobody" }, "Who spends the pool automatically",
-                "Heroes listed here have their pool spent automatically every hour; the rest spend it by hand on the skill tree. In co-op this applies while players can spend by hand (next setting); otherwise the host spends every pool automatically.");
+            Choice(a, K.SkillsPoolAutoSpend, 2, new[] { "Companions and family", "Everyone", "Nobody" }, "Who spends the pool automatically",
+                "Heroes listed here have their pool spent automatically every hour; the rest keep their XP until you spend it by hand on the skill tree. In co-op this applies while players can spend by hand (next setting); otherwise the host spends every pool automatically.");
             Bool(a, K.SkillsPoolCoopRequests, true, "Co-op: players develop their heroes by hand",
                 "Co-op: players buy levels and pick perks for their own character and their clan on the skill tree, as in single-player; each click is sent to the host through Coop's chat, and the host checks it and applies it. Who is spent automatically then follows the setting above. Off, or if Coop's chat can't be used: the host spends every pool automatically every hour, and perks are picked in the game's own character screen (Classic view).");
             Choice(a, K.SkillsPoolAutoMode, 0, new[] { "Skill that earned it", "Best three skills" }, "How the pool is spent automatically",
@@ -64,6 +66,10 @@ namespace ScarcityAndSteel.Core.Settings
                 "Once one perk of a tier is taken, the other one can be taken as well on the skill tree (\"Also take\"), paid with skill XP from the hero's pool (price below); both perks then work. Player, companions and family; needs the skill XP pool. The game's own character screen (Classic view) still allows one perk per tier.");
             Int(a, K.SkillsTreeSecondPerkPercent, 10, 0, 100, "Price of the second perk (%)",
                 "The second perk of a tier costs this percentage of the XP a skill needs from level 0 to the tier's level, at least 1 XP: at 10%, 635 XP for a tier at 25 and 385,110 XP for one at 275. Taken from the hero's pool, the perk's own skill first; no skill loses a level.");
+            Bool(a, K.SkillsAutoPerks, true, "Companions and family take their perks by themselves",
+                "Companions and family of your clan take every perk their skills reach, both of each pair, at once and free. You only choose which skills their XP goes into. Your own character still picks perks by hand. In return they earn the share of skill XP below. Off: their perks are picked and paid for like yours; perks they have stay.");
+            Int(a, K.SkillsAutoPerksXpPercent, 85, 10, 100, "Companion and family skill XP (%)",
+                "While the setting above is on, companions and family earn this percentage of the skill XP they would earn otherwise, from what they do and from victories and tournaments. Your own character earns the full amount.");
             Bool(a, K.SkillsAwards, true, "Skill XP for victories",
                 "Winning battles (field battles, sieges, raids, hideouts), tournaments and quests puts skill XP into the pool of the player clan's heroes who took part. Without the skill XP pool it goes straight into their skills.");
             Float(a, K.SkillsAwardXpPerStrength, 400, 0, 5000, "XP per enemy strength",

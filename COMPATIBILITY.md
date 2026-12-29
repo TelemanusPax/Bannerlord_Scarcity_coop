@@ -6,6 +6,9 @@ the save, and how much co-op risk each part carries. The features themselves are
 
 ## Testing status
 
+**Version 1.12.0** lets companions and family of the players' clans take their perks by themselves, for 85% of the skill XP, and
+leaves all skill XP to be spent by hand (section 7, DECISIONS SK44-SK46). It loads saves of 1.11.0 as they are.
+
 **Version 1.11.0** adds food donations and fiefs that eat from their market (section 11), names and looks of clan members and
 soldiers who become companions (section 16), and the Merchant's Guild (section 17; DECISIONS FD6-FD8, CH1-CH3, MG1-MG6,
 PR1-PR6). A save made with it holds one new settlement, the Guild's; older saves get it when they are loaded.
@@ -94,6 +97,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.10.1: the server's log says why a player's battle list is empty (DECISIONS CO46) | Unit tests (2,005). Outside the game: check-patches 106 patch classes (87 applied; 19 skipped, all for TAOM or the tests; 0 failed) and the RTS camera's; check-coop PASS (the new lookup of Coop's option for wounded players found; 21 shared methods, none skippable). In game at Extra Fast Forward, a hosted Middle-earth game on a copy of the user's autosave, 11 looters attacking the joined player: the check's lines on the server (2 of 2 when the party came into the battle and when Coop readied it, 1 of 2 after the fight), 0 errors there; the player's game failed only the two test steps this save always fails (no man left for the RTS takeover, no lord free for the siege step). Two people together: untested. |
 | 1.10.2: no crash between tournament matches (DECISIONS RT8) | Unit tests (2,005; none new: the fault is inside the engine). Outside the game: check-patches 106 patch classes (87 applied; 19 skipped, all for TAOM or the tests; 0 failed) and the RTS camera's 59; check-coop PASS (21 shared methods, none skippable). In game at Extra Fast Forward, a hosted Calradia game on a copy of a co-op save, its joined player in a tournament (`-Join -Tournament`): before the fix the player's game crashed twice at the end of a match, as the reported game did; with it the tournament ran to its end (5 matches, 4 of them the player's, the View Character key pressed 646 times between matches), PASS on both games, 0 errors, and the RTS camera asked the engine about none of the 39 fighters cleared without a body. A single-player field battle with the RTS check: PASS, 0 errors. Two people together: untested. |
 | 1.11.0: food for the fiefs, names and faces, the Merchant's Guild, promoted soldiers (DECISIONS FD6-FD8, CH1-CH3, MG1-MG6, PR1-PR6) | Unit tests (2,057). Outside the game: check-patches 107 patch classes (88 applied; 19 skipped, all for TAOM or the tests; 0 failed) and the RTS camera's 59; check-coop PASS (21 shared methods, none skippable). In game with `-Additions`: sandbox, story campaign (`-Story`) and a loaded save PASS, 0 errors. Hosted on a copy of the user's co-op save with one automated player: 18 of 18 feature checks (food given, name and faces, a Guild purchase, a promotion after a battle), the same in both games, and all of it still there after the server's save was hosted again (PASS). A starving town of that save fed itself from its market over 10 days: stores 0 to 300, wounded 538 to 333, approval 11 to 33. 1.10.2 loads and plays a save with the Guild in it. On this save the test finds the player's party 2 to 16 units apart in the two games after its first walk; the released 1.10.2 does the same there. One of seven break-ins into a besieged town ended inside without a menu, not seen again in two repeats at the same town. In Middle-earth, single-player: food, names, faces and a promotion PASS (no Guild there). Promotions ran with 4 kills instead of 10. Two people together: untested. |
+| 1.12.0: companions and family take their perks by themselves (DECISIONS SK44-SK46) | Unit tests (2,074), check-patches (107 classes, 0 failed), check-coop PASS; no new patch. Hosted on a copy of the user's co-op save with one automated player: all 51 companions and family members of both clans have both perks of every tier they reach in both games (about 8,300 added at the load), levels bought by hand bring theirs free, a companion earns 85% of before; 21 of 21 feature checks, PASS on both games, and all of it still there after hosting the written save again. Middle-earth single-player PASS. Two people together: untested. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result. 1.7.6: the save a closing Coop server wrote was loaded on a new server and held the same campaign. Removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens the Governance window, the skill tree, the settings window, the control-group editor and the recruitment screen for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested, and so are the hotkeys pressed by hand. In the user's co-op game (as a client) on 2026-12-13 neither the Esc entry nor Ctrl+F10 opened the settings, and the logs did not say why; 1.7.2 logs it ("[settings-ui] ...") |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | SnsNet itself works in a session: the automated co-op player gets the war ledger from the server in 0.8 s and closes and opens its fiefs to other recruiters there (1.8.0). The rest is not tested ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -814,8 +818,8 @@ lance, is hurt and may throw its rider (DECISIONS CV15 to CV19). Since 1.6.0 als
   - XP ×4, one flat learning rate up to the cap (no attribute or focus effects), the curve past level 1024, the
     level cap and "skills don't level by themselves": every machine (models); only the server's XP changes count,
     because Coop blocks clients' XP writes;
-  - the hourly automatic spending of the pool: authority. Who is spent follows `skills.pool.auto_invest` (default:
-    companions and family, so each player's own character is left to that player), and on what follows
+  - the hourly automatic spending of the pool: authority. Who is spent follows `skills.pool.auto_spend` (default
+    since 1.12.0: nobody), and on what follows
     `skills.pool.auto_pick` (default: the skill that earned the XP). In co-op that holds while players can spend in
     the skill tree; otherwise the host spends every pool;
   - the daily "unspent skill XP" reminder: single-player, and co-op players whose skill tree sends requests.
@@ -828,6 +832,20 @@ lance, is hurt and may throw its rider (DECISIONS CV15 to CV19). Since 1.6.0 als
   the new default.
 - **Co-op risk: Low.** The server finds player clans through Coop's player registry (by reflection). If a Coop update
   renames it, nobody gets ×4, flat learning or the pool on the server (a warning in the log).
+
+### Perks of companions and family (`skills.auto_perks.*`, 1.12.0)
+
+Companions and family of the players' clans take both perks of every tier their skills reach, free, and earn 85% of the
+skill XP (DECISIONS SK44 to SK46).
+
+- **Where it runs:** the perks on the authority, when a skill rises, when somebody joins the clan,
+  right after a load and every hour. The XP share is in
+  the XP model on every machine, and in the awards on the authority. The players' own characters are left alone.
+- **How state reaches both players:** the game's `HeroDeveloper.AddPerk`, which Coop publishes from the server to every
+  player; perks taken right after the load are in the save a player joins with.
+- **Save safety:** nothing of its own is saved. The perks are the game's and stay without the mod.
+- **Co-op risk: Low.** No Harmony patch. It needs Coop's player registry, like everything in this section, to know the
+  players' clans, and `IsPlayerHero` to leave the players' own characters out.
 
 ### Cleave (`skills.cleave.*`)
 
@@ -882,9 +900,9 @@ cuts through up to three men per swing (DECISIONS SK37 to SK40).
 - **Co-op risk: Medium.** The chat round trip is covered by unit tests of its parts only. It uses the same Coop chat
   internals as the recruiting rights (by reflection). If the host's hook is missing, the host spends every pool
   automatically each hour (logged) and perks are taken in *Classic view*. If only a player's game can't send
-  requests (a Coop mismatch on that machine), that player's window stays read-only, and under the default
-  "Companions and family" nobody spends that player's own character: its XP stays in the pool. Then set
-  `skills.pool.auto_invest` to Everyone, or switch `skills.pool.coop_requests` off, before hosting. The server
+  requests (a Coop mismatch on that machine), that player's window stays read-only and nobody spends that player's
+  heroes: their XP stays in the pool. Then set
+  `skills.pool.auto_spend` to Everyone, or switch `skills.pool.coop_requests` off, before hosting. The server
   swallows every chat message that contains `[sns:skill:`. Coop also patches the level-up alert's method (a
   postfix); ours never skips the game's method there, so both always run (`check-coop.ps1` passes). If the host
   changed `skills.tree.second_perk_percent` since the player joined, a higher host price is refused with nothing
@@ -1762,8 +1780,8 @@ the game skips the launcher, so this prompt doesn't appear.
 **Co-op limits**
 
 - Skill tree requests and perk picks in co-op: the chat round trip is untested in a real co-op session. If a player's
-  game can't send requests while the host takes them, that player's own character isn't spent at all under the
-  default `skills.pool.auto_invest` (see [Skills](#7-skills-skills)). Coop's chat is also needed: if it isn't usable,
+  game can't send requests while the host takes them, that player's heroes aren't spent at all under the
+  default `skills.pool.auto_spend` (see [Skills](#7-skills-skills)). Coop's chat is also needed: if it isn't usable,
   the host spends every pool automatically each hour (by `skills.pool.auto_pick`), and perks are taken in *Classic
   view*.
 - SnsNet: the server pushes nothing. A player's Governance window shows the joined save's tax rates, rebellion days,

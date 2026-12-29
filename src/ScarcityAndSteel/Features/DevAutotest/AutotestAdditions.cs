@@ -35,7 +35,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
     /// must be what the player's game shows. Every campaign start logs the clans' members, the fiefs' food and the Guild
     /// (<see cref="LogStanding"/>), so that a run on the save of an earlier one shows what was kept.
     /// </summary>
-    internal static class AutotestAdditions
+    internal static partial class AutotestAdditions
     {
         internal const string Topic = "autotest.additions";
         internal const string NewName = "Autotest Renamed";
@@ -118,6 +118,10 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     return "count=" + party.ItemRoster.GetItemNumber(item) + ";gold=" + player.Gold + ";at=" + (party.CurrentSettlement?.StringId ?? "none");
                 case "companions":
                     return "count=" + player.Clan.Companions.Count + ";names=" + string.Join(", ", player.Clan.Companions.Select(Describe)).Replace(';', ',').Replace('=', '-');
+                case "perks":
+                case "earn":
+                case "raised":
+                    return AnswerPerks(parts, player);
                 default:
                     return "problem=?";
             }
@@ -141,6 +145,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             try
             {
                 foreach (var town in Town.AllFiefs.Where(FoodDonations.IsPlayersFief)) LogFief(town, when);
+                Log.Info("[autotest] companions and family (" + when + "): " + Standing() + ".");
                 if (when != "start" && when != "end") return;
                 var guild = GuildPlace.Find();
                 Log.Info("[autotest] Guild (" + when + "): " + (guild == null ? "none" : guild.StringId + " \"" + guild.Name + "\" at " + Text(guild.Position.X) + " " + Text(guild.Position.Y) +
@@ -208,6 +213,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 Check("there is a fief of the players and a clan member", _fief != null && _member != null, string.Join(", ", answer.Select(each => each.Key + " " + each.Value)));
                 return true;
             });
+
+            BuildPerks();
 
             // Food for the fief.
             Step("going to the fief", s => _fief == null || GoTo(_fief, s));

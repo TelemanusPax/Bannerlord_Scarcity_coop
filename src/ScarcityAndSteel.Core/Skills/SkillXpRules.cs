@@ -33,6 +33,19 @@ namespace ScarcityAndSteel.Core.Skills
             return (float)(multiplier * extra);
         }
 
+        /// <summary>
+        /// The skill XP multiplier of companions and family who take their perks by themselves: <paramref name="percent"/> %
+        /// of <paramref name="multiplier"/> (DECISIONS SK45). Level grants are left alone, like by the multipliers above.
+        /// </summary>
+        public static float AutoPerkMultiplier(float multiplier, bool applies, int percent, bool isLevelGrant)
+            => !applies || isLevelGrant ? multiplier : (float)(multiplier * Share(percent));
+
+        /// <summary>Their part of an XP award (victories, tournaments), rounded; at least 1 of an award that isn't empty.</summary>
+        public static long AutoPerkAward(long xp, bool applies, int percent)
+            => !applies || xp <= 0 ? xp : Math.Max(1, (long)Math.Round(xp * Share(percent), MidpointRounding.AwayFromZero));
+
+        private static double Share(int percent) => Math.Max(0, Math.Min(100, percent)) / 100.0;
+
         /// <summary>Vanilla's base learning rate (before attributes, focus and the learning limit).</summary>
         public const float VanillaBaseLearningRate = 1.25f;
 

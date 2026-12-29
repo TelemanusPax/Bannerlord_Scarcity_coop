@@ -11,15 +11,16 @@ Imp #5 replaced the Skill pool window with the skill tree and dropped attribute 
 leader Coop's PlayerManager lists as a player). Everyone else is vanilla.
 
 How they develop: everything they do earns skill XP as in the game (x4, and since 1.5.0 x20 for companions and
-family; at one flat learning rate, no learning limit), and winning battles, tournaments and quests adds more. All of
+family, x17 since 1.12.0, when they began to take their perks by themselves; at one flat learning rate, no learning limit), and winning battles, tournaments and quests adds more. All of
 it banks in one skill XP pool per hero, which buys levels in **any** skill at the vanilla cost of each level. Levels
-unlock the perk tiers, and the perks are taken in the skill tree. Attribute and focus points do nothing for them (in
+unlock the perk tiers. Companions and family take both perks of every tier by themselves (1.12.0); a player's own
+character takes them in the skill tree. Attribute and focus points do nothing for them (in
 v1.5.7 the game reads them only for the learning rate and limit), and nothing asks for them any more.
 
 | Setting | Default | What it does |
 |---|---|---|
 | `skills.pool.enabled` | true | Skill XP pool. Their skills stop levelling by themselves; skill XP banks in the pool and buys levels in any skill on the skill tree (riding XP can buy Trade and the other way round). A level costs exactly the vanilla XP step. |
-| `skills.pool.auto_invest` | Companions and family | Who has the pool spent automatically every hour: Companions and family / Everyone / Nobody. "Companions and family" leaves each player's own character to that player. In co-op this applies while players can spend by hand (next row); otherwise the host spends every pool automatically. |
+| `skills.pool.auto_spend` | Nobody | (1.12.0, DECISIONS SK46; replaces `skills.pool.auto_invest`, default Companions and family) Who has the pool spent automatically every hour: Companions and family / Everyone / Nobody. The others' XP waits until it is spent by hand on the skill tree. In co-op this applies while players can spend by hand (next row); otherwise the host spends every pool automatically. |
 | `skills.pool.coop_requests` | true | Co-op: players buy levels and take perks for their own character and their clan in the skill tree, as in single-player. Each click goes to the host as a request over Coop's chat; the host checks it and applies it. Off, or if Coop's chat can't be used: the host spends every pool automatically every hour, and perks are taken in the Classic view (the game's character screen), whose changes Coop sends to the host. |
 | `skills.pool.auto_pick` | Skill that earned it | How automatic spending picks skills. "Skill that earned it": each skill levels from its own XP, as in vanilla (victory awards are spread over the hero's skills by level, so they follow what the hero uses). "Best three skills": the whole pool goes to the hero's three highest skills, the lowest of the three first. Replaces `skills.pool.auto_mode` and its "By focus points" choice. |
 | `skills.pool.reminder` | true | Daily message when your own pool can buy a level, saying how to open the skill tree (single-player, and co-op players who spend by hand). |
@@ -28,6 +29,8 @@ v1.5.7 the game reads them only for the learning rate and limit), and nothing as
 | `skills.tree.milestone_step` | 250 (50–1000) | Above the last perk tier the tree shows a mastery stretch up to the level cap, with a marker every this many levels. |
 | `skills.tree.both_perks` | true | Once one perk of a tier is taken, the other one can be taken as well on the skill tree ("Also take (N XP)"), paid with skill XP from the hero's pool; both perks then work (the game keeps both of a pair active). Player, companions and family; needs the pool. The game's own character screen (Classic view) still allows one perk per tier. |
 | `skills.tree.second_perk_percent` | 10 (0–100) | Price of that second perk: this percentage of the XP a skill needs from level 0 to the tier's level, at least 1 XP. At 10%: 635 XP for a tier at 25, 3,458 at 50, 385,110 at 275. Taken from the hero's pool, the perk's own skill's unspent XP first, then the skills holding the most; no skill loses a level. |
+| `skills.auto_perks.enabled` | true | (1.12.0, DECISIONS SK44) Companions and family of a player clan (children included, the human players' own characters not) take every perk their skills reach, both of each pair, at once and free. Switched off, perks they have stay. |
+| `skills.auto_perks.xp_percent` | 85 (10–100) | (DECISIONS SK45) While that is on, they earn this share of the skill XP they would earn otherwise, from what they do and from awards. |
 | `skills.awards.enabled` | true | Skill XP into the pool for won battles (field battles, sieges, raids, hideouts: any map event with a winner), won tournaments and finished quests. With the pool off it goes straight into the skills (1.9.0; DECISIONS SK43). |
 | `skills.awards.xp_per_enemy_strength` | 400 (0–5000) | Battle award for **every** hero of a player clan in the winning parties: the strength of the enemies defeated (troop power of every enemy killed or wounded, a tenth of it for those who fled; a recruit about 0.7, a tier-3 soldier 1.3, a tier-6 elite 2.6) times this. It is the game's casualty strength or, when larger, what the battle recorded as each defeated party's losses (1.7.6, DECISIONS SK42). About 50 ordinary troops beaten give 15,000 to 25,000 XP. Not multiplied by the XP multiplier. |
 | `skills.awards.tournament_xp` | 6000 (0–1,000,000) | For a hero of a player clan who wins a tournament. |
@@ -214,10 +217,14 @@ did not show.
   tab). The client's window shows it on its status line. The new levels, XP and perks reach the client through Coop's
   normal sync; the open window compares the shown hero's levels, XP and perks every half second and refreshes when they
   change. One request at a time: the buttons wait for the answer, at most 10 seconds.
-* Who is spent automatically in co-op: while players can spend by hand, `skills.pool.auto_invest` applies as in
-  single-player ("Companions and family" leaves the heroes in Coop's player registry to their players); otherwise
+* Who is spent automatically in co-op: while players can spend by hand, `skills.pool.auto_spend` applies as in
+  single-player (default: nobody); otherwise
   every pooled hero. The server logs the mode once per campaign ("Skills (co-op server): ..."). Automatic spending
   reads only the hero's skill levels and XP and `skills.pool.auto_pick`, so it is the same on every machine.
+* Perks of companions and family (1.12.0, `AutoPerks`, `AutoPerkBehavior`): the server takes them with `AddPerk` when a
+  skill rises or somebody joins the clan (`HeroGainedSkill`, `NewCompanionAdded`, `OnHeroChangedClanEvent`), on the first tick after a load (before a player has joined) and every hour; they reach
+  the players through Coop's perk sync, or with the save they join with. The log has a line per hero ("Skills: <hero>
+  took 6 perk(s) at Polearm 75.").
 * Classic view in co-op: the game's character screen opens on the client (Coop blocks it only on the server); its
   "apply" goes to the host through Coop's own character-developer sync, so perks taken there arrive like any other.
 * A client decides whether its window sends requests from its own process: the setting (the campaign's), the chat
@@ -251,6 +258,7 @@ did not show.
 * The party-screen button and the perk card texts save nothing.
 * The companion and family multiplier (1.5.0) saves nothing: it is a model. A campaign saved with 1.4.0 loads as
   before, and the extra XP starts with the next gain.
+* Perks taken by companions and family are ordinary perks too: they stay without the mod or with the rule switched off.
 * `skills.pool.auto_mode` was renamed to `skills.pool.auto_pick` with new choices; a campaign saved with the old key
   just gets the new default ("Skill that earned it") instead of a choice that now means something else.
 
@@ -271,8 +279,8 @@ did not show.
   in the host's log; the client's window says "No answer from the host yet" after 10 seconds and still refreshes when
   the change arrives.
 * If a client can't send while the host takes requests (a client-only Coop mismatch), its window stays read-only with
-  a "can't send" note, and under the default "Companions and family" the host does not spend that player's own
-  character automatically: the XP stays in the pool. Workaround: `skills.pool.auto_invest` = Everyone, or
+  a "can't send" note, and the host spends none of that player's heroes automatically: the XP stays in the pool.
+  Workaround: `skills.pool.auto_spend` = Everyone, or
   `skills.pool.coop_requests` off. Perks still work through the Classic view.
 * The server consumes every chat message containing `[sns:skill:`; a player who types that in chat gets "the request
   couldn't be read".

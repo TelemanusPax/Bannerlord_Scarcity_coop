@@ -28,14 +28,14 @@ namespace ScarcityAndSteel.Features.Skills
         }
 
         /// <summary>
-        /// Who gets automatic spending: skills.pool.auto_invest ("Companions and family" leaves each player's own
+        /// Who gets automatic spending: skills.pool.auto_spend ("Companions and family" leaves each player's own
         /// character to that player). In co-op only while players can spend by hand
         /// (<see cref="CoopSkillSpending.ManualAllowed"/>); otherwise everyone, so no pool piles up unspendable.
         /// </summary>
         public static bool IsAutoInvested(Hero hero)
         {
             if (NetworkRole.CoopActive && !CoopSkillSpending.ManualAllowed) return true;
-            switch (Settings.Int(K.SkillsPoolAutoInvest))
+            switch (Settings.Int(K.SkillsPoolAutoSpend))
             {
                 case 1:
                     return true;

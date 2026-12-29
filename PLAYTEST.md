@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,23 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.12.0
+
+Companions and family of both players' clans take both perks of every tier their skills reach, free. They earn 85% of the
+skill XP they earned before, and their XP waits for you to spend it (before, the host spent it every hour).
+
+- [ ] **S1** Both run the setup of 1.12.0 before you play again. **Expect:** the same "mod build" on both PCs.
+- [ ] **S1** Each of you: open the skill tree (C) and go through your companions and family. **Expect:** both perk cards of
+  every tier they have reached are taken, nothing says "Take" or "Also take", and the line under the name says "takes both
+  perks of every tier by itself, free".
+- [ ] **S1** Each of you: raise a skill of a companion past a perk tier with "Up to N". **Expect:** both perks of the tier
+  show as taken within a second or so, and the pool went down by the price of the levels only.
+- [ ] **S1** Your own character. **Expect:** perks are still yours to pick, the second one of a pair for XP.
+- [ ] **S2** Play a few days without opening the skill tree. **Expect:** companions' XP to spend grows and their levels stay.
+- [ ] **S2** Hire a companion, or marry. **Expect:** they have both perks of what their skills reach at once.
+- [ ] **S2** After a won battle (single-player shows it). **Expect:** the green line names two amounts, yours and 85% of it for
+  the others.
 
 ## New in 1.11.0
 
@@ -1183,14 +1200,12 @@ are connected.
   XP and is greyed out when the pool can't pay all of it. "Spend automatically" answers "<your name>: spent
   automatically, N levels." A repeats the "+1 level" check on A's own character.
 - [ ] **S1** A: the server log has, once, "Skills (co-op server): players spend their own pools and pick perks in the
-  skill tree (requests over Coop's chat, checked by the host); automatic spending follows skills.pool.auto_invest =
-  Companions and family."
+  skill tree (requests over Coop's chat, checked by the host); automatic spending follows skills.pool.auto_spend =
+  Nobody."
 - [ ] **S1** Next in-game day, both. **Expect:** a reminder "Scarcity & Steel: you have N unspent skill XP. …" if your
   pool can buy a level.
-- [ ] **S2** With a companion: the line under the companion's name reads "Companion - the pool is spent automatically
-  every hour", and each hour its levels rise in the skills that earned the XP (`skills.pool.auto_pick`). The skill tree
-  buys a companion's levels by request too. Your own character is not spent automatically (default
-  `skills.pool.auto_invest` = Companions and family).
+- [ ] **S2** With a companion: the line under the companion's name reads "Companion - takes both perks of every tier by
+  itself, free", and the companion's XP waits until you spend it (since 1.12.0).
 - [ ] **S3** A switches `skills.pool.coop_requests` off between sessions (load the save in single-player, Esc →
   *Scarcity & Steel* → Skills, save, host again). **Expect:** the skill tree is read-only, with the note "In this co-op
   campaign the host spends every pool automatically. Perks: take them in the Classic view (the game's character

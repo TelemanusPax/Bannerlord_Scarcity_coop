@@ -73,16 +73,37 @@ namespace ScarcityAndSteel.Features.Skills
 
                 if (heroes.Count == 0) return;
                 var given = new List<Hero>();
+                var full = new List<Hero>();
+                var share = new List<Hero>(); // companions and family who take their perks by themselves (SK45)
+                long less = 0;
                 foreach (var hero in heroes)
                 {
-                    if (SkillPoolService.Give(hero, xp) > 0) given.Add(hero);
+                    var own = AutoPerks.Award(hero, xp);
+                    if (SkillPoolService.Give(hero, own) <= 0) continue;
+                    given.Add(hero);
+                    if (own == xp)
+                    {
+                        full.Add(hero);
+                        continue;
+                    }
+
+                    share.Add(hero);
+                    less = own;
                 }
 
                 if (given.Count == 0) return;
+                var parts = new List<string>();
+                var ids = new List<string>();
+                foreach (var part in new[] { new KeyValuePair<long, List<Hero>>(xp, full), new KeyValuePair<long, List<Hero>>(less, share) })
+                {
+                    if (part.Value.Count == 0) continue;
+                    parts.Add("+" + Number(part.Key) + " skill XP" + (part.Value.Count > 1 ? " each" : string.Empty) + " for " + Names(part.Value));
+                    ids.Add(part.Key.ToString(CultureInfo.InvariantCulture) + " skill XP each for " + Ids(part.Value));
+                }
+
                 Log.Info("Skills: battle won (" + mapEvent.EventType + ", enemy strength "
-                         + strength.ToString("0.#", CultureInfo.InvariantCulture) + "): " + xp.ToString(CultureInfo.InvariantCulture)
-                         + " skill XP each for " + Ids(given) + ".");
-                Tell("Victory: +" + Number(xp) + " skill XP" + (given.Count > 1 ? " each" : string.Empty) + " for " + Names(given) + ".", given);
+                         + strength.ToString("0.#", CultureInfo.InvariantCulture) + "): " + string.Join("; ", ids) + ".");
+                Tell("Victory: " + string.Join("; ", parts) + ".", given);
             }
             catch (Exception ex)
             {
@@ -172,8 +193,9 @@ namespace ScarcityAndSteel.Features.Skills
             }
         }
 
-        private static void Award(Hero hero, int xp, string why)
+        private static void Award(Hero hero, int full, string why)
         {
+            var xp = AutoPerks.Award(hero, full);
             if (xp <= 0 || SkillPoolService.Give(hero, xp) <= 0) return;
             Log.Info("Skills: " + why + ": " + xp.ToString(CultureInfo.InvariantCulture) + " skill XP for " + hero.StringId + ".");
             var what = why.StartsWith("quest", StringComparison.Ordinal) ? "Quest done" : "Tournament won";

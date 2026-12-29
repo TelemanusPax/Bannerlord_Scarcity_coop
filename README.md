@@ -168,7 +168,7 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.11.0 |
+| Scarcity & Steel | v1.12.0 |
 
 ### Setting it up
 
@@ -417,8 +417,13 @@ For every hero of a player's clan (player, companions, family):
   (`skills.flat_learning.enabled`, `skills.learning_rate`). Skill XP ×4 (`skills.xp_mult`), and skills can rise past
   1023, up to 2332 (`skills.max_level`).
 - **Companions and family learn faster** (`skills.companion_xp.*`, 1.5.0): their skill XP is multiplied by 5 on top of
-  the ×4, so they learn 20 times as fast as in the game. Your own character keeps ×4 (in co-op, each player's own
+  the ×4, less 15% for the perks they get free (next point), so they learn 17 times as fast as in the game. Your own character keeps ×4 (in co-op, each player's own
   character).
+- **Companions and family take their perks by themselves** (`skills.auto_perks.*`, 1.12.0): both perks of every tier a
+  skill reaches, at once and free. You only decide which skills their XP goes into: raise a companion's Polearm to 250,
+  and they have every Polearm perk up to 250. In return they earn 85% of the skill XP they earned before
+  (`skills.auto_perks.xp_percent`). It covers both players' clans, children too, and catches up on perks missing in an
+  older save when it loads. Your own character's perks stay yours to pick.
 - **Skill XP pool** (`skills.pool.enabled`): skills no longer level by themselves. XP earned in any skill goes into a
   pool that buys levels in any skill, at the vanilla cost.
 - **The skill tree** (`skills.tree.*`): Ctrl+F9, or C and the character button on the map, open it instead of the
@@ -430,7 +435,7 @@ For every hero of a player's clan (player, companions, family):
   secondary effect, without hovering; hovering still shows the game's tooltip. The tree scrolls and opens at level 0.
 - **Both perks of a tier** (`skills.tree.both_perks`, `skills.tree.second_perk_percent`): once you have taken one
   perk of a tier, you can buy the other one as well, for 10% of the XP the skill needs to reach that tier (635 XP at
-  25), paid from the hero's pool. Works for you, your companions and family, and in co-op.
+  25), paid from the hero's pool. Since 1.12.0 this is for your own character: companions and family get both free.
 - **Cleave** (`skills.cleave.*`, your own character only): with Polearm above 250 swinging a two-handed polearm, or
   Two Handed above 250 with a two-handed sword, axe or mace, your swing cuts through the first man into the next, up to
   three men, each hit with less force (60%, then 36%). Thrusts, shield blocks and swings that do no damage stop at
@@ -438,8 +443,9 @@ For every hero of a player's clan (player, companions, family):
 - **XP for winning** (`skills.awards.*`): a won battle (field battle, siege, raid or hideout) gives each of your clan's
   heroes in the winning parties 400 XP per point of the defeated side's strength. A tournament win gives 6,000 and a
   completed quest 4,000. Since 1.7.6 also in co-op battles you fight yourselves, which gave nothing before.
-- Companions' and family's pools can be spent automatically every hour (`skills.pool.auto_invest`), on the skill that
-  earned the XP or on their best three skills (`skills.pool.auto_pick`).
+- **You spend everybody's XP** (1.12.0): companions' and family's XP waits in their pool until you spend it on the skill
+  tree. Before, it was spent for them every hour; `skills.pool.auto_spend` = *Companions and family* brings that back, on
+  the skill that earned the XP or on their best three skills (`skills.pool.auto_pick`).
 - **In co-op**, each player spends their own character's and clan's pools in the same window. Each click, perk picks
   included, goes to the host, which checks it and spends (`skills.pool.coop_requests`). If that can't be used, the
   host spends every pool automatically each hour.
@@ -1192,7 +1198,7 @@ Every setting, with its console key, default and range (generated from the mod's
 | Setting | Console key | Default | Range | What it does |
 |---|---|---|---|---|
 | Skill XP pool | `skills.pool.enabled` | on | on / off | Player, companions and family put all skill XP into one pool that buys levels in any skill on the skill tree (XP earned riding can buy Trade and the other way round; a level costs what it costs in vanilla). Their skills no longer level up by themselves. |
-| Who spends the pool automatically | `skills.pool.auto_invest` | Companions and family | Companions and family \| Everyone \| Nobody | Heroes listed here have their pool spent automatically every hour; the rest spend it by hand on the skill tree. In co-op this applies while players can spend by hand (next setting); otherwise the host spends every pool automatically. |
+| Who spends the pool automatically | `skills.pool.auto_spend` | Nobody | Companions and family \| Everyone \| Nobody | Heroes listed here have their pool spent automatically every hour; the rest keep their XP until you spend it by hand on the skill tree. In co-op this applies while players can spend by hand (next setting); otherwise the host spends every pool automatically. |
 | Co-op: players develop their heroes by hand | `skills.pool.coop_requests` | on | on / off | Co-op: players buy levels and pick perks for their own character and their clan on the skill tree, as in single-player; each click is sent to the host through Coop's chat, and the host checks it and applies it. Who is spent automatically then follows the setting above. Off, or if Coop's chat can't be used: the host spends every pool automatically every hour, and perks are picked in the game's own character screen (Classic view). |
 | How the pool is spent automatically | `skills.pool.auto_pick` | Skill that earned it | Skill that earned it \| Best three skills | Skill that earned it: like vanilla, each skill levels from its own XP (victory awards are spread over a hero's skills by their levels, so they follow what the hero uses). Best three skills: everything goes to the hero's three highest skills, the lowest of them first. |
 | Daily reminder of unspent XP | `skills.pool.reminder` | on | on / off | Once a day, tells you when your own pool can buy a level and how to open the skill tree (single-player, and co-op players who spend their pool by hand). |
@@ -1201,6 +1207,8 @@ Every setting, with its console key, default and range (generated from the mod's
 | Mastery milestone spacing | `skills.tree.milestone_step` | 250 | 50 to 1000 | Above the last perk tier the skill tree shows a mastery stretch up to the level cap, with a marker every this many levels. |
 | Take both perks of a tier | `skills.tree.both_perks` | on | on / off | Once one perk of a tier is taken, the other one can be taken as well on the skill tree ("Also take"), paid with skill XP from the hero's pool (price below); both perks then work. Player, companions and family; needs the skill XP pool. The game's own character screen (Classic view) still allows one perk per tier. |
 | Price of the second perk (%) | `skills.tree.second_perk_percent` | 10 | 0 to 100 | The second perk of a tier costs this percentage of the XP a skill needs from level 0 to the tier's level, at least 1 XP: at 10%, 635 XP for a tier at 25 and 385,110 XP for one at 275. Taken from the hero's pool, the perk's own skill first; no skill loses a level. |
+| Companions and family take their perks by themselves | `skills.auto_perks.enabled` | on | on / off | Companions and family of your clan take every perk their skills reach, both of each pair, at once and free. You only choose which skills their XP goes into. Your own character still picks perks by hand. In return they earn the share of skill XP below. Off: their perks are picked and paid for like yours; perks they have stay. |
+| Companion and family skill XP (%) | `skills.auto_perks.xp_percent` | 85 | 10 to 100 | While the setting above is on, companions and family earn this percentage of the skill XP they would earn otherwise, from what they do and from victories and tournaments. Your own character earns the full amount. |
 | Skill XP for victories | `skills.awards.enabled` | on | on / off | Winning battles (field battles, sieges, raids, hideouts), tournaments and quests puts skill XP into the pool of the player clan's heroes who took part. Without the skill XP pool it goes straight into their skills. |
 | XP per enemy strength | `skills.awards.xp_per_enemy_strength` | 400 | 0 to 5000 | Battle award for every hero of yours in the winning parties: the strength of the enemies defeated (the game's own troop power of every enemy killed or wounded, a tenth of it for those who fled: a recruit about 0.7, a tier-3 soldier 1.3, a tier-6 elite 2.6, lords more) times this. Beating a party of about 50 ordinary troops gives roughly 15,000 to 25,000 XP: a few levels in a skill around 100. Not multiplied by the XP multiplier. |
 | Tournament win XP | `skills.awards.tournament_xp` | 6000 | 0 to 1000000 | Skill XP for a hero of yours who wins a tournament. |

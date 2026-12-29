@@ -55,7 +55,7 @@ namespace ScarcityAndSteel.Features.Skills
     /// (skills.pool.coop_requests) and requests can reach the authority: on the server, Coop's chat router carries the
     /// mod's prefix and the pool can be spent; on a client, the same check in its own process (Coop requires the host
     /// and every player to run the same Coop and mod versions) unless the host turned requests down this session.
-    /// Then automatic spending follows skills.pool.auto_invest exactly like single-player ("Companions and family"
+    /// Then automatic spending follows skills.pool.auto_spend exactly like single-player ("Companions and family"
     /// leaves each player's own character to that player); otherwise every pooled hero is spent automatically, so no
     /// pool piles up unspendable.
     /// </summary>
@@ -94,7 +94,7 @@ namespace ScarcityAndSteel.Features.Skills
         {
             var text = ManualAllowed
                 ? "players spend their own pools and pick perks in the skill tree (requests over Coop's chat, checked by the host); automatic spending follows "
-                  + K.SkillsPoolAutoInvest + " = " + SettingsCatalog.Get(K.SkillsPoolAutoInvest).Format(Settings.Int(K.SkillsPoolAutoInvest))
+                  + K.SkillsPoolAutoSpend + " = " + SettingsCatalog.Get(K.SkillsPoolAutoSpend).Format(Settings.Int(K.SkillsPoolAutoSpend))
                 : "the host spends every pool automatically and perks are picked in the game's character screen (" + WhyNotManual() + ")";
             if (NetworkRole.IsCoopClient)
                 text += "; this game " + (SkillRequestClient.Active ? "sends skill tree requests" : "shows the skill tree read-only");

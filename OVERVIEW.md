@@ -4,14 +4,14 @@ A one-page map of the mod for reviewing features and for new sessions. The detai
 
 **What it is:** an overhaul for Mount & Blade II: Bannerlord **v1.5.7**, built for a two-player campaign with
 **Bannerlord Coop v0.1.9** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
-campaigns like a real commander. Every feature has an on/off switch and every number is a setting (534 settings in
+campaigns like a real commander. Every feature has an on/off switch and every number is a setting (536 settings in
 23 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
 bundled).
 
 **Two worlds, two setups (since 1.9.0):** the same mod plays in Calradia and, beside *Tales from the Age of Men* (TAOM, the
 overhaul by Haterade and Team TAOM), in Middle-earth. Each world has its own setup exe; see "Middle-earth" below.
 
-**Status (2026-12-29):** version **1.11.0**, mod build fd69fa09, with Coop v0.1.9, in Calradia and in Middle-earth beside
+**Status (2026-12-29):** version **1.12.0**, mod build 79c55166, with Coop v0.1.9, in Calradia and in Middle-earth beside
 Tales from the Age of Men v2.0.42.3. Players get it only through `artifacts\setup\ScarcityAndSteel-Setup.exe` (Calradia) and
 `artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe` (Middle-earth). The game runs are automated, since 1.8.0 with a
 co-op player too; most features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing
@@ -26,7 +26,7 @@ status".
 | Armour | Armour values grow with quality (25 becomes 35, 57 becomes 87); thrown javelins wreck shields; auto-resolve counts armour | `armour.*` | armour-tactics.md |
 | Culture armies, tactics | Each AI clan follows one of its culture's two army templates; AI armies fight by a culture battle plan; spears first; veteran infantry keep together | `army.*`, `tactics.*` | armour-tactics.md |
 | Cavalry | Better cavalry AI, Follow Me column, harder charges, horses vulnerable to spears and arrows, horse crashes; charge fear (off) | `cav.*` | cavalry.md |
-| Skills | No attributes or focus; skill XP x4 (companions x20) up to 2332; an XP pool you spend in the mod's own skill tree (Ctrl+F9); both perks of a tier; cleave; XP for victories | `skills.*` | skills-ui.md |
+| Skills | No attributes or focus; skill XP x4 (companions x17) up to 2332; an XP pool you spend in the mod's own skill tree (Ctrl+F9); both perks of a tier; companions and family take both by themselves, free (1.12.0); cleave; XP for victories | `skills.*` | skills-ui.md |
 | Party, clan, economy | Party size by clan tier; 5x companions; wages x0.2, upgrades x7, workshops x10; all sandbox starts; control-group presets (Ctrl+F11) | `party.*`, `economy.*`, `control_groups.*` | recruitment-economy.md, skills-ui.md |
 | Settlement culture | Each settlement holds a culture mixture that drifts; conquest effects | `culture.*` | culture.md |
 | Government | Approval with a daily target; unrest and rebellion; tax sliders 0-200%; noble tax; Governance window (Ctrl+F7) | `gov.*` | governance.md |
@@ -131,7 +131,8 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
   quits, and waits for the server to save and close. Since 1.9.0 it also compares every recruit in the world with the
   server's and buys some. `-Taom` runs any of this in Middle-earth. `-Join -Tournament` (1.10.2) has the player enter a
   tournament and play it to the end, pressing keys between matches. `-Additions` (1.11.0) uses the new
-  features of 1.11.0 as a player does: food for a fief, a new name and face, the Guild, a promoted soldier.
+  features of 1.11.0 and 1.12.0 as a player does: a companion's levels and the perks that come with them, food for a fief,
+  a new name and face, the Guild, a promoted soldier.
 - **Offline checks:** `tools/dev/check-patches.ps1` applies all 107 Harmony patch classes and the RTS camera's 59
   to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 21 methods both Coop and the mod patch,
   confirms that no prefix of ours (RTS camera included) can skip Coop's patch, and runs the mod's code on Coop's own lists

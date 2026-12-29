@@ -250,6 +250,26 @@ namespace ScarcityAndSteel.Core.Skills
             return cost < 1 ? 1 : (long)cost;
         }
 
+        /// <summary>
+        /// Every perk the skill's level reaches that the hero lacks, lowest tier first, both of each pair: what companions
+        /// and family take by themselves (DECISIONS SK44).
+        /// </summary>
+        public static IReadOnlyList<string> Reached(IReadOnlyList<PerkTier> tiers, int level, Func<string, bool> isPicked)
+        {
+            if (tiers == null || isPicked == null) return Array.Empty<string>();
+            List<string> list = null;
+            foreach (var tier in tiers)
+            {
+                if (tier.Required > level) break;
+                foreach (var perk in tier.Perks)
+                {
+                    if (!isPicked(perk.Id)) (list = list ?? new List<string>()).Add(perk.Id);
+                }
+            }
+
+            return list ?? (IReadOnlyList<string>)Array.Empty<string>();
+        }
+
         /// <summary>Number of tiers with a perk the hero can pick right now (the "perks to pick" badge).</summary>
         public static int PicksWaiting(IReadOnlyList<PerkTier> tiers, int level, Func<string, bool> isPicked)
         {

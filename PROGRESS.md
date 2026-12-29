@@ -2,6 +2,29 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.12.0: companions and family take their perks by themselves (2026-12-29, mod build 79c55166)
+
+The user: "implement a auto skill taker for all companions and family members in the players clans. It should also take both perks
+for free", with 85% of the normal experience in return, and the XP to be spent by hand; on their current save.
+
+- **Where it stood** (the host's log of their last session): 150 perk clicks for the two clans, 86 of them second perks paid with
+  pool XP, while companions' XP was spent for them every hour on the skill that earned it.
+- **Built (SK44-SK46):** `AutoPerks` and `AutoPerkBehavior`: both perks of every tier a skill reaches, on the authority, when a skill
+  rises, when somebody joins the clan, right after a load and every hour. 85% of skill XP and awards for them
+  (`skills.auto_perks.xp_percent`: x20 becomes x17). Nobody's pool is spent automatically any more: `skills.pool.auto_spend` = Nobody
+  replaces `skills.pool.auto_invest` under a new name, because the old default stands written out in every settings file (the log
+  says once that the old name is ignored). The skill tree says so under a companion's name.
+- **In game, automated** (`-Additions` has three new steps):
+  - Co-op on a copy of the user's save: 51 companions and family members (24 and 27) had about 8,300 perks missing; all taken on the
+    first tick, 0 missing in both games. A level-up by hand from 53 to 150 cost the levels only and brought 12 of 12 perks. A
+    companion earned 850 XP where the player earned 200. Final build: 21 of 21 checks, every join check, PASS on both games.
+  - The save the server wrote, hosted again: all 13,550 perks there, nothing left to take, PASS on both games.
+  - Middle-earth, single-player: PASS, 11 checks. The first run showed that somebody hired while the game is paused had to wait for
+    the next hour: they now take their perks as they join.
+- **Outside the game:** 2,074 unit tests; `check-patches` 107 classes, 0 failed; `check-coop` PASS; no new Harmony patch. Both setups'
+  `--check`: all 78 files match, exit 0.
+- **Not tested:** two people together (PLAYTEST "New in 1.12.0").
+
 ## Version 1.11.0: food for the fiefs, names and faces, the Merchant's Guild, promoted soldiers (2026-12-29, mod build fd69fa09)
 
 The user's prompt: "four features for the co-op overhaul mod": city food balance, companion customization, a Merchant's Guild on

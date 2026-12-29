@@ -209,9 +209,9 @@ namespace ScarcityAndSteel.Features.Skills
             var canPick = PickAllowed(hero, out var pickReason) && !waiting;
 
             HeroText = hero.Name?.ToString() ?? hero.StringId;
-            HeroInfoText = Role(hero) + (poolOn && SkillPoolBehavior.IsAutoInvested(hero) ? " - the pool is spent automatically every hour" : string.Empty);
+            HeroInfoText = Role(hero) + (AutoPerks.AppliesTo(hero) ? " - takes both perks of every tier by itself, free" : string.Empty) + (poolOn && SkillPoolBehavior.IsAutoInvested(hero) ? " - the pool is spent automatically every hour" : string.Empty);
             PoolText = poolOn ? Number(SkillPool.Total(slots, curve)) : "pool off";
-            NoteText = Note(poolOn, canBuy || waiting, buyReason, canPick || waiting, pickReason);
+            NoteText = Note(hero, poolOn, canBuy || waiting, buyReason, canPick || waiting, pickReason);
             CanAutoSpend = canBuy && poolOn;
             CanClassic = SkillTreeScreen.CanOpenClassic;
             ShowCareer = SkillTreeScreen.CanOpenCareer;
@@ -275,7 +275,7 @@ namespace ScarcityAndSteel.Features.Skills
             var canvas = _canvas != null && _canvas.Key == key ? _canvas : new SkillTreeCanvasVM(key);
             var second = new SecondPerkContext
             {
-                On = SkillPerks.SecondPerksOn,
+                On = SkillPerks.SecondPerksOn && !AutoPerks.AppliesTo(hero), // theirs are free
                 Allowed = canPick && canBuy,
                 Pool = poolOn ? SkillPool.Total(slots, curve) : 0,
                 Percent = Settings.Int(K.SkillsTreeSecondPerkPercent),
@@ -437,7 +437,7 @@ namespace ScarcityAndSteel.Features.Skills
             return "Family";
         }
 
-        private string Note(bool poolOn, bool canBuy, string buyReason, bool canPick, string pickReason)
+        private string Note(Hero hero, bool poolOn, bool canBuy, string buyReason, bool canPick, string pickReason)
         {
             var text = !poolOn
                 ? "The skill XP pool is off: skills level up by themselves as in the game."
@@ -446,7 +446,8 @@ namespace ScarcityAndSteel.Features.Skills
                       + (Settings.On(K.SkillsAwards) ? "; victories, tournaments and quests add XP to the pool." : ".")
                     : buyReason ?? string.Empty;
             if (!canPick && !string.IsNullOrEmpty(pickReason) && pickReason != buyReason) text += " " + pickReason;
-            if (canBuy && canPick && SkillPerks.SecondPerksOn) text += " Once a perk of a tier is taken, the other can be bought with pool XP too (\"Also take\").";
+            if (AutoPerks.AppliesTo(hero)) text += " Perks need no click here: a companion or family member has both of a pair as soon as the skill reaches them.";
+            else if (canBuy && canPick && SkillPerks.SecondPerksOn) text += " Once a perk of a tier is taken, the other can be bought with pool XP too (\"Also take\").";
             if (_requests && (canBuy || canPick)) text += " The host checks and applies every click; its answer shows below and in the chat.";
             return text.Trim();
         }
