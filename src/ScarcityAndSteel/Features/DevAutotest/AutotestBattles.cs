@@ -330,6 +330,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _awaitingMission = false;
             _logic = new AutotestBattleLogic();
             mission.AddMissionBehavior(_logic);
+            if (!AutotestNewborns.Requested || _coop) return;
+            mission.AddMissionBehavior(new AutotestNewborns());
         }
 
         // ------------------------------------------------------------------ map: set up and attack

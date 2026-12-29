@@ -15,6 +15,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CoopSiegeFreeBesiegers = "coop.siege.free_besiegers";
         public const string CoopStraySpawns = "coop.stray_spawns.enabled";
         public const string CoopPickupGuard = "coop.pickup_guard.enabled";
+        public const string CoopNewbornGuard = "coop.newborn_guard.enabled";
         public const string CoopMapReactions = "coop.map_reactions.enabled";
         public const string CoopMapReactionsDistance = "coop.map_reactions.distance";
         public const string CoopServerClose = "coop.server_close.enabled";
@@ -71,6 +72,12 @@ namespace ScarcityAndSteel.Core.Settings
                 "piles on the walls. The game's own search for something to pick up crashed a player's game in a co-op " +
                 "siege: it read an item that had already been taken off the ground, while Coop was removing, re-creating " +
                 "and taking back items to keep both players' battles the same. Off lets them pick up again, as in single-player.");
+            Bool(a, K.CoopNewbornGuard, true, "Battles: no crash when a horse leaves before its rider is seen",
+                "The game keeps a new soldier hidden until he and his horse are loaded, and crashes if the horse is taken away " +
+                "in that moment. Coop does that in full battles: at 2,000 soldiers and horses it holds new ones back, and later " +
+                "applies their arrival, their death and their horse running off all at once. That crashed a player's game. With " +
+                "this on, whoever stays behind is shown at once and the game stops waiting for the other. Nothing else about " +
+                "the battle changes.");
             Bool(a, K.CoopMapReactions, true, "Map: parties near players react in time",
                 "Co-op only, decided by the host. Coop lets each party on the map think only once every second or two, which is " +
                 "up to a few hours of campaign time on fast-forward. Lords then stood still while a large army walked up to them, " +

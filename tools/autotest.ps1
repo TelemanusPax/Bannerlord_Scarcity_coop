@@ -105,6 +105,8 @@
   then the story's own training field.
   -Additions uses the features of 1.11.0 as a player does (DECISIONS FD6, CH1, CH2, MG1, PR1): food for a fief, a new name and
   face, a purchase at the Merchant's Guild, and with -Battles a promoted soldier; in single-player and with -Join.
+  -Newborns (with -Battles, single-player) builds 1,500 horsemen during the fight and has them or their horses die or leave
+  at once, as Coop does with soldiers it held back (/sns_autotest_newborns, DECISIONS CO47).
   -Leaks (single-player, with or without -WithCoop) leaves the campaign for the main menu after the days and checks that
   nothing of it is left in the mod's memory (DECISIONS PF5).
   With -WithCoop it measures Coop loaded outside a session. The graphics are lowered as for every run, so the numbers
@@ -159,6 +161,7 @@ param(
     [switch]$Recruit,
     [switch]$Victory,
     [switch]$Leaks,
+    [switch]$Newborns,
     [switch]$Additions,
     [switch]$Story,
     [switch]$CloseServer,
@@ -286,6 +289,7 @@ if ($ChaseQuick) { $gameArgs += '/sns_autotest_chase_quick' }
 if ($Recruit) { $gameArgs += '/sns_autotest_recruit' }
 if ($Victory) { $gameArgs += '/sns_autotest_victory' }
 if ($Leaks) { $gameArgs += '/sns_autotest_leaks' }
+if ($Newborns) { $gameArgs += '/sns_autotest_newborns' }
 if ($Additions) { $gameArgs += "/sns_autotest_additions" }
 if ($Story) {
     if ($NoStoryMode -or $CoopServer -or $LoadSave) { throw "-Story starts a new story campaign: not with -NoStoryMode, -CoopServer or -LoadSave." }

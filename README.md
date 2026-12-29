@@ -168,7 +168,7 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.12.0 |
+| Scarcity & Steel | v1.12.1 |
 
 ### Setting it up
 
@@ -709,6 +709,11 @@ troop are for battles only; town, village and arena missions are shared with the
   player's game in a co-op siege: it read an item already taken off the ground while Coop was keeping both battles'
   items the same. That game was running the attackers, which is why they froze on the other player's screen (DECISIONS
   CO34).
+- **A horse that leaves before its rider is seen** (`coop.newborn_guard.*`, 1.12.1): the game keeps a new soldier hidden until
+  he and his horse are loaded, and crashed when the horse was already gone. Coop caused that in battles with 2,000 soldiers
+  and horses, where it holds new ones back and later applies their arrival, death and departure at once. Horses count: 1,000
+  horsemen are 2,000. The hosting player can make battles smaller with `battleSize` (200-1000) in Coop's `mod-config.json`
+  (DECISIONS CO47).
 - **Parties near players react in time** (`coop.map_reactions.*`, 1.7.6): Coop let each party on the map decide only once
   every second or two, which is two hours and more of campaign time on fast-forward, so lords stood still while an army
   walked up to them. Parties within 30 map units of a player now decide as often as in single-player (DECISIONS CO35).
@@ -1298,6 +1303,7 @@ Every setting, with its console key, default and range (generated from the mod's
 | Sieges: besiegers still assault | `coop.siege.free_besiegers` | on | on / off | Co-op only, decided by the host. A player who breaks into a besieged town before the assault restarts their encounter with the besieging lord, and Coop holds that lord as if in a conversation until the player leaves: the besiegers never decide to assault while the player waits inside, and a second player who breaks in is told another player is interacting with them. With this on that lord is not held for a player inside the walls, as in single-player: the besiegers assault when they are ready and every player inside defends together. |
 | Battles: troops that appear off the map | `coop.stray_spawns.enabled` | on | on / off | When a player's game leaves a co-op battle, Coop hands the battle to another player and sends in the reserves without a place to stand: the game puts them at the corner of the map, outside it, and the engine then drops them on whatever walkable ground it finds, which can be out of the fight. With this on, a soldier about to be built at the corner gets his side's reinforcement point instead (the base game never builds troops there). In sieges the log also says, once a minute, when nearly all the attackers have stopped moving, so a stalled assault shows in the log. |
 | Battles: AI soldiers leave items on the ground | `coop.pickup_guard.enabled` | on | on / off | Co-op only, decided by the host. In co-op battles the AI soldiers don't pick up weapons, arrows or shields lying on the ground. Players still pick things up, and soldiers still take stones and fire pots from the piles on the walls. The game's own search for something to pick up crashed a player's game in a co-op siege: it read an item that had already been taken off the ground, while Coop was removing, re-creating and taking back items to keep both players' battles the same. Off lets them pick up again, as in single-player. |
+| Battles: no crash when a horse leaves before its rider is seen | `coop.newborn_guard.enabled` | on | on / off | The game keeps a new soldier hidden until he and his horse are loaded, and crashes if the horse is taken away in that moment. Coop does that in full battles: at 2,000 soldiers and horses it holds new ones back, and later applies their arrival, their death and their horse running off all at once. That crashed a player's game. With this on, whoever stays behind is shown at once and the game stops waiting for the other. Nothing else about the battle changes. |
 | Map: parties near players react in time | `coop.map_reactions.enabled` | on | on / off | Co-op only, decided by the host. Coop lets each party on the map think only once every second or two, which is up to a few hours of campaign time on fast-forward. Lords then stood still while a large army walked up to them, or ran a short way and stopped. With this on, lords, caravans, villagers and bandits near a player decide as often as in single-player: they run from an army they can't beat and keep running, and they give chase as quickly. |
 | Map: distance from players | `coop.map_reactions.distance` | 30 | 10 to 100 | How near (map units) to a player's party that applies. Lords notice an enemy at 9; towns are about 50 apart. Higher covers more of the map and makes the host's server work harder. |
 | Host: the server closes after you | `coop.server_close.enabled` | on | on / off | Co-op only, on the host's PC. Coop runs the campaign in a second Bannerlord window, the server, and leaves it running when you close your own game. With this on the server saves and closes by itself when your game is closed and nobody is connected: half a minute after you quit, or after the wait below when your game crashed or your friend was the last to leave, so whoever it was can come back. The save is called coop_closed_1, 2 or 3, the oldest being replaced. If it can't save, the server stays open and says so. |

@@ -2,6 +2,30 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.12.1: no crash when a horse leaves before its rider is seen (2026-12-29, mod build 3222a71a)
+
+The user: "There was a crash on my computer just now, please diagnose, address, and fix it. It may have been due to the high number
+of troops. Please bring down the troop cap to 800 from 1000."
+
+- **The crash** (Windows' dump and Coop's log): `TaleWorlds.Native.dll` 0x32978b, reading address 0xf8, on a worker thread of the
+  engine, in the last part of a co-op battle of 1,489 and 865 men, many mounted. The battle had stood at Coop's limit of 2,000 soldiers
+  and horses, so Coop held new soldiers back; the last thing its log shows is a horseman built 91 seconds after his death had come in,
+  and killed at once. The user was right about the numbers: horses count too.
+- **The cause (CO47):** the engine hides a new soldier until he and his horse are loaded, and reads the horse's body even when the horse
+  has already been taken away. Building and killing 1,500 horsemen in one step did not crash; taking the horse away in the same step
+  did, every time (3 of 3); the two runs with a dump show the same address, called from the same place.
+- **Built:** `NewbornGuardFeature`: before a horse or rider is taken off the field, the one who stays stops waiting for the other
+  (`Agent.SetRenderCheckEnabled`, the game's own switch). `coop.newborn_guard.enabled`, on. Coop's code and the timing of deaths are
+  untouched.
+- **The troop cap** is not the mod's: it is `battleSize` in Coop's `mod-config.json` on the hosting player's PC, now 800 there, in both
+  Documents folders (DEV_GUIDE, "The PC of 1.11.0"). The first co-op run had read the other folder's file and still fought with 1,000.
+  With 800 the same battle had 856 soldiers instead of 1,006, and 1,195 soldiers and horses at the start instead of 1,480.
+- **Tests:** `-Newborns` (new); numbers in COMPATIBILITY, "Testing status". 2,074 unit tests, `check-patches` 108 classes, 0 failed,
+  `check-coop` PASS.
+- **Not tested:** two people in a battle at the limit (PLAYTEST "New in 1.12.1"). **Not proven:** that the horse in the user's crash had run
+  off the field; the log names those who left only by an id. **Seen on the way:** one half of a living pair taken away and the other then hit
+  by an arrow crashes the engine elsewhere; Coop always takes both, so nothing was done.
+
 ## Version 1.12.0: companions and family take their perks by themselves (2026-12-29, mod build 79c55166)
 
 The user: "implement a auto skill taker for all companions and family members in the players clans. It should also take both perks

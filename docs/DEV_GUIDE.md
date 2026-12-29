@@ -254,6 +254,9 @@ day soak; the days are counted after them.
   log (`sns_ui_add_*.png`), and the players' fiefs and clans are logged at the start, every day and at the end, so a run that
   loads the save another one made (`-MakeSave`, or what a closing server wrote) shows whether everything lasted. The test
   battle rarely gives one soldier 10 kills: add `-Set 'characters.promotion_kills=4'`.
+* `-Newborns` (`/sns_autotest_newborns`, 1.12.1; with `-Battles`, single-player): 1,500 horsemen are built during the fight, and they,
+  their horses or both die or leave at once or a few steps later, eight ways in turn. With `-Set 'coop.newborn_guard.enabled=false'`
+  the engine crashes at the first of them (offset 0x32978b, DECISIONS CO47).
 * `-Story` (1.11.0) starts the story campaign instead of a sandbox one and skips its tutorial: with `-Additions`, the Guild is then
   the training field itself. `-SiegeAt <settlement id>` (with `-Join`) names the fief that is besieged for the break-in test.
 * Every run answers "No" to the game's "Safe Mode" box (it also comes after a session that was cut off), and answers the game's

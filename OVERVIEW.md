@@ -4,14 +4,14 @@ A one-page map of the mod for reviewing features and for new sessions. The detai
 
 **What it is:** an overhaul for Mount & Blade II: Bannerlord **v1.5.7**, built for a two-player campaign with
 **Bannerlord Coop v0.1.9** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
-campaigns like a real commander. Every feature has an on/off switch and every number is a setting (536 settings in
+campaigns like a real commander. Every feature has an on/off switch and every number is a setting (537 settings in
 23 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
 bundled).
 
 **Two worlds, two setups (since 1.9.0):** the same mod plays in Calradia and, beside *Tales from the Age of Men* (TAOM, the
 overhaul by Haterade and Team TAOM), in Middle-earth. Each world has its own setup exe; see "Middle-earth" below.
 
-**Status (2026-12-29):** version **1.12.0**, mod build 79c55166, with Coop v0.1.9, in Calradia and in Middle-earth beside
+**Status (2026-12-29):** version **1.12.1**, mod build 3222a71a, with Coop v0.1.9, in Calradia and in Middle-earth beside
 Tales from the Age of Men v2.0.42.3. Players get it only through `artifacts\setup\ScarcityAndSteel-Setup.exe` (Calradia) and
 `artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe` (Middle-earth). The game runs are automated, since 1.8.0 with a
 co-op player too; most features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing
@@ -132,8 +132,9 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
   server's and buys some. `-Taom` runs any of this in Middle-earth. `-Join -Tournament` (1.10.2) has the player enter a
   tournament and play it to the end, pressing keys between matches. `-Additions` (1.11.0) uses the new
   features of 1.11.0 and 1.12.0 as a player does: a companion's levels and the perks that come with them, food for a fief,
-  a new name and face, the Guild, a promoted soldier.
-- **Offline checks:** `tools/dev/check-patches.ps1` applies all 107 Harmony patch classes and the RTS camera's 59
+  a new name and face, the Guild, a promoted soldier. `-Newborns` (1.12.1) has 1,500 horsemen and
+  their horses die or leave the moment they appear.
+- **Offline checks:** `tools/dev/check-patches.ps1` applies all 108 Harmony patch classes and the RTS camera's 59
   to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 21 methods both Coop and the mod patch,
   confirms that no prefix of ours (RTS camera included) can skip Coop's patch, and runs the mod's code on Coop's own lists
   of players and objects.

@@ -6,6 +6,9 @@ the save, and how much co-op risk each part carries. The features themselves are
 
 ## Testing status
 
+**Version 1.12.1** fixes a crash in battles with 2,000 soldiers and horses (`coop.newborn_guard`, DECISIONS CO47). It loads saves of
+1.12.0 as they are.
+
 **Version 1.12.0** lets companions and family of the players' clans take their perks by themselves, for 85% of the skill XP, and
 leaves all skill XP to be spent by hand (section 7, DECISIONS SK44-SK46). It loads saves of 1.11.0 as they are.
 
@@ -98,6 +101,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.10.2: no crash between tournament matches (DECISIONS RT8) | Unit tests (2,005; none new: the fault is inside the engine). Outside the game: check-patches 106 patch classes (87 applied; 19 skipped, all for TAOM or the tests; 0 failed) and the RTS camera's 59; check-coop PASS (21 shared methods, none skippable). In game at Extra Fast Forward, a hosted Calradia game on a copy of a co-op save, its joined player in a tournament (`-Join -Tournament`): before the fix the player's game crashed twice at the end of a match, as the reported game did; with it the tournament ran to its end (5 matches, 4 of them the player's, the View Character key pressed 646 times between matches), PASS on both games, 0 errors, and the RTS camera asked the engine about none of the 39 fighters cleared without a body. A single-player field battle with the RTS check: PASS, 0 errors. Two people together: untested. |
 | 1.11.0: food for the fiefs, names and faces, the Merchant's Guild, promoted soldiers (DECISIONS FD6-FD8, CH1-CH3, MG1-MG6, PR1-PR6) | Unit tests (2,057). Outside the game: check-patches 107 patch classes (88 applied; 19 skipped, all for TAOM or the tests; 0 failed) and the RTS camera's 59; check-coop PASS (21 shared methods, none skippable). In game with `-Additions`: sandbox, story campaign (`-Story`) and a loaded save PASS, 0 errors. Hosted on a copy of the user's co-op save with one automated player: 18 of 18 feature checks (food given, name and faces, a Guild purchase, a promotion after a battle), the same in both games, and all of it still there after the server's save was hosted again (PASS). A starving town of that save fed itself from its market over 10 days: stores 0 to 300, wounded 538 to 333, approval 11 to 33. 1.10.2 loads and plays a save with the Guild in it. On this save the test finds the player's party 2 to 16 units apart in the two games after its first walk; the released 1.10.2 does the same there. One of seven break-ins into a besieged town ended inside without a menu, not seen again in two repeats at the same town. In Middle-earth, single-player: food, names, faces and a promotion PASS (no Guild there). Promotions ran with 4 kills instead of 10. Two people together: untested. |
 | 1.12.0: companions and family take their perks by themselves (DECISIONS SK44-SK46) | Unit tests (2,074), check-patches (107 classes, 0 failed), check-coop PASS; no new patch. Hosted on a copy of the user's co-op save with one automated player: all 51 companions and family members of both clans have both perks of every tier they reach in both games (about 8,300 added at the load), levels bought by hand bring theirs free, a companion earns 85% of before; 21 of 21 feature checks, PASS on both games, and all of it still there after hosting the written save again. Middle-earth single-player PASS. Two people together: untested. |
+| 1.12.1: no crash when a horse leaves before its rider is seen (DECISIONS CO47) | Unit tests (2,074), check-patches (108 classes, 0 failed, with and without Coop), check-coop PASS (`Agent.FadeOut` is not among the 21 shared methods). In game, `-Newborns`: with the guard off the engine crashes at the first horseman, at the address of the user's crash; with it on 1,500 horsemen in eight ways pass at the lowest and at the user's graphics (780 and 792 caught), and 1,500 of the crashing kind alone (254 caught). Hosted on a copy of the user's save with one automated player: a battle of 1,815 against 256 and every join check, PASS on both games; the guard caught nobody there, as the battle stayed far below 2,000. A real co-op battle at the limit, two people: untested. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result. 1.7.6: the save a closing Coop server wrote was loaded on a new server and held the same campaign. Removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens the Governance window, the skill tree, the settings window, the control-group editor and the recruitment screen for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested, and so are the hotkeys pressed by hand. In the user's co-op game (as a client) on 2026-12-13 neither the Esc entry nor Ctrl+F10 opened the settings, and the logs did not say why; 1.7.2 logs it ("[settings-ui] ...") |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | SnsNet itself works in a session: the automated co-op player gets the war ledger from the server in 0.8 s and closes and opens its fiefs to other recruiters there (1.8.0). The rest is not tested ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -261,6 +265,7 @@ Each feature has four items:
 | Co-op: player duels in tournaments (1.5.0) | `towns.tournament_duels.enabled` | authority (Coop's server draws the bracket) | Coop's shared tournament (bracket and live matches) | – | Medium |
 | Co-op: troops that appear off the map (1.7.0) | `coop.stray_spawns.*` | mission: a prefix on `Mission.SpawnAgent` on every machine | nothing to send: Coop's postfix announces the soldier at the place the prefix gave | – | Low |
 | Co-op: AI soldiers leave items on the ground (1.7.1) | `coop.pickup_guard.*` | mission: every machine, co-op battles only (the game's own switch on each soldier's AI; no patch) | nothing to send: each game stops its own AI soldiers' pickup search; players' pickups go through Coop as before | – | Low |
+| Co-op: a horse that leaves before its rider is seen (1.12.1) | `coop.newborn_guard.*` | mission: every machine, every battle (a prefix on `Agent.FadeOut` that never skips it) | nothing to send: each game looks after its own picture | – | Low |
 | Co-op: parties near players react in time (1.7.6) | `coop.map_reactions.*` | Coop's server (a postfix on `Campaign.PartiesThink`, after Coop's own round) | Coop's sync of party movement | – | Low |
 | Co-op: the server closes after the host (1.7.6) | `coop.server_close.*` | Coop's server, only one that a host's game started | nothing to share; Coop's own save | saves `coop_closed_1` to `_3` | Medium |
 | Co-op: battles of a single-player save (1.9.0) | none | Coop's server, once after loading | Coop's sync of battles | an id on each such battle, gone with it | Low |
@@ -1491,6 +1496,20 @@ the AI's pickup search (`HumanAIComponent.SelectPickableItem`) calls; it read an
 - **Co-op risk: Low.** The cost is gameplay: AI soldiers don't re-arm from the ground in co-op battles. Which of Coop's
   item removals left the item listed is not known; if a co-op battle still crashes in `TaleWorlds.Native.dll`, the
   crash report shows whether it is the same place (offset 0x4c4730).
+
+## Co-op: a horse that leaves before its rider is seen (`coop.newborn_guard.*`)
+
+New in 1.12.1 (see [coop](docs/features/coop.md), DECISIONS CO47): the answer to a crash at the end of a co-op battle at
+Coop's limit of 2,000 soldiers and horses (`TaleWorlds.Native.dll`, offset 0x32978b).
+
+- **Where it runs:** every machine, every battle, also in single-player. A prefix on `Agent.FadeOut`, which is how both the
+  game's scripts and Coop take a soldier off the field, switches off the engine's "is he loaded yet" check for the horse or
+  rider who stays, and shows him. The game does the same when it hides troops during deployment. Coop doesn't patch this
+  method, and ours never skips it.
+- **How state reaches both players:** nothing is sent; it concerns only what each game draws.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.** Health, deaths, orders and movement are not touched. A soldier may be seen a moment before his
+  finest textures are loaded. If the engine itself takes a horse away in that moment, the guard doesn't see it.
 
 ## Co-op: parties near players react in time (`coop.map_reactions.*`)
 
