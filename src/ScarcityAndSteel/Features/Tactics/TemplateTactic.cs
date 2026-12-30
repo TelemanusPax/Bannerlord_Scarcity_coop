@@ -312,10 +312,6 @@ namespace ScarcityAndSteel.Features.Tactics
                     var protect = Weight<BehaviorProtectFlank>(formation);
                     if (protect != null) protect.FlankSide = FormationAI.BehaviorSide.Left;
                     break;
-                case HorseArcherOrder.Charge when HorseArcherOrders.KeepShooting(formation):
-                    Weight<BehaviorHorseArcherSkirmish>(formation);
-                    Weight<BehaviorMountedSkirmish>(formation);
-                    break;
                 default:
                     Weight<BehaviorCharge>(formation);
                     break;

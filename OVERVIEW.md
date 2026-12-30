@@ -4,14 +4,14 @@ A one-page map of the mod for reviewing features and for new sessions. The detai
 
 **What it is:** an overhaul for Mount & Blade II: Bannerlord **v1.5.7**, built for a two-player campaign with
 **Bannerlord Coop v0.1.9** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
-campaigns like a real commander. Every feature has an on/off switch and every number is a setting (608 settings in
+campaigns like a real commander. Every feature has an on/off switch and every number is a setting (605 settings in
 25 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
 bundled).
 
 **Two worlds, two setups (since 1.9.0):** the same mod plays in Calradia and, beside *Tales from the Age of Men* (TAOM, the
 overhaul by Haterade and Team TAOM), in Middle-earth. Each world has its own setup exe; see "Middle-earth" below.
 
-**Status (2026-12-30):** version **1.15.0**, mod build 39985ca4, with Coop v0.1.9, in Calradia and in Middle-earth beside
+**Status (2026-12-30):** version **1.15.1**, mod build 2234f49b, with Coop v0.1.9, in Calradia and in Middle-earth beside
 Tales from the Age of Men v2.0.42.3. Players get it only through `artifacts\setup\ScarcityAndSteel-Setup.exe` (Calradia) and
 `artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe` (Middle-earth). The game runs are automated, since 1.8.0 with a
 co-op player too; most features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing
@@ -24,7 +24,7 @@ status".
 | Recruitment | 5x recruit slots that refill over a year or more; no free troops for AI lords; tavern mercenaries 5x rarer; recruiting in others' fiefs needs the lord's goodwill or a fee; cheap recruits in your own fiefs; Allow/Deny for lords recruiting in your fiefs on the Clan screen's Fiefs page (1.7.6); a village forced to give recruits gives them all again only after a year (1.10.0) | `recruit.*` | recruitment-economy.md |
 | Campaign AI, captivity | Vassals keep together in war, defend a front line, small parties stay out of enemy land, looters avoid settlements; lords keep running from a player's larger army (1.7.6); lords keep out of a stronger enemy's reach, gather out of it, leave raids and sieges in time and help friends who are caught; garrisons go to the front, few large armies, daily troop XP (1.13.0); captive lords escape slower; ransoms x5 | `ai.*`, `captivity.*` | campaign-ai.md |
 | Armour | Armour values grow with quality (25 becomes 35, 57 becomes 87); thrown javelins wreck shields; auto-resolve counts armour | `armour.*` | armour-tactics.md |
-| Culture armies, tactics | Each AI clan follows one of its culture's two army templates; AI armies fight by a culture battle plan; spears first; veteran infantry keep together; horse archers keep their distance (1.13.0) | `army.*`, `tactics.*` | armour-tactics.md |
+| Culture armies, tactics | Each AI clan follows one of its culture's two army templates; AI armies fight by a culture battle plan; spears first; veteran infantry keep together | `army.*`, `tactics.*` | armour-tactics.md |
 | Cavalry | Better cavalry AI, Follow Me column, harder charges, horses vulnerable to spears and arrows, horse crashes; charge fear (off) | `cav.*` | cavalry.md |
 | Skills | No attributes or focus; skill XP x3.6 (companions x15.3) up to 350, AI lords x3 (1.13.0); an XP pool you spend in the mod's own skill tree (Ctrl+F9); both perks of a tier; companions and family take both by themselves, free (1.12.0); cleave; XP for victories | `skills.*` | skills-ui.md |
 | Party, clan, economy | Party size by clan tier; 5x companions; wages x0.2, upgrades x7, workshops x10; all sandbox starts; control-group presets (Ctrl+F11) | `party.*`, `economy.*`, `control_groups.*` | recruitment-economy.md, skills-ui.md |
@@ -78,7 +78,7 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
 
 | Path | What |
 |---|---|
-| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (2,180 tests) |
+| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (2,170 tests) |
 | `src/ScarcityAndSteel` | The game module: `Features/<Area>/` (Harmony patches, campaign behaviours, mission logic, Gauntlet windows), `Infrastructure/` (FeatureHost, SettingsService, NetworkRole, Log, console commands) |
 | `src/ScarcityAndSteel.Rts` | RTS Camera, its Command System and MissionLibrary (MIT, from upstream commit e383f3c; changes marked "Scarcity & Steel"), built as four `ScarcityAndSteel.Rts*.dll`; `ScarcityAndSteel/RtsHost.cs` is the seam the mod configures (`Features/Rts/RtsBridge.cs`) |
 | `module/ScarcityAndSteel` | SubModule.xml, GUI prefabs, ModuleData |

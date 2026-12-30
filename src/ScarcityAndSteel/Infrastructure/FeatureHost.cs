@@ -15,7 +15,6 @@ namespace ScarcityAndSteel.Infrastructure
         private static readonly List<Feature> FeatureList = new List<Feature>();
         private static readonly List<string> PatchResults = new List<string>();
         private static readonly List<Type> WaitingPatches = new List<Type>();
-        private static readonly List<Type> MissionPatches = new List<Type>();
 
         public static Harmony Harmony { get; private set; }
 
@@ -57,14 +56,12 @@ namespace ScarcityAndSteel.Infrastructure
             foreach (var type in types.Where(IsPatchClass).OrderBy(t => t.FullName, StringComparer.Ordinal))
             {
                 if (PatchesAgent(type)) WaitingPatches.Add(type);
-                else if (PatchesFormationBehavior(type)) MissionPatches.Add(type);
                 else Apply(type);
             }
 
             Log.Info("Harmony " + typeof(Harmony).Assembly.GetName().Version + " (" + typeof(Harmony).Assembly.Location +
                      "): " + PatchClassesApplied + " patch classes applied, " + PatchClassesFailed + " failed" +
-                     (WaitingPatches.Count > 0 ? ", " + WaitingPatches.Count + " to come at game start" : "") +
-                     (MissionPatches.Count > 0 ? ", " + MissionPatches.Count + " with the first battle or scene." : "."));
+                     (WaitingPatches.Count > 0 ? ", " + WaitingPatches.Count + " to come at game start." : "."));
 
             ForEach("OnLoad", f => f.OnLoad(Harmony));
         }
@@ -84,20 +81,6 @@ namespace ScarcityAndSteel.Infrastructure
             WaitingPatches.Clear();
             if (ActionIndexCache.act_inventory_idle_start.Index < 0)
                 Log.Warn("The game's animations were looked up before they were loaded: characters will lie flat in the party and inventory screens.");
-        }
-
-        /// <summary>
-        /// The patches on the behaviours of formations, which wait for the first mission (DECISIONS AT39). Patching a method that
-        /// gives a movement order makes .NET run the static constructor of MovementOrder, and that asks the current mission for
-        /// the time. Without a mission it fails for good, and the first battle ends in a crash.
-        /// </summary>
-        public static void ApplyMissionPatches()
-        {
-            if (MissionPatches.Count == 0 || Mission.Current == null) return;
-            foreach (var type in MissionPatches) Apply(type);
-            Log.Info("Harmony: " + MissionPatches.Count + " patch class(es) on formations' behaviours applied with the first mission; " + PatchClassesApplied +
-                     " applied in all, " + PatchClassesFailed + " failed.");
-            MissionPatches.Clear();
         }
 
         public static void ForEach(string hook, Action<Feature> action)
@@ -152,9 +135,6 @@ namespace ScarcityAndSteel.Infrastructure
         }
 
         private static bool PatchesAgent(Type type) => HarmonyMethodExtensions.GetFromType(type).Any(m => m.declaringType == typeof(Agent));
-
-        private static bool PatchesFormationBehavior(Type type)
-            => HarmonyMethodExtensions.GetFromType(type).Any(m => m.declaringType != null && typeof(BehaviorComponent).IsAssignableFrom(m.declaringType));
 
         private static bool KeptInVanilla(Type type)
         {

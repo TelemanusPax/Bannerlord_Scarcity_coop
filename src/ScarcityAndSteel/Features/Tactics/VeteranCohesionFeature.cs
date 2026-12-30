@@ -464,12 +464,6 @@ namespace ScarcityAndSteel.Features.Tactics
                 if (cap > 0f) VeteranCohesion.Limit(cap, ref desiredSpeed, ref limitIsMultiplier);
             }
 
-            if (agent != null && HorseArcherOrders.Gallops(agent))
-            {
-                desiredSpeed = 1f;
-                limitIsMultiplier = true;
-            }
-
             component.AdjustSpeedLimit(agent, desiredSpeed, limitIsMultiplier);
         }
     }

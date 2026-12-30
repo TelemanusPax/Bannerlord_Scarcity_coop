@@ -2,6 +2,18 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.15.1: horse archers as before 1.13.0 (2026-12-30, mod build 2234f49b)
+
+The user, after playing 1.15.0: horse archers "do weird clustered cavalry charges even with arrows, they stay still near the border, not
+responding to commands"; "revert all changes made with the above update regarding Horse Archers".
+
+- **Done:** AT38 is out: the feature, its three settings, its tests, the plan's exception for it and the full speed. The battle code is that
+  of 1.12.2 again. Why it went wrong: AT40. Old settings files and saves may still name the settings; they are ignored.
+- **Tests:** 2,170 unit tests; check-patches 116 classes, 0 failed; check-coop PASS. Two battles of 250 Khuzaits against 250 Vlandians: the
+  horse archers do what they did with the feature off (an enemy rider within 10 m 35-38% of the time). Hosted on a copy of the user's newest
+  save with one automated player, a battle of 856 soldiers: PASS on both games, 0 errors.
+- **Not tested:** two people together (PLAYTEST "New in 1.15.1").
+
 ## Version 1.15.0: the Ashen Host (2026-12-30, mod build 39985ca4)
 
 The user, after the Chronicle: "I need to to work on something grander and even more impressive, and a lot more tangible ... as long as it

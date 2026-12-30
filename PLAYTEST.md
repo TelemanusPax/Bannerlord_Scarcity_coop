@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.15.0, 1.14.0, 1.13.0, 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.15.0](#new-in-1150), [New in 1.14.0](#new-in-1140), [New in 1.13.0](#new-in-1130), [New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.15.1, 1.15.0, 1.14.0, 1.13.0, 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.15.1](#new-in-1151), [New in 1.15.0](#new-in-1150), [New in 1.14.0](#new-in-1140), [New in 1.13.0](#new-in-1130), [New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -148,6 +148,14 @@ new one.
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
 
+## New in 1.15.1
+
+Horse archers are the game's own again. Both PCs need 1.15.1.
+
+- [ ] **S1** Command horse archers of your own in a field battle: move, follow me, charge. **Expect:** they do as the game's do, also near the
+  edge of the battlefield.
+- [ ] **S1** Fight an army with horse archers (Khuzaits). **Expect:** they skirmish and charge as before 1.13.0.
+
 ## New in 1.15.0
 
 The Ashen Host ([ashen](docs/features/ashen.md)). Both PCs need 1.15.0.
@@ -179,8 +187,8 @@ The Chronicle of Calradia ([legends](docs/features/legends.md)). Both PCs need 1
 
 ## New in 1.13.0
 
-AI lords look after themselves, fight with larger armies and train their men; defenders guard gates and ladders; horse archers
-keep their distance; no skill rises above 350.
+AI lords look after themselves, fight with larger armies and train their men; defenders guard gates and ladders;
+no skill rises above 350.
 
 - [ ] **S1** Both run the setup of 1.13.0 before you play again. **Expect:** the same "mod build" on both PCs, and your campaign
   goes on as it was.
@@ -193,8 +201,6 @@ keep their distance; no skill rises above 350.
   seconds longer to let the defenders have the gate.
 - [ ] **S1** In an assault, watch the ladders. **Expect:** a defender has the fork in hand before the ladder stands, and pushes it off
   even with a man well up on it.
-- [ ] **S1** Fight an army with horse archers (Khuzaits). **Expect:** they circle out of reach, leave when your cavalry comes, and
-  charge once their arrows are gone.
 - [ ] **S1** Look at the realms at war after a week or two. **Expect:** each has one large army, seldom two or three. Towns far behind
   the front hold about 125 men, castles about 75, more at the front.
 

@@ -93,7 +93,6 @@ namespace ScarcityAndSteel
         public override void OnMissionBehaviorInitialize(Mission mission)
         {
             base.OnMissionBehaviorInitialize(mission);
-            FeatureHost.ApplyMissionPatches();
             FeatureHost.ForEach("OnMissionBehaviorInitialize", f => f.OnMissionBehaviorInitialize(mission));
         }
 

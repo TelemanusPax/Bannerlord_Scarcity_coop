@@ -168,7 +168,7 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.13.0 |
+| Scarcity & Steel | v1.15.1 |
 
 ### Setting it up
 
@@ -388,9 +388,6 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
   charge on F1 F3. Soldiers the game left unalerted or AI-paused after deployment are woken the way the game wakes
   everyone when a battle starts: every second, and at once when you order a charge. Troops that already fight are
   left alone.
-- **Horse archers keep their distance** (`tactics.horse_archers.*`, 1.13.0): in field battles AI horse archers with arrows
-  left ride round the enemy's foot at about 55 m, at full speed instead of the game's trot, keep clear of his other formations
-  and ride off, behind their own infantry if it is free, before cavalry reaches them. They charge only once their arrows are gone.
 - **Spears first** (`tactics.spears.*`, 1.6.0): AI soldiers carrying a spear, pike, glaive or lance and a sword, axe,
   mace or dagger fight with the polearm. They may switch to the sidearm while more enemies on foot are within 2 m
   than mounted enemies within 50 m (and for 3 s after), then take the polearm back up. Bows, crossbows and throwing
@@ -1178,9 +1175,6 @@ Every setting, with its console key, default and range (generated from the mod's
 | Spears first: cavalry range (m) | `tactics.spears.cavalry_range` | 50 | 0 to 200 | Mounted enemies count against the sidearm when they are closer than this. |
 | Spears first: weapon weight | `tactics.spears.weight` | 4 | 1 to 10 | While the sidearm is not allowed, the game's weight for the sidearm is divided by this and its weight for the polearm multiplied by it (the polearm's weight is left alone for soldiers who also carry a bow, crossbow or throwing weapons, so they still choose when to shoot). 1 leaves the game's weights. |
 | Spears first: sidearm stays allowed for (seconds) | `tactics.spears.hold_seconds` | 3 | 0 to 20 | Once the rule allows the sidearm, it stays allowed this long after the rule last allowed it, so soldiers don't switch back and forth while an enemy steps in and out of range. |
-| Horse archers keep their distance | `tactics.horse_archers.enabled` | on | on / off | In field battles AI horse archers with arrows left ride round the enemy's foot at shooting distance, keep clear of his other formations, and ride off at full speed before enemy cavalry reaches them. They no longer charge while they can shoot. |
-| Horse archers: distance (m) | `tactics.horse_archers.distance` | 55 | 20 to 200 | Distance they keep from the edge of the formation they shoot at (less if their bows don't reach that far). |
-| Horse archers: flee cavalry within (m) | `tactics.horse_archers.cavalry_distance` | 45 | 0 to 300 | They fall back when enemy cavalry is, or in three seconds will be, this near, and return once it is a quarter further off. |
 | Veteran infantry keep together | `tactics.cohesion.enabled` | on | on / off | Veteran foot soldiers (the tier below or higher) in infantry formations avoid running ahead of their own formation: one who has fewer than the allies below of its formation within the radius and is ahead of the others of its formation around it (within four times the radius), in the direction it runs, slows down until they catch up. While with its allies, level with or behind them, or fighting an enemy within reach, it runs at full speed, so veterans still charge as fast as they can. A lone veteran among recruits stays with them instead of being picked off. Field battles (sieges only with the option below), for the AI soldiers each machine runs. |
 | Veterans: from tier | `tactics.cohesion.min_tier` | 4 | 1 to 7 | Troops of this tier or higher count as veterans (heroes count as tier 7). |
 | Veterans: ally radius (m) | `tactics.cohesion.radius` | 5 | 2 to 15 | Allies of the same formation closer than this count as with the veteran. |

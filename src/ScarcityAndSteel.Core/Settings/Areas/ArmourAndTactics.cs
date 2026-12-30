@@ -35,9 +35,6 @@ namespace ScarcityAndSteel.Core.Settings
         public const string TacticsSpearsWeight = "tactics.spears.weight";
         public const string TacticsSpearsHoldSeconds = "tactics.spears.hold_seconds";
         public const string TacticsCohesion = "tactics.cohesion.enabled";
-        public const string TacticsHorseArchers = "tactics.horse_archers.enabled";
-        public const string TacticsHorseArchersDistance = "tactics.horse_archers.distance";
-        public const string TacticsHorseArchersCavalryDistance = "tactics.horse_archers.cavalry_distance";
         public const string TacticsCohesionMinTier = "tactics.cohesion.min_tier";
         public const string TacticsCohesionRadius = "tactics.cohesion.radius";
         public const string TacticsCohesionAllies = "tactics.cohesion.allies";
@@ -116,14 +113,6 @@ namespace ScarcityAndSteel.Core.Settings
             Float(a, K.TacticsSpearsHoldSeconds, 3, 0, 20, "Spears first: sidearm stays allowed for (seconds)",
                 "Once the rule allows the sidearm, it stays allowed this long after the rule last allowed it, so soldiers " +
                 "don't switch back and forth while an enemy steps in and out of range.");
-            Bool(a, K.TacticsHorseArchers, true, "Horse archers keep their distance",
-                "In field battles AI horse archers with arrows left ride round the enemy's foot at shooting distance, keep clear " +
-                "of his other formations, and ride off at full speed before enemy cavalry reaches them. They no " +
-                "longer charge while they can shoot.");
-            Float(a, K.TacticsHorseArchersDistance, 55, 20, 200, "Horse archers: distance (m)",
-                "Distance they keep from the edge of the formation they shoot at (less if their bows don't reach that far).");
-            Float(a, K.TacticsHorseArchersCavalryDistance, 45, 0, 300, "Horse archers: flee cavalry within (m)",
-                "They fall back when enemy cavalry is, or in three seconds will be, this near, and return once it is a quarter further off.");
             Bool(a, K.TacticsCohesion, true, "Veteran infantry keep together",
                 "Veteran foot soldiers (the tier below or higher) in infantry formations avoid running ahead of their own " +
                 "formation: one who has fewer than the allies below of its formation within the radius and is ahead of the " +
