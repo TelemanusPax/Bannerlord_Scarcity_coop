@@ -2,6 +2,22 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.14.0: the Chronicle of Calradia (2026-12-30, mod build 68c4f0ca)
+
+The user, for New Year: "Make a cool and impressive addition to our scarcity and steel mod, think of it as a new years gift. Surprise Us."
+Calradia only, and on the current save.
+
+- **Built:** LG1-LG9: the campaign's history as a book (Ctrl+F8), names earned by deeds, rivals, a title card before large battles, the
+  new year with fireworks. Feature page: [legends](docs/features/legends.md).
+- **Found by the tests:** a running campaign's own log keeps battles, wars and fiefs for a week only, so a book begun late starts with
+  weddings, births and alliances (LG2); a daily index would have been a hundred lines of Coop's chat a day for each player (LG8).
+- **Tests:** numbers in COMPATIBILITY, "Testing status". New: `-Legends`.
+- **Known limits:** the new year waits for the map: with another window open it is celebrated when that closes.
+- **Seen on the way:** on a copy of the user's newest save the joined player's party doesn't go where its first clicks after joining send
+  it; every later move works. The same with 1.12.2 and with every feature of the mod off, so it is Coop's with this save, not the
+  mod's. On another save of the same campaign it walks at once. TAOM published v2.0.42.4 on 29 December; the mod is made for v2.0.42.3.
+- **Not tested:** two people together (PLAYTEST "New in 1.14.0").
+
 ## Version 1.13.0: AI lords and defenders, horse archers, skill cap 350 (2026-12-29, mod build 206af2a3)
 
 The user's list of seven: the gate and ladder exploit in sieges, relief parties picked off one by one, daily troop XP for AI lords,

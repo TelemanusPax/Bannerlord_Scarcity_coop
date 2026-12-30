@@ -172,7 +172,7 @@ namespace ScarcityAndSteel.Features.Promotion
             }
         }
 
-        private static bool IsQuiet()
+        internal static bool IsQuiet()
             => Mission.Current == null && Campaign.Current != null && Hero.MainHero != null && MobileParty.MainParty != null &&
                MobileParty.MainParty.MapEvent == null && Game.Current?.GameStateManager?.ActiveState is MapState &&
                ScreenManager.TopScreen is MapScreen && (PlayerEncounter.Current == null || MobileParty.MainParty.CurrentSettlement != null) && !LoadingWindowActive &&

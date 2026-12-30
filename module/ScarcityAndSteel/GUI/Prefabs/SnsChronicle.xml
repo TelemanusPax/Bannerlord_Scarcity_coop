@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: the Chronicle of Calradia. Data source: ScarcityAndSteel.Features.Legends.ChronicleVM. -->
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.7">
+      <Children>
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1508" SuggestedHeight="928" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Sns.Frame" />
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1500" SuggestedHeight="920" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Sns.Panel">
+          <Children>
+
+            <!-- The pages -->
+            <ScrollablePanel WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="318" MarginTop="16" MarginBottom="84" MarginLeft="12" AutoHideScrollBars="true" ClipRect="PagesClip" InnerPanel="PagesClip\PagesList" VerticalScrollbar="..\PagesScrollbar">
+              <Children>
+                <Widget Id="PagesClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="12" ClipContents="true">
+                  <Children>
+                    <ListPanel Id="PagesList" DataSource="{Pages}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                      <ItemTemplate>
+                        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="52" MarginBottom="2" Brush="Sns.ListEntry" IsSelected="@IsSelected" Command.Click="ExecuteShow">
+                          <Children>
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" MarginLeft="14" MarginTop="3" Brush="Sns.Text" Text="@NameText" IsVisible="@HasDetail" />
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" MarginLeft="14" VerticalAlignment="Center" Brush="Sns.Text" Text="@NameText" IsVisible="@HasNoDetail" />
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="20" MarginLeft="14" MarginTop="29" Brush="Sns.Text.Small" Text="@DetailText" />
+                          </Children>
+                        </ButtonWidget>
+                      </ItemTemplate>
+                    </ListPanel>
+                  </Children>
+                </Widget>
+              </Children>
+            </ScrollablePanel>
+            <ScrollbarWidget Id="PagesScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="6" MarginLeft="322" MarginTop="16" MarginBottom="84" AlignmentAxis="Vertical" Handle="PagesScrollbarHandle" MaxValue="100" MinValue="0">
+              <Children>
+                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Scrollbar.Bed" />
+                <BrushWidget Id="PagesScrollbarHandle" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" Brush="Sns.Scrollbar.Handle" />
+              </Children>
+            </ScrollbarWidget>
+
+            <!-- The cover -->
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="340" MarginTop="14" MarginBottom="14" MarginRight="14" Sprite="BlankWhiteSquare_9" Color="#0B0F1EFF" IsVisible="@IsCover" ClipContents="true">
+              <Children>
+                <SnsFireworksWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Rate="@Fireworks" DoNotAcceptEvents="true" />
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="90" MarginTop="250" Brush="SnsBook.Cover.Title" Text="@Title" />
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="420" SuggestedHeight="2" HorizontalAlignment="Center" MarginTop="352" Sprite="BlankWhiteSquare_9" Color="#C79A55FF" />
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="384" MarginLeft="150" MarginRight="150" Brush="SnsBook.Cover.Text" Text="@Dedication" />
+              </Children>
+            </Widget>
+
+            <!-- A page -->
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="340" MarginTop="14" MarginBottom="14" MarginRight="14" Sprite="BlankWhiteSquare_9" Color="#E3D3AEFF" IsVisible="@IsPage">
+              <Children>
+                <SnsParchmentWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
+                <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="56" MarginRight="34" MarginTop="34" MarginBottom="34" StackLayout.LayoutMethod="VerticalTopToBottom">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Brush="SnsBook.Title" Text="@Title" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="4" MarginRight="30" Brush="SnsBook.Subtitle" Text="@Subtitle" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginTop="10" MarginBottom="12" MarginRight="24" Sprite="BlankWhiteSquare_9" Color="#8A2F1FB0" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+                      <Children>
+                        <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="TextClip" InnerPanel="TextClip\TextList" VerticalScrollbar="..\TextScrollbar">
+                          <Children>
+                            <Widget Id="TextClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="24" ClipContents="true">
+                              <Children>
+                                <ListPanel Id="TextList" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <Children>
+
+                                    <ListPanel DataSource="{Entries}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                      <ItemTemplate>
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="14">
+                                          <Children>
+                                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="96" MarginTop="3" Brush="SnsBook.Date" Text="@DateText" />
+                                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="4" SuggestedHeight="28" MarginLeft="108" Sprite="BlankWhiteSquare_9" Color="#8A2F1FFF" IsVisible="@IsOwn" />
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="124" MarginRight="8" Brush="SnsBook.Ink" Text="@Text" />
+                                          </Children>
+                                        </Widget>
+                                      </ItemTemplate>
+                                    </ListPanel>
+
+                                    <ListPanel DataSource="{People}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                      <ItemTemplate>
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MinHeight="108" MarginBottom="12">
+                                          <Children>
+                                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="100" Sprite="BlankWhiteSquare_9" Color="#4A3820FF">
+                                              <Children>
+                                                <ImageIdentifierWidget DataSource="{Image}" ImageId="@Id" AdditionalArgs="@AdditionalArgs" TextureProviderName="@TextureProviderName" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2" MarginRight="2" MarginTop="2" MarginBottom="2" />
+                                              </Children>
+                                            </Widget>
+                                            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="160" MarginRight="8" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                              <Children>
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Brush="SnsBook.Name" Text="@NameText" />
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="2" Brush="SnsBook.Red" Text="@TitleText" />
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="2" Brush="SnsBook.Ink.Small" Text="@Text" />
+                                              </Children>
+                                            </ListPanel>
+                                          </Children>
+                                        </Widget>
+                                      </ItemTemplate>
+                                    </ListPanel>
+
+                                    <ListPanel DataSource="{Fights}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                      <ItemTemplate>
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="118" MarginBottom="12">
+                                          <Children>
+                                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="4" Sprite="BlankWhiteSquare_9" Color="#8A2F1FFF" IsVisible="@IsOwn" />
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="36" MarginLeft="16" MarginRight="230" Brush="SnsBook.Name" Text="@NameText" />
+                                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="210" SuggestedHeight="30" HorizontalAlignment="Right" MarginTop="6" MarginRight="8" Brush="SnsBook.Date" Text="@DateText" />
+                                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="460" SuggestedHeight="28" MarginLeft="16" MarginTop="42" Brush="SnsBook.Ink.Small" Text="@AttackerText" ClipContents="true" />
+                                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="460" SuggestedHeight="28" MarginLeft="16" MarginTop="78" Brush="SnsBook.Ink.Small" Text="@DefenderText" ClipContents="true" />
+                                            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="10" MarginLeft="486" MarginTop="66" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                                              <Children>
+                                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="@AttackerStood" Sprite="BlankWhiteSquare_9" Color="#A9762FFF" />
+                                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="@AttackerFell" Sprite="BlankWhiteSquare_9" Color="#4B1E14FF" />
+                                              </Children>
+                                            </ListPanel>
+                                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="430" SuggestedHeight="24" MarginLeft="486" MarginTop="42" Brush="SnsBook.Ink.Small" Text="@AttackerCount" />
+                                            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="10" MarginLeft="486" MarginTop="102" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                                              <Children>
+                                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="@DefenderStood" Sprite="BlankWhiteSquare_9" Color="#5B7486FF" />
+                                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="@DefenderFell" Sprite="BlankWhiteSquare_9" Color="#4B1E14FF" />
+                                              </Children>
+                                            </ListPanel>
+                                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="430" SuggestedHeight="24" MarginLeft="486" MarginTop="78" Brush="SnsBook.Ink.Small" Text="@DefenderCount" />
+                                          </Children>
+                                        </Widget>
+                                      </ItemTemplate>
+                                    </ListPanel>
+
+                                    <ListPanel DataSource="{Bars}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                      <ItemTemplate>
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44">
+                                          <Children>
+                                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="230" SuggestedHeight="30" VerticalAlignment="Center" Brush="SnsBook.Ink" Text="@NameText" ClipContents="true" />
+                                            <ListPanel DataSource="{Parts}" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="24" MarginLeft="240" VerticalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                                              <ItemTemplate>
+                                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="@Width" Sprite="BlankWhiteSquare_9" Color="@Color" />
+                                              </ItemTemplate>
+                                            </ListPanel>
+                                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="250" SuggestedHeight="26" MarginLeft="776" VerticalAlignment="Center" Brush="SnsBook.Ink.Small" Text="@Text" />
+                                          </Children>
+                                        </Widget>
+                                      </ItemTemplate>
+                                    </ListPanel>
+
+                                  </Children>
+                                </ListPanel>
+                              </Children>
+                            </Widget>
+                          </Children>
+                        </ScrollablePanel>
+                        <ScrollbarWidget Id="TextScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="8" HorizontalAlignment="Right" MarginRight="4" AlignmentAxis="Vertical" Handle="TextScrollbarHandle" MaxValue="100" MinValue="0">
+                          <Children>
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#8A6A3640" />
+                            <BrushWidget Id="TextScrollbarHandle" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" HorizontalAlignment="Center" Brush="SnsBook.Scrollbar.Handle" />
+                          </Children>
+                        </ScrollbarWidget>
+                      </Children>
+                    </Widget>
+                  </Children>
+                </ListPanel>
+              </Children>
+            </Widget>
+
+            <!-- Buttons -->
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="316" SuggestedHeight="22" VerticalAlignment="Bottom" MarginLeft="12" MarginBottom="62" Brush="Sns.Text.Small" Text="@Note" />
+            <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="152" SuggestedHeight="44" VerticalAlignment="Bottom" MarginLeft="14" MarginBottom="14" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteKeep">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@KeepText" />
+              </Children>
+            </ButtonWidget>
+            <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="152" SuggestedHeight="44" VerticalAlignment="Bottom" MarginLeft="174" MarginBottom="14" Brush="Sns.Button" UpdateChildrenStates="true" Command.Click="ExecuteClose">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Sns.Button.Text" Text="@CloseText" />
+              </Children>
+            </ButtonWidget>
+          </Children>
+        </BrushWidget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

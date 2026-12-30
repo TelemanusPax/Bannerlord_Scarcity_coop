@@ -72,6 +72,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             else shots.Add("coop_skill_tree_close", OverlayHost.Close, 1, false);
             shots.Add("coop_settings", ModScreens.OpenSettings, 3, true);
             shots.Add("coop_settings_close", OverlayHost.Close, 1, false);
+            if (AutotestLegends.Requested) AutotestLegends.AddTo(shots);
             return shots;
         }
 
@@ -212,7 +213,15 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
         }
 
-        private void Add(string name, Action act, double waitSeconds, bool shot, bool keepPopups = false)
+        /// <summary>Only the Chronicle's pages (<see cref="AutotestLegends"/>).</summary>
+        public static AutotestUiShots OfLegends(string folder)
+        {
+            var shots = new AutotestUiShots { _folder = folder };
+            AutotestLegends.AddTo(shots);
+            return shots;
+        }
+
+        internal void Add(string name, Action act, double waitSeconds, bool shot, bool keepPopups = false)
             => _steps.Add(new Step { Name = name, Act = act, WaitSeconds = waitSeconds, Shot = shot, KeepPopups = keepPopups });
 
         private void Shoot(string name)

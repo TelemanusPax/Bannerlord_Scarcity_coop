@@ -151,6 +151,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (_startedUtc == default) _startedUtc = DateTime.UtcNow;
             AutotestPace.Frame();
             AutotestSampler.Frame();
+            AutotestLegends.Tick();
             _phaseSeconds += dt;
             if (_phase == Phase.Running && _startDay >= 0)
             {
@@ -423,6 +424,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     AutotestCapture.LogCaptures("start");
                     if (UiShotsRequested && !NetworkRole.IsCoopServer)
                         _ui = new AutotestUiShots(System.IO.Path.GetDirectoryName(Log.FilePath));
+                    else if (AutotestLegends.Requested && !NetworkRole.IsCoopServer)
+                        _ui = AutotestUiShots.OfLegends(System.IO.Path.GetDirectoryName(Log.FilePath));
                 }
 
                 // The UI screenshots come first (/sns_autotest_ui), with campaign time stopped by the windows.
@@ -928,7 +931,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 : "not started (0 run / 0 failed of " + (TargetBattles + TargetSieges) + ")") + ", ";
         }
 
-        private static bool HasFlag(string flag)
+        internal static bool HasFlag(string flag)
         {
             try
             {

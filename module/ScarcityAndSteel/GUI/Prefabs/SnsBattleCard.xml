@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: the title card of a battle (ScarcityAndSteel.Features.Legends.BattleCardVM). Takes no input. -->
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true">
+      <Children>
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@BandHeight" MarginTop="110" Sprite="BlankWhiteSquare_9" Color="#000000FF" AlphaFactor="0.6" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginTop="110" Sprite="BlankWhiteSquare_9" Color="#C79A55FF" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginTop="@BandEnd" Sprite="BlankWhiteSquare_9" Color="#C79A55FF" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1500" SuggestedHeight="350" HorizontalAlignment="Center" MarginTop="110" DoNotAcceptEvents="true">
+          <Children>
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="76" MarginTop="10" Brush="SnsCard.Title" Text="@Title" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" MarginTop="84" Brush="SnsCard.Text" Text="@DateText" DoNotAcceptEvents="true" />
+
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="440" SuggestedHeight="40" MarginLeft="60" MarginTop="140" Brush="SnsCard.Name.Left" Text="@AttackerName" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="440" SuggestedHeight="30" MarginLeft="60" MarginTop="180" Brush="SnsCard.Small.Left" Text="@AttackerRealm" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="440" SuggestedHeight="36" MarginLeft="60" MarginTop="210" Brush="SnsCard.Name.Left" Text="@AttackerCount" DoNotAcceptEvents="true" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="156" SuggestedHeight="114" MarginLeft="516" MarginTop="136" Sprite="BlankWhiteSquare_9" Color="@AttackerColor" DoNotAcceptEvents="true" />
+            <ImageIdentifierWidget DataSource="{AttackerImage}" ImageId="@Id" AdditionalArgs="@AdditionalArgs" TextureProviderName="@TextureProviderName" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="108" MarginLeft="519" MarginTop="139" />
+
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="40" HorizontalAlignment="Center" MarginTop="172" Brush="SnsCard.Text" Text="against" DoNotAcceptEvents="true" />
+
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="156" SuggestedHeight="114" MarginLeft="828" MarginTop="136" Sprite="BlankWhiteSquare_9" Color="@DefenderColor" DoNotAcceptEvents="true" />
+            <ImageIdentifierWidget DataSource="{DefenderImage}" ImageId="@Id" AdditionalArgs="@AdditionalArgs" TextureProviderName="@TextureProviderName" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="108" MarginLeft="831" MarginTop="139" />
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="440" SuggestedHeight="40" MarginLeft="1000" MarginTop="140" Brush="SnsCard.Name.Right" Text="@DefenderName" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="440" SuggestedHeight="30" MarginLeft="1000" MarginTop="180" Brush="SnsCard.Small.Right" Text="@DefenderRealm" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="440" SuggestedHeight="36" MarginLeft="1000" MarginTop="210" Brush="SnsCard.Name.Right" Text="@DefenderCount" DoNotAcceptEvents="true" />
+
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="42" MarginTop="266" Brush="SnsCard.Words" Text="@WordsText" IsVisible="@HasWords" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" MarginTop="308" Brush="SnsCard.Text" Text="@SpeakerText" IsVisible="@HasWords" DoNotAcceptEvents="true" />
+          </Children>
+        </Widget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

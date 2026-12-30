@@ -36,6 +36,7 @@ The rule (the user's): where a feature of this mod directly contradicts TAOM, TA
 | Knockdowns by a charging horse, and the weight that goes into them | `cav.knockdown.*`, `cav.weight.*` | Knockdowns by the weight of the beast and the strength of the race |
 | Spacing of mounted formations in the command system | `rts.command.*mounted_spacing` | Its own spacing of mixed formations |
 | Government: approval, unrest, rebellion, taxes, the noble tax, the Governance window (1.10.0, ME20) | `gov.*` | Its own loyalty, security and taxes, with the game's |
+| The Chronicle, names, rivals, title card, new year (1.14.0, LG9) | `legends.*`, `ui.hotkey_chronicle`, `ui.battle_card`, `ui.new_year` | Middle-earth's own legends; the Chronicle's prose and calendar are Calradia's |
 | The Merchant's Guild (1.11.0, MG2) | `guild.*` | The towns and peoples of Middle-earth, whose gear is only made there |
 | Recruiting rights by relation bands, with their fee, premium, clan tier and partner policy (1.10.0, ME18) | `recruit.rights.player_min_tier`, `.free_relation`, `.paid_relation`, `.fee_percent`, `.premium_percent`, `.partner_policy` | Nothing of its own: this mod's simpler rule for Middle-earth (below) |
 

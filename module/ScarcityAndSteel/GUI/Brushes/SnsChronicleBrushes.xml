@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: the Chronicle of Calradia (1.14.0): ink on paper, gold on the dark cover, and the cards shown over the map and battles. -->
+<Brushes>
+  <Brush Name="SnsBook.Title" Font="Galahad" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#7A2A1AFF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="40" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsBook.Subtitle" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#5E4A2CFF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="22" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsBook.Date" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Right" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#7D6238FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="20" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsBook.Ink" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#2C2013FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="24" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsBook.Ink.Small" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#4A3820FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="20" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsBook.Name" Font="Galahad" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#2C2013FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="28" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsBook.Red" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#8A2F1FFF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="21" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsBook.Scrollbar.Handle">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="BlankWhiteSquare_9" Color="#8A6A36FF" />
+    </Layers>
+    <Styles>
+      <Style Name="Default"><BrushLayer Name="Default" /></Style>
+    </Styles>
+  </Brush>
+  <Brush Name="SnsBook.Cover.Title" Font="Galahad" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#F2D49BFF" TextOutlineColor="#000000FF" TextOutlineAmount="0.1" TextGlowColor="#000000FF" TextGlowRadius="0.3" TextBlur="0" FontSize="66" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsBook.Cover.Text" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Center" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#F1E9DAFF" TextOutlineColor="#000000FF" TextOutlineAmount="0.1" TextGlowColor="#000000FF" TextGlowRadius="0.3" TextBlur="0" FontSize="28" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsCard.Title" Font="Galahad" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#F2D49BFF" TextOutlineColor="#000000FF" TextOutlineAmount="0.1" TextGlowColor="#000000FF" TextGlowRadius="0.4" TextBlur="0" FontSize="58" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsCard.Text" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#F1E9DAFF" TextOutlineColor="#000000FF" TextOutlineAmount="0.1" TextGlowColor="#000000FF" TextGlowRadius="0.4" TextBlur="0" FontSize="26" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsCard.Name.Left" Font="Galahad" TextHorizontalAlignment="Right" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#FFF6E4FF" TextOutlineColor="#000000FF" TextOutlineAmount="0.1" TextGlowColor="#000000FF" TextGlowRadius="0.4" TextBlur="0" FontSize="32" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsCard.Name.Right" Font="Galahad" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#FFF6E4FF" TextOutlineColor="#000000FF" TextOutlineAmount="0.1" TextGlowColor="#000000FF" TextGlowRadius="0.4" TextBlur="0" FontSize="32" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsCard.Small.Left" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Right" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#DCCBA8FF" TextOutlineColor="#000000FF" TextOutlineAmount="0.1" TextGlowColor="#000000FF" TextGlowRadius="0.4" TextBlur="0" FontSize="24" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsCard.Small.Right" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#DCCBA8FF" TextOutlineColor="#000000FF" TextOutlineAmount="0.1" TextGlowColor="#000000FF" TextGlowRadius="0.4" TextBlur="0" FontSize="24" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsCard.Words" Font="Galahad" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#FF9C7AFF" TextOutlineColor="#000000FF" TextOutlineAmount="0.1" TextGlowColor="#000000FF" TextGlowRadius="0.4" TextBlur="0" FontSize="34" />
+    </Styles>
+  </Brush>
+</Brushes>

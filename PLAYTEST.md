@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.13.0, 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.13.0](#new-in-1130), [New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.14.0, 1.13.0, 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.14.0](#new-in-1140), [New in 1.13.0](#new-in-1130), [New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,22 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.14.0
+
+The Chronicle of Calradia ([legends](docs/features/legends.md)). Both PCs need 1.14.0.
+
+- [ ] **S1** Both, some seconds after joining, on the map: the book opens by itself at its cover, with fireworks. **Expect:** your own
+  character's first name in the dedication. Close it; it doesn't come by itself again, also after hosting the campaign anew.
+- [ ] **S1** Both: Ctrl+F8. **Expect:** the same years and entries on both screens; *Your rivals* differs.
+- [ ] **S1** Fight a battle together with 100 soldiers or more. **Expect:** a card with the battle's name, both commanders and both
+  numbers for some seconds once the armies are placed; you can give orders and ride meanwhile. Afterwards the battle is
+  under *Great battles* for both of you.
+- [ ] **S2** Meet the same lord in battle three times. **Expect:** the lord is on your page of rivals, and speaks to you on the next card.
+- [ ] **S2** Look for a lord with an earned name (*Names of renown*) on the map and in the encyclopedia. **Expect:** the same name there
+  on both PCs.
+- [ ] **S3** Play over the first day of a year (Spring 1). **Expect:** fireworks over both maps and the old year's name.
+- [ ] Any time: *Keep a copy*, then open the file in `Documents\Mount and Blade II Bannerlord\Chronicles` in a browser.
 
 ## New in 1.13.0
 

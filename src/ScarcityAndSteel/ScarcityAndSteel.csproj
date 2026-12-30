@@ -34,6 +34,7 @@
     <SandBoxAssembly Include="SandBox;SandBox.View;SandBox.ViewModelCollection;SandBox.GauntletUI" />
 
     <Reference Include="@(GameAssembly->'$(GameBin)\%(Identity).dll')" Private="false" />
+    <Reference Include="$(GameBin)\System.Numerics.Vectors.dll" Aliases="global,GameVectors" Private="false" />
     <Reference Include="@(NativeModuleAssembly->'$(GameFolder)\Modules\Native\bin\Win64_Shipping_Client\%(Identity).dll')" Private="false" />
     <Reference Include="@(SandBoxAssembly->'$(GameFolder)\Modules\SandBox\bin\Win64_Shipping_Client\%(Identity).dll')" Private="false" />
   </ItemGroup>

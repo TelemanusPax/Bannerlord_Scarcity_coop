@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: the turn of the year over the campaign map (ScarcityAndSteel.Features.Legends.NewYearVM). Takes no input. -->
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true">
+      <Children>
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#050816FF" AlphaFactor="0.8" DoNotAcceptEvents="true" />
+        <SnsFireworksWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Rate="@Fireworks" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="90" MarginTop="400" Brush="SnsBook.Cover.Title" Text="@Title" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="420" SuggestedHeight="2" HorizontalAlignment="Center" MarginTop="500" Sprite="BlankWhiteSquare_9" Color="#C79A55FF" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginTop="520" Brush="SnsBook.Cover.Text" Text="@Text" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" MarginTop="580" Brush="SnsCard.Text" Text="@HintText" DoNotAcceptEvents="true" />
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

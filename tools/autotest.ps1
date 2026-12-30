@@ -10,6 +10,8 @@
   against a hostile party next to the player, started through the encounter menu's "attack", Charge ordered, run at
   fast-forward until one side is beaten (5 real minutes at most), then the post-battle screens are closed and the day
   soak follows. Battles never run in a Coop process.
+  With -Legends the Chronicle is opened page by page, photographed and copied to a file, a new year is celebrated and the
+  title card of every battle of -Battles N is photographed (/sns_autotest_legends).
   With -Squad (and -Battles N) each battle is the squad test instead (/sns_autotest_squad): four tavern sellswords
   against ten looters, held in shield wall and charged when the looters come close; it checks that they attack.
   Three variants take turns: Charge straight from the shield wall, line first (the comparison), and the men left
@@ -143,6 +145,7 @@ param(
     [int]$Sieges = 0,
     [switch]$UiShots,
     [switch]$Squad,
+    [switch]$Legends,
     [switch]$CoopServer,
     [switch]$WithCoop,
     [string]$LoadSave,
@@ -270,6 +273,7 @@ if ($Battles -gt 0) { $gameArgs += "/sns_autotest_battles:$Battles" }
 if ($Sieges -gt 0) { $gameArgs += "/sns_autotest_sieges:$Sieges" }
 if ($UiShots) { $gameArgs += '/sns_autotest_ui' }
 if ($Squad) { $gameArgs += '/sns_autotest_squad' }
+if ($Legends) { $gameArgs += '/sns_autotest_legends' }
 if ($Perf) {
     $gameArgs += @('/sns_autotest_perf', "/sns_autotest_perfwindow:$PerfWindow")
     # "300,600,1000" arrives as one string with -File and as an array from a PowerShell prompt.
@@ -322,6 +326,7 @@ if ($Join) {
     if ($Sample) { $playerArgs += '/sns_autotest_sample' }
     if ($Speed -gt 0) { $playerArgs += "/sns_autotest_speed:$Speed" }
     if ($Defend) { $playerArgs += '/sns_autotest_battle_defend' }
+    if ($Legends) { $playerArgs += '/sns_autotest_legends' }
     if ($Additions) { $playerArgs += "/sns_autotest_additions" }
     if ($Tournament) { $playerArgs += '/sns_autotest_tournament' }
 }

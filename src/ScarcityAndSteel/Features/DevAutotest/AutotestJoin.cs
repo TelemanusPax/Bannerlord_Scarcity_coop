@@ -311,13 +311,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
                 case Step.Additions:
                     if (!AutotestAdditions.Tick()) return false;
-                    if (!AutotestFeature.UiShotsRequested)
+                    if (!AutotestFeature.UiShotsRequested && !AutotestLegends.Requested)
                     {
                         Continue(campaign, days);
                         return false;
                     }
 
-                    _windows = AutotestUiShots.OfPlayer(System.IO.Path.GetDirectoryName(Log.FilePath));
+                    var folder = System.IO.Path.GetDirectoryName(Log.FilePath);
+                    _windows = AutotestFeature.UiShotsRequested ? AutotestUiShots.OfPlayer(folder) : AutotestUiShots.OfLegends(folder);
                     Next(Step.Windows, "the mod's windows as a co-op player");
                     return false;
 

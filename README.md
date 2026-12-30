@@ -691,6 +691,27 @@ troop are for battles only; town, village and arena missions are shared with the
   not.
 - Not in Middle-earth.
 
+### 18. The Chronicle of Calradia (1.14.0)
+
+- **Your campaign writes its own history** (`legends.enabled`): Ctrl+F8 on the map opens the Chronicle, a book with a page for
+  every year. Battles get names, sieges, wars, deaths, weddings and fallen realms are written down, and each finished year
+  gets a title of its own. Entries about your clan have a red mark. A campaign you already play starts with what the game
+  still remembers of it, which is more about weddings than about battles. The book opens by itself the first time.
+- **More pages:** *Great battles* with both armies and their losses, *Names of renown*, *Your rivals*, and *The realms*, which shows
+  who held the land in every season. *Keep a copy* saves the whole book as a web page in
+  `Documents\Mount and Blade II Bannerlord\Chronicles`, to read or share outside the game.
+- **Lords earn names** (`legends.names.*`): the Wolf captures lords, Ironhand storms castles, the Unbroken has never lost, the
+  Luckless hardly ever won. The name shows wherever the game shows the lord's. At most three living lords carry the same
+  one. Your own clan's names stay as they are unless you allow it (`legends.names.players`).
+- **Rivals** (`legends.rivals.*`): a lord who beats you, or whom you beat, remembers. After enough meetings they are your rival, then
+  your sworn enemy, then your nemesis. They speak to you before a battle, drill their men harder for the next one (25% more
+  daily troop XP per level), and beating them brings your clan more renown (15 per level).
+- **A title card** (`ui.battle_card`) opens every larger battle, and every battle against a rival: its name, both commanders, both
+  armies. **Every new year** (`ui.new_year`) is met with fireworks over the map. Both pass by themselves and take no clicks;
+  each player can switch them off for themselves.
+- In co-op the host's game keeps the book and both players read it; the rivals' page is each player's own.
+- Not in Middle-earth.
+
 ### Saves
 
 - **Saves load again** (1.5.0): a state too long for one saved string (the game's format caps a string at 32,767
@@ -1353,6 +1374,18 @@ Every setting, with its console key, default and range (generated from the mod's
 | Trade tips at any skill | `towns.trade_panel.rows` | 3 | 1 to 12 | How many goods the panel lists at Trade 0. Each level of detail (see below) adds two, up to 12. |
 | Trade skill per level of detail | `towns.trade_panel.skill_step` | 25 | 0 to 150 | Every this many points of Trade skill the panel shows one more figure: profit per item (25 by default), how many you can afford and the profit on them (50), a second town (75), and how old the price is and how far the town is (100). 0 shows everything at any skill. |
 
+### Legends
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| The Chronicle of Calradia | `legends.enabled` | on | on / off | The campaign writes its own history: battles, sieges, wars, deaths, weddings, realms that rise and fall. Read it in the Chronicle (Ctrl+F8 on the campaign map). A campaign that is already running starts with what the game still remembers of it. Off: nothing new is written, and the features below rest too; what is already in the book stays. |
+| Soldiers in a battle worth a name | `legends.min_battle` | 300 | 100 to 2000 | A battle with at least this many soldiers on both sides together is given a name and a place in the book. A battle one of the players fights in needs only a third of it. |
+| Lords earn names | `legends.names.enabled` | on | on / off | Lords are given a second name for what they do: taking cities, winning against the odds, breaking sieges, raiding, slaying a ruler, beating a player again and again. It shows wherever the game shows the lord's name. A lord carries one, and trades it only for a greater one. Off: the names lords already carry are taken back within a day. |
+| Players' clans carry their names too | `legends.names.players` | off | on / off | Off: players, their family and companions earn names in the Chronicle, but keep their own name everywhere else. On: theirs change like the lords'. |
+| Rivals | `legends.rivals.enabled` | on | on / off | A lord who beats you, or whom you beat, remembers it. After enough meetings they are your rival, then your sworn enemy, then your nemesis. They speak to you before a battle, and the Chronicle keeps the score. |
+| Rivals drill harder (percent per level) | `legends.rivals.drill_percent` | 25 | 0 to 200 | A rival's own party earns this much more daily troop XP per level of rivalry (rival 1, sworn enemy 2, nemesis 3): they are getting ready for you. Works on top of the daily troop XP of AI lords and needs it switched on. 0 = no difference. |
+| Renown for beating a rival (per level) | `legends.rivals.renown` | 15 | 0 to 200 | Your clan's extra renown when you beat a rival in battle, times the level of the rivalry (rival 1, sworn enemy 2, nemesis 3). |
+
 ### Co-op
 
 | Setting | Console key | Default | Range | What it does |
@@ -1384,6 +1417,9 @@ Every setting, with its console key, default and range (generated from the mod's
 | Hotkey: skill tree | `ui.hotkey_skill_pool` | F9 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the skill tree on the campaign map (skills, perks and the skill XP pool of your clan's heroes). Personal: saved on this machine only. |
 | Hotkey: control-group presets | `ui.hotkey_control_groups` | F11 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the control-group preset editor in the party screen or on the campaign map. Personal: saved on this machine only. |
 | Hotkey: governance | `ui.hotkey_governance` | F7 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the Governance window on the campaign map: the settlement you are in (or your realm when you are in none), with approval, taxes, food and your realm's wars. Personal: saved on this machine only. |
+| Hotkey: the Chronicle | `ui.hotkey_chronicle` | F8 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the Chronicle of Calradia on the campaign map: the campaign's history year by year, its great battles, the lords with a name, your rivals and the realms. Personal: saved on this machine only. |
+| Title card before battles | `ui.battle_card` | on | on / off | Shows the name of the battle, both commanders and both armies for a few seconds when a large battle or a battle against a rival begins, with the rival's words to you. It takes no input. Needs the Chronicle (legends.enabled). Personal: saved on this machine only. |
+| Celebrate the new year | `ui.new_year` | on | on / off | On the first day of every campaign year: fireworks over the map for a few seconds, and what the old year will be remembered as. Needs the Chronicle (legends.enabled). Personal: saved on this machine only. |
 
 ### RTS camera
 

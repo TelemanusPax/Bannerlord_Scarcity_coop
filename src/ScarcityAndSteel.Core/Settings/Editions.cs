@@ -24,6 +24,11 @@ namespace ScarcityAndSteel.Core.Settings
             .GivesWay("war.ai.imperial_rewar_below", "TAOM's War of the Ring")
             // The old training field and every culture it sells for are Calradia's (DECISIONS MG2).
             .GivesWay("guild", "the towns and peoples of Middle-earth, whose gear is only made there")
+            // The chronicle's prose, names and calendar are Calradia's (DECISIONS LG9).
+            .GivesWay("legends", "Middle-earth's own legends (the Chronicle of Calradia is Calradia's)")
+            .GivesWay("ui.hotkey_chronicle", "Middle-earth's own legends (the Chronicle of Calradia is Calradia's)")
+            .GivesWay("ui.battle_card", "Middle-earth's own legends (the Chronicle of Calradia is Calradia's)")
+            .GivesWay("ui.new_year", "Middle-earth's own legends (the Chronicle of Calradia is Calradia's)")
             .GivesWay("towns.tournament_bets", "TAOM's tournament bets")
             .GivesWay("cav.knockdown", "TAOM's knockdowns by the weight of the beast and the strength of the race")
             .GivesWay("cav.weight", "TAOM's knockdowns by the weight of the beast and the strength of the race")

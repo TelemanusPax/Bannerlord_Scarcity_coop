@@ -33,6 +33,12 @@ namespace ScarcityAndSteel.Core.Settings
                 "Opens the control-group preset editor in the party screen or on the campaign map. Personal: saved on this machine only.");
             Choice(a, K.UiHotkeyGovernance, 3, keys, "Hotkey: governance",
                 "Opens the Governance window on the campaign map: the settlement you are in (or your realm when you are in none), with approval, taxes, food and your realm's wars. Personal: saved on this machine only.");
+            Choice(a, K.UiHotkeyChronicle, 4, keys, "Hotkey: the Chronicle",
+                "Opens the Chronicle of Calradia on the campaign map: the campaign's history year by year, its great battles, the lords with a name, your rivals and the realms. Personal: saved on this machine only.");
+            Bool(a, K.UiBattleCard, true, "Title card before battles",
+                "Shows the name of the battle, both commanders and both armies for a few seconds when a large battle or a battle against a rival begins, with the rival's words to you. It takes no input. Needs the Chronicle (legends.enabled). Personal: saved on this machine only.");
+            Bool(a, K.UiNewYear, true, "Celebrate the new year",
+                "On the first day of every campaign year: fireworks over the map for a few seconds, and what the old year will be remembered as. Needs the Chronicle (legends.enabled). Personal: saved on this machine only.");
         }
     }
 }

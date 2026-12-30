@@ -65,7 +65,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
                 if (lord == null || !party.IsActive || party.IsDisbanding || party.MapEvent != null || PlayerHeroes.IsPlayerLike(lord) || PlayerHeroes.IsPlayerParty(party)) return;
                 var basis = Settings.Double(K.AiTroopXpBase);
                 var kept = Settings.Double(K.AiTroopXpKeptPerTier);
-                var difficulty = Multiplier();
+                var difficulty = Multiplier() * Legends.ChronicleBehavior.DrillFactor(lord); // a player's rival drills harder (LG5)
                 var leadership = lord.GetSkillValue(DefaultSkills.Leadership);
                 var tactics = lord.GetSkillValue(DefaultSkills.Tactics);
                 var clanTier = lord.Clan?.Tier ?? 0;
