@@ -4,14 +4,14 @@ A one-page map of the mod for reviewing features and for new sessions. The detai
 
 **What it is:** an overhaul for Mount & Blade II: Bannerlord **v1.5.7**, built for a two-player campaign with
 **Bannerlord Coop v0.1.9** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
-campaigns like a real commander. Every feature has an on/off switch and every number is a setting (587 settings in
-24 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
+campaigns like a real commander. Every feature has an on/off switch and every number is a setting (608 settings in
+25 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
 bundled).
 
 **Two worlds, two setups (since 1.9.0):** the same mod plays in Calradia and, beside *Tales from the Age of Men* (TAOM, the
 overhaul by Haterade and Team TAOM), in Middle-earth. Each world has its own setup exe; see "Middle-earth" below.
 
-**Status (2026-12-30):** version **1.14.0**, mod build 68c4f0ca, with Coop v0.1.9, in Calradia and in Middle-earth beside
+**Status (2026-12-30):** version **1.15.0**, mod build 39985ca4, with Coop v0.1.9, in Calradia and in Middle-earth beside
 Tales from the Age of Men v2.0.42.3. Players get it only through `artifacts\setup\ScarcityAndSteel-Setup.exe` (Calradia) and
 `artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe` (Middle-earth). The game runs are automated, since 1.8.0 with a
 co-op player too; most features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing
@@ -37,6 +37,7 @@ status".
 | Characters (1.11.0) | Rename anyone in your clan and edit their looks from the Clan screen, free (gender and age as separate switches, off); a tier 5+ soldier with 10+ kills in a battle can become a companion | `characters.*` | characters.md |
 | Merchant's Guild (1.11.0) | A store with every weapon, armour, shield and mount of every culture, without end, at standard prices, on the old training field; not in Middle-earth | `guild.*` | guild.md |
 | The Chronicle (1.14.0) | The campaign writes its own history, year by year (Ctrl+F8): named battles, realms, deaths, weddings; lords earn names by deeds; rivals who remember you, speak before a battle and drill harder; a title card for battles; fireworks at the new year; not in Middle-earth | `legends.*` | legends.md |
+| The Ashen Host (1.15.0) | An invasion from the sea after three signs, as strong as a realm and at war with all of them: burning towns on the map, burning weapons in battle, a warlord to beat in person, seven relics, beacons, and the War Table (Ctrl+F6) with a painted map of the campaign; not in Middle-earth | `ashen.*` | ashen.md |
 | Co-op | March together, merged families, tournament duels, sieges together, besiegers who still assault while a player waits inside (working since 1.8.0); fixes for stray spawns and AI item pickups in co-op battles; parties near players decide as often as in single-player and the server saves and closes by itself after the host (1.7.6); recruiting rights and skill requests between players; since 1.9.0 battles of a single-player save end for players, fast-forward keeps the server's pace, TAOM's Extra Fast Forward works for both, and the server draws no party names, lets no menu stop the campaign and ignores input behind other windows; since 1.10.1 the server's log says why a player's battle list would be empty (CO46) | `coop.*` | coop.md |
 | RTS camera (1.7.4) | RTS Camera and its Command System built in (MIT, Li Zhenhuan): free camera, orders from it, taking over a troop, time controls (single-player), hide the interface; when your character falls you keep commanding your formations from the camera, in co-op too | `rts.*` (personal) | DECISIONS RT1-RT8 |
 | Battle performance (1.7.4) | A `[perf]` line per battle in the log (fps, slow frames, soldiers, the game's own tick); an optional profile of the mod's own cost. LAG.md has the measurements | `general.perf_*` | DECISIONS PF1-PF4, LAG.md |
@@ -52,7 +53,7 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
 
 - **TAOM goes first** where both change the same thing (`Settings/Editions.cs`): cleave, settlement culture, reunifying the
   Empire, the culture armies' recruit rarities, armour in simulated battles, knockdowns, body weight in charges and
-  tournament bets give way. The Merchant's Guild and the Chronicle are Calradia's only.
+  tournament bets give way. The Merchant's Guild, the Chronicle and the Ashen Host are Calradia's only.
 - **Fitted to it:** recruits in castles too, with the same slow refill; TAOM's alliances of the War of the Ring, which can't
   make peace; 40 army templates and battle plans for its 30 peoples; the skill tree beside TAOM's careers; upgrades cost 4
   times as much instead of 7, because TAOM's better recruits already cost twice as much.
@@ -77,7 +78,7 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
 
 | Path | What |
 |---|---|
-| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (2,155 tests) |
+| `src/ScarcityAndSteel.Core` | Game-independent logic and the settings catalogue, unit-tested in `tests/` (2,180 tests) |
 | `src/ScarcityAndSteel` | The game module: `Features/<Area>/` (Harmony patches, campaign behaviours, mission logic, Gauntlet windows), `Infrastructure/` (FeatureHost, SettingsService, NetworkRole, Log, console commands) |
 | `src/ScarcityAndSteel.Rts` | RTS Camera, its Command System and MissionLibrary (MIT, from upstream commit e383f3c; changes marked "Scarcity & Steel"), built as four `ScarcityAndSteel.Rts*.dll`; `ScarcityAndSteel/RtsHost.cs` is the seam the mod configures (`Features/Rts/RtsBridge.cs`) |
 | `module/ScarcityAndSteel` | SubModule.xml, GUI prefabs, ModuleData |

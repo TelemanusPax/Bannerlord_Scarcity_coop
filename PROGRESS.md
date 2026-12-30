@@ -2,6 +2,22 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.15.0: the Ashen Host (2026-12-30, mod build 39985ca4)
+
+The user, after the Chronicle: "I need to to work on something grander and even more impressive, and a lot more tangible ... as long as it
+doesn't break the save anything goes. No LOTR update."
+
+- **Built:** AH1-AH19: an invasion from the sea after three signs, a warlord with a health bar and rings of fire, burning weapons, arrows and
+  men, burning towns on the map, seven relics, beacons, the War Table (Ctrl+F6), fireworks when it is broken. Feature page:
+  [ashen](docs/features/ashen.md).
+- **Found by the tests, not by reading:** Coop's server numbers a new realm itself, so the Host wasn't recognised and made peace (AH18); a
+  light tied to a skeleton crashed the game as the battle closed (AH16); the game dresses every new ruler anew and puts him on a horse; Coop
+  doesn't tell players that a realm has ended, so their games went on listing it (the mod marks its own as gone there).
+- **Tests:** numbers in COMPATIBILITY, "Testing status". New: `-Ashen`, also with `-Sieges`; a long run keeps a diary of the Host.
+- **Known limits:** the War Table's map isn't there for the first moments of a session. In a battle of two players the second one's
+  health bar may be two seconds behind. The user's newest save still has the party that ignores its first clicks after joining (1.14.0).
+- **Not tested:** two people together (PLAYTEST "New in 1.15.0").
+
 ## Version 1.14.0: the Chronicle of Calradia (2026-12-30, mod build 68c4f0ca)
 
 The user, for New Year: "Make a cool and impressive addition to our scarcity and steel mod, think of it as a new years gift. Surprise Us."

@@ -152,6 +152,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             AutotestPace.Frame();
             AutotestSampler.Frame();
             AutotestLegends.Tick();
+            AutotestAshen.Tick();
             _phaseSeconds += dt;
             if (_phase == Phase.Running && _startDay >= 0)
             {
@@ -426,6 +427,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                         _ui = new AutotestUiShots(System.IO.Path.GetDirectoryName(Log.FilePath));
                     else if (AutotestLegends.Requested && !NetworkRole.IsCoopServer)
                         _ui = AutotestUiShots.OfLegends(System.IO.Path.GetDirectoryName(Log.FilePath));
+                    else if (AutotestAshen.Requested && !NetworkRole.IsCoopServer)
+                        _ui = AutotestUiShots.OfAshen(System.IO.Path.GetDirectoryName(Log.FilePath));
                 }
 
                 // The UI screenshots come first (/sns_autotest_ui), with campaign time stopped by the windows.

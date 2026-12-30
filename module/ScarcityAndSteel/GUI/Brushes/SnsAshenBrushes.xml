@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: the Ashen Host (1.15.0): ember letters for its cards, its warlord's bar and the War Table. -->
+<Brushes>
+  <Brush Name="SnsAshen.Title" Font="Galahad" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#FFB366FF" TextGlowColor="#E0400AFF" TextGlowRadius="6" TextOutlineColor="#1A0803FF" TextOutlineAmount="1.5" TextBlur="0" FontSize="62" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsAshen.Text" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Center" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#F2DEC6FF" TextOutlineColor="#000000FF" TextOutlineAmount="1" TextGlowRadius="0" TextBlur="0" FontSize="29" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsAshen.Hint" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#CFA57EFF" TextOutlineColor="#000000FF" TextOutlineAmount="1" TextGlowRadius="0" TextBlur="0" FontSize="22" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsAshen.Boss" Font="Galahad" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#FFD9A8FF" TextGlowColor="#A02A05FF" TextGlowRadius="4" TextOutlineColor="#000000FF" TextOutlineAmount="2" TextBlur="0" FontSize="40" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsAshen.Heading" Font="Galahad" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#FFB366FF" TextGlowColor="#B0330AFF" TextGlowRadius="3" TextOutlineColor="#1A0803FF" TextOutlineAmount="1" TextBlur="0" FontSize="42" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsAshen.Part" Font="Galahad" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#E8904AFF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="26" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsAshen.Name" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#F4E3CDFF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="22" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsAshen.Line" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Left" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#C9B7A2FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="20" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsAshen.Line.Right" Font="FiraSansExtraCondensed-Regular" TextHorizontalAlignment="Right" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#E8904AFF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" FontSize="20" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsAshen.Label" Font="Galahad" TextHorizontalAlignment="Center" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#2A1C10FF" TextOutlineColor="#D9C7A0FF" TextOutlineAmount="1.5" TextGlowRadius="0" TextBlur="0" FontSize="17" />
+    </Styles>
+  </Brush>
+  <Brush Name="SnsAshen.Label.Fire" Font="Galahad" TextHorizontalAlignment="Center" TextVerticalAlignment="Top">
+    <Styles>
+      <Style Name="Default" FontColor="#FFE2B8FF" TextOutlineColor="#6A1804FF" TextOutlineAmount="2.5" TextGlowRadius="0" TextBlur="0" FontSize="20" />
+    </Styles>
+  </Brush>
+</Brushes>

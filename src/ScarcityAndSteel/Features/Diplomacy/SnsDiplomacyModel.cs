@@ -327,6 +327,6 @@ namespace ScarcityAndSteel.Features.Diplomacy
             BaseModel.GetDefaultDiplomaticStance(faction1, faction2);
 
         public override bool IsAtConstantWar(IFaction faction1, IFaction faction2) =>
-            BaseModel.IsAtConstantWar(faction1, faction2) || EndlessWars.HostSaysSo(faction1, faction2);
+            BaseModel.IsAtConstantWar(faction1, faction2) || EndlessWars.HostSaysSo(faction1, faction2) || Ashen.AshenRealm.IsEndless(faction1, faction2);
     }
 }

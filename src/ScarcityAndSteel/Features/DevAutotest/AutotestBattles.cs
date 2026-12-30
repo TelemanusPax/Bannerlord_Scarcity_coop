@@ -778,7 +778,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 // Measured battle: normal speed until the measuring window into the fighting is over, then the test
                 // retreats; no feature checks.
                 if (perf) _perfStart = DateTime.UtcNow;
-                else mission.SetFastForwardingFromUI(true);
+                else if (!AutotestAshen.IsLooking) mission.SetFastForwardingFromUI(true);
                 _fastForwardSeen |= mission.IsFastForward;
                 CleaveDamageModel.TestEveryAgent = false;
                 _crashTestAt = default;
@@ -788,7 +788,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             }
             else
             {
-                mission.SetFastForwardingFromUI(true);
+                if (!AutotestAshen.IsLooking) mission.SetFastForwardingFromUI(true);
                 _fastForwardSeen |= mission.IsFastForward;
 
                 // The player's own cleave can't be exercised here (his agent is AI-controlled): let every agent cleave,
@@ -828,7 +828,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _playerSide = team?.Side ?? _playerSide;
             var main = mission.MainAgent;
             if (main != null && main.IsActive()) main.SetMortalityState(Agent.MortalityState.Invulnerable);
-            mission.SetFastForwardingFromUI(true);
+            if (!AutotestAshen.IsLooking) mission.SetFastForwardingFromUI(true);
             _fastForwardSeen |= mission.IsFastForward;
             _lastCharge = DateTime.UtcNow;
             var note = _squad.Start(mission, _logic);
@@ -1244,6 +1244,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
         private void TickBetween()
         {
             if (StepSeconds < BetweenSeconds) return;
+            // A captured lord has his say after the battle; its window keeps the next mission from loading.
+            var talk = Campaign.Current?.ConversationManager;
+            if (talk != null && talk.IsConversationInProgress)
+            {
+                talk.EndConversation();
+                return;
+            }
+
             if (_number >= _total)
             {
                 Log.Info("[autotest] battles finished: " + Summary + " (" + Totals + "), errors so far " + Log.ErrorCount + ".");

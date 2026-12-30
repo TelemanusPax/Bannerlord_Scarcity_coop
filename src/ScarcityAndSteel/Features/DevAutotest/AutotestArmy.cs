@@ -144,6 +144,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// </summary>
         public static MobileParty SpawnOpponents(MobileParty main, TroopRoster roster, out string clanId)
         {
+            if (AutotestAshen.Requested) return AutotestAshen.SpawnOpponents(main, roster.TotalManCount, out clanId);
             var clan = Clan.BanditFactions.FirstOrDefault(c => c.StringId == "looters") ??
                        Clan.BanditFactions.FirstOrDefault(c => !c.IsEliminated);
             clanId = clan?.StringId ?? "none";

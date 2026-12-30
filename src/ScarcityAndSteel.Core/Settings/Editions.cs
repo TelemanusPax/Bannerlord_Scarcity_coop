@@ -29,6 +29,11 @@ namespace ScarcityAndSteel.Core.Settings
             .GivesWay("ui.hotkey_chronicle", "Middle-earth's own legends (the Chronicle of Calradia is Calradia's)")
             .GivesWay("ui.battle_card", "Middle-earth's own legends (the Chronicle of Calradia is Calradia's)")
             .GivesWay("ui.new_year", "Middle-earth's own legends (the Chronicle of Calradia is Calradia's)")
+            // An invasion of Calradia (DECISIONS AH14).
+            .GivesWay("ashen", "the War of the Ring (the Ashen Host is Calradia's)")
+            .GivesWay("ui.hotkey_war_table", "the War of the Ring (the Ashen Host is Calradia's)")
+            .GivesWay("ui.ashen_fire", "the War of the Ring (the Ashen Host is Calradia's)")
+            .GivesWay("ui.horn_key", "the War of the Ring (the Ashen Host is Calradia's)")
             .GivesWay("towns.tournament_bets", "TAOM's tournament bets")
             .GivesWay("cav.knockdown", "TAOM's knockdowns by the weight of the beast and the strength of the race")
             .GivesWay("cav.weight", "TAOM's knockdowns by the weight of the beast and the strength of the race")

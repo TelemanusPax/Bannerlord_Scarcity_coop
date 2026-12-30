@@ -219,9 +219,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
                 case Step.Settling:
                     if (Seconds < SettleSeconds) return false;
-                    // Without the mod's features (-Vanilla) there are no messages of its own and nothing to compare: the days' pace is all.
-                    if (DevFlags.Vanilla) StartDays(campaign, days);
-                    else Next(Step.AskingWars, null);
+                    // Without the mod's features (-Vanilla) there are no messages of its own and nothing to compare: a walk and the days' pace are all.
+                    Next(DevFlags.Vanilla ? Step.Leaving : Step.AskingWars, null);
                     return false;
 
                 case Step.AskingWars:
@@ -300,7 +299,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
                     Check("the party walked there in " + Number(Seconds) + " s with " + _clicks + " click(s) (time " + campaign.TimeControlMode + ")", left <= 1f,
                         Number(left) + " of " + Number(_from.Distance(_to)) + " units are left; " + AutotestMove.Describe(party));
                     SetSpeed(campaign, 0);
-                    Next(Step.Arrived, null);
+                    if (DevFlags.Vanilla) StartDays(campaign, days);
+                    else Next(Step.Arrived, null);
                     return false;
 
                 case Step.Arrived:
@@ -311,14 +311,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
                 case Step.Additions:
                     if (!AutotestAdditions.Tick()) return false;
-                    if (!AutotestFeature.UiShotsRequested && !AutotestLegends.Requested)
+                    if (!AutotestFeature.UiShotsRequested && !AutotestLegends.Requested && !AutotestAshen.Requested)
                     {
                         Continue(campaign, days);
                         return false;
                     }
 
                     var folder = System.IO.Path.GetDirectoryName(Log.FilePath);
-                    _windows = AutotestFeature.UiShotsRequested ? AutotestUiShots.OfPlayer(folder) : AutotestUiShots.OfLegends(folder);
+                    _windows = AutotestFeature.UiShotsRequested ? AutotestUiShots.OfPlayer(folder) : AutotestAshen.Requested ? AutotestUiShots.OfAshen(folder) : AutotestUiShots.OfLegends(folder);
                     Next(Step.Windows, "the mod's windows as a co-op player");
                     return false;
 

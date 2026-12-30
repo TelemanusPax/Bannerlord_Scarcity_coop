@@ -712,6 +712,25 @@ troop are for battles only; town, village and arena missions are shared with the
 - In co-op the host's game keeps the book and both players read it; the rivals' page is each player's own.
 - Not in Middle-earth.
 
+### 19. The Ashen Host (1.15.0)
+
+- **An invasion from the sea** (`ashen.enabled`): some days after you load the campaign the first of three signs is seen off the
+  coast. Then a warlord nobody has heard of lands with an army larger than any single realm's, takes a town in one night and
+  makes war on everybody. It burns on the campaign map, and so does every place it takes.
+- **The War Table** (Ctrl+F6 on the map): your campaign's own map as a painted sheet with the Host glowing on it, its strength, its
+  lords, the relics and the news. *Let them come now* skips the waiting. *Light the beacons* calls the nearest lords to ride with you for
+  ten days.
+- **A warlord to beat yourself**: he fights on foot in the first line, with a health bar, eight times your health, and a ring of fire each time
+  he loses a third of it. Three captains are lesser versions of him. Beat him once and the war is over: his towns go back to their
+  owners. Lords of the AI need three victories for that.
+- **Battles by firelight**: pyres and red haze over the field, burning blades, burning arrows, men who catch fire.
+- **Seven relics**, one from the warlord and one from each captain you beat: a burning blade, a second life, smoke that turns arrows, a war horn
+  (I in battle), faster spurs, a standard your men don't run from, an eye that sees the whole Host. Give them to family,
+  companions or other players on the War Table.
+- **It comes back** after three years with another warlord (`ashen.return_years`; there are four). Strength, landings, the warlord's
+  health and the fire are settings; [the feature page](docs/features/ashen.md) has the numbers.
+- Not in Middle-earth.
+
 ### Saves
 
 - **Saves load again** (1.5.0): a state too long for one saved string (the game's format caps a string at 32,767
@@ -1386,6 +1405,29 @@ Every setting, with its console key, default and range (generated from the mod's
 | Rivals drill harder (percent per level) | `legends.rivals.drill_percent` | 25 | 0 to 200 | A rival's own party earns this much more daily troop XP per level of rivalry (rival 1, sworn enemy 2, nemesis 3): they are getting ready for you. Works on top of the daily troop XP of AI lords and needs it switched on. 0 = no difference. |
 | Renown for beating a rival (per level) | `legends.rivals.renown` | 15 | 0 to 200 | Your clan's extra renown when you beat a rival in battle, times the level of the rivalry (rival 1, sworn enemy 2, nemesis 3). |
 
+### The Ashen Host
+
+| Setting | Console key | Default | Range | What it does |
+|---|---|---|---|---|
+| The Ashen Host | `ashen.enabled` | on | on / off | An invasion from the sea. After three signs a warlord lands with an army about as strong as one realm, takes a town and burns its way inland, at war with everybody and deaf to peace. It ends when a player beats the warlord in battle. Follow it on the War Table (Ctrl+F6). Switched off, no Host lands; one that is already ashore goes on as an ordinary realm. |
+| Days until the first sign | `ashen.first_sign_days` | 2 | 0 to 1000 | Counted from the first day this campaign runs with the Ashen Host. |
+| Days between the signs | `ashen.sign_days` | 3 | 1 to 100 | There are three signs, then the Host lands: with 2 days until the first and 3 between them it lands on the 11th day. |
+| Strength of the Host (percent) | `ashen.strength_percent` | 100 | 25 to 300 | 100: a little more than an average realm of this campaign has in the field when it lands, at least 1,200 and at most 6,000 soldiers. |
+| Landings | `ashen.landings` | 3 | 1 to 10 | How often ships come in, the first landing included. More only land while the Host holds a town. |
+| Days between landings | `ashen.landing_days` | 21 | 3 to 200 | Later landings are much smaller than the first and fill up the Host's parties. |
+| Years until the next Host | `ashen.return_years` | 3 | 0 to 50 | After a Host is broken another gathers under another warlord. 0: never. |
+| Struck realms make peace with each other | `ashen.truce` | on | on / off | A realm that loses a town or castle to the Host makes peace with every other realm the Host has robbed. Realms ruled by a player are never bound. |
+| The warlord's health (times) | `ashen.warlord.health` | 8 | 1 to 50 | How much more than an ordinary lord the warlord withstands in battle. His captains withstand about a third of it. |
+| The warlord's damage (times) | `ashen.warlord.damage` | 1.5 | 0.5 to 5 | His captains get half of the extra. He grows more dangerous twice: at two thirds and at one third of his health. |
+| Soldiers with burning weapons (percent) | `ashen.fire.weapons_percent` | 15 | 0 to 50 | Of the Host's soldiers on foot who fight hand to hand. What they strike may burn. |
+| Burning arrows (percent) | `ashen.fire.arrows_percent` | 25 | 0 to 100 | Of the arrows and bolts the Host's archers shoot. Who is hit by one burns for some seconds. |
+| Fire hurts | `ashen.fire.burning` | on | on / off | On: whoever is set alight takes 4 damage a second for 5 seconds. Off: fire is only seen. |
+| Relics | `ashen.relics.enabled` | on | on / off | The warlord and each of his captains carry a relic. Beat one in battle and it is yours: a burning blade, a horn that puts heart into your men, a coal that lets you stand up again. Give them to your companions on the War Table. If a lord of another realm is quicker, he carries it until somebody beats him. |
+| Beacons | `ashen.beacons.enabled` | on | on / off | While the Host is ashore every player can light the beacons on the War Table: the nearest lords who aren't your enemies ride with you for some days. |
+| Lords who answer the beacons | `ashen.beacons.lords` | 6 | 1 to 20 | At most so many come, the nearest first. |
+| Days they stay | `ashen.beacons.days` | 10 | 1 to 60 | Then they go their own ways again. |
+| Days until the beacons can be lit again | `ashen.beacons.again_days` | 21 | 1 to 200 | For each player. |
+
 ### Co-op
 
 | Setting | Console key | Default | Range | What it does |
@@ -1420,6 +1462,9 @@ Every setting, with its console key, default and range (generated from the mod's
 | Hotkey: the Chronicle | `ui.hotkey_chronicle` | F8 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the Chronicle of Calradia on the campaign map: the campaign's history year by year, its great battles, the lords with a name, your rivals and the realms. Personal: saved on this machine only. |
 | Title card before battles | `ui.battle_card` | on | on / off | Shows the name of the battle, both commanders and both armies for a few seconds when a large battle or a battle against a rival begins, with the rival's words to you. It takes no input. Needs the Chronicle (legends.enabled). Personal: saved on this machine only. |
 | Celebrate the new year | `ui.new_year` | on | on / off | On the first day of every campaign year: fireworks over the map for a few seconds, and what the old year will be remembered as. Needs the Chronicle (legends.enabled). Personal: saved on this machine only. |
+| Hotkey: the War Table | `ui.hotkey_war_table` | F6 | Off \| F5 \| F6 \| F7 \| F8 \| F9 \| F10 \| F11 \| F12 | Opens the War Table on the campaign map: where the Ashen Host stands, its lords, the relics and the beacons. Personal: saved on this machine only. |
+| Fire of the Ashen Host | `ui.ashen_fire` | All | Off \| Some \| All | How much fire is drawn on the map and in battles against the Ashen Host. Some: about a third of the flames and no lights, for slower PCs. Off: no flames and no smoke in the air. Personal: saved on this machine only. |
+| Key in battle: the Horn of Ash | `ui.horn_key` | J | Off \| H \| I \| J \| K \| N \| U | Sounds the Horn of Ash in battle, if your character carries it. Personal: saved on this machine only. |
 
 ### RTS camera
 

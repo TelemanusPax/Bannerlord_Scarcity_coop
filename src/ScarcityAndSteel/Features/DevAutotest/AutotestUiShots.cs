@@ -221,6 +221,14 @@ namespace ScarcityAndSteel.Features.DevAutotest
             return shots;
         }
 
+        /// <summary>The War Table and the landing (<see cref="AutotestAshen"/>).</summary>
+        public static AutotestUiShots OfAshen(string folder)
+        {
+            var shots = new AutotestUiShots { _folder = folder };
+            AutotestAshen.AddTo(shots);
+            return shots;
+        }
+
         internal void Add(string name, Action act, double waitSeconds, bool shot, bool keepPopups = false)
             => _steps.Add(new Step { Name = name, Act = act, WaitSeconds = waitSeconds, Shot = shot, KeepPopups = keepPopups });
 

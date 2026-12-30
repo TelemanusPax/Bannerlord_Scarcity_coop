@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: the health of the warlord or a captain (ScarcityAndSteel.Features.Ashen.AshenBarVM). Takes no input. -->
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true">
+      <Children>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="800" SuggestedHeight="110" HorizontalAlignment="Center" MarginTop="22" IsVisible="@IsShown" DoNotAcceptEvents="true">
+          <Children>
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" Brush="SnsAshen.Boss" Text="@Name" DoNotAcceptEvents="true" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="768" SuggestedHeight="22" HorizontalAlignment="Center" MarginTop="48" Sprite="BlankWhiteSquare_9" Color="#C79A55FF" DoNotAcceptEvents="true" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="764" SuggestedHeight="18" HorizontalAlignment="Center" MarginTop="50" Sprite="BlankWhiteSquare_9" Color="#120806FF" DoNotAcceptEvents="true" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@FillWidth" SuggestedHeight="14" MarginLeft="20" MarginTop="52" Sprite="BlankWhiteSquare_9" Color="#B3260DFF" DoNotAcceptEvents="true" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@FillWidth" SuggestedHeight="5" MarginLeft="20" MarginTop="52" Sprite="BlankWhiteSquare_9" Color="#F07A2AFF" DoNotAcceptEvents="true" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="18" MarginLeft="273" MarginTop="50" Sprite="BlankWhiteSquare_9" Color="#C79A55FF" IsVisible="@IsWarlord" DoNotAcceptEvents="true" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="2" SuggestedHeight="18" MarginLeft="526" MarginTop="50" Sprite="BlankWhiteSquare_9" Color="#C79A55FF" IsVisible="@IsWarlord" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="26" MarginTop="74" Brush="SnsAshen.Hint" Text="@Title" DoNotAcceptEvents="true" />
+          </Children>
+        </Widget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

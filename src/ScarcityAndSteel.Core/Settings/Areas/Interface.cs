@@ -39,6 +39,12 @@ namespace ScarcityAndSteel.Core.Settings
                 "Shows the name of the battle, both commanders and both armies for a few seconds when a large battle or a battle against a rival begins, with the rival's words to you. It takes no input. Needs the Chronicle (legends.enabled). Personal: saved on this machine only.");
             Bool(a, K.UiNewYear, true, "Celebrate the new year",
                 "On the first day of every campaign year: fireworks over the map for a few seconds, and what the old year will be remembered as. Needs the Chronicle (legends.enabled). Personal: saved on this machine only.");
+            Choice(a, K.UiHotkeyWarTable, 2, keys, "Hotkey: the War Table",
+                "Opens the War Table on the campaign map: where the Ashen Host stands, its lords, the relics and the beacons. Personal: saved on this machine only.");
+            Choice(a, K.UiAshenFire, 2, new[] { "Off", "Some", "All" }, "Fire of the Ashen Host",
+                "How much fire is drawn on the map and in battles against the Ashen Host. Some: about a third of the flames and no lights, for slower PCs. Off: no flames and no smoke in the air. Personal: saved on this machine only.");
+            Choice(a, K.UiHornKey, 3, new[] { "Off", "H", "I", "J", "K", "N", "U" }, "Key in battle: the Horn of Ash",
+                "Sounds the Horn of Ash in battle, if your character carries it. Personal: saved on this machine only.");
         }
     }
 }

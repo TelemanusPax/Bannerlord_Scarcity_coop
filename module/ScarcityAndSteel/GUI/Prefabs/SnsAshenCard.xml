@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scarcity & Steel: a sign, a landing or the end of the Ashen Host (ScarcityAndSteel.Features.Ashen.AshenCardVM). Takes no input. -->
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true">
+      <Children>
+        <SnsEmbersWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#050816FF" AlphaFactor="0.7" IsVisible="@IsVictory" DoNotAcceptEvents="true" />
+        <SnsFireworksWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Rate="@Fireworks" IsVisible="@IsVictory" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="236" MarginTop="205" Sprite="BlankWhiteSquare_9" Color="#0A0504FF" AlphaFactor="0.78" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginTop="205" Sprite="BlankWhiteSquare_9" Color="#EA5A12FF" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginTop="441" Sprite="BlankWhiteSquare_9" Color="#EA5A12FF" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="236" MarginTop="205" ClipContents="true" DoNotAcceptEvents="true">
+          <Children>
+            <SnsEmbersWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" />
+          </Children>
+        </Widget>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1300" SuggestedHeight="236" HorizontalAlignment="Center" MarginTop="205" DoNotAcceptEvents="true">
+          <Children>
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="80" MarginTop="16" Brush="SnsAshen.Title" Text="@Title" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="96" MarginTop="96" Brush="SnsAshen.Text" Text="@Text" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" MarginTop="198" Brush="SnsAshen.Hint" Text="@HintText" DoNotAcceptEvents="true" />
+          </Children>
+        </Widget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

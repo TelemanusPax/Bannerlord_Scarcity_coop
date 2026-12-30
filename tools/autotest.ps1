@@ -12,6 +12,9 @@
   soak follows. Battles never run in a Coop process.
   With -Legends the Chronicle is opened page by page, photographed and copied to a file, a new year is celebrated and the
   title card of every battle of -Battles N is photographed (/sns_autotest_legends).
+
+  With -Ashen the Ashen Host lands at once, its card, fires and the War Table are photographed, the beacons are lit, and the
+  opponents of -Battles N are its lords: a captain first, then the warlord, with relics in the player's hands (/sns_autotest_ashen).
   With -Squad (and -Battles N) each battle is the squad test instead (/sns_autotest_squad): four tavern sellswords
   against ten looters, held in shield wall and charged when the looters come close; it checks that they attack.
   Three variants take turns: Charge straight from the shield wall, line first (the comparison), and the men left
@@ -146,6 +149,7 @@ param(
     [switch]$UiShots,
     [switch]$Squad,
     [switch]$Legends,
+    [switch]$Ashen,
     [switch]$CoopServer,
     [switch]$WithCoop,
     [string]$LoadSave,
@@ -274,6 +278,7 @@ if ($Sieges -gt 0) { $gameArgs += "/sns_autotest_sieges:$Sieges" }
 if ($UiShots) { $gameArgs += '/sns_autotest_ui' }
 if ($Squad) { $gameArgs += '/sns_autotest_squad' }
 if ($Legends) { $gameArgs += '/sns_autotest_legends' }
+if ($Ashen) { $gameArgs += '/sns_autotest_ashen' }
 if ($Perf) {
     $gameArgs += @('/sns_autotest_perf', "/sns_autotest_perfwindow:$PerfWindow")
     # "300,600,1000" arrives as one string with -File and as an array from a PowerShell prompt.
@@ -327,6 +332,7 @@ if ($Join) {
     if ($Speed -gt 0) { $playerArgs += "/sns_autotest_speed:$Speed" }
     if ($Defend) { $playerArgs += '/sns_autotest_battle_defend' }
     if ($Legends) { $playerArgs += '/sns_autotest_legends' }
+    if ($Ashen) { $playerArgs += '/sns_autotest_ashen' }
     if ($Additions) { $playerArgs += "/sns_autotest_additions" }
     if ($Tournament) { $playerArgs += '/sns_autotest_tournament' }
 }

@@ -238,6 +238,7 @@ namespace ScarcityAndSteel.Features.Legends
                     Write(ChronicleKind.Fief, 40 + town, clans, LegendTexts.WithRealm(now) + " took " + place + (before == null ? "." : " from " + LegendTexts.WithRealm(before) + "."));
                     return;
                 case ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail.ByRebellion:
+                    if (Ashen.AshenRealm.IsHost(now.Clan.Kingdom)) return;
                     Write(ChronicleKind.Fief, 55 + town, clans, place + " rose against " + LegendTexts.WithRealm(before) + " and shut its gates. " + LegendTexts.Name(now) + " speaks for it now.");
                     return;
                 case ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail.ByKingDecision:
@@ -272,7 +273,7 @@ namespace ScarcityAndSteel.Features.Legends
         }
 
         private static bool Matters(IFaction faction)
-            => faction is Kingdom || faction is Clan clan && clan.Kingdom == null && PlayerHeroes.IsPlayerLike(clan.Leader);
+            => faction is Kingdom && !Ashen.AshenRealm.IsHost(faction) || faction is Clan clan && clan.Kingdom == null && PlayerHeroes.IsPlayerLike(clan.Leader);
 
         private void OnAlliance(Kingdom one, Kingdom two, bool began)
         {
@@ -285,7 +286,7 @@ namespace ScarcityAndSteel.Features.Legends
 
         private void OnRealm(Kingdom realm, bool rose)
         {
-            if (realm == null) return;
+            if (realm == null || Ashen.AshenRealm.IsHost(realm)) return; // its own feature tells that story
             Write(ChronicleKind.Realm, 98, LegendTexts.Clans(realm.RulingClan), rose
                 ? "A new realm stands in Calradia: the " + LegendTexts.Realm(realm) + ", under " + LegendTexts.Name(realm.Leader) + "."
                 : "The " + LegendTexts.Realm(realm) + " are no more. Their last banner was taken down and nobody raised another.");
@@ -293,13 +294,13 @@ namespace ScarcityAndSteel.Features.Legends
 
         private void OnRuler(Kingdom realm, Clan clan)
         {
-            if (realm == null || clan?.Leader == null) return;
+            if (realm == null || clan?.Leader == null || Ashen.AshenRealm.IsHost(realm)) return;
             Write(ChronicleKind.Realm, 75, LegendTexts.Clans(clan), LegendTexts.Name(clan.Leader) + " now rules the " + LegendTexts.Realm(realm) + ".");
         }
 
         private void OnClan(Clan clan, Kingdom from, Kingdom to, ChangeKingdomAction.ChangeKingdomActionDetail detail)
         {
-            if (clan?.Leader == null || clan.IsUnderMercenaryService) return;
+            if (clan?.Leader == null || clan.IsUnderMercenaryService || Ashen.AshenRealm.IsHost(to) || Ashen.AshenRealm.IsHost(from)) return;
             var name = Chronicle.Clean(clan.Name?.ToString());
             var weight = PlayerHeroes.IsPlayerLike(clan.Leader) ? 80 : 35;
             if (detail == ChangeKingdomAction.ChangeKingdomActionDetail.JoinKingdomByDefection && from != null && to != null)
@@ -496,6 +497,12 @@ namespace ScarcityAndSteel.Features.Legends
         }
 
         private void Write(ChronicleKind kind, int weight, string clans, string text) => _book.Add(Today, kind, weight, clans, text);
+
+        /// <summary>Another feature's story for the book.</summary>
+        internal void Note(ChronicleKind kind, int weight, string clans, string text)
+        {
+            if (Writes && !_failed) Write(kind, weight, clans, text);
+        }
 
         private void Guard(string what, Action write)
         {

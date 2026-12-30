@@ -14,6 +14,8 @@ namespace ScarcityAndSteel.Features.Legends
     {
         internal static string Name(Hero hero) => Chronicle.Clean(hero?.Name?.ToString());
 
+        internal static string Name(Settlement place) => Chronicle.Clean(place?.Name?.ToString());
+
         internal static string FirstName(Hero hero) => Chronicle.Clean((hero?.FirstName ?? hero?.Name)?.ToString());
 
         /// <summary>As the game says it after "the": "Khuzaits", "Southern Empire"; "clan Comnos" for those without a realm.</summary>

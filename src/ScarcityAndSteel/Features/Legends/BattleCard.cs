@@ -32,6 +32,11 @@ namespace ScarcityAndSteel.Features.Legends
         /// <summary>What the last card said, for the automated test.</summary>
         internal static BattleCardVM Last { get; private set; }
 
+        private static DateTime _until;
+
+        /// <summary>Whether the title card is on screen: whatever else goes at the top waits for it.</summary>
+        internal static bool IsShown => DateTime.UtcNow < _until;
+
         /// <summary>Set by the automated test only, whose enemies have no lord: who speaks for them.</summary>
         internal static Hero StandIn;
 
@@ -86,6 +91,7 @@ namespace ScarcityAndSteel.Features.Legends
             if (words == null && !numbers.IsWorthAName(Settings.Int(K.LegendsMinBattle) / 3)) return;
             Last = new BattleCardVM(battle, index, words == null ? "" : enemy == null ? "" : rival.Title, words, enemy);
             _layer = PassiveLayer.Show(screen, MovieName, Last, Seconds);
+            _until = DateTime.UtcNow.AddSeconds(Seconds);
             FireworkSounds.Play("event:/ui/mission/horns/attack");
             Log.Info("[" + LegendsFeature.FeatureId + "] title card: " + total + " soldiers" + (words == null ? "" : ", against a rival (level " + rival.Level + ")") + ".");
         }

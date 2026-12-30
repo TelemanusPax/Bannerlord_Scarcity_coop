@@ -48,7 +48,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Town = Settlement.All
                 .Where(s => s.IsTown && s.Town != null && !s.IsUnderSiege && s.SiegeEvent == null && s.Party?.MapEvent == null &&
                             s.MapFaction != null && s.MapFaction != _playerFaction)
-                .OrderBy(s => s.GatePosition.DistanceSquared(from))
+                .OrderBy(s => AutotestAshen.Requested && Ashen.AshenRealm.IsHost(s.MapFaction) ? 0 : 1) // the Host's landing place, with -Ashen
+                .ThenBy(s => s.GatePosition.DistanceSquared(from))
                 .FirstOrDefault();
             if (Town == null) return "no town of another faction to besiege";
             _enemyFaction = Town.MapFaction;
