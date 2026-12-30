@@ -21,8 +21,9 @@ namespace ScarcityAndSteel.Features.Skills
         internal static bool AppliesTo(Hero hero)
             => hero != null && Settings.On(K.SkillsAutoPerks) && PlayerHeroes.IsPlayerLike(hero) && !Recruitment.PlayerHeroes.IsHumanPlayer(hero);
 
-        /// <summary>The hero's part of an XP award, a share of the full amount for companions and family.</summary>
-        internal static long Award(Hero hero, long xp) => SkillXpRules.AutoPerkAward(xp, AppliesTo(hero), Settings.Int(K.SkillsAutoPerksXpPercent));
+        /// <summary>The hero's part of an XP award: the clan's share (SK48), and of that a share for companions and family.</summary>
+        internal static long Award(Hero hero, long xp)
+            => SkillXpRules.AutoPerkAward(SkillXpRules.ClanAward(xp, Settings.Int(K.SkillsClanXpPercent)), AppliesTo(hero), Settings.Int(K.SkillsAutoPerksXpPercent));
 
         /// <summary>Perks the hero's skills reach and the hero lacks (0 when all are taken).</summary>
         internal static int Missing(Hero hero)

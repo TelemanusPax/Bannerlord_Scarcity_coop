@@ -44,6 +44,28 @@ namespace ScarcityAndSteel.Core.Skills
         public static long AutoPerkAward(long xp, bool applies, int percent)
             => !applies || xp <= 0 ? xp : Math.Max(1, (long)Math.Round(xp * Share(percent), MidpointRounding.AwayFromZero));
 
+        /// <summary>
+        /// The share of the configured skill XP the whole player clan earns (SK48), the players' own characters included,
+        /// on top of everything above. Level grants are left alone.
+        /// </summary>
+        public static float ClanMultiplier(float multiplier, int percent, bool isLevelGrant)
+            => isLevelGrant ? multiplier : (float)(multiplier * Share(percent));
+
+        /// <summary>The same share of an XP award, rounded; at least 1 of an award that isn't empty.</summary>
+        public static long ClanAward(long xp, int percent)
+            => xp <= 0 ? xp : Math.Max(1, (long)Math.Round(xp * Share(percent), MidpointRounding.AwayFromZero));
+
+        /// <summary>
+        /// The skill XP multiplier of an AI lord who learns like the players (SK49): <paramref name="percent"/> % of the
+        /// multiplier configured for a player's character. Level grants are left alone.
+        /// </summary>
+        public static float LordMultiplier(float baseMultiplier, bool boostEnabled, double boost, int percent, bool isLevelGrant)
+        {
+            if (isLevelGrant) return baseMultiplier;
+            var full = Multiplier(baseMultiplier, true, boostEnabled, boost, false);
+            return (float)(full * Math.Max(0, Math.Min(200, percent)) / 100.0);
+        }
+
         private static double Share(int percent) => Math.Max(0, Math.Min(100, percent)) / 100.0;
 
         /// <summary>Vanilla's base learning rate (before attributes, focus and the learning limit).</summary>

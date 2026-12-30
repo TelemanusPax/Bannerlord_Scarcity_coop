@@ -81,14 +81,14 @@ namespace ScarcityAndSteel.Tests.Skills
         }
 
         [Fact]
-        public void Spec_max_level_fits_the_game_xp_type_and_2334_is_the_last_level_that_does()
+        public void The_level_cap_fits_the_game_xp_type_and_2334_is_the_last_level_that_does()
         {
-            var specMax = (int)SettingsValues.Defaults().Get(K.SkillsMaxLevel);
-            Assert.Equal(2332, specMax);
+            var specMax = (int)SettingsValues.Defaults().Get(K.SkillsLevelCap);
+            Assert.Equal(350, specMax);
             Assert.True(SkillXpCurve.Formula(specMax) <= int.MaxValue);
             Assert.True(SkillXpCurve.Formula(SkillXpCurve.HighestRepresentableLevel) <= int.MaxValue);
             Assert.True(SkillXpCurve.Formula(SkillXpCurve.HighestRepresentableLevel + 1) > int.MaxValue);
-            Assert.Equal(SkillXpCurve.HighestRepresentableLevel, (int)SettingsCatalog.Get(K.SkillsMaxLevel).Max);
+            Assert.Equal(SkillXpCurve.HighestRepresentableLevel, (int)SettingsCatalog.Get(K.SkillsLevelCap).Max);
         }
 
         [Fact]

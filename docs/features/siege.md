@@ -124,6 +124,21 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 * Which settlement to besiege is the war package's; only the assault decision changes. The vanilla decision (with its
   growing impatience after four days) still decides when, within the new limits.
 
+### Defenders watch the gate and the ladders (`siege.watch`, 1.13.0; DECISIONS SG11, SG12)
+
+The user's request: defenders "much quicker and more reactive at pushing down ladders", "prepared for players to attempt to
+rush through defensive positions and try to open the main gates from inside", and "quick to attempt to re-close the gate".
+`SiegeWatchMissionLogic` runs in every siege assault, for the formations an AI commands on the defenders' side:
+
+* **Gate.** `siege.gate_guards.count` men (one in ten at most) stand at the inner gate. Enemies inside within 35 m double them (or bring three for every two of them),
+  within 14 m they are attacked. A gate an attacker opens is shut by the nearest three as soon as its wings stand still.
+  A gate the defenders opened themselves stays open.
+* **Ladders.** The nearest man takes the fork while the ladder is still going up, pushes `siege.ladder_watch.push_speed` times as
+  fast, and a new fork is there after `siege.ladder_watch.fork_seconds`. In the game a ladder can't be pushed once a man is past 55% of its height; `siege.ladder_watch.push_height` makes that 88%.
+
+Every machine does this for the soldiers it runs; nothing is patched, nothing is saved. In co-op Coop gives a gate to the
+machine that used it last, so the defenders can shut a gate a co-op client opened about two seconds after they let go of it.
+
 ### Mercenary players keep what they take (`siege.mercenary_capture`, 1.7.5)
 
 * The game gives every castle or town that a kingdom's clan takes to the kingdom (its ruler holds it) and opens a vote on an
@@ -162,6 +177,12 @@ a castle with 30 defenders (below its threshold the game uses the field formula)
 | `siege.hand_stones.enabled` | true | |
 | `siege.hand_stones.max_hurt` | 2 | 1-10 |
 | `siege.mercenary_capture.enabled` | true | |
+| `siege.gate_guards.enabled` | true | |
+| `siege.gate_guards.count` | 8 | |
+| `siege.ladder_watch.enabled` | true | |
+| `siege.ladder_watch.fork_seconds` | 3 | |
+| `siege.ladder_watch.push_speed` | 1.6 | |
+| `siege.ladder_watch.push_height` | 1.6 | How much higher men may be on a ladder that is pushed (x the game's limits) |
 
 `sns.status` shows the features with their numbers, how often the AI held an assault back and how many captures players kept
 this session.
@@ -263,6 +284,10 @@ this session.
    kingdom in the siege: "{castle} is yours.", no election, the castle is in your clan's list of fiefs, and the log on the
    host's server says "was taken by players alone". With a lord of the kingdom in the siege: "Election is started", as
    in the game.
+
+12. 1.13.0, attack a town or castle, climb in alone and run for the main gate: men stand at it and more come at you. Open it
+   and step back: defenders shut it again within seconds, as long as some are alive near it.
+13. 1.13.0, watch a ladder go up beside defenders: one of them has the fork in hand before it stands, and pushes at once.
 
 ## 7. Decisions
 

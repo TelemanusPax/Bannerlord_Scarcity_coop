@@ -76,12 +76,13 @@ namespace ScarcityAndSteel.Features.Skills
                 var full = new List<Hero>();
                 var share = new List<Hero>(); // companions and family who take their perks by themselves (SK45)
                 long less = 0;
+                var most = SkillXpRules.ClanAward(xp, Settings.Int(K.SkillsClanXpPercent)); // what a player's character gets (SK48)
                 foreach (var hero in heroes)
                 {
                     var own = AutoPerks.Award(hero, xp);
                     if (SkillPoolService.Give(hero, own) <= 0) continue;
                     given.Add(hero);
-                    if (own == xp)
+                    if (own == most)
                     {
                         full.Add(hero);
                         continue;
@@ -94,7 +95,7 @@ namespace ScarcityAndSteel.Features.Skills
                 if (given.Count == 0) return;
                 var parts = new List<string>();
                 var ids = new List<string>();
-                foreach (var part in new[] { new KeyValuePair<long, List<Hero>>(xp, full), new KeyValuePair<long, List<Hero>>(less, share) })
+                foreach (var part in new[] { new KeyValuePair<long, List<Hero>>(most, full), new KeyValuePair<long, List<Hero>>(less, share) })
                 {
                     if (part.Value.Count == 0) continue;
                     parts.Add("+" + Number(part.Key) + " skill XP" + (part.Value.Count > 1 ? " each" : string.Empty) + " for " + Names(part.Value));

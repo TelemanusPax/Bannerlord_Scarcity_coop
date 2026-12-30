@@ -27,7 +27,11 @@ namespace ScarcityAndSteel.Core.Settings
         public const string SkillsLearningRate = "skills.learning_rate";
         public const string SkillsNoLearningDecay = "skills.no_learning_decay";
         public const string SkillsMaxLevelOn = "skills.max_level.enabled";
-        public const string SkillsMaxLevel = "skills.max_level";
+        /// <summary>1.13.0: a new name for skills.max_level, whose old default stands written out in every settings file (SK47).</summary>
+        public const string SkillsLevelCap = "skills.level_cap";
+        public const string SkillsClanXpPercent = "skills.clan_xp_percent";
+        public const string SkillsLords = "skills.lords.enabled";
+        public const string SkillsLordsXpPercent = "skills.lords.xp_percent";
 
         public const string ControlGroups = "control_groups.enabled";
         public const string ControlGroupsReapply = "control_groups.reapply_after_deployment";
@@ -91,10 +95,16 @@ namespace ScarcityAndSteel.Core.Settings
                 "Learning rate of the player, companions and family when the setting above is on (vanilla gives 5.25 for a skill with attribute 3 and two focus points).");
             Bool(a, K.SkillsNoLearningDecay, true, "No learning-rate decay",
                 "With vanilla learning rates (setting above off): the rate no longer falls as skills level up past the learning limit (player, companions and family).");
-            Bool(a, K.SkillsMaxLevelOn, true, "Raise the skill level cap",
-                "Skills can rise up to the maximum below; the XP curve continues the vanilla curve smoothly past level 1024.");
-            Int(a, K.SkillsMaxLevel, 2332, 300, 2334, "Maximum skill level",
-                "Highest level any skill can reach (2334 is the most the game's XP numbers can hold).");
+            Int(a, K.SkillsClanXpPercent, 90, 10, 100, "Your clan's share of the configured skill XP (%)",
+                "Your character, companions and family earn this percentage of the skill XP the settings above come to, also from victories, tournaments and quests. 100: the full amount.");
+            Bool(a, K.SkillsLords, true, "AI lords learn like you",
+                "Lords of every other clan learn at the flat learning rate and with your XP multiplier (their share of it below), without a learning limit, so they can reach the same skill cap as you. They take their perks by themselves, one of each pair. Off: vanilla learning for them.");
+            Int(a, K.SkillsLordsXpPercent, 75, 0, 200, "AI lords' share of your skill XP (%)",
+                "Skill XP of AI lords as a percentage of your character's configured XP multiplier: at 75 and a multiplier of 4 they earn 3 times vanilla's.");
+            Bool(a, K.SkillsMaxLevelOn, true, "Skill level cap",
+                "Skills of every hero stop rising at the cap below. Off: vanilla's 1023. A skill that is already higher keeps its level.");
+            Int(a, K.SkillsLevelCap, 350, 300, 2334, "Highest skill level",
+                "The level at which every skill of every hero (you, companions, family and AI lords) stops rising. Up to 2334, the most the game's XP numbers can hold.");
             Bool(a, K.SkillsCleave, true, "Cleave (your character only)",
                 "Your own character's swings cut through the first man and on into the next: a two-handed polearm with Polearm above the skill below, or a two-handed sword, axe or mace with Two Handed above its skill below. Not companions or troops; in co-op each player's own character. A shield block or a hit that does no damage still stops the swing.");
             Int(a, K.SkillsCleavePolearmSkill, 250, 0, 2334, "Cleave: Polearm skill",

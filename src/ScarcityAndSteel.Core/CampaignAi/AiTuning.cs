@@ -38,6 +38,29 @@ namespace ScarcityAndSteel.Core.CampaignAi
             DefendClaimedMult = v.GetFloat(K.AiGoalsDefendClaimedMult);
             OverextensionDays = v.GetFloat(K.AiGoalsOverextensionDays);
             OverextensionMult = v.GetFloat(K.AiGoalsOverextensionMult);
+
+            Caution = v.GetBool(K.AiCaution);
+            WarningHours = v.GetFloat(K.AiCautionWarningHours);
+            CautionRatio = v.GetFloat(K.AiCautionDangerRatio);
+            RallyHours = v.GetFloat(K.AiCautionRallyHours);
+            ReliefRatio = v.GetFloat(K.AiCautionReliefRatio);
+            Help = v.GetBool(K.AiHelp);
+            HelpRatioFew = v.GetFloat(K.AiHelpRatioFew);
+            HelpRatioMany = v.GetFloat(K.AiHelpRatioMany);
+            HelpManyParties = v.GetInt(K.AiHelpManyParties);
+
+            Muster = v.GetBool(K.AiMuster);
+            MusterKeepTown = v.GetInt(K.AiMusterKeepTown);
+            MusterKeepCastle = v.GetInt(K.AiMusterKeepCastle);
+            MusterDeepDays = v.GetFloat(K.AiMusterDeepDays);
+            MusterMaxDays = v.GetFloat(K.AiMusterMaxDays);
+            MusterFillPercent = v.GetInt(K.AiMusterFillPercent);
+            MusterPriority = v.GetFloat(K.AiMusterPriority);
+            Armies = v.GetBool(K.AiArmies);
+            ArmiesMost = v.GetInt(K.AiArmiesMost);
+            ArmiesFrontShare = v.GetFloat(K.AiArmiesFrontShare);
+            ArmiesLordsPercent = v.GetInt(K.AiArmiesLordsPercent);
+            ArmiesJoinDays = v.GetFloat(K.AiArmiesJoinDays);
         }
 
         /// <summary>The settings snapshot these values were read from (used to detect changes).</summary>
@@ -72,11 +95,40 @@ namespace ScarcityAndSteel.Core.CampaignAi
         public float OverextensionDays { get; }
         public float OverextensionMult { get; }
 
+        /// <summary>Lords look after themselves: they keep out of a stronger enemy's reach and gather out of it.</summary>
+        public bool Caution { get; }
+        public float WarningHours { get; }
+        public float CautionRatio { get; }
+        public float RallyHours { get; }
+        public float ReliefRatio { get; }
+
+        /// <summary>Lords join a friend's battle nearby when the odds allow it.</summary>
+        public bool Help { get; }
+        public float HelpRatioFew { get; }
+        public float HelpRatioMany { get; }
+        public int HelpManyParties { get; }
+
+        /// <summary>Lords at war fetch men from garrisons far behind the front.</summary>
+        public bool Muster { get; }
+        public int MusterKeepTown { get; }
+        public int MusterKeepCastle { get; }
+        public float MusterDeepDays { get; }
+        public float MusterMaxDays { get; }
+        public int MusterFillPercent { get; }
+        public float MusterPriority { get; }
+
+        /// <summary>Few large armies instead of several small ones.</summary>
+        public bool Armies { get; }
+        public int ArmiesMost { get; }
+        public float ArmiesFrontShare { get; }
+        public int ArmiesLordsPercent { get; }
+        public float ArmiesJoinDays { get; }
+
         /// <summary>Any of the three original rules (cohesion, front line, small parties).</summary>
         public bool AnyEnabled => Cohesion || Frontline || SmallParty;
 
-        /// <summary>Any rule at all, war goals included: whether the receiver has work to do.</summary>
-        public bool AnyActive => AnyEnabled || Goals;
+        /// <summary>Any rule at all: whether the receiver has work to do.</summary>
+        public bool AnyActive => AnyEnabled || Goals || Caution || Help || Muster || Armies;
 
         public static AiTuning From(SettingsValues values) => new AiTuning(values ?? SettingsValues.Defaults());
     }

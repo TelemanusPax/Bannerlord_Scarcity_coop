@@ -11,7 +11,7 @@ bundled).
 **Two worlds, two setups (since 1.9.0):** the same mod plays in Calradia and, beside *Tales from the Age of Men* (TAOM, the
 overhaul by Haterade and Team TAOM), in Middle-earth. Each world has its own setup exe; see "Middle-earth" below.
 
-**Status (2026-12-29):** version **1.12.2**, mod build b9e05ab3, with Coop v0.1.9, in Calradia and in Middle-earth beside
+**Status (2026-12-29):** version **1.13.0**, mod build 206af2a3, with Coop v0.1.9, in Calradia and in Middle-earth beside
 Tales from the Age of Men v2.0.42.3. Players get it only through `artifacts\setup\ScarcityAndSteel-Setup.exe` (Calradia) and
 `artifacts\setup\ScarcityAndSteel-MiddleEarth-Setup.exe` (Middle-earth). The game runs are automated, since 1.8.0 with a
 co-op player too; most features that need two people have never been tried on purpose: see COMPATIBILITY.md, "Testing
@@ -22,17 +22,17 @@ status".
 | Area | What it does | Settings | Spec |
 |---|---|---|---|
 | Recruitment | 5x recruit slots that refill over a year or more; no free troops for AI lords; tavern mercenaries 5x rarer; recruiting in others' fiefs needs the lord's goodwill or a fee; cheap recruits in your own fiefs; Allow/Deny for lords recruiting in your fiefs on the Clan screen's Fiefs page (1.7.6); a village forced to give recruits gives them all again only after a year (1.10.0) | `recruit.*` | recruitment-economy.md |
-| Campaign AI, captivity | Vassals keep together in war, defend a front line, small parties stay out of enemy land, looters avoid settlements; lords keep running from a player's larger army (1.7.6); captive lords escape slower; ransoms x5 | `ai.*`, `captivity.*` | campaign-ai.md |
+| Campaign AI, captivity | Vassals keep together in war, defend a front line, small parties stay out of enemy land, looters avoid settlements; lords keep running from a player's larger army (1.7.6); lords keep out of a stronger enemy's reach, gather out of it, leave raids and sieges in time and help friends who are caught; garrisons go to the front, few large armies, daily troop XP (1.13.0); captive lords escape slower; ransoms x5 | `ai.*`, `captivity.*` | campaign-ai.md |
 | Armour | Armour values grow with quality (25 becomes 35, 57 becomes 87); thrown javelins wreck shields; auto-resolve counts armour | `armour.*` | armour-tactics.md |
-| Culture armies, tactics | Each AI clan follows one of its culture's two army templates; AI armies fight by a culture battle plan; spears first; veteran infantry keep together | `army.*`, `tactics.*` | armour-tactics.md |
+| Culture armies, tactics | Each AI clan follows one of its culture's two army templates; AI armies fight by a culture battle plan; spears first; veteran infantry keep together; horse archers keep their distance (1.13.0) | `army.*`, `tactics.*` | armour-tactics.md |
 | Cavalry | Better cavalry AI, Follow Me column, harder charges, horses vulnerable to spears and arrows, horse crashes; charge fear (off) | `cav.*` | cavalry.md |
-| Skills | No attributes or focus; skill XP x4 (companions x17) up to 2332; an XP pool you spend in the mod's own skill tree (Ctrl+F9); both perks of a tier; companions and family take both by themselves, free (1.12.0); cleave; XP for victories | `skills.*` | skills-ui.md |
+| Skills | No attributes or focus; skill XP x3.6 (companions x15.3) up to 350, AI lords x3 (1.13.0); an XP pool you spend in the mod's own skill tree (Ctrl+F9); both perks of a tier; companions and family take both by themselves, free (1.12.0); cleave; XP for victories | `skills.*` | skills-ui.md |
 | Party, clan, economy | Party size by clan tier; 5x companions; wages x0.2, upgrades x7, workshops x10; all sandbox starts; control-group presets (Ctrl+F11) | `party.*`, `economy.*`, `control_groups.*` | recruitment-economy.md, skills-ui.md |
 | Settlement culture | Each settlement holds a culture mixture that drifts; conquest effects | `culture.*` | culture.md |
 | Government | Approval with a daily target; unrest and rebellion; tax sliders 0-200%; noble tax; Governance window (Ctrl+F7) | `gov.*` | governance.md |
 | Food | Villages feed towns; raid recovery; refugees; hoarding and requisition; livestock; food given from a party to a player's fief, and players' fiefs that take grain and fish from their market before they starve (1.11.0) | `food.*` | food.md |
 | War, diplomacy | War exhaustion, claims, reunifying the Empire, AI peace from 60 exhaustion, AI war goals | `war.*`, `ai.goals.*` | diplomacy.md |
-| Sieges | Assault defenders x1.25 health and x1.1 damage; auto-resolve at 1:2; patient AI besiegers; defenders' ammunition x4-x8 by wall level; gentler hand stones; mercenary players keep the castles and towns they take on their own (1.7.5) | `siege.*` | siege.md |
+| Sieges | Assault defenders x1.25 health and x1.1 damage; auto-resolve at 1:2; patient AI besiegers; defenders' ammunition x4-x8 by wall level; gentler hand stones; gate guards and quick ladder pushing (1.13.0); mercenary players keep the castles and towns they take on their own (1.7.5) | `siege.*` | siege.md |
 | Towns | A tournament in every town, the arena's tournament list, three prizes, bigger bets, trade tips, building levels on nameplates | `towns.*` | towns.md |
 | Characters (1.11.0) | Rename anyone in your clan and edit their looks from the Clan screen, free (gender and age as separate switches, off); a tier 5+ soldier with 10+ kills in a battle can become a companion | `characters.*` | characters.md |
 | Merchant's Guild (1.11.0) | A store with every weapon, armour, shield and mount of every culture, without end, at standard prices, on the old training field; not in Middle-earth | `guild.*` | guild.md |

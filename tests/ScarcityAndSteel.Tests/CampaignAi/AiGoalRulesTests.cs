@@ -38,7 +38,8 @@ namespace ScarcityAndSteel.Tests.CampaignAi
             Assert.False(t.AnyEnabled);
             Assert.True(t.AnyActive);
             Assert.False(AiTuning.From(SettingsValues.Defaults().With(K.AiCohesion, 0).With(K.AiFrontline, 0)
-                .With(K.AiSmallParty, 0).With(K.AiGoals, 0)).AnyActive);
+                .With(K.AiSmallParty, 0).With(K.AiGoals, 0)
+                .With(K.AiCaution, 0).With(K.AiHelp, 0).With(K.AiMuster, 0).With(K.AiArmies, 0)).AnyActive);
         }
 
         [Fact]

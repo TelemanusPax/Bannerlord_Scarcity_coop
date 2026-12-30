@@ -57,10 +57,21 @@ namespace ScarcityAndSteel.Features.CampaignAi
         private long _followsAdded;
         private long _regroupsAdded;
         private long _armyThinks;
+        private long _gatheredSafely;
         private long _goalScoresChanged;
+        private readonly AiThreats _threats = new AiThreats();
+        private readonly Caution _caution;
+        private readonly Muster _muster;
+        private readonly LargeArmies _armies = new LargeArmies();
+
+        /// <summary>The running campaign's receiver, for the patches of the rules it holds; null without a campaign.</summary>
+        internal static CampaignAiReceiver Current { get; private set; }
 
         public CampaignAiReceiver(string featureId)
         {
+            _caution = new Caution(_threats);
+            _muster = new Muster(_threats);
+            Current = this;
             _featureId = featureId;
             _isAiDriven = IsAiDriven;
         }
@@ -71,8 +82,19 @@ namespace ScarcityAndSteel.Features.CampaignAi
             try
             {
                 PruneThinkers();
-                if (!Tuning().AnyActive) return;
+                if (!Tuning().AnyActive)
+                {
+                    Board.Forget();
+                    return;
+                }
+
                 Rebuild();
+                if (_current.Valid)
+                {
+                    _caution.Update(_current, Tuning(), _isAiDriven);
+                    _muster.Update();
+                    _armies.Update(_current, Tuning(), _isAiDriven, party => _muster.IsFetching(party) || Board.Current != null && Board.Current.Alarms.ContainsKey(party));
+                }
 
                 // Daily status line in the log (verbose logging only), so the Coop server's work can be checked.
                 var day = (long)(CampaignTime.Now.ToHours / CampaignTime.HoursInDay);
@@ -102,9 +124,107 @@ namespace ScarcityAndSteel.Features.CampaignAi
             }
         }
 
+        /// <summary>A war begins: the lords of both realms think about it in the next hour instead of within six.</summary>
+        public override void OnWarDeclared(IFaction faction1, IFaction faction2, TaleWorlds.CampaignSystem.Actions.DeclareWarAction.DeclareWarDetail detail)
+        {
+            if (!NetworkRole.IsAuthority || !Tuning().Muster) return;
+            try
+            {
+                foreach (var pair in _lastThink)
+                {
+                    var party = pair.Key;
+                    if (party != null && party.IsActive && party.MapEvent == null && (party.MapFaction == faction1 || party.MapFaction == faction2)) party.Ai.RethinkAtNextHourlyTick = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex, "OnWarDeclared");
+            }
+        }
+
+        /// <summary>For <see cref="MusterPartyPatch"/>: true when the exchange is done and the game's own must not run.</summary>
+        internal bool ExchangeWithGarrison(TaleWorlds.CampaignSystem.CampaignBehaviors.GarrisonTroopsCampaignBehavior behavior, MobileParty party, Settlement settlement)
+        {
+            if (!NetworkRole.IsAuthority) return false;
+            try
+            {
+                var t = Tuning();
+                if (!t.Muster) return false;
+                var snap = Snapshot();
+                return snap != null && _muster.Exchange(behavior, party, settlement, snap, t, _isAiDriven);
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex, "a garrison's men");
+                return false;
+            }
+        }
+
+        /// <summary>For <see cref="MusterVisitPatch"/>.</summary>
+        internal void WeighVisit(MobileParty party, Settlement place, float ratio, ref (float, float, float, float) scores)
+        {
+            if (!NetworkRole.IsAuthority) return;
+            try
+            {
+                var t = Tuning();
+                if (!t.Muster || party == null || !_isAiDriven(party)) return;
+                var snap = Snapshot();
+                if (snap != null) _muster.WeighVisit(party, place, ratio, snap, t, ref scores);
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex, "a visit to a garrison");
+            }
+        }
+
+        /// <summary>For <see cref="CallMoreLordsPatch"/>.</summary>
+        internal void CallMoreLords(MobileParty leader, ref TaleWorlds.Library.MBList<MobileParty> members, ref bool can)
+        {
+            if (!NetworkRole.IsAuthority) return;
+            try
+            {
+                var t = Tuning();
+                var snap = t.Armies ? Snapshot() : null;
+                if (snap != null) _armies.CallMore(leader, ref members, ref can, snap, t, _isAiDriven);
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex, "whom an army calls");
+            }
+        }
+
+        /// <summary>For <see cref="SafeGatheringPatch"/>: an AI army gathers out of the reach of the enemy it is raised against.</summary>
+        internal void GatherSafely(Army army, Settlement focus)
+        {
+            if (!NetworkRole.IsAuthority || army?.LeaderParty?.LeaderHero == null || focus == null || !(army.AiBehaviorObject is Settlement chosen)) return;
+            try
+            {
+                var t = Tuning();
+                if (!t.Caution || !IsAiDriven(army.LeaderParty)) return;
+                var snap = Snapshot();
+                var group = snap?.GroupOf(army.LeaderParty.MapFaction) ?? -1;
+                if (group < 0) return;
+                var better = _caution.SafeGathering(snap, group, focus, chosen, t);
+                if (better == chosen) return;
+                army.AiBehaviorObject = better;
+                army.LeaderParty.SetMoveGoToPoint(Helpers.NavigationHelper.FindReachablePointAroundPosition(better.GatePosition, MobileParty.NavigationType.Default, army.GatheringPositionMaxDistanceToTheSettlement,
+                    army.GatheringPositionMinDistanceToTheSettlement), army.LeaderParty.NavigationCapability);
+                _gatheredSafely++;
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex, "where an army gathers");
+            }
+        }
+
         /// <summary>Campaign ended: drop references to game objects.</summary>
         public void Release()
         {
+            if (Current == this) Current = null;
+            _threats.Clear();
+            _muster.Release();
+            _armies.Release();
+            Board.Forget();
             _current.Clear();
             _spare.Clear();
             _lastThink.Clear();
@@ -125,7 +245,8 @@ namespace ScarcityAndSteel.Features.CampaignAi
                    "; AI lords seen thinking " + _lastThink.Count +
                    "; thinks judged " + _thinks + " (army leaders " + _armyThinks + "), scores changed " + _scoresChanged +
                    " (by war goals " + _goalScoresChanged + "), follow-army options " + _followsAdded + ", regroup options " +
-                   _regroupsAdded + ", errors " + _errors;
+                   _regroupsAdded + "; caution " + OnOff(t.Caution) + ": " + _caution.Describe() + ", armies gathered elsewhere " + _gatheredSafely + "; garrisons to the front " + OnOff(t.Muster) + ": " +
+                   _muster.Describe() + _muster.Tally(_current, t) + "; large armies " + OnOff(t.Armies) + ": " + _armies.Describe() + _armies.Tally() + "; errors " + _errors;
         }
 
         private static string OnOff(bool on) => on ? "on" : "off";
@@ -151,6 +272,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
             next.Build(campaign, _isAiDriven, Tuning().Goals);
             _spare = _current;
             _current = next;
+            if (next.Valid) _threats.Build(next);
         }
 
         /// <summary>Whether the party's own AI think ran recently (players' parties never qualify).</summary>
@@ -193,7 +315,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
             // AI lords only (players steer their own parties, quest parties follow their quest). Independent lords get
             // every rule; an army leader only the war goals (the army logic keeps its army together); army members
             // follow their leader.
-            if (party.IsMainParty || party.MapEvent != null || party.IsDisbanding || party.IsCurrentlyAtSea ||
+            if (party.IsMainParty || party.IsDisbanding || party.IsCurrentlyAtSea ||
                 !party.HasLandNavigationCapability || party.IsCurrentlyUsedByAQuest) return;
             var hero = party.LeaderHero;
             if (hero == null || hero.IsHumanPlayerCharacter) return;
@@ -204,7 +326,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
             var army = party.Army;
             if (army != null && army.LeaderParty != party) return;
             var armyLeader = army != null;
-            if (armyLeader && !t.Goals) return;
+            if (party.MapEvent != null && !t.Caution || armyLeader && !t.Goals && !t.Caution) return;
 
             var snap = Snapshot();
             if (snap == null) return;
@@ -212,14 +334,19 @@ namespace ScarcityAndSteel.Features.CampaignAi
             // Every rule is a wartime rule.
             if (!snap.AtWarWithKingdom(group)) return;
 
+            // First his own safety: a lord who has to leave does nothing else; so does one who is in a raid.
+            if (t.Caution && _caution.Judge(party, p, snap, group, t) || party.MapEvent != null) return;
+
             // A siege under way is left to the siege logic: the goals pick targets, they don't call off sieges.
             var goals = t.Goals && party.BesiegedSettlement == null;
             if (armyLeader)
             {
                 if (goals) ThinkArmyGoals(party, p, snap, group, t);
+                if (t.Muster) _muster.AddOption(party, p, snap, group, t);
                 return;
             }
 
+            if (t.Muster) _muster.AddOption(party, p, snap, group, t);
             if (!t.AnyEnabled && !goals) return;
 
             _thinks++;
@@ -429,7 +556,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
             return AiGoalRules.Multiplier(kind, facts, t);
         }
 
-        private static AiOptionKind KindOf(AiBehavior behavior)
+        internal static AiOptionKind KindOf(AiBehavior behavior)
         {
             switch (behavior)
             {

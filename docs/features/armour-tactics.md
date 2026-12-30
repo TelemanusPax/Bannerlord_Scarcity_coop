@@ -244,6 +244,26 @@ leading alone half a second later at W% of full speed (L look(s)); slowed K time
 | `tactics.cohesion.slow_speed` | 0.35 | 0.1-1 | Share of its speed a veteran leading alone is held to |
 | `tactics.cohesion.sieges` | false | | Also in siege assaults and sally-outs (1.7.0; a battle against the besiegers' camp is a field battle) |
 
+### Horse archers keep their distance (`tactics.horse_archers`, 1.13.0; DECISIONS AT38, AT39)
+
+The user's report: horse archers "approach dense infantry formations", "allow themselves to be caught by enemy Cavalry" and
+"fail to maintain separation from slower enemies". The game rides them in to 20 m and has them charge a formation that stands
+alone. `HorseArcherFeature` corrects the order of the game's two behaviours for them, in field battles, while 30% of the
+formation still has arrows:
+
+* they ride round the nearest enemy foot `tactics.horse_archers.distance` (55 m) from its edge, or closer if their bows
+  don't reach, and turn round before they come near another formation;
+* when enemy cavalry comes at them and is, or in three seconds will be, within `tactics.horse_archers.cavalry_distance` (45 m),
+  they fall back behind their own infantry, or to where most room is if there is none or the enemy's foot is already at it.
+  Cavalry that is busy elsewhere doesn't drive them off. With the enemy's foot far away they shoot at the cavalry instead;
+* on such an order they ride as fast as their horses can. The game holds a formation that moves to a place to a trot of
+  4-6 m/s, and cavalry in a charge does twice that, so it always caught them.
+
+Measured in test battles of 250 against 250 (COMPATIBILITY, "Testing status"): an enemy rider is within 10 m of them about a third
+less of the time. They lose about as many men as before: a formation that fights until its arrows are gone still charges.
+
+It runs on the machine that runs the team's AI, saves nothing, and sends nothing: the soldiers' movement is what Coop sends.
+
 ## 2. Where each part runs
 
 | Part | Runs on |
@@ -352,6 +372,8 @@ leading alone half a second later at W% of full speed (L look(s)); slowed K time
    `tactics.cohesion.sieges` on and it comes back); the "Spears first" line reports no soldier made to take the polearm
    up; men at engines, stone piles and ladders keep at them.
 
+13. Horse archers (1.13.0): a field battle against Khuzaits. Expect their horse archers to circle at about 55 m, to ride off
+   when your cavalry comes at them, and to charge only once their arrows are gone.
 
 ## 7. Decisions
 

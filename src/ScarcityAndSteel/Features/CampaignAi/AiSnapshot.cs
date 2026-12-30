@@ -28,6 +28,8 @@ namespace ScarcityAndSteel.Features.CampaignAi
         private readonly Dictionary<Settlement, int> _settlementIndex = new Dictionary<Settlement, int>(512);
         private readonly List<KeyValuePair<Kingdom, Settlement>> _claims = new List<KeyValuePair<Kingdom, Settlement>>(64);
         private MobileParty[] _anchorParties = new MobileParty[256];
+        private readonly List<Settlement> _settlements = new List<Settlement>(512);
+        private readonly Dictionary<int, float> _between = new Dictionary<int, float>();
         private float[] _frontDistance = new float[512];
         private bool[] _war = new bool[0];
         private bool[] _atWarWithKingdom = new bool[0];
@@ -83,6 +85,21 @@ namespace ScarcityAndSteel.Features.CampaignAi
             return -1;
         }
 
+        public Settlement SettlementAt(int index) => index >= 0 && index < _settlements.Count ? _settlements[index] : null;
+
+        /// <summary>The shortest distance between a settlement of one group and one of the other, worked out on first use.</summary>
+        public float DistanceBetween(int a, int b)
+        {
+            if (a < 0 || b < 0) return float.PositiveInfinity;
+            var key = Math.Min(a, b) * 1000 + Math.Max(a, b);
+            if (_between.TryGetValue(key, out var known)) return known;
+            var least = float.PositiveInfinity;
+            for (var i = 0; i < Settlements.Count; i++)
+                if (Settlements.Group[i] == a) least = Math.Min(least, Proximity.NearestInGroupDistance(Settlements, b, Settlements.X[i], Settlements.Y[i]));
+            _between[key] = least;
+            return least;
+        }
+
         public float FrontDistance(int settlementIndex) =>
             settlementIndex >= 0 && settlementIndex < Settlements.Count ? _frontDistance[settlementIndex] : float.PositiveInfinity;
 
@@ -118,6 +135,8 @@ namespace ScarcityAndSteel.Features.CampaignAi
             _factions.Clear();
             _anchorIndex.Clear();
             _settlementIndex.Clear();
+            _settlements.Clear();
+            _between.Clear();
             _claims.Clear();
             _kingdomCount = 0;
             ClaimedSettlements = 0;
@@ -247,6 +266,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
                 var pos = settlement.Position;
                 var index = Settlements.Add(pos.X, pos.Y, 0, group, settlement.IsFortification ? 1 : 0);
                 _settlementIndex[settlement] = index;
+                _settlements.Add(settlement);
             }
 
             if (_frontDistance.Length < Settlements.Count) _frontDistance = new float[Settlements.Count * 2];

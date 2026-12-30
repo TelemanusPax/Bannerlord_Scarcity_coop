@@ -216,9 +216,52 @@ A lord can still be caught: in a dead end between mountains, a river or the coas
 a battle or siege. `sns.status` shows on the line `ai.fleeing` how often each case came up and what looking up the
 roads costs.
 
+### 7. Lords look after themselves (`ai.caution.*`, 1.13.0; DECISIONS CA21-CA23)
+
+`AiThreats` lists, once an hour on the authority, every party and army with its strength, speed and heading; `Caution`
+works out for each lord who could reach a place within `warning_hours` of that enemy's own travel. From that:
+
+* **Options are weighed.** A place where the enemies near it are more than `danger_ratio` times the lord and his friends
+  there counts for a tenth.
+* **He runs early.** `CautionFeature` adds to the game's own quick decision: flee from a stronger enemy who comes at him,
+  up to four hours of that enemy's travel away. A friendly town or castle is safe.
+* **Raids and sieges are left in time.** A raider or besieger whom a stronger enemy could reach goes to a town or castle he
+  can get to first. An army that is storming, and a raid that is already a battle, go on.
+* **Relief gathers out of reach.** All lords who want to relieve the same place go to one own town or castle that the enemy
+  needs `rally_hours` to reach, and leave it together once they have `relief_ratio` times his strength. New armies gather by the
+  same rule.
+
+### 8. Lords help a friend who was caught (`ai.help.*`, 1.13.0; CA24)
+
+A lord near a friend's battle joins when both together have enough of the enemy's strength: `ratio_few` in a realm of one or
+two parties, `ratio_many` from `many_parties` on, evenly between. A friend with a handful of men is only helped when the
+battle would be won without him.
+
+### 9. Garrisons go to the front (`ai.muster.*`, 1.13.0; CA25)
+
+`Muster` adds visits to safe towns and castles with men to spare to the options of lords at war, and does the exchange when
+the lord is there: the best men above `keep_town` or `keep_castle`, up to `fill_percent` of his party's limit, no more than he can feed and
+pay. Near the front the garrison the game wants stays, and a weak place gets men instead. Two prefixes keep the game's own
+exchange from putting them back. An army goes for men as a whole. A postfix on the game's weighing of visits to garrisons
+(`AiVisitSettlementBehavior.CalculateBeingSettlementOwnerScores`) keeps lords with large parties from riding back to fill the
+places they have just emptied. Fiefs of players' clans are never touched. The log's `campaign_ai` line at the end of a session
+lists, for every realm at war, its armies with their lords and men.
+
+### 10. Few large armies (`ai.armies.*`, 1.13.0; CA26)
+
+A realm at war raises one army, and another only per further enemy at its border who is at least `second_front_share` as strong as
+the strongest, `most` at once. Leaders call lords from `join_days` away, and lords on their own join later, two an hour, until
+`lords_percent` of the realm's lords are in armies.
+
+### 11. Daily troop XP (`ai.troop_xp.*`, 1.13.0; CA20)
+
+`AiTroopXp` gives each tier 1 soldier in an AI lord's own party `base` XP a day, more with the lord's Leadership and Tactics
+and his clan's tier; each further tier gets `kept_per_tier` of the one below. The difficulty multiplies it.
+
 ## Settings
 
-All of them live in the "Campaign AI" area. Change them with `sns.set <key> <value>`, list them with
+All of them live
+ in the "Campaign AI" area. Change them with `sns.set <key> <value>`, list them with
 `sns.settings ai.`. Changes take effect at each party's next re-plan.
 
 | Key | Default | Range | Meaning |
@@ -252,6 +295,9 @@ All of them live in the "Campaign AI" area. Change them with `sns.set <key> <val
 | `ai.looters.village_radius` | 10 | 0–40 | Village distance for small looter parties (0 = villages open to all looters). |
 | `ai.looters.large_party` | 50 | 0–1000 | Large party size, in healthy troops (0 = no looter party is large). |
 | `ai.fleeing.enabled` | true | | Toggle: lords keep running from players (1.7.6). |
+
+The settings of 1.13.0 (`ai.caution.*`, `ai.help.*`, `ai.muster.*`, `ai.armies.*`, `ai.troop_xp.*`) are listed with their
+ranges in [SETTINGS.md](../SETTINGS.md).
 
 With the four lord-rule toggles off, the receiver returns at once and vanilla AI is untouched; with
 `ai.looters.enabled` off, the looter receiver, model and spawn postfix leave everything to the game as well, and with
@@ -298,6 +344,7 @@ server, so only the server's settings matter. Clients' local settings do not aff
 
 ## Save safety
 
+* The rules of 1.13.0 save nothing. Men they moved and XP they gave are the game's own data and stay without the mod.
 * Nothing is saved: no `SyncData`, no saveable types, no new fields. The snapshot and "seen thinking" list are rebuilt
   after load (the receiver is re-added on every new or loaded game).
 * An escort chosen through our option is ordinary vanilla AI state. A save made while a lord follows an army loads
@@ -311,6 +358,8 @@ server, so only the server's settings matter. Clients' local settings do not aff
 
 ## Co-op risks and limits
 
+* **Rules of 1.13.0.** They act on the server only, and never on players' parties, armies or fiefs. Players' forces do count as
+  enemies and as friends. Coop passes on what the lords then do, and the men who change place.
 * **Coop players' parties.** On the server they look like AI lords. Coop skips their AI think, so we never judge them.
   We only let NPCs follow or regroup with parties whose own AI think we saw in the last 24 hours. A player's party or
   player-led army is therefore never a follow target.
@@ -378,13 +427,18 @@ regroup options. On a Coop client the counters stay 0. That is expected: the ser
 | 23 | (1.7.6) Raid a village and wait for its owner; when the raid is over, walk at him. | He comes near, waits, and runs once you come at him. |
 | 24 | (1.7.6) Chase a lord with a faster, equally strong party; then one against a coast or a mountain. | You can still catch him. |
 
+| 25 | (1.13.0) Besiege an enemy castle and watch its realm's lords. | They gather in a town or castle some hours away instead of beside you, and come together or not at all. |
+| 26 | (1.13.0) Walk a stronger party at a lord who raids a village, then at an army that besieges. | Both leave before you are there. |
+| 27 | (1.13.0) Catch one lord with a friend of his near. | The friend joins if the two are about your match, otherwise he goes. |
+| 28 | (1.13.0) After some weeks of war, compare garrisons deep in a realm with those at its front (encyclopedia). | About 125 men in towns and 75 in castles far behind, more at the front; one large army per realm. |
+
 ## Decisions
 
 * **Use an appended `CampaignEventReceiver`, not a behaviour listener.** Behaviour listeners run newest-first, so ours
   would score before vanilla. A receiver runs after all of them, so we see every option.
 * **Only reweight scores or add options.** Vanilla's own selection, army logic and `SetPartyAiAction` stay in charge,
-  and Coop already replicates their effects. These rules have no Harmony patches (the area's only ones are the looter
-  spawn postfix and, since 1.7.6, the four for the flight).
+  and Coop already replicates their effects. Rules 1 to 4 have no Harmony patches; the looters, the flight and
+  the rules of 1.13.0 have some.
 * **Define "safe" as no enemy forces near, not just distance from the border.** A front line needs lone lords at the
   border. Holding back every border trip stopped lines forming in design checks. Danger is enemy troops.
 * **Compare force ratios, own plus friendly against enemy.** A careful commander fights only where he is not

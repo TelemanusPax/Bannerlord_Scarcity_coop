@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.13.0, 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.13.0](#new-in-1130), [New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,27 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.13.0
+
+AI lords look after themselves, fight with larger armies and train their men; defenders guard gates and ladders; horse archers
+keep their distance; no skill rises above 350.
+
+- [ ] **S1** Both run the setup of 1.13.0 before you play again. **Expect:** the same "mod build" on both PCs, and your campaign
+  goes on as it was.
+- [ ] **S1** Open the skill tree. **Expect:** it ends at 350. A skill that was higher keeps its level and can't be raised.
+- [ ] **S1** Besiege an enemy castle or town. **Expect:** the lords who come to help gather some hours away and arrive together,
+  or stay away. They don't wait one by one within your reach.
+- [ ] **S1** Walk at a lord who raids a village, and at a weaker army that besieges. **Expect:** both leave before you are there.
+- [ ] **S1** In an assault, one of you gets in and opens the main gate from inside. **Expect:** men stand at the gate and come at you,
+  and shut it again within seconds while some of them live. The one who joined (B) tries it too: Coop may take about two
+  seconds longer to let the defenders have the gate.
+- [ ] **S1** In an assault, watch the ladders. **Expect:** a defender has the fork in hand before the ladder stands, and pushes it off
+  even with a man well up on it.
+- [ ] **S1** Fight an army with horse archers (Khuzaits). **Expect:** they circle out of reach, leave when your cavalry comes, and
+  charge once their arrows are gone.
+- [ ] **S1** Look at the realms at war after a week or two. **Expect:** each has one large army, seldom two or three. Towns far behind
+  the front hold about 125 men, castles about 75, more at the front.
 
 ## New in 1.12.2
 

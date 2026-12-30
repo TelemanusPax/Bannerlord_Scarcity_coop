@@ -1,6 +1,7 @@
 using System;
 using System.Linq.Expressions;
 using System.Reflection;
+using ScarcityAndSteel.Core.Settings;
 using ScarcityAndSteel.Infrastructure;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
@@ -77,6 +78,10 @@ namespace ScarcityAndSteel.Features.Skills
                 return false;
             }
         }
+
+        /// <summary>A lord outside the players' clans who learns by the players' rules (skills.lords.enabled, DECISIONS SK49).</summary>
+        public static bool IsLearningLord(Hero hero)
+            => hero != null && hero.IsLord && Settings.On(K.SkillsLords) && !IsPlayerLike(hero);
 
         /// <summary>A party a human player leads: single-player the main party; co-op a party in Coop's player registry.</summary>
         public static bool IsPlayerParty(MobileParty party)

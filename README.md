@@ -168,7 +168,7 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.12.2 |
+| Scarcity & Steel | v1.13.0 |
 
 ### Setting it up
 
@@ -318,7 +318,20 @@ keys are shown in `code`; the full list is under [Settings](#settings). What has
 - **A front line** (`ai.frontline.*`): lords ride to defend their raided villages and patrol near the border.
 - **Small parties** (under 50 healthy troops, `ai.small_party.threshold`) stay out of enemy land unless a friendly
   army or a bigger party is near, and trail a nearby friendly army without joining it.
-- Gathering armies, peacetime and players' parties are left to the game.
+- Peacetime and players' parties are left to the game.
+- **Lords look after themselves** (`ai.caution.*`, 1.13.0), against players and other realms alike. They keep out of reach of
+  enemies who would beat them, counted in hours of the enemy's travel, so a fast party is feared from further off. Raiders and
+  besiegers leave before a stronger force arrives. Lords who come to relieve a place gather in a castle or town that the
+  enemy needs four hours to reach, and set out together once they are strong enough, instead of one by one beside him.
+- **They help a friend who has been caught** (`ai.help.*`, 1.13.0) when that makes the battle nearly even or better. A realm
+  with two parties accepts longer odds than one with fifty, which would rather come back with the others.
+- **Garrisons go to the front** (`ai.muster.*`, 1.13.0): at war, AI lords fetch men from towns and castles far behind the
+  front, where 125 and 75 men stay, and leave some in weak places near it. Whole armies do so too. Players' fiefs are never
+  touched.
+- **Few large armies** (`ai.armies.*`, 1.13.0): an AI realm at war puts most of its lords into one army, and raises another
+  only for a further serious enemy on its border.
+- **AI lords train their troops** (`ai.troop_xp.*`, 1.13.0): their own party's soldiers earn XP every day, more under a lord
+  with high Leadership and Tactics and of a high clan tier, much less at higher tiers. Three difficulties.
 - **Looters keep away from settlements** (`ai.looters.*`, 1.5.0), in peace and war: looters never come within 20 map
   units of a town's gate (about 5 hours of their travel) and, unless they number 50 healthy troops or more, within 10
   of a village. They patrol open country instead, don't chase anyone into those areas and spawn outside them.
@@ -375,6 +388,9 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
   charge on F1 F3. Soldiers the game left unalerted or AI-paused after deployment are woken the way the game wakes
   everyone when a battle starts: every second, and at once when you order a charge. Troops that already fight are
   left alone.
+- **Horse archers keep their distance** (`tactics.horse_archers.*`, 1.13.0): in field battles AI horse archers with arrows
+  left ride round the enemy's foot at about 55 m, at full speed instead of the game's trot, keep clear of his other formations
+  and ride off, behind their own infantry if it is free, before cavalry reaches them. They charge only once their arrows are gone.
 - **Spears first** (`tactics.spears.*`, 1.6.0): AI soldiers carrying a spear, pike, glaive or lance and a sword, axe,
   mace or dagger fight with the polearm. They may switch to the sidearm while more enemies on foot are within 2 m
   than mounted enemies within 50 m (and for 3 s after), then take the polearm back up. Bows, crossbows and throwing
@@ -414,10 +430,13 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
 For every hero of a player's clan (player, companions, family):
 
 - **No attribute or focus points:** every hero learns at one flat rate, all the way to the cap
-  (`skills.flat_learning.enabled`, `skills.learning_rate`). Skill XP ×4 (`skills.xp_mult`), and skills can rise past
-  1023, up to 2332 (`skills.max_level`).
+  (`skills.flat_learning.enabled`, `skills.learning_rate`). Skill XP ×4 (`skills.xp_mult`), less 10% for everybody in
+  your clan since 1.13.0 (`skills.clan_xp_percent`), up to level 350 (`skills.level_cap`; 2,332 before 1.13.0). Levels above
+  350 from an older save stay, but rise no further.
+- **AI lords learn the same way** (`skills.lords.*`, 1.13.0), at three quarters of a player's rate and up to 350 as well. They
+  choose their own perks, one of each pair.
 - **Companions and family learn faster** (`skills.companion_xp.*`, 1.5.0): their skill XP is multiplied by 5 on top of
-  the ×4, less 15% for the perks they get free (next point), so they learn 17 times as fast as in the game. Your own character keeps ×4 (in co-op, each player's own
+  the ×4, less 15% for the perks they get free (next point) and the clan's 10%, so they learn about 15 times as fast as in the game. Your own character keeps ×4 (in co-op, each player's own
   character).
 - **Companions and family take their perks by themselves** (`skills.auto_perks.*`, 1.12.0): both perks of every tier a
   skill reaches, at once and free. You only decide which skills their XP goes into: raise a companion's Polearm to 250,
@@ -569,6 +588,10 @@ For every hero of a player's clan (player, companions, family):
   the defenders.
 - **Patient AI** (`siege.ai.*`): AI besiegers assault only with twice the defenders' strength and a ram or siege tower
   built (or a breach). Otherwise they keep the siege up and let the town starve.
+- **Defenders guard the main gate** (`siege.gate_guards.*`, 1.13.0): men of AI commanders stand at the inner gate from the
+  start, meet anyone who gets near it from inside, and shut it again at once when an attacker opens it.
+- **Ladders are pushed off sooner** (`siege.ladder_watch.*`, 1.13.0): the nearest defender takes the fork while the ladder is
+  still going up, pushes as soon as it touches the wall, also with a man far up on it, and fetches the next fork at once.
 - **More ammunition for defenders** (`siege.ammo.*`, 1.7.0): in an assault the defenders have x4 their ammunition at
   wall level 1, x6 at level 2 and x8 at level 3: the stone piles and fire pots on the walls, the defenders' mangonels
   and ballistas, and every defender's arrows, bolts and throwing weapons (a quiver fills up again when it is down to a
@@ -1001,6 +1024,34 @@ Every setting, with its console key, default and range (generated from the mod's
 | Overextension depth (days) | `ai.goals.overextension_days` | 1 | 0.1 to 10 | Enemy settlements further than this many days of travel from any of the realm's own settlements count as deep. |
 | Deep target penalty | `ai.goals.overextension_mult` | 0.6 | 0 to 1 | Score multiplier for besieging or raiding a deep enemy target the realm does not claim. Lower = less overextension; 1 = off. |
 | Lords keep running from players | `ai.fleeing.enabled` | on | on / off | A lord who runs from a player's army keeps running while it comes after him: he looks a few hours ahead on the map's roads and takes the way that leaves the army furthest behind, or the one to a castle or town he reaches first. In the base game he stopped or turned back again and again: he forgot the army as soon as he was a little ahead, walked towards it on his own errand even while he ran for a castle, or waited two hours where his way was blocked. Caravans and villagers do the same. Bandits still think less often and stay easy to catch, and how lords run from each other is unchanged. |
+| Lords look after themselves | `ai.caution.enabled` | on | on / off | In wartime AI lords keep out of the reach of enemies who would beat them. Raiders and besiegers leave before a stronger force arrives, lords coming to relieve a place gather in one of their castles or towns out of the enemy's reach and set out together once they are strong enough, and a lord runs from a faster and stronger enemy early enough to get away. Friends nearby count. In a friendly town or castle they feel safe. |
+| Warning time (hours) | `ai.caution.warning_hours` | 5 | 1 to 24 | Raiders, besiegers and lords in the field react when a stronger enemy who comes at them is this many hours of his own travel away. One who only passes counts within 40% of it. |
+| Danger ratio | `ai.caution.danger_ratio` | 1.15 | 0.5 to 4 | An enemy counts as stronger when the enemies near have more than this multiple of the strength of the lord and his friends near. Lower = more careful. |
+| Rally distance (hours) | `ai.caution.rally_hours` | 4 | 0.5 to 24 | Lords gather against a besieger or raider in the nearest town or castle of theirs that he needs at least this many hours to reach. |
+| Relief ratio | `ai.caution.relief_ratio` | 1.1 | 0.5 to 4 | Gathered lords set out once they have at least this multiple of the enemy's strength. |
+| Lords help friends who are caught | `ai.help.enabled` | on | on / off | AI lords near a battle of a friend join it when that makes it nearly even or better. The fewer parties their realm has, the longer the odds they accept; with many parties they leave him and come back with the others. They don't throw themselves away for a friend with a handful of men left. |
+| Odds accepted by a small realm | `ai.help.ratio_few` | 0.6 | 0.1 to 2 | With one or two lord parties in the realm, a lord joins when his side then has at least this share of the enemy's strength. |
+| Odds accepted by a large realm | `ai.help.ratio_many` | 1 | 0.1 to 2 | The same for a realm with many lord parties (next setting); in between, the odds shift evenly. |
+| Many lord parties | `ai.help.many_parties` | 30 | 3 to 200 | A realm with at least this many lord parties counts as large. |
+| Garrisons go to the front | `ai.muster.enabled` | on | on / off | At war, AI lords fetch the men they have room for from their realm's towns and castles that lie far behind the front with no enemy near, and leave some in weak places near it. Players' own towns and castles are never touched. |
+| Men kept in a safe town | `ai.muster.keep_town` | 125 | 0 to 2000 | Garrison that stays in a town far from every enemy. |
+| Men kept in a safe castle | `ai.muster.keep_castle` | 75 | 0 to 2000 | Garrison that stays in a castle far from every enemy. |
+| Safe distance from the front (days) | `ai.muster.deep_days` | 1 | 0.1 to 10 | A town or castle is safe when the nearest enemy settlement is more than this many days of travel away and no serious enemy force is within a day. |
+| Longest way to fetch men (days) | `ai.muster.max_days` | 3 | 0.1 to 20 | Furthest town or castle (in days of travel) a lord goes to for men. |
+| How full parties get (%) | `ai.muster.fill_percent` | 70 | 10 to 100 | Lords fill up to this percentage of their party's limit from garrisons, as far as they can feed and pay the men. |
+| Priority of fetching men | `ai.muster.priority` | 1.3 | 0 to 5 | How much a lord wants to fetch men compared with his best action in the field; more when they add much to his party. 0 = he only takes them where he happens to stop. |
+| Few large armies | `ai.armies.enabled` | on | on / off | At war, AI realms put most of their lords into one army instead of several small ones. They raise another only for a further serious enemy on their border, and lords on their own join the army there is. |
+| Most armies of a realm | `ai.armies.most` | 3 | 1 to 10 | However many fronts a realm has, its lords raise no more armies than this. |
+| Serious second enemy | `ai.armies.second_front_share` | 0.5 | 0.05 to 1 | A further enemy realm on the border makes a front of its own when it has at least this share of the strongest enemy's strength. |
+| Lords in armies (%) | `ai.armies.lords_percent` | 80 | 10 to 100 | At most this percentage of a realm's lord parties is in armies at once; the others guard the realm. |
+| Range of an army's call (days) | `ai.armies.join_days` | 2.5 | 0.1 to 20 | Lords within this many days of travel join their realm's army. |
+| AI lords train their troops | `ai.troop_xp.enabled` | on | on / off | Every day the ordinary soldiers in an AI lord's own party earn XP on top of the game's: more under a lord with high Leadership and Tactics and of a high clan tier, less for soldiers of higher tiers. Not garrisons, and nobody of a player's clan. |
+| Daily XP per soldier | `ai.troop_xp.base` | 20 | 0 to 500 | XP a day for a soldier of tier 1 under a lord without Leadership, Tactics or clan tier, on normal difficulty. A lord with 100 in both and clan tier 3 gives 2.2 times as much. (A recruit needs 300 XP for tier 2; the game itself gives 10 to 20 a day.) |
+| Share left per tier | `ai.troop_xp.kept_per_tier` | 0.6 | 0 to 1 | Every further tier earns this share of what the tier below earns: at 0.6 tier 3 earns 36% and tier 5 13%, so armies don't end up all elite. 1 = the same for all. |
+| Difficulty of AI training | `ai.troop_xp.difficulty` | Like the campaign | Like the campaign \| Easy \| Normal \| Hard | Which of the three multipliers below applies. Like the campaign: the campaign's combat AI difficulty (very easy = easy, easy = normal, realistic = hard). |
+| AI training on easy | `ai.troop_xp.easy_mult` | 0.5 | 0 to 10 | Multiplier on the daily XP on easy difficulty. |
+| AI training on normal | `ai.troop_xp.normal_mult` | 1 | 0 to 10 | Multiplier on the daily XP on normal difficulty. |
+| AI training on hard | `ai.troop_xp.hard_mult` | 1.5 | 0 to 10 | Multiplier on the daily XP on hard difficulty. |
 | Looters keep away from settlements | `ai.looters.enabled` | on | on / off | Looters stay out of the area around every town, and around every village unless their party is large (below). They patrol open country instead, do not chase anyone into those areas and spawn outside them. Castles, hideouts and other bandits are not affected. |
 | Looter distance from towns | `ai.looters.town_radius` | 20 | 5 to 60 | Map distance looters keep from a town's gate, whatever their size. About 20 is 5 hours of looter travel (towns are about 50 apart). |
 | Looter distance from villages | `ai.looters.village_radius` | 10 | 0 to 40 | Map distance small looter parties keep from a village. About 10 is 2.5 hours of looter travel (villages are about 20 apart). 0 = villages are open to all looters. |
@@ -1087,6 +1138,9 @@ Every setting, with its console key, default and range (generated from the mod's
 | Spears first: cavalry range (m) | `tactics.spears.cavalry_range` | 50 | 0 to 200 | Mounted enemies count against the sidearm when they are closer than this. |
 | Spears first: weapon weight | `tactics.spears.weight` | 4 | 1 to 10 | While the sidearm is not allowed, the game's weight for the sidearm is divided by this and its weight for the polearm multiplied by it (the polearm's weight is left alone for soldiers who also carry a bow, crossbow or throwing weapons, so they still choose when to shoot). 1 leaves the game's weights. |
 | Spears first: sidearm stays allowed for (seconds) | `tactics.spears.hold_seconds` | 3 | 0 to 20 | Once the rule allows the sidearm, it stays allowed this long after the rule last allowed it, so soldiers don't switch back and forth while an enemy steps in and out of range. |
+| Horse archers keep their distance | `tactics.horse_archers.enabled` | on | on / off | In field battles AI horse archers with arrows left ride round the enemy's foot at shooting distance, keep clear of his other formations, and ride off at full speed before enemy cavalry reaches them. They no longer charge while they can shoot. |
+| Horse archers: distance (m) | `tactics.horse_archers.distance` | 55 | 20 to 200 | Distance they keep from the edge of the formation they shoot at (less if their bows don't reach that far). |
+| Horse archers: flee cavalry within (m) | `tactics.horse_archers.cavalry_distance` | 45 | 0 to 300 | They fall back when enemy cavalry is, or in three seconds will be, this near, and return once it is a quarter further off. |
 | Veteran infantry keep together | `tactics.cohesion.enabled` | on | on / off | Veteran foot soldiers (the tier below or higher) in infantry formations avoid running ahead of their own formation: one who has fewer than the allies below of its formation within the radius and is ahead of the others of its formation around it (within four times the radius), in the direction it runs, slows down until they catch up. While with its allies, level with or behind them, or fighting an enemy within reach, it runs at full speed, so veterans still charge as fast as they can. A lone veteran among recruits stays with them instead of being picked off. Field battles (sieges only with the option below), for the AI soldiers each machine runs. |
 | Veterans: from tier | `tactics.cohesion.min_tier` | 4 | 1 to 7 | Troops of this tier or higher count as veterans (heroes count as tier 7). |
 | Veterans: ally radius (m) | `tactics.cohesion.radius` | 5 | 2 to 15 | Allies of the same formation closer than this count as with the veteran. |
@@ -1112,6 +1166,12 @@ Every setting, with its console key, default and range (generated from the mod's
 | Defender ammunition, walls level 3 (x) | `siege.ammo.level3_mult` | 8 | 1 to 20 | Ammunition of the defenders of a settlement whose walls are at level 3 (fully upgraded), as a multiple of normal. |
 | Hand-thrown stones hurt one or two men | `siege.hand_stones.enabled` | on | on / off | A stone a soldier throws by hand from the walls hurts at most the number of men below: the one it hits and the others closest to where it lands, instead of everyone within about a metre. Stones from catapults and fire pots, thrown or launched, are unchanged. |
 | Hand-thrown stones: most men hurt | `siege.hand_stones.max_hurt` | 2 | 1 to 10 | How many men one stone thrown by hand may hurt, the one it hits directly included. |
+| Defenders guard the main gate | `siege.gate_guards.enabled` | on | on / off | In a siege assault, men of AI commanders stand at the inner gate from the start. Enemies who get near it from inside are met by them and by more men who come running, and a gate the attackers open is shut again at once. |
+| Gate guards | `siege.gate_guards.count` | 8 | 0 to 60 | Men posted at the gate (at most one in ten defenders); up to twice as many when enemies are near it inside the walls or it stands open. 0 = none are posted, but an opened gate is still shut. |
+| Defenders are quick to push ladders off | `siege.ladder_watch.enabled` | on | on / off | While a ladder is still being raised, the nearest man of an AI commander takes the fork and stands ready, so the ladder is pushed off as soon as it touches the wall. |
+| New fork after (seconds) | `siege.ladder_watch.fork_seconds` | 3 | 0 to 60 | A new fork lies ready at a ladder this long after one was taken (10 in the game). |
+| Speed of pushing a ladder off (x) | `siege.ladder_watch.push_speed` | 1.6 | 1 to 4 | How fast an AI defender pushes a ladder off, as a multiple of normal. |
+| Push ladders with men higher up (x) | `siege.ladder_watch.push_height` | 1.6 | 1 to 1.8 | In the game a ladder can't be pushed off once a man is past 55% of its height, or several men together are high enough. This multiplies both limits: 1.6 means a man up to 88%. |
 | Mercenary players keep what they take | `siege.mercenary_capture.enabled` | on | on / off | A castle or town that you take while serving a kingdom as a mercenary is yours, not the kingdom's, when nobody but players took part in the siege (in co-op the clan that led it gets it). It stays yours when the contract ends. If a lord of the kingdom helped, the kingdom votes on an owner as usual. |
 
 ### Cavalry and horses
@@ -1225,8 +1285,11 @@ Every setting, with its console key, default and range (generated from the mod's
 | Learning rate ignores attributes and focus | `skills.flat_learning.enabled` | on | on / off | Player, companions and family learn every skill at the rate below, whatever their attributes, focus points or skill level (no learning limit). Off: vanilla learning rates. |
 | Learning rate | `skills.learning_rate` | 5 | 0.5 to 20 | Learning rate of the player, companions and family when the setting above is on (vanilla gives 5.25 for a skill with attribute 3 and two focus points). |
 | No learning-rate decay | `skills.no_learning_decay` | on | on / off | With vanilla learning rates (setting above off): the rate no longer falls as skills level up past the learning limit (player, companions and family). |
-| Raise the skill level cap | `skills.max_level.enabled` | on | on / off | Skills can rise up to the maximum below; the XP curve continues the vanilla curve smoothly past level 1024. |
-| Maximum skill level | `skills.max_level` | 2332 | 300 to 2334 | Highest level any skill can reach (2334 is the most the game's XP numbers can hold). |
+| Your clan's share of the configured skill XP (%) | `skills.clan_xp_percent` | 90 | 10 to 100 | Your character, companions and family earn this percentage of the skill XP the settings above come to, also from victories, tournaments and quests. 100: the full amount. |
+| AI lords learn like you | `skills.lords.enabled` | on | on / off | Lords of every other clan learn at the flat learning rate and with your XP multiplier (their share of it below), without a learning limit, so they can reach the same skill cap as you. They take their perks by themselves, one of each pair. Off: vanilla learning for them. |
+| AI lords' share of your skill XP (%) | `skills.lords.xp_percent` | 75 | 0 to 200 | Skill XP of AI lords as a percentage of your character's configured XP multiplier: at 75 and a multiplier of 4 they earn 3 times vanilla's. |
+| Skill level cap | `skills.max_level.enabled` | on | on / off | Skills of every hero stop rising at the cap below. Off: vanilla's 1023. A skill that is already higher keeps its level. |
+| Highest skill level | `skills.level_cap` | 350 | 300 to 2334 | The level at which every skill of every hero (you, companions, family and AI lords) stops rising. Up to 2334, the most the game's XP numbers can hold. |
 | Cleave (your character only) | `skills.cleave.enabled` | on | on / off | Your own character's swings cut through the first man and on into the next: a two-handed polearm with Polearm above the skill below, or a two-handed sword, axe or mace with Two Handed above its skill below. Not companions or troops; in co-op each player's own character. A shield block or a hit that does no damage still stops the swing. |
 | Cleave: Polearm skill | `skills.cleave.polearm_skill` | 250 | 0 to 2334 | Your Polearm skill must be above this to cleave with a swung two-handed polearm. |
 | Cleave: Two Handed skill | `skills.cleave.two_handed_skill` | 250 | 0 to 2334 | Your Two Handed skill must be above this to cleave with a two-handed sword, axe or mace. |

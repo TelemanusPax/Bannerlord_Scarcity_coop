@@ -9,7 +9,7 @@ namespace ScarcityAndSteel.Features.Skills
     /// <summary>
     /// Spec 7: skills for the player, companions and family. XP x4 (SnsGenericXpModel), one XP pool spendable on any
     /// skill (SnsCharacterDevelopmentModel stops their automatic level-ups, SkillPoolService/SkillPoolBehavior spend
-    /// it), a flat learning rate without attributes, focus or learning limit and a level cap of 2,332
+    /// it), a flat learning rate without attributes, focus or learning limit and a level cap of 350
     /// (SnsCharacterDevelopmentModel), pool XP for victories, tournaments and quests (SkillAwardBehavior), and the
     /// skill tree window where levels are bought and perks picked (SkillTreeVM, SkillTreeScreen; it replaces the
     /// game's character screen on the map, SkillTreePatches). Perk effects and skill effects are vanilla. Models and
@@ -43,6 +43,8 @@ namespace ScarcityAndSteel.Features.Skills
                    (Settings.On(K.SkillsAutoPerks)
                        ? ", companions and family take perks by themselves for " + Settings.Int(K.SkillsAutoPerksXpPercent).ToString(CultureInfo.InvariantCulture) + "% of the XP"
                        : string.Empty) +
+                   ", clan earns " + Settings.Int(K.SkillsClanXpPercent).ToString(CultureInfo.InvariantCulture) + "%" +
+                   ", AI lords " + (Settings.On(K.SkillsLords) ? Settings.Int(K.SkillsLordsXpPercent).ToString(CultureInfo.InvariantCulture) + "% of your multiplier" : "as in vanilla") +
                    ", learning " + (Settings.On(K.SkillsFlatLearning)
                        ? "flat " + Settings.Double(K.SkillsLearningRate).ToString("0.##", CultureInfo.InvariantCulture)
                        : "vanilla, decay " + (Settings.On(K.SkillsNoLearningDecay) ? "off" : "on")) +

@@ -2,6 +2,24 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.13.0: AI lords and defenders, horse archers, skill cap 350 (2026-12-29, mod build 206af2a3)
+
+The user's list of seven: the gate and ladder exploit in sieges, relief parties picked off one by one, daily troop XP for AI lords,
+horse archers, besiegers who ignore a relief army, skill balance (cap 350, slower XP), and garrisons that stay at home.
+
+- **Built:** SK47-SK49 (skills), CA20 (troop XP), CA21-CA24 (self-preservation, helping allies), CA25 and CA26 (garrisons to the
+  front, few large armies), SG11-SG13 (gate, ladders), AT38 (horse archers), AT39 (when patches on formations' behaviours are applied).
+- **Found by the tests, not by reading:** patching a formation behaviour at module load broke the game's movement orders (AT39); men
+  who took a gate's handle or a fork while still in the ranks crashed the third siege (SG13); on the user's save, lords who had fetched
+  men rode back to fill the emptied garrisons and never raised an army (CA25); horse archers were held to a trot (AT38).
+- **Tests:** numbers in COMPATIBILITY, "Testing status". New tools: `-BattleSides` also measures and traces horse archers, `-Sieges` counts
+  ladders; the `campaign_ai` line at the end of a session lists every realm's armies.
+- **Known limits:** horse archers are caught less but die as often: a formation that fights until its arrows are gone still charges. A
+  garrison's men only move as far as lords have room, food and pay for them, so a rich realm keeps many at home for weeks. The gate
+  can flap while attackers and defenders fight over the handle.
+- **Not tested:** two people together (PLAYTEST "New in 1.13.0"). **Seen on the way:** a co-op run that stood still for 13 minutes was the
+  PC asleep, not the game.
+
 ## Version 1.12.2: characters stand again in the inventory and party screens (2026-12-29, mod build b9e05ab3)
 
 The user, with a screenshot of the inventory: "All Players and NPCs have this visual bug, please fix. Minimal Testing and compatitable

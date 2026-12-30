@@ -8,12 +8,13 @@ Imp #5 replaced the Skill pool window with the skill tree and dropped attribute 
 ### Skills (spec 7, Imp #5) — area "Skills"
 
 "Player, companions and family" = every hero of a player clan (single-player: `Clan.PlayerClan`; co-op: clans whose
-leader Coop's PlayerManager lists as a player). Everyone else is vanilla.
+leader Coop's PlayerManager lists as a player). Since 1.13.0 AI lords learn at the same flat rate, at 75% of a player's XP,
+and have the same cap (DECISIONS SK47-SK49); the game picks their perks, one of each pair. Everyone else is vanilla.
 
 How they develop: everything they do earns skill XP as in the game (x4, and since 1.5.0 x20 for companions and
 family, x17 since 1.12.0, when they began to take their perks by themselves; at one flat learning rate, no learning limit), and winning battles, tournaments and quests adds more. All of
 it banks in one skill XP pool per hero, which buys levels in **any** skill at the vanilla cost of each level. Levels
-unlock the perk tiers. Companions and family take both perks of every tier by themselves (1.12.0); a player's own
+unlock the perk tiers. Since 1.13.0 the whole clan earns 90% of these amounts. Companions and family take both perks of every tier by themselves (1.12.0); a player's own
 character takes them in the skill tree. Attribute and focus points do nothing for them (in
 v1.5.7 the game reads them only for the learning rate and limit), and nothing asks for them any more.
 
@@ -43,7 +44,10 @@ v1.5.7 the game reads them only for the learning rate and limit), and nothing as
 | `skills.learning_rate` | 5 (0.5–20) | That rate (vanilla gives 5.25 for a skill with attribute 3 and two focus points). |
 | `skills.no_learning_decay` | true | With flat learning off: the learning rate no longer falls past the learning limit (the over-limit penalty is ignored). |
 | `skills.max_level.enabled` | true | Skills can rise past vanilla's 1023 ... |
-| `skills.max_level` | 2332 (300–2334) | ... up to this level, for every hero. The XP curve continues the vanilla curve smoothly past level 1024. |
+| `skills.level_cap` | 350 | (1.13.0, DECISIONS SK47; replaces `skills.max_level`, 2332) ... up to this level, for every hero. A hero who is above it keeps the level and learns no more in that skill. Past level 1024 the XP curve continues the vanilla curve. |
+| `skills.clan_xp_percent` | 90 | (1.13.0, SK48) The players' whole clans earn this share of the configured skill XP, awards included. |
+| `skills.lords.enabled` | true | (1.13.0, SK49) AI lords learn at the flat rate and up to the level cap. |
+| `skills.lords.xp_percent` | 75 | (1.13.0, SK49) Their share of a player's configured skill XP. |
 
 Skills, perks and skill effects are vanilla; what changes is how levels are earned and where perks are taken.
 
@@ -329,7 +333,7 @@ did not show.
 4. Skill tree look: on the map press C (or the character button on the map bar). Expect the skill tree, not the
    game's character screen: "You" in the hero selector, the "Skill XP to spend" box, the 18 skills on the left under
    Vigor / Control / Endurance / Cunning / Social / Intelligence (icon, level, bar, "next 25"). Right: the selected
-   skill's trunk from 0 up to 2,332 with a node at each perk tier's level (25, 50, ...), two perk cards per node with
+   skill's trunk from 0 up to 350 with a node at each perk tier's level (25, 50, ...), two perk cards per node with
    the game's perk icons and, on each card, the perk's effect texts (primary and secondary on their own lines, e.g.
    "(Captain) ..."), readable without hovering and not cut off; hovering a card still shows the game's tooltip with
    the same texts. The tree opens at the bottom (level 0) and scrolls with the mouse wheel over the cards or the
@@ -364,8 +368,8 @@ did not show.
 12. `skills.flat_learning.enabled` off: vanilla learning rates and limits return; with `skills.no_learning_decay` on,
     a hero above its learning limit keeps its rate (compare toggle off).
 13. Cheat console `campaign.add_skill_xp_to_hero <YourName> | Riding | 100000000` (repeat; or `skills.xp_mult` 50): the
-    XP lands in the pool (no level-up). "Up to N" on any skill: levels pass 1023 and stop at 2332 (the marker reads
-    "2,332 (level cap)", the buttons disappear). `campaign.set_skill_player` stays capped at 300 by the game.
+    XP lands in the pool (no level-up). "Up to N" on any skill: levels stop at 350 (the marker reads
+    "350 (level cap)", the buttons disappear). `campaign.set_skill_player` stays capped at 300 by the game.
 14. Party screen with tier-4 and tier-5 archers: Ctrl+F11, put tier 5 in group 2 and tier 4 in group 3 (or tiers 1-5 in
     groups 1-5). Start a field battle as commander: in deployment and after it, the order bar shows the troops in those
     groups; groups that were empty start next to the group the troops came from. Reinforcements join their preset group.
@@ -417,7 +421,7 @@ did not show.
   family generate; they already shared the player's x4, so "5x" is read as five times what they get now (1.25 would
   give five times vanilla in all).
 * "+N levels" grants (character creation, education, cheats) are neither boosted nor paid from the pool; they add the level's cost on top.
-* Level cap 2332 by continuing the vanilla XP formula past 1024 (scaled to meet vanilla at 1024); 2334 is the most an Int32 XP value can hold.
+* Level cap 350 since 1.13.0 (SK47). Before it was 2332, by continuing the vanilla XP formula past 1024 (scaled to meet vanilla at 1024); 2334 is the most an Int32 XP value can hold.
 * Flat learning rate (default 5, about vanilla's rate at attribute 3 and two focus points) and the learning limit set
   to the level cap, in the development-model decorator for player clans only: XP from doing things is what counts, as
   asked ("no attribute points"); the model stays a deterministic function on every machine.
