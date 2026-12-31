@@ -331,6 +331,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _logic = new AutotestBattleLogic();
             mission.AddMissionBehavior(_logic);
             if (AutotestSides.Enabled) mission.AddMissionBehavior(new AutotestHorseArchers());
+            if (AutotestSides.Enabled || _coop) mission.AddMissionBehavior(new AutotestArchers());
             if (IsSiege) mission.AddMissionBehavior(new AutotestLadders());
             if (!AutotestNewborns.Requested || _coop) return;
             mission.AddMissionBehavior(new AutotestNewborns());
@@ -1241,6 +1242,8 @@ namespace ScarcityAndSteel.Features.DevAutotest
             Enter(Step.Between);
         }
 
+        private int _captives;
+
         private void TickBetween()
         {
             if (StepSeconds < BetweenSeconds) return;
@@ -1248,6 +1251,15 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var talk = Campaign.Current?.ConversationManager;
             if (talk != null && talk.IsConversationInProgress)
             {
+                // One lord is told that they are a prisoner, the next gets no answer.
+                var capture = talk.CurOptions?.FindIndex(o => o.Id == "talk_lord_defeat_to_lord_capture") ?? -1;
+                if (capture >= 0 && _captives++ % 2 == 0)
+                {
+                    Log.Info(Tag + "a captured lord is told so.");
+                    talk.DoOption(capture);
+                    return;
+                }
+
                 talk.EndConversation();
                 return;
             }

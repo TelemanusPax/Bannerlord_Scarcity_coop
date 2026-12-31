@@ -8,6 +8,9 @@ namespace ScarcityAndSteel.Core.Settings
         public const string CaptivityEscape = "captivity.escape.enabled";
         public const string CaptivityEscapePartyMult = "captivity.escape.party_mult";
         public const string CaptivityEscapeDungeonMult = "captivity.escape.dungeon_mult";
+        public const string CaptivityCapture = "captivity.capture.enabled";
+        public const string CaptivityCaptureSoldiers = "captivity.capture.soldiers";
+        public const string CaptivityCaptureShare = "captivity.capture.players_share";
 
         public const string EconomyWages = "economy.wages.enabled";
         public const string EconomyWageMult = "economy.wages.mult";
@@ -37,6 +40,13 @@ namespace ScarcityAndSteel.Core.Settings
                 "Multiplier on the time a lord needs to escape while held in a party.");
             Float(a, K.CaptivityEscapeDungeonMult, 10, 1, 100, "Escape time in a dungeon",
                 "Multiplier on the time a lord needs to escape a castle or town dungeon.");
+            Bool(a, K.CaptivityCapture, true, "Capture the whole beaten army",
+                "Whoever wins a battle, player or AI, captures every noble of the beaten army. Without it three of four who weren't " +
+                "wounded slip away and raise a new party days later. Companions of a beaten player keep the game's chances.");
+            Float(a, K.CaptivityCaptureSoldiers, 100, 0, 100, "Unwounded soldiers captured (%)",
+                "How many of the beaten army's unwounded soldiers the winners capture. 100 = all of them, 25 = the game's own share. Wounded ones are always captured.");
+            Bool(a, K.CaptivityCaptureShare, true, "Players share captured nobles evenly",
+                "Co-op: players who win a battle together take the nobles in turn, whoever did more of the fighting. Off = by what each did in the battle. Allied lords get their part by what they did either way.");
         }
 
         static partial void RegisterEconomy()

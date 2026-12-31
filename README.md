@@ -168,7 +168,7 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.15.1 |
+| Scarcity & Steel | v1.16.0 |
 
 ### Setting it up
 
@@ -345,6 +345,10 @@ keys are shown in `code`; the full list is under [Settings](#settings). What has
 - **Captivity:** lords' ransoms ×5 (`captivity.ransom.mult`). Captured lords escape 3 times more slowly when held in a
   party and 10 times more slowly in a dungeon (`captivity.escape.party_mult`, `captivity.escape.dungeon_mult`).
   Players' own characters keep the usual ransom and escape as usual.
+- **The whole beaten army is captured** (1.16.0, `captivity.capture.enabled`): whoever wins, you or an AI lord, takes every noble and every
+  soldier of the losing side who isn't dead or gone from the field. In the plain game three of four unwounded lords slip away and are back with a
+  new party days later. In co-op the two of you take the captured nobles in turn, whoever did more of the fighting
+  (`captivity.capture.players_share`). `captivity.capture.soldiers` sets how many unwounded soldiers are taken (100%; the plain game: 25%).
 
 Together with no free troops, slow refills and expensive upgrades, a defeat is crippling.
 
@@ -677,15 +681,16 @@ troop are for battles only; town, village and arena missions are shared with the
 
 ### 17. The Merchant's Guild (1.11.0)
 
-- **One store for all gear** (`guild.enabled`): every weapon, armour, piece of clothing and shield of every culture, in any
+- **One store for all gear** (`guild.enabled`): every weapon, armour, piece of clothing, shield and banner of every culture, in any
   number, at its standard price. Pick a counter, then *Everything* or one culture's make, and buy on the usual trade screen.
-- **Where:** on the old training field just north of Poros, between the villages Zestea and Tevea. A story campaign's training field offers
-  the Guild in its menu and still trains you. Sandbox and co-op campaigns have no training field, so the Guild stands there
-  by itself, in campaigns you already play too.
+- **Where:** it travels (1.16.0, `guild.travels`). The caravan goes round the mainland and rests three days outside each city: Husn Fulq, Danustica,
+  Vostrum, Poros, Zeonica, Jalmarys, Ortysia, Charas, Sargot, Marunath, Seonon, Epicrotea, Diathma, Saneopa, Phycaon, Onira, and
+  back to Husn Fulq. Nobody attacks it and it never runs out of food. You can shop on the road as well. A line on the map says where it has
+  set up, and every town's menu has *Ask where the Merchant's Guild is*. A round takes about 67 days (`guild.rest_days`, `guild.speed`). In a story
+  campaign the Guild stays at the training field, which still trains you.
 - **Prices** (`guild.price`, `guild.sell_price`): 100% of an item's standard value, whatever the towns ask that day. The
   Guild takes your goods at only 25%, and only against what you buy at the same time, so sell your loot in towns.
-- **Mounts and their harness** are sold too, noble breeds included (`guild.mounts`). Banners, test and unfinished items are
-  not.
+- **Mounts and their harness** are sold too, noble breeds included (`guild.mounts`), and all 45 banners (1.16.0). Test and unfinished items are not.
 - Not in Middle-earth.
 
 ### 18. The Chronicle of Calradia (1.14.0)
@@ -877,6 +882,9 @@ Every setting, with its console key, default and range (generated from the mod's
 | Slower lord escapes | `captivity.escape.enabled` | on | on / off | Captured lords take longer to escape. |
 | Escape time held in a party | `captivity.escape.party_mult` | 3 | 1 to 50 | Multiplier on the time a lord needs to escape while held in a party. |
 | Escape time in a dungeon | `captivity.escape.dungeon_mult` | 10 | 1 to 100 | Multiplier on the time a lord needs to escape a castle or town dungeon. |
+| Capture the whole beaten army | `captivity.capture.enabled` | on | on / off | Whoever wins a battle, player or AI, captures every noble of the beaten army. Without it three of four who weren't wounded slip away and raise a new party days later. Companions of a beaten player keep the game's chances. |
+| Unwounded soldiers captured (%) | `captivity.capture.soldiers` | 100 | 0 to 100 | How many of the beaten army's unwounded soldiers the winners capture. 100 = all of them, 25 = the game's own share. Wounded ones are always captured. |
+| Players share captured nobles evenly | `captivity.capture.players_share` | on | on / off | Co-op: players who win a battle together take the nobles in turn, whoever did more of the fighting. Off = by what each did in the battle. Allied lords get their part by what they did either way. |
 
 ### Party, clan and economy
 
@@ -1027,10 +1035,13 @@ Every setting, with its console key, default and range (generated from the mod's
 
 | Setting | Console key | Default | Range | What it does |
 |---|---|---|---|---|
-| Merchant's Guild | `guild.enabled` | on | on / off | The training field of the campaign's start is a Merchant's Guild: a store with every weapon, armour and piece of clothing of every culture, as many as you like. In sandbox and co-op campaigns, which have no training field, the Guild stands at the same place on the map. Off = the store is closed. Not in Middle-earth. |
+| Merchant's Guild | `guild.enabled` | on | on / off | A store with every weapon, armour, piece of clothing and banner of every culture, as many as you like. In sandbox and co-op campaigns it travels from city to city (below); in story campaigns it is the training field. Off = the store is closed. Not in Middle-earth. |
 | Guild prices (%) | `guild.price` | 100 | 10 to 1000 | What the Guild asks, as a share of an item's standard value. 100 = the standard price, whatever the towns ask today. |
 | Guild buys at (%) | `guild.sell_price` | 25 | 0 to 100 | What the Guild pays for your goods, as a share of their standard value. It takes them only against what you buy at the same time and never hands out coin. |
 | Guild sells mounts and harness | `guild.mounts` | on | on / off | Horses, camels and their armour are in the store, too, noble breeds included. |
+| Guild travels from city to city | `guild.travels` | on | on / off | The Guild is a caravan that goes round the mainland from city to city and rests outside each. Nobody attacks it and it needs no food. Off = it stands north of Poros. Sandbox and co-op campaigns; a story campaign's stays at the training field. |
+| Guild rests at each city (days) | `guild.rest_days` | 3 | 0.5 to 20 | How long the Guild stays outside each of the sixteen cities on its round. Changing this moves it to another point of the round. |
+| Guild's travelling speed | `guild.speed` | 3 | 1 to 20 | In the map's own measure, as shown for your party. Changing this moves the Guild to another point of its round. |
 
 ### Campaign AI
 
@@ -1175,6 +1186,7 @@ Every setting, with its console key, default and range (generated from the mod's
 | Spears first: cavalry range (m) | `tactics.spears.cavalry_range` | 50 | 0 to 200 | Mounted enemies count against the sidearm when they are closer than this. |
 | Spears first: weapon weight | `tactics.spears.weight` | 4 | 1 to 10 | While the sidearm is not allowed, the game's weight for the sidearm is divided by this and its weight for the polearm multiplied by it (the polearm's weight is left alone for soldiers who also carry a bow, crossbow or throwing weapons, so they still choose when to shoot). 1 leaves the game's weights. |
 | Spears first: sidearm stays allowed for (seconds) | `tactics.spears.hold_seconds` | 3 | 0 to 20 | Once the rule allows the sidearm, it stays allowed this long after the rule last allowed it, so soldiers don't switch back and forth while an enemy steps in and out of range. |
+| Archers never stand idle | `tactics.archers.enabled` | on | on / off | Archers and crossbowmen on foot in lines an AI leads don't stand still while an enemy is in reach. The game turns such a line only when it starts or stops moving, and keeps it standing while one in ten shoots; with this on, one who can't shoot from where the line faces turns to their own target, and leaves the line for a clear shot if that doesn't help. Lines you command yourself keep to your orders. Field battles, for the AI soldiers each machine runs. |
 | Veteran infantry keep together | `tactics.cohesion.enabled` | on | on / off | Veteran foot soldiers (the tier below or higher) in infantry formations avoid running ahead of their own formation: one who has fewer than the allies below of its formation within the radius and is ahead of the others of its formation around it (within four times the radius), in the direction it runs, slows down until they catch up. While with its allies, level with or behind them, or fighting an enemy within reach, it runs at full speed, so veterans still charge as fast as they can. A lone veteran among recruits stays with them instead of being picked off. Field battles (sieges only with the option below), for the AI soldiers each machine runs. |
 | Veterans: from tier | `tactics.cohesion.min_tier` | 4 | 1 to 7 | Troops of this tier or higher count as veterans (heroes count as tier 7). |
 | Veterans: ally radius (m) | `tactics.cohesion.radius` | 5 | 2 to 15 | Allies of the same formation closer than this count as with the veteran. |

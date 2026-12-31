@@ -744,6 +744,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _army.AddTo(roster, AutotestArmy.EnemyShare * share);
             _opponents = AutotestArmy.SpawnOpponents(party, roster, out var clan);
             if (_opponents == null) return "problem=no opponents (bandit clan " + clan + ")";
+            AutotestNobles.Join(_opponents, party);
             Log.Info("[autotest] battle " + parts[1] + " for the player: " + party.MemberRoster.TotalManCount + " men against " +
                      _opponents.MemberRoster.TotalManCount + " (" + _opponents.StringId + ").");
             return "enemy=" + _opponents.StringId + ";clan=" + clan + ";men=" + party.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture) +
@@ -809,6 +810,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (_before != null && party.MapEvent == null) line += "; " + _before.Restore(party) + " test men taken away";
             if (party.LeaderHero != null) party.LeaderHero.HitPoints = party.LeaderHero.MaxHitPoints;
             Log.Info(line + ".");
+            AutotestNobles.LogJoined();
             return "done=yes";
         }
 

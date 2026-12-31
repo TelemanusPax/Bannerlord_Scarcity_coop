@@ -2,6 +2,22 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.16.0: captured nobles, idle archers, the Guild on the road (2026-12-30, mod build cd837d5c)
+
+The user: after large battles the host got 3 or more captured nobles and the second player none, and the rest couldn't be found; two of three enemy
+archers stood idle with enemies beside them; and the Merchant's Guild should travel from city to city, with banners in its store.
+
+- **Done:** RE47 (the winners capture the whole beaten army, players take the nobles in turn), AT41 (archers never stand idle), MG7 and MG8 (the
+  Guild's round of sixteen cities, 45 banners).
+- **Causes:** the game captures an unwounded lord with a chance of only 25%; the others lose their party, are nowhere for days and then sit in a town.
+  A skirmishing line of archers turns only when it starts or stops moving, and an archer's AI sometimes loses every target.
+- **Found by the tests, not by reading:** in a co-op load frames pass before the map exists, which would have stopped the Guild's round for good; the
+  campaign's own tick rests while menus are open, so a player's game never said that it had left a battle; tents hidden while the Guild moved
+  didn't come back; the name hung over the city, not the camp.
+- **Tests:** numbers in COMPATIBILITY, "Testing status". New: `-Nobles`, also with `-Join`; `-BattleSides` counts idle archers; `-Additions` photographs the caravan
+  and rides after it.
+- **Not tested:** two people together (PLAYTEST "New in 1.16.0").
+
 ## Version 1.15.1: horse archers as before 1.13.0 (2026-12-30, mod build 2234f49b)
 
 The user, after playing 1.15.0: horse archers "do weird clustered cavalry charges even with arrows, they stay still near the border, not

@@ -34,6 +34,7 @@ namespace ScarcityAndSteel.Core.Settings
         public const string TacticsSpearsCavalryRange = "tactics.spears.cavalry_range";
         public const string TacticsSpearsWeight = "tactics.spears.weight";
         public const string TacticsSpearsHoldSeconds = "tactics.spears.hold_seconds";
+        public const string TacticsArchers = "tactics.archers.enabled";
         public const string TacticsCohesion = "tactics.cohesion.enabled";
         public const string TacticsCohesionMinTier = "tactics.cohesion.min_tier";
         public const string TacticsCohesionRadius = "tactics.cohesion.radius";
@@ -113,6 +114,11 @@ namespace ScarcityAndSteel.Core.Settings
             Float(a, K.TacticsSpearsHoldSeconds, 3, 0, 20, "Spears first: sidearm stays allowed for (seconds)",
                 "Once the rule allows the sidearm, it stays allowed this long after the rule last allowed it, so soldiers " +
                 "don't switch back and forth while an enemy steps in and out of range.");
+            Bool(a, K.TacticsArchers, true, "Archers never stand idle",
+                "Archers and crossbowmen on foot in lines an AI leads don't stand still while an enemy is in reach. The game turns such a " +
+                "line only when it starts or stops moving, and keeps it standing while one in ten shoots; with this on, one who can't " +
+                "shoot from where the line faces turns to their own target, and leaves the line for a clear shot if that doesn't " +
+                "help. Lines you command yourself keep to your orders. Field battles, for the AI soldiers each machine runs.");
             Bool(a, K.TacticsCohesion, true, "Veteran infantry keep together",
                 "Veteran foot soldiers (the tier below or higher) in infantry formations avoid running ahead of their own " +
                 "formation: one who has fewer than the allies below of its formation within the radius and is ahead of the " +

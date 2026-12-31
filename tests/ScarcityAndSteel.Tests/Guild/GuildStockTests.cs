@@ -13,6 +13,8 @@ namespace ScarcityAndSteel.Tests.Guild
         [InlineData("noble_horse_southern", "Horse")]
         [InlineData("camel_saddle", "HorseHarness")]
         [InlineData("default_arrows", "Arrows")]
+        [InlineData("standard_of_fury_t1", "Banner")]
+        [InlineData("tug_of_the_endless_steppe_t3", "Banner")]
         public void GearIsSold(string id, string type) => Assert.True(GuildStock.IsSold(id, "Name", type, 100, false, true));
 
         [Theory]
@@ -24,7 +26,8 @@ namespace ScarcityAndSteel.Tests.Guild
         [InlineData("grapeshot_projectile", "Thrown")]
         [InlineData("mp_sword", "OneHandedWeapon")]
         [InlineData("grain", "Goods")]
-        [InlineData("banner_1", "Banner")]
+        [InlineData("campaign_banner_small", "Banner")]
+        [InlineData("dragon_banner_handle", "Banner")]
         public void PlaceholdersPropsAndGoodsAreNot(string id, string type) => Assert.False(GuildStock.IsSold(id, "Name", type, 100, false, true));
 
         [Fact]
@@ -55,6 +58,7 @@ namespace ScarcityAndSteel.Tests.Guild
             Assert.Equal(GuildCounter.Shields, GuildStock.CounterOf("Shield"));
             Assert.Equal(GuildCounter.Armour, GuildStock.CounterOf("Cape"));
             Assert.Equal(GuildCounter.Mounts, GuildStock.CounterOf("HorseHarness"));
+            Assert.Equal(GuildCounter.Banners, GuildStock.CounterOf("Banner"));
             Assert.Equal(GuildCounter.None, GuildStock.CounterOf("Goods"));
             Assert.Equal(GuildCounter.None, GuildStock.CounterOf(null));
         }

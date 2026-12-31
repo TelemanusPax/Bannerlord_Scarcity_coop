@@ -26,9 +26,9 @@ using TaleWorlds.ObjectSystem;
 namespace ScarcityAndSteel.Features.Guild
 {
     /// <summary>
-    /// The Merchant's Guild (DECISIONS MG1-MG6): a store with all the game's gear at standard prices. Story campaigns keep
+    /// The Merchant's Guild (DECISIONS MG1-MG8): a store with all the game's gear at standard prices. Story campaigns keep
     /// their training field, renamed, with the store in its menu. Sandbox and co-op campaigns have none, so the Guild is a
-    /// settlement of the mod's own at the same place, made on every machine at every start and load.
+    /// settlement of the mod's own, made on every machine at every start and load, that goes from city to city (<see cref="GuildTravel"/>).
     /// </summary>
     public sealed class GuildFeature : Feature
     {
@@ -49,11 +49,24 @@ namespace ScarcityAndSteel.Features.Guild
             starter.AddBehavior(new GuildBehavior());
         }
 
-        public override void OnGameEnd(Game game) => GuildStore.Reset();
+        public override void OnGameEnd(Game game)
+        {
+            GuildStore.Reset();
+            GuildTravel.Reset();
+            GuildCaravanView.Reset();
+        }
+
+        /// <summary>Every frame, also while the campaign stands still: its own tick rests then, and a place just loaded has to be where it belongs.</summary>
+        public override void OnApplicationTick(float dt)
+        {
+            if (GameWorld.MiddleEarth || !GuildTravel.Ready || Campaign.Current?.MapSceneWrapper == null) return;
+            GuildTravel.Tick();
+            if (NetworkRole.HasLocalPlayer) GuildCaravanView.Tick(dt);
+        }
 
         public override string Describe()
             => GameWorld.MiddleEarth ? "not in Middle-earth" : (Settings.On(K.Guild) ? "open" : "closed") + ", " + (GuildPlace.Find()?.StringId ?? "no place") +
-               ", " + GuildStore.Count + " items";
+               ", " + GuildStore.Count + " items, " + GuildTravel.Describe();
     }
 
     /// <summary>Where the Guild stands.</summary>
@@ -66,7 +79,7 @@ namespace ScarcityAndSteel.Features.Guild
         // for "The Retreat", the only kind of place that is neither town, village nor hideout and can be saved.
         private const string Definition =
             "<Settlement id=\"" + OwnId + "\" name=\"{=sns_guild_name}Merchant's Guild\" posX=\"480\" posY=\"290\" gate_posX=\"480\" gate_posY=\"290\" " +
-            "culture=\"Culture.empire\" text=\"{=sns_guild_text}Merchants of every land keep their stores here, on the old training field.\">" +
+            "culture=\"Culture.empire\" text=\"{=sns_guild_text}Merchants of every land keep their stores together and take them from city to city.\">" +
             "<Components><CustomSettlementComponent id=\"sns_merchants_guild_component\" component_name=\"RetirementSettlementComponent\" " +
             "map_icon=\"bandit_hideout_b\" background_crop_position=\"0.0\" background_mesh=\"empire_twn_scene_bg\" wait_mesh=\"empire_twn_scene_bg\"/></Components>" +
             "<Locations complex_template=\"LocationComplexTemplate.retreat_complex\"/></Settlement>";
@@ -81,7 +94,7 @@ namespace ScarcityAndSteel.Features.Guild
             var document = new XmlDocument();
             document.LoadXml(Definition);
             objects.CreateObjectFromXmlNode(document.DocumentElement);
-            Log.Info("[" + GuildFeature.FeatureId + "] the Merchant's Guild stands at 480, 290.");
+            Log.Info("[" + GuildFeature.FeatureId + "] the Merchant's Guild is on the map.");
         }
 
         internal static Settlement Find()
@@ -151,6 +164,7 @@ namespace ScarcityAndSteel.Features.Guild
 
         private static void OnAfterSessionLaunched(CampaignGameStarter starter)
         {
+            GuildTravel.Ready = true;
             if (!NetworkRole.HasLocalPlayer) return;
             try
             {
@@ -189,12 +203,13 @@ namespace ScarcityAndSteel.Features.Guild
         internal static void Add(CampaignGameStarter starter)
         {
             GuildStore.Build();
-            starter.AddGameMenu(MenuId, "{=sns_guild_intro}Merchants of every land keep their stores on the old training field. Whatever is worn or " +
+            starter.AddGameMenu(MenuId, "{=sns_guild_intro}Merchants of every land have joined their stores in the Guild. Whatever is worn, flown or " +
                                         "wielded between the western sea and the eastern steppe is for sale here, at the standard price and in any number.{SNS_GUILD_NOTE}", OnInit);
             AddCounter(starter, "sns_guild_weapons", "{=sns_guild_weapons}Weapons and ammunition", GuildCounter.Weapons);
             AddCounter(starter, "sns_guild_armour", "{=sns_guild_armour}Armour and clothing", GuildCounter.Armour);
             AddCounter(starter, "sns_guild_shields", "{=sns_guild_shields}Shields", GuildCounter.Shields);
             AddCounter(starter, "sns_guild_mounts", "{=sns_guild_mounts}Mounts and harness", GuildCounter.Mounts);
+            AddCounter(starter, "sns_guild_banners", "{=sns_guild_banners}Banners", GuildCounter.Banners);
             starter.AddGameMenuOption(MenuId, "sns_guild_leave", "{=3sRdGQou}Leave", LeaveCondition, Leave, true);
 
             starter.AddGameMenu(CultureMenuId, "{=sns_guild_make}Whose make are you looking for?", OnInit);
@@ -202,9 +217,31 @@ namespace ScarcityAndSteel.Features.Guild
             foreach (var make in GuildStore.Makes) AddMake(starter, make, GuildStore.NameOf(make));
             starter.AddGameMenuOption(CultureMenuId, "sns_guild_back", "{=sns_guild_back}Back", LeaveCondition, _ => GameMenu.SwitchToMenu(MenuId), true);
 
+            starter.AddGameMenuOption("town", "sns_guild_ask", "{=sns_guild_ask}Ask where the Merchant's Guild is", args =>
+            {
+                args.optionLeaveType = GameMenuOption.LeaveType.Conversation;
+                return GuildTravel.Travels;
+            }, _ => Ask(), false, 8);
+
             if (starter.GetPresumedGameMenu(TrainingFieldMenu)?.MenuOptions?.Any() == true)
                 starter.AddGameMenuOption(TrainingFieldMenu, "sns_guild_enter", "{=sns_guild_enter}Visit the Merchant's Guild", EnterCondition,
                     _ => GameMenu.SwitchToMenu(MenuId), false, 0);
+        }
+
+        private static void Ask()
+        {
+            var text = GuildTravel.Whereabouts().ToString();
+            for (var i = 0; i < GuildTravel.Stops; i++)
+            {
+                if (GuildTravel.Stop(i) != Settlement.CurrentSettlement) continue;
+                var days = GuildTravel.DaysUntil(i);
+                text += "\n \n" + (days <= 0
+                    ? new TextObject("{=sns_guild_here}You find it just outside these walls.")
+                    : new TextObject("{=sns_guild_comes}It is next here in {DAYS}.").SetTextVariable("DAYS", GuildTravel.Days(days)));
+            }
+
+            InformationManager.ShowInquiry(new InquiryData(new TextObject("{=sns_guild_name}Merchant's Guild").ToString(), text, true, false,
+                new TextObject("{=oHaWR73d}Ok").ToString(), string.Empty, null, null));
         }
 
         private static void AddCounter(CampaignGameStarter starter, string id, string text, GuildCounter counter)
@@ -242,7 +279,7 @@ namespace ScarcityAndSteel.Features.Guild
             try
             {
                 MBTextManager.SetTextVariable("SNS_GUILD_NOTE", Settings.On(K.Guild)
-                    ? TextObject.GetEmpty()
+                    ? GuildTravel.Travels && GuildPlace.IsOwn(MobileParty.MainParty.CurrentSettlement) ? new TextObject("{=!}{newline} {newline}{WHERE}").SetTextVariable("WHERE", GuildTravel.Whereabouts()) : TextObject.GetEmpty()
                     : new TextObject("{=sns_guild_closed}{newline}The stores are closed today (Scarcity & Steel settings: Merchant's Guild)."));
                 var place = MobileParty.MainParty.CurrentSettlement;
                 if (!GuildPlace.IsOwn(place)) return;

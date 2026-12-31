@@ -6,6 +6,9 @@ the save, and how much co-op risk each part carries. The features themselves are
 
 ## Testing status
 
+**Version 1.16.0** has the winners capture the whole beaten army (DECISIONS RE47), keeps AI archers from standing idle (AT41), and sends the
+Merchant's Guild round the mainland, with banners in its store (MG7, MG8). It loads saves of 1.15.x and older as they are and adds nothing to them.
+
 **Version 1.15.1** takes the horse archers' new behaviour of 1.13.0 out again (DECISIONS AT40). It loads saves of 1.15.0 and older as they are;
 its three settings in them are ignored.
 
@@ -124,6 +127,7 @@ marked 1.1.0 below. The other rows record 1.0.0's builds, which had 35 patch cla
 | 1.14.0: the Chronicle of Calradia (DECISIONS LG1-LG9) | Unit tests (2,161), check-patches (118 classes, 0 failed), check-coop PASS (22 shared methods, none skipped); no new patch. In game with `-Legends`: every page of the book opened, photographed and filled; a copy kept; the new year celebrated; the title card in every test battle. Single-player and a Coop server on a copy of the user's save: PASS, 0 errors. Hosted with one automated player: three short runs with battles, and two of 75 days over a year's turn; both games agreed in all looks at the world (76 in the first), the server had 0 errors and closed the year, and the player's game knew the new year at once (it had the Kingdom screen open, so the celebration waited, as it should). The player's game failed test steps that have nothing to do with the book: its first walk after joining (the same with 1.12.2 and with the mod's features off), and town steps after 75 days without anybody answering its windows. Two people together: untested. |
 | 1.15.0: the Ashen Host (DECISIONS AH1-AH19) | Unit tests (2,180), check-patches (118 classes, 0 failed), check-coop PASS; no new patch. In game with `-Ashen`: the landing, the fires, the War Table, the beacons, a captain and the warlord beaten in battle, the horn, the Heart, the relics, the Host broken and its places given back, in eleven single-player runs, most with two battles; its town stormed twice; 0 errors. A Coop server on a copy of the user's newest save for 60 days with the Host ashore: 0 errors, no peace with it, 9 places taken in 48 days with about 3,000 of 22,000 soldiers. Hosted with one automated player on copies of the campaign, from the landing to its end, and again from a save made while it was ashore: PASS on both sides, the same world in both games. On the newest save the hosted landing worked, but the party still ignored its first clicks (as in 1.14.0, without the mod's features too), so no battle was fought there. The same save opens in Coop without the mod. 800 soldiers against the Host: 174 and 184 fps, 198 and 199 in ordinary battles, 0.0% of frames slower than 30 fps (lowest graphics). Not tested: two people together. |
 | 1.15.1: horse archers as before 1.13.0 (DECISIONS AT40) | Unit tests (2,170), check-patches (116 classes, 0 failed), check-coop PASS (97 classes, 22 shared methods, none skipped). Two battles of 250 Khuzaits against 250 Vlandians: an enemy rider within 10 m of the horse archers 35% and 38% of the time, as with the feature off in 1.13.0 (23-55%). Hosted on a copy of the user's save with one automated player: a battle of 856 soldiers, a day, PASS on both games, 0 errors. Two people together: untested. |
+| 1.16.0: captured nobles, idle archers, the travelling Guild, banners (DECISIONS RE47, AT41, MG7, MG8) | Unit tests (2,202), check-patches (121 classes, 0 failed), check-coop PASS (102 classes, 24 shared methods, none skipped). Nobles (`-Nobles`): on a Coop server with a copy of the user's save two players beat four lords, one with nothing counted for them: two nobles each. Hosted with one automated player: six lords captured in a real battle, one told so and five never answered; all six were that player's prisoners once their game had left the battles' screens. Archers (`-BattleSides`, 1,000 Battanians and 2,200 Khuzaits, twice): idle with an enemy within 60 m and within 8 m, 25% and 19% before, 0.5% and 0.1% after (13,940 shots instead of 11,717); sides swapped, 10% and 1% before, 0.5% and 0.1% after (13,369 instead of 12,600); 0.13 ms a check. Guild (`-Additions`): camp and caravan photographed, a party that rode after it on the road got there and bought; the same place in both games when hosted. 40 days on a Coop server with a copy of the save, played by the AI alone: 0 errors, 57 battles with captured nobles, lord parties 142 to 158, prisoners held 2,255 to 2,246. Two people together: untested. |
 | Saving and loading a campaign with the mod, and removing it from a save (1.1.0 adds `sns_gov_v1`, `sns_food_v1`, `sns_war_v1`, `sns_ammo_debt_v1`, `sns_ammo_start_players_v1` and 30 recruit slots in the game's own data) | Loading: a copy of a day-177 co-op save, on a Coop server (1.5.0). Saving: since 1.5.0 every automated run saves the campaign to memory at its start and end and checks that the game could read every archive of the result. 1.7.6: the save a closing Coop server wrote was loaded on a new server and held the same campaign. Removing the mod from a save is untested. Not testing saves let the 1.2.0-1.4.0 save bug through (DECISIONS S12) |
 | Settings screen, skill tree, Governance window, the 30-slot recruitment screen and control-group editor | Not used in game yet. The automated test opens the Governance window, the skill tree, the settings window, the control-group editor and the recruitment screen for screenshots (`-UiShots`); their buttons, sliders and tooltips are untested, and so are the hotkeys pressed by hand. In the user's co-op game (as a client) on 2026-12-13 neither the Esc entry nor Ctrl+F10 opened the settings, and the logs did not say why; 1.7.2 logs it ("[settings-ui] ...") |
 | Co-op (two players), including everything sent over Coop's chat: recruiting rights between players, skill tree requests and perk picks, and SnsNet (tax sliders, the noble tax, food decrees, the Governance window's numbers from the host) | SnsNet itself works in a session: the automated co-op player gets the war ledger from the server in 0.8 s and closes and opens its fiefs to other recruiters there (1.8.0). The rest is not tested ([PLAYTEST.md](PLAYTEST.md#new-in-110)) |
@@ -235,6 +239,7 @@ Each feature has four items:
 | 2 Campaign AI | `ai.cohesion.*`, `ai.frontline.*`, `ai.small_party.*` | authority | Coop's sync of vanilla AI actions | – | Low |
 | 2 Ransom ×5 | `captivity.ransom.*` | every machine | same model; gold via Coop | – | Low |
 | 2 Slower lord escapes | `captivity.escape.*` | authority | Coop's captivity sync | – | Low |
+| 2 The whole beaten army captured (1.16.0) | `captivity.capture.*` | authority | Coop's own loot and captivity sync; `captivity.done` from the player's game | – | Medium |
 | 2 Looters keep away from settlements (1.5.0) | `ai.looters.*` | authority (option filter, new patrols, chase model, spawn postfix) | Coop's sync of party movement | – | Low |
 | 2 Lords keep running from players (1.7.6) | `ai.fleeing.enabled` | authority (four postfixes on the game's own decision to flee) | Coop's sync of party movement | – | Low |
 | 3 Arrow logistics (removed in 1.4.0) | – | authority: old supplies taken out of the world when a session starts | players get the cleared world | old `sns_ammo_*` keys left unread; item `sns_ammunition_supplies` still defined | Low |
@@ -247,6 +252,7 @@ Each feature has four items:
 | 5 Battle-ready troops | `tactics.troop_wake*` | mission (each game's own AI soldiers) | nothing to send (local AI state); the woken soldiers' actions through battle sync | – | Low |
 | 5 Spears first (1.6.0; weights only in sieges since 1.7.0) | `tactics.spears.*` | mission (each game's own AI soldiers) | nothing to send (local AI state); the weapon in hand through battle sync | – | Low |
 | 5 Veteran infantry keep together (1.6.0; field battles only since 1.7.0) | `tactics.cohesion.*` | mission (each game's own AI soldiers) | nothing to send (local speed limit); movement through battle sync | – | Low |
+| 5 Archers never stand idle (1.16.0) | `tactics.archers.enabled` | mission (each game's own AI archers on foot) | nothing to send; movement and shots through the battle sync | – | Low |
 | 6 Cavalry AI | `cav.gallop/lance/cycle/spread/push/follow/fear.*` | mission | battle sync | – | Medium |
 | 6 Charge combat and horse damage | `cav.impact/knockdown/weight/horse_damage.*` | every machine (attacker's machine per hit) | Coop's blow transfer | – | Low |
 | 6 Horse crashes (tournaments since 1.6.0) | `cav.crash.*` | mission (the rider's machine) | Coop's mount sync (dismount) and death replication | – | Medium |
@@ -599,6 +605,16 @@ New in 1.10.0 (DECISIONS RE46, CO45), in both worlds.
 - **Save safety:** nothing saved.
 - **Co-op risk: Low.**
 
+### The whole beaten army captured (`captivity.capture.*`, 1.16.0)
+
+- **Where it runs:** authority. The game and Coop's server ask the same model for the chances of capture and the same method for who takes each
+  captive; the mod answers both (DECISIONS RE47). No Coop code is patched.
+- **How state reaches both players:** as before: Coop sends each player their loot, and the player's answer for each lord goes back. When a player's
+  game is back on the map it says so (`captivity.done`), and the server puts any lord left unanswered with that player's prisoners.
+- **Save safety:** nothing saved. Prisoners are the game's own.
+- **Co-op risk: Medium.** Patches: a postfix on `Hero.CanBecomePrisoner`, prefixes on `MapEvent.FindWinnerPartyToGetCurrentLootObjectBasedOnChances` and
+  `MakeHeroFugitiveAction.Apply` (it only takes a note). Not tried with two people.
+
 ### Slower lord escapes (`captivity.escape.*`)
 
 - **Where it runs:** authority (a prefix on the game's daily escape roll for captured lords). Captured players
@@ -747,6 +763,14 @@ strengths stay the game's (AT34).
   replicates. The plan uses only battle time and troop counts, no randomness.
 - **Save safety:** nothing saved.
 - **Co-op risk: Medium.** Not yet watched in play; a side shared with a player fights with vanilla tactics.
+
+### Archers never stand idle (`tactics.archers.enabled`, 1.16.0)
+
+- **Where it runs:** mission, field battles, in each game for the AI archers on foot it simulates, on a side an AI leads (DECISIONS AT41).
+- **How state reaches both players:** as movement and shots, which the battle sync replicates.
+- **Patches:** a postfix on `HumanAIComponent.ParallelUpdateFormationMovement`.
+- **Save safety:** nothing saved.
+- **Co-op risk: Low.**
 
 ### Battle-ready troops (`tactics.troop_wake`, `tactics.troop_wake_seconds`)
 
@@ -1704,12 +1728,14 @@ into the mod from source. The README's section 15 describes what they do.
   killer the battle names; in a battle with both players each game counts its own party. Tried with one automated player, not
   with two people in one battle.
 
-## 17. The Merchant's Guild (`guild.*`, 1.11.0)
+## 17. The Merchant's Guild (`guild.*`, 1.11.0; travels since 1.16.0)
 
 - **Where it runs:** the place is made on every machine at every start and load, whatever the settings say. Menus and store
   are local; the purchase goes through Coop's own trade, checked and applied by the server.
 - **How state reaches both players:** Coop's sync of the party's baggage, gold and equipment. The place's visibility is set
   by the authority.
+- **The round:** every machine works out the Guild's place from the date and the map's roads; nothing is sent. Coop's server checks how near a
+  party is by its own copy of the place, which is the same.
 - **Patches:** one postfix on `InventoryLogic.CurrentSettlementComponent`, which answers "none" for the Guild's own trade. Coop
   knows ids for towns, villages and hideouts only, and drops a trade with any other settlement (DECISIONS MG6).
 - **Save safety:** in sandbox and co-op campaigns the save holds the Guild's place (`sns_merchants_guild`). 1.10.2, which doesn't know the place, loads such

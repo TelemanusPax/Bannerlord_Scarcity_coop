@@ -254,6 +254,10 @@ day soak; the days are counted after them.
   log (`sns_ui_add_*.png`), and the players' fiefs and clans are logged at the start, every day and at the end, so a run that
   loads the save another one made (`-MakeSave`, or what a closing server wrote) shows whether everything lasted. The test
   battle rarely gives one soldier 10 kills: add `-Set 'characters.promotion_kills=4'`.
+* `-Nobles` (`/sns_autotest_nobles`, 1.16.0): who captures beaten lords, without a scene: lords against lords, then on a Coop server the players of the save
+  and lords on their side; one player's part in the battle is set to nothing. Counts only, no names; a second look after 150 s.
+* `-BattleSides` also counts, for both sides, the archers on foot who stand idle with arrows and an enemy near ("archers in all"; 1.16.0).
+* `-Additions` in single-player also photographs the travelling Guild (camp and road) and rides after it (1.16.0).
 * `-Newborns` (`/sns_autotest_newborns`, 1.12.1; with `-Battles`, single-player): 1,500 horsemen are built during the fight, and they,
   their horses or both die or leave at once or a few steps later, eight ways in turn. With `-Set 'coop.newborn_guard.enabled=false'`
   the engine crashes at the first of them (offset 0x32978b, DECISIONS CO47).

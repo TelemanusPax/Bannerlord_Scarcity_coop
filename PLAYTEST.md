@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.15.1, 1.15.0, 1.14.0, 1.13.0, 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.15.1](#new-in-1151), [New in 1.15.0](#new-in-1150), [New in 1.14.0](#new-in-1140), [New in 1.13.0](#new-in-1130), [New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.16.0, 1.15.1, 1.15.0, 1.14.0, 1.13.0, 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.16.0](#new-in-1160), [New in 1.15.1](#new-in-1151), [New in 1.15.0](#new-in-1150), [New in 1.14.0](#new-in-1140), [New in 1.13.0](#new-in-1130), [New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -147,6 +147,21 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.16.0
+
+Captured nobles for both players, archers who don't stand idle, and the Merchant's Guild on the road. Both PCs need 1.16.0.
+
+- [ ] **S1** Beat an army with several lords together. **Expect:** each of you gets about half of the captured nobles, one after the other to talk to, and
+  no beaten lord is free afterwards. Both of you check the prisoners in the party screen.
+- [ ] **S1** One of you leaves the loot screens early (Esc, Done) without talking to every lord. **Expect:** the lords left over are among that player's
+  prisoners a few seconds later.
+- [ ] **S1** Let a captured lord go. **Expect:** they are free and stay free.
+- [ ] **S1** Fight an army with many archers, attack their line and get behind it. **Expect:** archers near you turn and shoot, or draw a weapon; nobody
+  stands and watches.
+- [ ] **S1** In any town: *Ask where the Merchant's Guild is*. **Expect:** the same answer on both PCs, and the Guild where it says.
+- [ ] **S1** Ride to the Guild while it is on the road and buy a banner. **Expect:** your party follows it, the menu opens, the banner is in your baggage.
+- [ ] **S2** Stay in the Guild's menu for a day while it travels, then leave. **Expect:** you are where the Guild is, both PCs agree.
 
 ## New in 1.15.1
 

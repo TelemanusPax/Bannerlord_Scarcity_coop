@@ -248,6 +248,12 @@ leading alone half a second later at W% of full speed (L look(s)); slowed K time
 
 The game's own. 1.13.0 to 1.15.0 had them keep their distance (AT38); 1.15.1 took that out again, see DECISIONS AT40.
 
+### Archers on foot (1.16.0)
+
+`tactics.archers.enabled` (on): AI-led archers and crossbowmen on foot who stand idle with an enemy in reach turn to their own target after 1.5 s
+and leave the line for a clear shot after 6 s (`Core/Tactics/IdleArchers.cs`, `Features/Tactics/IdleArchersFeature.cs`, DECISIONS AT41). Field battles
+only; formations a player commands are left alone. Every battle logs a line "Archers on foot: ...".
+
 ## 2. Where each part runs
 
 | Part | Runs on |

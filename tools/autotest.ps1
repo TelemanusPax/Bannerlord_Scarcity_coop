@@ -104,6 +104,7 @@
   through the game's own recruiting, then with half of -Days allowed and half denied while the campaign runs by itself.
   -Victory checks the skill XP for a battle that players fight themselves in co-op (DECISIONS SK42, only with -CoopServer):
   its losses are recorded the way Coop does it, then once more the way the game counts a battle it resolves itself.
+  -Nobles checks who captures beaten lords (DECISIONS RE47): lords against lords, then (-CoopServer) players and lords against lords.
   -SiegeAt <settlement id> (with -Join) names the fief the test has besieged for the player to break into; without it the
   nearest one of the player's realm (1.11.0).
   -Story starts the game's story campaign instead of a sandbox one and skips its tutorial (1.11.0): with -Additions the Guild is
@@ -167,6 +168,7 @@ param(
     [switch]$ChaseQuick,
     [switch]$Recruit,
     [switch]$Victory,
+    [switch]$Nobles,
     [switch]$Leaks,
     [switch]$Newborns,
     [switch]$Additions,
@@ -297,6 +299,7 @@ if ($Chase) { $gameArgs += '/sns_autotest_chase' }
 if ($ChaseQuick) { $gameArgs += '/sns_autotest_chase_quick' }
 if ($Recruit) { $gameArgs += '/sns_autotest_recruit' }
 if ($Victory) { $gameArgs += '/sns_autotest_victory' }
+if ($Nobles) { $gameArgs += '/sns_autotest_nobles' }
 if ($Leaks) { $gameArgs += '/sns_autotest_leaks' }
 if ($Newborns) { $gameArgs += '/sns_autotest_newborns' }
 if ($Additions) { $gameArgs += "/sns_autotest_additions" }

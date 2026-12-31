@@ -10,11 +10,12 @@ namespace ScarcityAndSteel.Core.Guild
         Shields,
         Armour,
         Mounts,
+        Banners,
     }
 
     /// <summary>
     /// Which of the game's items the Merchant's Guild sells (DECISIONS MG3): every weapon, shield, ammunition, armour and
-    /// piece of clothing, and mounts with their harness; no placeholders, sparring gear, siege ammunition or props. Pure.
+    /// piece of clothing, mounts with their harness, and banners; no placeholders, sparring gear, siege ammunition or props. Pure.
     /// </summary>
     public static class GuildStock
     {
@@ -24,6 +25,7 @@ namespace ScarcityAndSteel.Core.Guild
         {
             "dummy", "test_", "_test", "placeholder", "template", "debug", "blunt", "sparring", "tournament", "training_",
             "practice_", "wooden_sword", "wooden_2hsword", "ballista", "boulder", "grapeshot", "projectile", "unmountable", "mule_load",
+            "campaign_banner", "dragon_banner", // the parties' flags on the map, and the story's quest item in pieces
         };
 
         // Props of scenes and siege machines that count as weapons in the item list.
@@ -64,6 +66,8 @@ namespace ScarcityAndSteel.Core.Guild
                 case "Horse":
                 case "HorseHarness":
                     return GuildCounter.Mounts;
+                case "Banner":
+                    return GuildCounter.Banners;
                 default:
                     return GuildCounter.None;
             }

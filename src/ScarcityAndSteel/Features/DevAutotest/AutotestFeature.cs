@@ -467,6 +467,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (AutotestServe.Requested)
             {
                 // The player decides whether time runs, and the run ends when the player's game has quit.
+                AutotestNobles.TickJoined();
                 LogDay(CampaignTime.Now.ToDays - _startDay);
                 AutotestBattleWatch.Tick();
                 return;
@@ -485,10 +486,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 AutotestCapture.Run();
                 AutotestVictory.Run();
+                AutotestNobles.Tick();
             }
 
             AutotestRecruit.Tick(elapsed, TargetDays);
-            if (elapsed >= TargetDays && !AutotestChase.Busy)
+            if (elapsed >= TargetDays && !AutotestChase.Busy && !AutotestNobles.Busy)
             {
                 if (!AutotestMakeSave.Tick(campaign)) return;
                 if (AutotestLeaks.Requested && !NetworkRole.CoopActive)

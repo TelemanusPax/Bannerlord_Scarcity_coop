@@ -116,6 +116,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 case "item":
                     var item = Game.Current.ObjectManager.GetObject<ItemObject>(parts[1]);
                     return "count=" + party.ItemRoster.GetItemNumber(item) + ";gold=" + player.Gold + ";at=" + (party.CurrentSettlement?.StringId ?? "none");
+                case "guild":
+                    var guild = GuildPlace.Find();
+                    return guild == null ? "problem=no Guild" : "x=" + Text(guild.Position.X) + ";y=" + Text(guild.Position.Y) + ";gate=" + Text(guild.GatePosition.X) + ";what=" + GuildTravel.Describe().Replace(';', ',');
                 case "companions":
                     return "count=" + player.Clan.Companions.Count + ";names=" + string.Join(", ", player.Clan.Companions.Select(Describe)).Replace(';', ',').Replace('=', '-');
                 case "perks":
@@ -373,7 +376,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 Check("back in the Guild's menu after the store", Menu == GuildMenu.CultureMenuId || Menu == GuildMenu.MenuId, "it is " + Menu);
                 return true;
             });
-            foreach (var counter in new[] { "weapons", "shields", "mounts" })
+            foreach (var counter in new[] { "weapons", "shields", "mounts", "banners" })
             {
                 Step("the counter for " + counter, s =>
                 {
@@ -398,6 +401,83 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 if (_bought == null) return true;
                 if (!Ask("item:" + _bought.StringId + ":left", s, 3, out var there)) return false;
                 Check("the party is out of the Guild for the authority, too", Get(there, "at") == "none" && MobileParty.MainParty.CurrentSettlement == null, "it is at " + Get(there, "at"));
+                return true;
+            });
+            GuildOnTheMap();
+        }
+
+        /// <summary>The Guild on its round: the same place for both games, a picture of the camp and of the caravan, and a chase.</summary>
+        private static void GuildOnTheMap()
+        {
+            Step("the Guild on its round", s =>
+            {
+                if (!Ask("guild:", s, 1, out var there)) return false;
+                var guild = GuildPlace.Find();
+                Check("the Guild is at " + Text(guild.Position.X) + ", " + Text(guild.Position.Y) + " (" + GuildTravel.Describe() + "); for the authority at " + Get(there, "x") + ", " + Get(there, "y"),
+                    Math.Abs(Number(there, "x") - guild.Position.X) < 0.3 && Math.Abs(Number(there, "y") - guild.Position.Y) < 0.3, "they differ");
+                return true;
+            });
+            if (Coop || AutotestStory.Requested) return;
+            foreach (var what in new[] { "camp", "road", "road2" })
+                Step("a picture of the Guild: " + what, s =>
+                {
+                    var guild = GuildPlace.Find();
+                    if (Once(1))
+                    {
+                        var left = GuildTravel.Now.DaysLeft;
+                        GuildTravel.DevShift += what == "camp" ? (GuildTravel.Now.Resting ? 0 : left + 0.5) : what == "road" ? (GuildTravel.Now.Resting ? left + 0.12 : 0) : left + Settings.Double(K.GuildRestDays) + 0.15;
+                    }
+
+                    if (s < 1) return false;
+                    if (Once(2))
+                    {
+                        MobileParty.MainParty.Position = new CampaignVec2(guild.GatePosition.ToVec2() + new TaleWorlds.Library.Vec2(1.6f, -1.6f), true);
+                        SandBox.View.Map.MapScreen.Instance.MapCameraView.TeleportCameraToMainParty();
+                    }
+
+                    if (s < 5) return false;
+                    if (Once(3)) Shoot("guild_map_" + what);
+                    if (s < 7) return false;
+                    Log.Info("[autotest] additions: the Guild is " + GuildTravel.Describe() + ", " + GuildCaravanView.Members + " in the caravan; " + GuildTravel.Whereabouts());
+                    return true;
+                });
+            Step("riding after the Guild", s =>
+            {
+                var party = MobileParty.MainParty;
+                var guild = GuildPlace.Find();
+                if (Once(1))
+                {
+                    party.Position = new CampaignVec2(guild.GatePosition.ToVec2() + new TaleWorlds.Library.Vec2(-3f, 3f), true);
+                    party.SetMoveGoToSettlement(guild, MobileParty.NavigationType.Default, false);
+                }
+
+                if (Menu == null) Campaign.Current.TimeControlMode = CampaignTimeControlMode.StoppableFastForward;
+                if (Menu == null && s < 40) return false;
+                Check("a party that rides after the travelling Guild gets there", Menu == GuildMenu.MenuId && party.CurrentSettlement == guild, "after " + Text(s) + " s it is in " + Menu + ", " + Text(party.Position.ToVec2().Distance(guild.GatePosition.ToVec2())) + " away, going " + party.DefaultBehavior + " to " + party.TargetSettlement?.StringId + " at " + Text(party.Speed) + ", the time " + Campaign.Current.TimeControlMode + (Campaign.Current.TimeControlModeLock ? " locked" : ""));
+                return true;
+            });
+            Step("the Guild's stalls on the road", s =>
+            {
+                if (s < 2) return false;
+                if (Once(1)) Shoot("guild_reached");
+                return s > 4;
+            });
+            Step("leaving the travelling Guild", Leave);
+            Step("the camp put up again", s =>
+            {
+                var guild = GuildPlace.Find();
+                if (Once(1)) GuildTravel.DevShift += GuildTravel.Now.DaysLeft + 0.3;
+                if (s < 1) return false;
+                if (Once(2))
+                {
+                    MobileParty.MainParty.Position = new CampaignVec2(guild.GatePosition.ToVec2() + new TaleWorlds.Library.Vec2(1.6f, -1.6f), true);
+                    SandBox.View.Map.MapScreen.Instance.MapCameraView.TeleportCameraToMainParty();
+                }
+
+                if (s < 5) return false;
+                if (Once(3)) Shoot("guild_camp_again");
+                if (s < 7) return false;
+                Check("after the road the Guild rests again: " + GuildTravel.Describe(), GuildTravel.Now.Resting, "it doesn't");
                 return true;
             });
         }
