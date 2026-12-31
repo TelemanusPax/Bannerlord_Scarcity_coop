@@ -1,10 +1,10 @@
 # Scarcity & Steel: overview
 
-A one-page map of the mod for reviewing features and for new sessions. The details are in the files linked below.
+A one-page map of the mod for reviewing features and for new sessions. Where the work stands right now is in [HANDOFF.md](HANDOFF.md). The details are in the files linked below.
 
 **What it is:** an overhaul for Mount & Blade II: Bannerlord **v1.5.7**, built for a two-player campaign with
 **Bannerlord Coop v0.1.9** (it also works in single-player). Soldiers are scarce, armour matters, and the AI
-campaigns like a real commander. Every feature has an on/off switch and every number is a setting (605 settings in
+campaigns like a real commander. Every feature has an on/off switch and every number is a setting (612 settings in
 25 areas); the defaults are the design values. The only dependencies are the official modules (Harmony and RTS Camera are
 bundled).
 
@@ -84,6 +84,7 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
 | `module/ScarcityAndSteel` | SubModule.xml, GUI prefabs, ModuleData |
 | `src/ScarcityAndSteel.Setup`, `src/ScarcityAndSteel.CrashReport` | The two exes players get (below) |
 | `tools/` | The automated game test, the offline checks and the doc generator (below) |
+| CLAUDE.md, HANDOFF.md | What a new Claude session reads first; where the work stands, what is open, how to go on from another PC |
 | README.md | Player-facing description of every feature and setting |
 | DECISIONS.md | Every design decision, with ids (S14, SG9, ...) and the reason |
 | COMPATIBILITY.md | How each feature behaves in co-op, plus the testing status per version |
@@ -136,8 +137,8 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
   features of 1.11.0 and 1.12.0 as a player does: a companion's levels and the perks that come with them, food for a fief,
   a new name and face, the Guild, a promoted soldier. `-Newborns` (1.12.1) has 1,500 horsemen and
   their horses die or leave the moment they appear.
-- **Offline checks:** `tools/dev/check-patches.ps1` applies all 108 Harmony patch classes and the RTS camera's 59
-  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 21 methods both Coop and the mod patch,
+- **Offline checks:** `tools/dev/check-patches.ps1` applies all 121 Harmony patch classes and the RTS camera's 59
+  to the game's DLLs outside the game. `tools/dev/check-coop.ps1` lists the 24 methods both Coop and the mod patch,
   confirms that no prefix of ours (RTS camera included) can skip Coop's patch, and runs the mod's code on Coop's own lists
   of players and objects.
 - **Settings system:** one catalogue (key, default, range, label, help) drives the settings window, `settings.ini`
@@ -173,7 +174,7 @@ TAOM's world too; docs/features/middle-earth.md goes through it feature by featu
   the version and mod build. No Workshop, no GitHub release.
 - After a change to the setup alone: raise `SetupRevision` in its csproj instead (back to 0 with the next `ModuleVersion`),
   build, and check that the mod build is still the same.
-- Record decisions in DECISIONS.md and keep PROGRESS.md current. Run `gen-docs.ps1` after the build (it reads the
+- Record decisions in DECISIONS.md and keep PROGRESS.md and HANDOFF.md current. Run `gen-docs.ps1` after the build (it reads the
   built DLL).
 - Commit to `main` and push it to GitHub (`origin`; the user's go-ahead of 2026-12-15, DECISIONS P12). The repository is
   **public**: commits carry the GitHub account's no-reply address (docs/DEV_GUIDE.md, section 0), and no exe, save or log

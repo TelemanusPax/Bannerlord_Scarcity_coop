@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reads the installed game's DLLs and prints methods as pseudo code (docs/DEV_GUIDE.md, section 3). Not part of the
+       solution, the mod or the setups. Mono.Cecil comes with the tests' own packages: restore the solution first. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Mono.Cecil">
+      <HintPath>$(NuGetPackageRoot)microsoft.codecoverage\17.11.1\build\netstandard2.0\Mono.Cecil.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

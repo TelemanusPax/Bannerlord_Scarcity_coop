@@ -37,7 +37,7 @@ v1.5.7, Coop v0.1.9 and TAOM v2.0.42.3 with its CoopCompat in Steam's default fo
 * .NET SDK 10.0.405, without the .NET 8 runtime: run the tests with `DOTNET_ROLL_FORWARD=Major` set.
 * A fresh clone fails once with MSB3644 in the RTS projects, because the four share one `obj` folder: run
   `dotnet restore <project> --force --no-dependencies` for each of them, one after another, then build.
-* No `ildasm` (no Windows SDK) and no `gh`.
+* No `ildasm` (no Windows SDK; `tools/dev/peek` does its work, section 3) and no `gh`.
 * The user's Documents folder is in OneDrive: their game uses `OneDrive\Documents\Mount and Blade II Bannerlord`, a game the
   test script starts uses `Documents\Mount and Blade II Bannerlord`. The user's campaign saves are in the first.
 
@@ -111,6 +111,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/dump-api.ps1 -Type
 * Method bodies (to learn vanilla formulas): ildasm, which comes with the Windows SDK's .NET Framework 4.8 tools:
   `& "C:\Program Files (x86)\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8 Tools\x64\ildasm.exe" /text /nobar /item="TaleWorlds.CampaignSystem.GameComponents.DefaultPartyWageModel::GetTroopRecruitmentCost" "<game>\bin\Win64_Shipping_Client\TaleWorlds.CampaignSystem.dll"`
   (SandBox types live in `Modules\SandBox\bin\Win64_Shipping_Client\SandBox.dll`.)
+* Without ildasm: `tools/dev/peek`, a small reader of our own. Build it once, after the
+  solution: `dotnet build tools/dev/peek/peek.csproj -c Release`. Then `tools\dev\peek\bin\Release\net10.0\peek.exe` with
+  `m SettlementNameplateVM::CalculatePosition` (a method as pseudo code; `m Type` for all of a type), `s Type` (its members),
+  `t text` (types by name), `u Type::Member` (who uses it), `str text` (who has that text). `--coop` reads Coop's DLLs instead. A game
+  elsewhere: set the environment variable `BANNERLORD` to its folder. Its output is for reading, never for copying.
 * Coop source (v0.1.9, read-only reference, licence forbids copying code into this mod): the tag's source archive on the
   Coop team's GitHub page (`Bannerlord-Coop-Team/BannerlordCoop`). Ask the user before downloading it, unpack it into an
   empty folder outside the repository, and never run anything from it. Read it only to check whether something is

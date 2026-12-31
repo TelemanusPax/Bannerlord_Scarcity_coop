@@ -16,7 +16,11 @@ archers stood idle with enemies beside them; and the Merchant's Guild should tra
   didn't come back; the name hung over the city, not the camp.
 - **Tests:** numbers in COMPATIBILITY, "Testing status". New: `-Nobles`, also with `-Join`; `-BattleSides` counts idle archers; `-Additions` photographs the caravan
   and rides after it.
-- **Not tested:** two people together (PLAYTEST "New in 1.16.0").
+- **Played (2026-12-31):** the user hosted a session with a second player on it, about 100 minutes, no error in the host's logs. In a siege they
+  defended together 7 nobles were captured, 4 by one player and 3 by the other. The archers' line is missing: in the one field battle the other
+  player's PC controlled the enemy.
+- **Not tested on purpose:** the rest of PLAYTEST "New in 1.16.0".
+- **Handover to another PC (2026-12-31):** CLAUDE.md and HANDOFF.md are new, and `tools/dev/peek`, which reads the game's code.
 
 ## Version 1.15.1: horse archers as before 1.13.0 (2026-12-30, mod build 2234f49b)
 
@@ -1386,6 +1390,8 @@ and branches were removed):
 Each package writes `docs/features/<package>.md`. Those notes feed COMPATIBILITY, PLAYTEST, README and DECISIONS.
 
 ## How to resume
+
+Read HANDOFF.md first: it says where the work stands and what is open.
 
 1. Run `git log --oneline` to see what has been done. Every package branch is merged and deleted, so `main` holds everything.
 2. Build with `dotnet build ScarcityAndSteel.sln -c Release`, then test with `dotnet test tests/ScarcityAndSteel.Tests -c Release`.
