@@ -45,8 +45,17 @@ Follow docs/DEV_GUIDE.md, section 0. In short:
    no-reply address of section 0.
 2. Needed: .NET SDK 10, Bannerlord v1.5.7 from Steam (started once), and Coop v0.1.9 in `Modules\Coop` for `check-coop.ps1` and the
    co-op tests. ScarcityAndSteel-Setup.exe installs Coop; the user runs it.
-3. Build, run the unit tests (without the .NET 8 runtime set `DOTNET_ROLL_FORWARD=Major`), `check-patches.ps1`, `check-coop.ps1`.
-4. **The build of another PC has another mod build**, even from the same source. Don't hand out a 1.16.0 built there: until the
+3. The first build of a fresh clone fails with MSB3644 (the four RTS projects share one `obj` folder). Restore them one by one, then build:
+
+   ```
+   Get-ChildItem src/ScarcityAndSteel.Rts/*.csproj | ForEach-Object { dotnet restore $_.FullName --force --no-dependencies }
+   dotnet build ScarcityAndSteel.sln -c Release
+   ```
+
+   Then the unit tests (without the .NET 8 runtime set `DOTNET_ROLL_FORWARD=Major`), `check-patches.ps1` and `check-coop.ps1`. Tried on
+   2026-12-31 with a clone from GitHub: 2,202 tests pass, 0 patches fail, PASS. An `obj` folder for each of them would end this for good; do
+   it together with the next version, as it may change the mod build.
+4. **The build of another PC has another mod build**, even from the same source (the clone's was e7409a34). Don't hand out a 1.16.0 built there: until the
    next version both players keep the 1.16.0 setup they have (mod build cd837d5c).
 
 **Not in the repository, so it isn't on the other PC by itself:** the setup exes (`artifacts\`), and the user's campaign. For
