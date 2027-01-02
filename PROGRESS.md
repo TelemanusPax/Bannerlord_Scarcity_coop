@@ -2,6 +2,21 @@
 
 Live status so a later session can pick up where this one stopped. Newest entries first.
 
+## Version 1.17.0: War Sails (2027-01-02, mod build 56e6d2ee)
+
+The user: updates need not fit the running campaign any more; the mod is for plain co-op Bannerlord, not the LOTR mod; and it has to be fully compatible
+with War Sails, on the newest game and Coop that go together (v1.5.7 and v0.1.9).
+
+- **Done:** WS1 to WS6 and AH20. War Sails is optional and loads before the mod; the RTS camera, its orders and the pickup guard work at sea and in landings in
+  co-op too; the setup starts the game with War Sails (W switches it off) and the main menu says when the game has dropped it; Nord army templates
+  with battle plans; our AI lords' extra orders need a road by land; sea battles have their own name in the Chronicle.
+- **Found by the tests:** the game drops the DLC without a word when the Steam account doesn't own it, so the first "War Sails" run was one without it. The
+  Ashen Host landed on the Nords' island, where its army, without a ship, would have been
+  stuck (AH20). The free camera was off at sea in co-op only, which no single-player run shows; the sea test now asks the co-op rule as well.
+- **Not ours:** about 90 of the winner's men count as routed after a sea battle, and with command given to the AI from the start all men stand on one
+  ship. Both are the same with the mod's features off.
+- **Tests:** numbers in COMPATIBILITY, "Testing status". New: `-WarSails`, `-Sea`, also with `-Join`.
+
 ## Version 1.16.0: captured nobles, idle archers, the Guild on the road (2026-12-30, mod build cd837d5c)
 
 The user: after large battles the host got 3 or more captured nobles and the second player none, and the rest couldn't be found; two of three enemy

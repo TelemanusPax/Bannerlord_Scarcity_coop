@@ -67,10 +67,14 @@ namespace ScarcityAndSteel.Features.Rts
             return logic != null && logic.Mission == mission && logic.SwitchFreeCameraLogic?.IsSpectatorCamera == true;
         }
 
-        /// <summary>A field battle, siege or sally out: a mission with the game's battle-end logic.</summary>
-        private static bool IsBattle(Mission mission) =>
+        /// <summary>
+        /// A field battle, siege or sally out: a mission with the game's battle-end logic. War Sails' sea battles are none of
+        /// those and end by logic of their own, so the game's own mark for them counts too (DECISIONS WS2).
+        /// </summary>
+        internal static bool IsBattle(Mission mission) =>
             mission.CombatType == Mission.MissionCombatType.Combat &&
-            (mission.IsFieldBattle || mission.IsSiegeBattle || mission.IsSallyOutBattle || mission.GetMissionBehavior<BattleEndLogic>() != null);
+            (mission.IsFieldBattle || mission.IsSiegeBattle || mission.IsSallyOutBattle || mission.IsNavalBattle || mission.IsNavalRaidBattle ||
+             mission.GetMissionBehavior<BattleEndLogic>() != null);
 
         private static string LoadedStandaloneModule()
         {

@@ -171,7 +171,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
                 var gain = Math.Min(surplus, Math.Min(room, place.OwnerClan == clan ? Math.Max(hire, army == null ? room : 0) : hire));
                 if (gain < LeastGain || gain < men / 10) continue;
                 var value = gain / (1 + distance / Math.Max(1f, snap.DayDistance)) * (place.OwnerClan == clan ? 1.5 : 1);
-                if (value <= bestValue) continue;
+                if (value <= bestValue || !LandRoute.Reaches(party, place)) continue;
                 bestValue = value;
                 bestGain = gain;
                 best = place;

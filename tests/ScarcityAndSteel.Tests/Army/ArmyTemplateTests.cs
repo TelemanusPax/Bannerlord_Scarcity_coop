@@ -10,11 +10,21 @@ namespace ScarcityAndSteel.Tests.Army
         [Fact]
         public void Every_main_culture_has_two_templates_summing_to_one()
         {
-            foreach (var culture in new[] { "empire", "khuzait", "vlandia", "sturgia", "battania", "aserai" })
+            foreach (var culture in new[] { "empire", "khuzait", "vlandia", "sturgia", "battania", "aserai", "nord" })
             {
                 var templates = ArmyTemplates.ForCulture(culture);
                 Assert.Equal(2, templates.Count);
                 foreach (var t in templates) Assert.Equal(1.0, t.Shares.Sum(), 9);
+            }
+        }
+
+        [Fact]
+        public void Nords_are_never_asked_for_troops_they_do_not_have()
+        {
+            // War Sails gives them infantry and archers only: a share of anything else would stay empty for good.
+            foreach (var t in ArmyTemplates.ForCulture("nord"))
+            {
+                Assert.Equal(0, t.Share(TroopRole.Crossbow) + t.Share(TroopRole.Cavalry) + t.Share(TroopRole.HorseArcher));
             }
         }
 

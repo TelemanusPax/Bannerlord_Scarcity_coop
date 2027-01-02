@@ -67,8 +67,14 @@ namespace ScarcityAndSteel.Setup.Core
         };
 
         /// <summary>Notes for both players.</summary>
-        public static IEnumerable<string> Notes(SetupEdition edition) =>
-            edition.NeedsTaom ? MiddleEarthNotes.Concat(CommonNotes) : CommonNotes;
+        public static IEnumerable<string> Notes(SetupEdition edition, bool warSails = false) =>
+            edition.NeedsTaom ? MiddleEarthNotes.Concat(CommonNotes) : warSails ? WarSailsNotes.Concat(CommonNotes) : CommonNotes;
+
+        private static readonly string[] WarSailsNotes =
+        {
+            "You play with War Sails, so your friend needs it on as well, and the campaign has to be one begun with it. The game leaves " +
+                "it out without a word when the Steam account that is signed in doesn't own it; the main menu then says so.",
+        };
 
         private static readonly string[] MiddleEarthNotes =
         {

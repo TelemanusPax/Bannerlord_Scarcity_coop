@@ -249,6 +249,15 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var targets = formations.Where(f => f.CountOfUnits > 0).ToList();
             orders.ClearSelectedFormations();
             foreach (var formation in targets) orders.SelectFormation(formation);
+            if (Mission.Current?.IsNavalBattle == true)
+            {
+                // Ships have orders of their own: Advance is "engage", Charge is for the men on deck. The player's own ship takes none, he steers it himself.
+                orders.SetOrder(OrderType.Advance);
+                var engaged = targets.Count(f => f == team.PlayerOrderController.Owner?.Formation || AutotestSea.ShipOrderOf(Mission.Current, f) == "Engage");
+                orders.ClearSelectedFormations();
+                return engaged;
+            }
+
             orders.SetOrder(OrderType.Advance);
             var reached = targets.Count(f => f.GetReadonlyMovementOrderReference().OrderEnum == MovementOrder.MovementOrderEnum.Advance);
             orders.SetOrder(OrderType.Charge);

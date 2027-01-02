@@ -34,6 +34,9 @@ namespace ScarcityAndSteel.Setup
         /// <summary>The TAOM that was complete when setup last looked, so it needn't read thousands of files each time.</summary>
         public string KnownTaom => Path.Combine(DataDir, "taom-files.txt");
 
+        /// <summary>There while the player has switched War Sails off for co-op.</summary>
+        public string WarSailsOff => Path.Combine(DataDir, "war-sails-off.txt");
+
         /// <summary>The checksums of the campaign packages already put on this PC, or made on it, one per line.</summary>
         public string KnownPackages => Path.Combine(DataDir, "campaign-packages.txt");
 

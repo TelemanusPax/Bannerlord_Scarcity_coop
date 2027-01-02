@@ -43,7 +43,7 @@ namespace ScarcityAndSteel.Tests.Tactics
         }
 
         [Fact]
-        public void Twelve_templates_share_six_plan_styles()
+        public void All_templates_share_six_plan_styles()
         {
             Assert.Equal(6, TacticPlans.All.Select(p => p.Style).Distinct().Count());
         }

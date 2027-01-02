@@ -23,6 +23,9 @@ namespace ScarcityAndSteel.Setup.Core
         /// <summary>The Steam branch ("Betas" in the game's properties); empty or "public" is the normal release.</summary>
         public string BetaKey { get; set; }
 
+        /// <summary>Steam has installed War Sails: a player on this PC has bought it (or shares it).</summary>
+        public bool HasWarSails { get; set; }
+
         public bool IsPublicBranch => string.IsNullOrEmpty(BetaKey) ||
                                       string.Equals(BetaKey, "public", StringComparison.OrdinalIgnoreCase);
     }
@@ -76,6 +79,7 @@ namespace ScarcityAndSteel.Setup.Core
                 IsInstalled = state["StateFlags"] == null || (Number(state["StateFlags"]) & 4) != 0,
                 BytesToDownload = Number(state["BytesToDownload"]),
                 BytesDownloaded = Number(state["BytesDownloaded"]),
+                HasWarSails = state.Child("InstalledDepots")?.Child(Pins.WarSailsDepot) != null,
                 BetaKey = state.Child("UserConfig")?["BetaKey"] ?? state.Child("MountedConfig")?["BetaKey"],
             };
         }

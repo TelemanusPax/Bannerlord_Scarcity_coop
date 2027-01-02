@@ -107,7 +107,7 @@ drops them on the next save.
 In field battles every AI-led team gets one more tactic option, `TemplateTactic`. It takes the commander's culture
 (general agent, else the team's majority culture), counts the army on the field by role (infantry, archers,
 crossbowmen, cavalry, horse archers) and picks that culture's template closest to it (L1 distance; ties: spec order).
-Each of the 12 templates has a plan (six styles: shield wall, hammer and anvil, fire line, high-ground archers,
+Each of the 14 templates (two are the Nords', War Sails only) has a plan (six styles: shield wall, hammer and anvil, fire line, high-ground archers,
 horse-archer swarm, combined arms) with orders per formation for three phases:
 
 * **Opening**: the template's set-up (e.g. Legion: infantry holds, archers behind it, cavalry guards the flanks;

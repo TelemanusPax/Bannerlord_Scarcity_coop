@@ -15,6 +15,12 @@ namespace ScarcityAndSteel.Infrastructure
         /// <summary>The main module of Tales from the Age of Men.</summary>
         public const string TaomModule = "TAOM";
 
+        /// <summary>The War Sails expansion.</summary>
+        public const string WarSailsModule = "NavalDLC";
+
+        /// <summary>War Sails runs: its own map, ships, sea battles and the Nords (DECISIONS WS1).</summary>
+        public static bool WarSails { get; private set; }
+
         public static Edition Edition { get; private set; } = Edition.Calradia;
 
         public static bool MiddleEarth => ReferenceEquals(Edition, Edition.MiddleEarth);
@@ -23,6 +29,7 @@ namespace ScarcityAndSteel.Infrastructure
         internal static void Detect()
         {
             if (HasModule(TaomModule)) Edition = Edition.MiddleEarth;
+            WarSails = HasModule(WarSailsModule);
             ArmyTemplates.Use(Edition);
         }
 

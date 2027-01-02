@@ -15,8 +15,8 @@ Plan for two or three sessions, after an optional rehearsal:
 - **S3**, later: rights between the two players, taxes and food decrees (one of you must own a fief), sieges, and the
   checks that need weeks of game time.
 
-The new features of versions 1.16.0, 1.15.1, 1.15.0, 1.14.0, 1.13.0, 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
-[New in 1.16.0](#new-in-1160), [New in 1.15.1](#new-in-1151), [New in 1.15.0](#new-in-1150), [New in 1.14.0](#new-in-1140), [New in 1.13.0](#new-in-1130), [New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
+The new features of versions 1.17.0, 1.16.0, 1.15.1, 1.15.0, 1.14.0, 1.13.0, 1.12.2, 1.12.1, 1.12.0, 1.11.0, 1.10.2, 1.10.1, 1.10.0, 1.9.0, 1.8.0, 1.7.6, 1.7.5, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7.0, 1.6.0, 1.5.0, 1.4.0, 1.3.1, 1.3.0, 1.2.0 and 1.1.0 have their own sections,
+[New in 1.17.0](#new-in-1170), [New in 1.16.0](#new-in-1160), [New in 1.15.1](#new-in-1151), [New in 1.15.0](#new-in-1150), [New in 1.14.0](#new-in-1140), [New in 1.13.0](#new-in-1130), [New in 1.12.2](#new-in-1122), [New in 1.12.1](#new-in-1121), [New in 1.12.0](#new-in-1120), [New in 1.11.0](#new-in-1110), [New in 1.10.2](#new-in-1102), [New in 1.10.1](#new-in-1101), [New in 1.10.0](#new-in-1100), [New in 1.9.0](#new-in-190), [New in 1.8.0](#new-in-180), [New in 1.7.6](#new-in-176), [New in 1.7.5](#new-in-175), [New in 1.7.4](#new-in-174), [New in 1.7.3](#new-in-173), [New in 1.7.2](#new-in-172), [New in 1.7.1](#new-in-171), [New in 1.7.0](#new-in-170), [New in 1.6.0](#new-in-160), [New in 1.5.0](#new-in-150), [New in 1.4.0](#new-in-140), [New in 1.3.1](#new-in-131), [New in 1.3.0](#new-in-130),
 [New in 1.2.0](#new-in-120) and [New in 1.1.0](#new-in-110), each with its co-op checks first.
 
 Tick a box when the result matches. When it doesn't, write down the in-game date and what you saw, then carry on.
@@ -57,7 +57,7 @@ Both players:
   `Modules` folder (if Windows blocks its DLLs, step 1 of Coop's `Server Instructions.md` in that folder says how to
   unblock them); copy the `ScarcityAndSteel` module folder there too. Then tick in the launcher, in this order and
   nothing else: `Native, SandBox Core, Sandbox, StoryMode, CustomBattle, Bannerlord Co-op, Scarcity & Steel` (the
-  names the launcher shows), with War Sails, Birth and Aging Options, Fast Mode and every other mod off. Both PCs
+  names the launcher shows), with Birth and Aging Options, Fast Mode and every other mod off. War Sails: on for both, after CustomBattle, or off for both. Both PCs
   need the same copies.
 - [ ] **S1** The game starts. **Expect:** on the main menu Coop asks "Automatic Crash Reports" and "Share Co-op
   Diagnostic Logs?" until you answer them; the answers are each player's own choice. Then, at every start, it shows
@@ -147,6 +147,22 @@ new one.
   (its log line says "was not found").
 - [ ] **S1** No red "Scarcity & Steel: '<feature>' hit an error" message during the whole session. If one appears,
   note the feature and the time.
+
+## New in 1.17.0
+
+War Sails. Both PCs need 1.17.0, War Sails bought on both Steam accounts, and a **new campaign**: one begun without War Sails can't get it. To play an old
+campaign, both of you switch it off in the setup (W).
+
+- [ ] **S1** Start the setup on both PCs. **Expect:** "War Sails v1.3.7 is on" on both, and the main menu without a message that it isn't running.
+- [ ] **S1** Host and join with War Sails on. **Expect:** you both get in; the map has the sea and the Nords' lands.
+- [ ] **S1** Fight a battle at sea together. **Expect:** the title card says "Sea Battle off ..."; M gives the free camera, also in co-op; from it
+  your other ships take orders (*Engage*); the battle ends and both of you are back on the map.
+- [ ] **S1** In that battle, switch the free camera on while you steer. **Expect:** the ship does what the setting *Your ship in the free camera* says.
+- [ ] **S2** Land troops from the sea at a village or a coast. **Expect:** camera and orders work as in a battle on land.
+- [ ] **S2** Watch the lords near a strait and on the islands for some days. **Expect:** nobody stands on the shore for days looking across the water.
+- [ ] **S2** In the free camera, look at the key hints on the right. **Expect:** the keys' names (M ...). In the tests, whose window had no focus, each was "-".
+- [ ] **S2** Meet the Ashen Host in a campaign with War Sails. **Expect:** it lands on the mainland, and its armies march on.
+- [ ] **S2** Recruit from Nords and fight a Nord lord. **Expect:** infantry with some archers, and a wall that walks at you or charges early.
 
 ## New in 1.16.0
 

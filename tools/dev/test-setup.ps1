@@ -127,6 +127,27 @@ $r = Invoke-Setup @('--check')
 Check 'a newer game is a STOP: choose the version or get a newer setup' (($r.Code -eq 1) -and ($r.Out -match 'Your game is newer')) $r.Out
 $versionText | Set-Content -LiteralPath $version -NoNewline
 
+# War Sails: Steam's list says whether it is installed, the folder which version; the player can switch it off.
+$sails = Join-Path $fake 'Modules\NavalDLC'
+New-Item -ItemType Directory -Force $sails | Out-Null
+'<Module><Name value="NavalDLC"/><Id value="NavalDLC"/><Version value="v1.3.7"/></Module>' | Set-Content -LiteralPath (Join-Path $sails 'SubModule.xml')
+$r = Invoke-Setup @('--check')
+Check 'a War Sails folder that Steam knows nothing of stays off' (($r.Code -eq 0) -and ($r.Flat -match "NOTE\s+War Sails isn't installed")) $r.Out
+$manifestText.Replace('"buildid"', "`"InstalledDepots`" { `"2927200`" { `"dlcappid`" `"2927200`" } }`n`t`"buildid`"") | Set-Content -LiteralPath $manifest -NoNewline
+$r = Invoke-Setup @('--check')
+Check 'War Sails is on when Steam has installed it' (($r.Code -eq 0) -and ($r.Flat -match 'OK\s+War Sails v1\.3\.7 is on')) $r.Out
+$r = Invoke-Setup @('--check', '--war-sails', 'off')
+Check '--war-sails off plays without it' (($r.Code -eq 0) -and ($r.Flat -match 'installed but switched off')) $r.Out
+'off' | Set-Content -LiteralPath (Join-Path $data 'war-sails-off.txt')
+$r = Invoke-Setup @('--check')
+Check 'setup remembers that War Sails is switched off' (($r.Code -eq 0) -and ($r.Flat -match 'installed but switched off')) $r.Out
+Remove-Item -LiteralPath (Join-Path $data 'war-sails-off.txt')
+(Get-Content -LiteralPath (Join-Path $sails 'SubModule.xml') -Raw).Replace('v1.3.7', 'v1.3.8') | Set-Content -LiteralPath (Join-Path $sails 'SubModule.xml')
+$r = Invoke-Setup @('--check')
+Check 'another version of War Sails stays off' (($r.Code -eq 0) -and ($r.Flat -match 'War Sails is v1\.3\.8, not the v1\.3\.7')) $r.Out
+$manifestText | Set-Content -LiteralPath $manifest -NoNewline
+Remove-Item -LiteralPath $sails -Recurse -Force
+
 $api = Join-Path $bin 'steam_api64.dll'
 Remove-Item -LiteralPath $api
 $r = Invoke-Setup @('--check')

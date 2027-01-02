@@ -4,8 +4,8 @@ A Mount & Blade II: Bannerlord overhaul for a two-player campaign with the Banne
 precious and defeat is costly; armour matters; the AI campaigns like a real commander. Every feature has
 its own on/off switch, and every number can be changed (the defaults are the design values).
 
-- **Game:** Bannerlord **v1.5.7** (Steam), with the War Sails DLC switched off; the setup starts the game without it.
-  Coop can run War Sails since v0.1.9, but this mod isn't made or tested for it.
+- **Game:** Bannerlord **v1.5.7** (Steam), with or without the **War Sails** DLC (v1.3.7, since 1.17.0). In co-op both of you
+  have it on or both have it off, and a campaign keeps what it was begun with. The setup sees whether it is installed.
 - **Co-op:** Bannerlord Coop **v0.1.9** (optional: the mod also works in single-player, with Coop enabled or not).
   The mod counts a game as co-op only while a Coop session runs. For pure single-player play, switching Coop off is
   still recommended: once you host or join, Coop's own patches stay active until the game closes.
@@ -168,7 +168,8 @@ mod as in Calradia. It notices TAOM when the game starts and fits itself to it.
 | Bannerlord (Steam) | v1.5.7 |
 | Tales from the Age of Men | Public Build v2.0.42.3 |
 | Bannerlord Coop | v0.1.9 |
-| Scarcity & Steel | v1.16.0 |
+| Scarcity & Steel | v1.17.0 |
+| War Sails | v1.3.7, optional: on for both or off for both |
 
 ### Setting it up
 
@@ -271,6 +272,17 @@ settings apply to every campaign you play or host, saved ones included. The othe
 only (Ctrl+F11 also in the party screen). Setting
 keys are shown in `code`; the full list is under [Settings](#settings). What has been tried in co-op, and what hasn't yet, is in
 [COMPATIBILITY.md](COMPATIBILITY.md#testing-status).
+
+### War Sails (1.17.0)
+
+The mod works with the War Sails DLC and without it. In co-op both of you have it on or both off, and the campaign must have been begun with it. The
+setup starts the game with War Sails when it is installed; W switches it off.
+
+- **At sea** the free camera and the command system work as on land, in co-op too: from the camera your other ships take *Engage*, *Stop* and the rest.
+- **Lords and the sea:** the mod's extra orders for AI lords (help, refuge, muster, follow an army) pass over places without a road by land. Where
+  lords sail is the game's own decision.
+- **The Ashen Host** lands on the mainland, never on an island.
+- **The Chronicle** names battles at sea.
 
 ### 1. Recruitment scarcity
 
@@ -378,7 +390,8 @@ prices and loot stay vanilla. Horse armour is included only with `armour.horse`.
 - **Templates** (`army.templates.*`): each AI clan follows one of its culture's two army templates. Its lords recruit
   whatever they find while their party is small (under half of its vanilla size limit at war, a quarter in peace).
   Above that, they prefer recruits that fill the template's gaps, and they upgrade toward the template. Players'
-  parties are never steered.
+  parties are never steered. With War Sails the Nords have two as well (1.17.0): a shield wall and raiders, infantry with
+  some archers.
 - **Recruit rarities** (`army.rarity.*`): each culture's noble line is offered at a share that suits its templates,
   for example about 60% Khuzait Noble's Sons but 10% Sturgian nobles. Castle villages still offer nobles first. The
   number of recruits is unchanged.

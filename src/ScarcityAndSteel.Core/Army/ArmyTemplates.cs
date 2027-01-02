@@ -82,7 +82,12 @@ namespace ScarcityAndSteel.Core.Army
             new ArmyTemplate("aserai_cavalry", "aserai", "Aserai Cavalry Army", 15, 10, 0, 50, 25,
                 "Horse archers harass and disrupt; melee cavalry manoeuvres for coordinated flank and rear charges."),
             new ArmyTemplate("aserai_combined", "aserai", "Aserai Combined Arms", 35, 25, 0, 25, 15,
-                "Infantry in the centre with archers behind; cavalry on the flanks exploits openings; horse archers harass and disrupt positioning.")
+                "Infantry in the centre with archers behind; cavalry on the flanks exploits openings; horse archers harass and disrupt positioning."),
+            // War Sails' people; without it no clan or town has this culture. They have no cavalry and no crossbows at all.
+            new ArmyTemplate("nord_shieldwall", "nord", "Nord Shield Wall", 70, 30, 0, 0, 0,
+                "Infantry advances in a shield wall to absorb missiles and charges; archers fire from behind."),
+            new ArmyTemplate("nord_raiders", "nord", "Nord Raiding Host", 85, 15, 0, 0, 0,
+                "Infantry closes early and breaks the line with axes; a few archers cover the approach.")
         };
 
         private static IReadOnlyList<ArmyTemplate> _current = Calradia;

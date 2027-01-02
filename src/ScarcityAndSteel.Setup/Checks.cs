@@ -119,6 +119,14 @@ namespace ScarcityAndSteel.Setup
         public double MemoryGigabytes { get; set; }
         public List<string> MissingOfficial { get; } = new List<string>();
         public List<string> RunningGame { get; set; } = new List<string>();
+
+        /// <summary>War Sails as it is installed, null without it; and whether the player has switched it off.</summary>
+        public ModuleInfo WarSails { get; set; }
+        public bool WarSailsOff { get; set; }
+
+        /// <summary>War Sails is here, in the version that goes with the game.</summary>
+        public bool WarSailsFits => string.Equals(WarSails?.Version, Pins.WarSailsVersion, StringComparison.OrdinalIgnoreCase);
+
         public InstalledModule Coop { get; set; }
         public InstalledModule Mod { get; set; }
 
@@ -165,9 +173,12 @@ namespace ScarcityAndSteel.Setup
         public bool CompatFits => Compat?.Info != null && TaomVersion != null &&
                                   string.Equals(Compat.Info.Version, TaomVersion, StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>The modules the game is started with: the edition's, without a TAOM.CoopCompat made for another TAOM.</summary>
+        /// <summary>
+        /// The modules the game is started with: the edition's, with War Sails if it is here and not switched off, and without a
+        /// TAOM.CoopCompat made for another TAOM.
+        /// </summary>
         public List<string> LoadOrder(SetupEdition edition) =>
-            edition.LoadOrder.Where(id => id != TaomPins.CompatId || CompatFits).ToList();
+            edition.Modules(WarSailsFits && !WarSailsOff).Where(id => id != TaomPins.CompatId || CompatFits).ToList();
 
         public List<WorkshopCopy> WorkshopCopies { get; } = new List<WorkshopCopy>();
         public List<string> BlockedFiles { get; } = new List<string>();
@@ -253,6 +264,13 @@ namespace ScarcityAndSteel.Setup
             {
                 var info = ReadModule(ModuleInstaller.ModuleFolder(state.GameDir, id));
                 if (info == null || !string.Equals(info.Id, id, StringComparison.OrdinalIgnoreCase)) state.MissingOfficial.Add(id);
+            }
+
+            if (Program.Edition.TakesWarSails)
+            {
+                // The folder alone says nothing: Steam's list does, where there is one.
+                if (state.Manifest == null || state.Manifest.HasWarSails) state.WarSails = ReadModule(ModuleInstaller.ModuleFolder(state.GameDir, Pins.WarSailsId));
+                state.WarSailsOff = options.WarSails == null ? File.Exists(paths.WarSailsOff) : !options.WarSails.Value;
             }
 
             state.Coop = Look(state.GameDir, Pins.CoopId, () => ModuleRelease.Manifest(Pins.Coop));
@@ -406,6 +424,7 @@ namespace ScarcityAndSteel.Setup
                 findings.Add(duplicate);
             }
 
+            if (Program.Edition.TakesWarSails && state.MissingOfficial.Count == 0) findings.Add(WarSailsFinding(state));
             findings.Add(ReleaseFinding(Pins.Coop, state.Coop));
             if (Program.Edition.NeedsTaom) findings.AddRange(TaomFindings(state, options));
             findings.Add(ModFinding(state));
@@ -475,6 +494,37 @@ namespace ScarcityAndSteel.Setup
 
             return new Finding(Level.Ok, "Bannerlord " + (state.GameVersion ?? "(version unknown)") + " at " + state.GameDir +
                                          (otherVersion ? " (not " + Pins.GameVersion + "; going on as you asked)" : ""));
+        }
+
+        /// <summary>War Sails: every player has it on, or none. Setup can't see the friend's PC, so it always says which it is here.</summary>
+        private static Finding WarSailsFinding(SetupState state)
+        {
+            if (state.WarSails == null)
+            {
+                var none = new Finding(Level.Note, "War Sails isn't installed, so this PC plays without it.");
+                none.Details.Add("Your friend has to switch it off too (W in their setup): Coop only lets players in who have the same modules.");
+                return none;
+            }
+
+            if (!state.WarSailsFits)
+            {
+                var other = new Finding(Level.Note, "War Sails is " + state.WarSails.Version + ", not the " + Pins.WarSailsVersion + " that goes with Bannerlord " +
+                                                    Pins.GameVersion + ", so it stays off.");
+                other.Details.Add("In Steam: right-click Mount & Blade II: Bannerlord -> Properties -> Installed Files -> Verify integrity " +
+                                  "of game files, then run setup again. Without it, your friend has to switch it off too (W in their setup).");
+                return other;
+            }
+
+            if (state.WarSailsOff)
+            {
+                var off = new Finding(Level.Note, "War Sails is installed but switched off for co-op.");
+                off.Details.Add("It has to be off for your friend too. W switches it on again, when setup asks whether you host or join.");
+                return off;
+            }
+
+            var on = new Finding(Level.Ok, "War Sails " + state.WarSails.Version + " is on. Your friend needs it on too.");
+            on.Details.Add("A campaign begun without War Sails needs it off: press W when setup asks whether you host or join.");
+            return on;
         }
 
         private static Finding RuntimeFinding(SetupState state)

@@ -1,32 +1,27 @@
 # Handoff
 
-Where the work stands, for a session that starts on another PC. Written 2026-12-31. Keep it short and true: rewrite it at the
+Where the work stands, for the next session. Written 2027-01-02. Keep it short and true: rewrite it at the
 end of each piece of work, and leave history to PROGRESS.md.
 
 ## Where things stand
 
-- **Version 1.16.0**, mod build **cd837d5c**, commit 30c6e8e plus this handover. Nothing is half done: no open branch, no
-  uncommitted work, no request of the user's waiting.
-- **The user plays it.** They hosted a session with a second player on it in the night to 2026-12-31 (about 100 minutes), so
-  their campaign's saves are now 1.16.0 saves. Both logs have no error.
-- All settings of the user's are the defaults (fingerprint `ecf1ec0b72`).
-
-### What 1.16.0 was for, and what that session showed
-
-| The user's request | State |
-|---|---|
-| Captured nobles: the host got them all, the second player none, many vanished (DECISIONS RE47) | **Confirmed in play:** a siege defence the two fought together gave 7 nobles, 4 to one and 3 to the other. Three later battles had one noble each, and a player got them |
-| Enemy archers standing idle (AT41) | **Not confirmed.** Automated battles went from 25% idle to 0.5%. The line that shows it ("archers on foot: ...") is written on the PC that controls the archers; in the session's one field battle that was the other player's. Ask the user how the archers behaved |
-| The Merchant's Guild travels through sixteen cities (MG7) and sells banners (MG8) | Ran for the whole session without an error on the host. Nobody has said yet how it looks and feels |
-
-In the server's log most `[captivity.capture] ... by an ally` lines are battles between AI lords, and most `captivity.done`
-lines of that session come from villages that were made to give recruits. The Chronicle's line "a players' battle is in the book"
-marks the larger battles that players fought.
+- **Version 1.17.0**, mod build **56e6d2ee**: War Sails (DECISIONS WS1-WS6, AH20). Nothing is half done: no open branch, no uncommitted work.
+- **The user's words of 2027-01-02:** updates need not fit the running campaign any more, and the mod is for plain co-op Bannerlord, not the
+  LOTR mod. Their save files still must never be changed.
+- **Versions that go together:** Bannerlord v1.5.7 with War Sails v1.3.7 and Coop v0.1.9. Steam already has 1.5.8 / 1.3.8; Coop has only an
+  open pull request for it (BannerlordCoop 5570). Steam's auto-update may move the game on: check `Version.xml` first if something breaks.
+- The user owns War Sails. The friend needs it too, or both switch it off in the setup (W).
+- Not yet played by people. What the tests covered is in COMPATIBILITY.md, "Testing status".
 
 ## What to do next
 
-1. Ask the user for what they noticed in 1.16.0, the archers first. PLAYTEST.md, "New in 1.16.0", has the checks for two people.
-2. Then whatever the user asks for. There is no list of planned features.
+1. Ask how the first session with War Sails went. PLAYTEST.md, "New in 1.17.0", has the checks for two people.
+2. When Coop supports 1.5.8, move the mod there (DEV_GUIDE has the steps for a new game version; the pins are in `Setup/Core/Pins.cs`).
+3. Then whatever the user asks for. There is no list of planned features.
+
+**Open since 1.16.0:** nobody has said yet how the archers (AT41) behave in play, or how the travelling Guild (MG7, MG8) feels.
+
+**Coop's own open faults at sea** (theirs, not ours; numbers of BannerlordCoop issues): 5218, 4910, 5110, 5217, 5364, 4882, 5114, 5109.
 
 **Open since earlier versions, only worth taking up when the user meets them again:**
 
@@ -55,8 +50,7 @@ Follow docs/DEV_GUIDE.md, section 0. In short:
    Then the unit tests (without the .NET 8 runtime set `DOTNET_ROLL_FORWARD=Major`), `check-patches.ps1` and `check-coop.ps1`. Tried on
    2026-12-31 with a clone from GitHub: 2,202 tests pass, 0 patches fail, PASS. An `obj` folder for each of them would end this for good; do
    it together with the next version, as it may change the mod build.
-4. **The build of another PC has another mod build**, even from the same source (the clone's was e7409a34). Don't hand out a 1.16.0 built there: until the
-   next version both players keep the 1.16.0 setup they have (mod build cd837d5c).
+4. **The build of another PC has another mod build**, even from the same source. Both players need the setup from the same build: hand out one exe to both.
 
 **Not in the repository, so it isn't on the other PC by itself:** the setup exes (`artifacts\`), and the user's campaign. For
 tests on the campaign, or to host it there, the user brings it over: answer **M** in the setup packs a co-op campaign for
@@ -77,6 +71,9 @@ another PC. The save and the `.json` with the same name belong together.
 
 - **A test replaces the installed mod.** `tools/autotest.ps1` copies the staged build into `Modules\ScarcityAndSteel`. Keep a copy of the
   user's installed folder first and put it back at the end; the user updates with the setup.
+- **War Sails is dropped without a word** when the signed-in Steam account doesn't own it: a run "with" the DLC is then one without. `-WarSails`
+  stops in that case.
+- **The two-game run needs about 12 GB.** On a PC with 16 GB it works with little else open.
 - **`-LoadSave` by name** looks in `Documents\...\Game Saves`. With OneDrive the user's campaign is in `OneDrive\Documents\...` and an
   old save of the same name may be in the other. Copy the save and its `.json` to a scratch folder and give the **full path**.
 - **A stopped test run** leaves lowered graphics settings (put them back with `tools/autotest.ps1 -RestoreGraphics`), a copy

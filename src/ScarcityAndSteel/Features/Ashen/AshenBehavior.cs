@@ -201,7 +201,7 @@ namespace ScarcityAndSteel.Features.Ashen
             var told = AshenLore.Landing(_state.Coming, _state.SeatName, men);
             _state.Tell(today, told.Value);
             ChronicleBehavior.Current?.Note(ChronicleKind.Realm, 100, "", told.Value);
-            Log.Info("[" + AshenFeature.FeatureId + "] Host " + _state.Coming + " landed at " + seat.StringId + ": " + men + " soldiers planned, " + _state.Men + " ashore, " + _state.Lords.Count + " lords, realm " + _state.RealmId + ".");
+            Log.Info("[" + AshenFeature.FeatureId + "] Host " + _state.Coming + " landed at " + seat.StringId + ": " + men + " soldiers planned, " + _state.Men + " ashore, " + _state.Lords.Count + " lords, " + Parties(AshenRealm.Find(_state)).Sum(each => each.Ships.Count) + " ships, realm " + _state.RealmId + ".");
             Truce(before);
             return true;
         }

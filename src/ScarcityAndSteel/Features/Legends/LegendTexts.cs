@@ -55,7 +55,7 @@ namespace ScarcityAndSteel.Features.Legends
                 .Select(each => each.Party.LeaderHero).FirstOrDefault();
 
         internal static BattleSort Sort(MapEvent battle)
-            => battle.IsSiegeAssault ? BattleSort.Storm : battle.IsSallyOut || battle.IsSiegeAmbush ? BattleSort.SallyOut : battle.IsSiegeOutside ? BattleSort.Relief : BattleSort.Field;
+            => battle.IsNavalMapEvent ? BattleSort.Sea : battle.IsSiegeAssault ? BattleSort.Storm : battle.IsSallyOut || battle.IsSiegeAmbush ? BattleSort.SallyOut : battle.IsSiegeOutside ? BattleSort.Relief : BattleSort.Field;
 
         internal static string Clans(params Clan[] clans) => string.Join(",", clans.Where(each => each != null).Select(each => each.StringId).Distinct());
 

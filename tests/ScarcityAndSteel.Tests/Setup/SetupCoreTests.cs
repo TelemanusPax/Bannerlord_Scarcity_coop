@@ -387,6 +387,24 @@ namespace ScarcityAndSteel.Tests.Setup
         }
 
         [Fact]
+        public void War_Sails_comes_after_the_games_own_modules_and_never_in_Middle_earth()
+        {
+            Assert.Equal(new[] { "Native", "SandBoxCore", "Sandbox", "StoryMode", "CustomBattle", "NavalDLC", "Coop", "ScarcityAndSteel" }, SetupEdition.Calradia.Modules(true));
+            Assert.Equal(SetupEdition.Calradia.LoadOrder, SetupEdition.Calradia.Modules(false));
+            Assert.Equal(SetupEdition.MiddleEarth.LoadOrder, SetupEdition.MiddleEarth.Modules(true));
+            Assert.Equal(LaunchPlan.Notes(SetupEdition.Calradia).Count() + 1, LaunchPlan.Notes(SetupEdition.Calradia, true).Count());
+        }
+
+        [Fact]
+        public void Steam_says_whether_War_Sails_is_installed()
+        {
+            const string with = "\"AppState\" { \"installdir\" \"x\" \"InstalledDepots\" { \"261551\" { \"size\" \"1\" } \"2927200\" { \"dlcappid\" \"2927200\" } } }";
+            Assert.True(SteamLibrary.ParseAppManifest(with).HasWarSails);
+            Assert.False(SteamLibrary.ParseAppManifest(with.Replace("2927200", "2240111")).HasWarSails);
+            Assert.False(SteamLibrary.ParseAppManifest("\"AppState\" { \"installdir\" \"x\" }").HasWarSails);
+        }
+
+        [Fact]
         public void In_Middle_earth_Coop_and_the_mod_load_after_TAOM()
         {
             var order = SetupEdition.MiddleEarth.LoadOrder.ToList();
@@ -395,7 +413,7 @@ namespace ScarcityAndSteel.Tests.Setup
             foreach (var id in TaomPins.Modules) Assert.True(order.IndexOf(id) < order.IndexOf(Pins.CoopId), id);
             Assert.True(order.IndexOf(Pins.CoopId) < order.IndexOf(TaomPins.CompatId));
             Assert.Equal(Pins.ModId, order.Last());
-            // Coop refuses anybody who has one of these on.
+            // Coop refuses the first and the last; War Sails (NavalDLC) has no place on TAOM's map.
             foreach (var id in new[] { "BirthAndDeath", "NavalDLC", "FastMode" }) Assert.DoesNotContain(id, order);
         }
 

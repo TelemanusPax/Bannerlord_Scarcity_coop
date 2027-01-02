@@ -259,6 +259,12 @@ namespace ScarcityAndSteel.Features.DevAutotest
         /// <summary>The battle in progress is a siege assault (they come after the field battles).</summary>
         private bool IsSiege => _number > _fieldTotal;
 
+        /// <summary>The battle in progress is fought at sea (<see cref="AutotestSea"/>).</summary>
+        private bool Sea => AutotestSea.Enabled && !IsSiege;
+
+        private DateTime _seaShotAt;
+        private bool _seaInCoop;
+
         private string Tag => "[autotest] battle " + _number + "/" + _total + ": ";
 
         public void Tick(GameState state)
@@ -448,6 +454,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 }
                 else
                 {
+                    if (Sea) share *= AutotestSea.ArmyShare;
                     _army.AddTo(main.MemberRoster, share);
                     _army.AddTo(opponents, AutotestArmy.EnemyShare * share);
                 }
@@ -458,6 +465,16 @@ namespace ScarcityAndSteel.Features.DevAutotest
             {
                 Fail("could not create the opposing party (bandit clan " + _enemyClan + ")");
                 return;
+            }
+
+            if (Sea)
+            {
+                var problem = AutotestSea.SetSail(main, _enemy);
+                if (problem != null)
+                {
+                    Fail(problem);
+                    return;
+                }
             }
 
             // The vanilla quest pattern for a forced battle: a fresh encounter (player attacks), the map event, then the
@@ -507,6 +524,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 BattlePerfLogic.ClearLastReport();
             }
 
+            if (Sea) share *= AutotestSea.ArmyShare;
             AutotestJoin.SetSpeed(campaign, 0);
             _coopKey = AutotestServe.StartBattle + ":" + _number + ":" + share.ToString("0.00", CultureInfo.InvariantCulture) + (CoopDefend ? ":" + AutotestServe.Defend : string.Empty);
             SnsNet.Query(AutotestServe.BattleTopic, _coopKey);
@@ -535,6 +553,13 @@ namespace ScarcityAndSteel.Features.DevAutotest
 
             if (_enemy == null || main.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture) != answer["men"] ||
                 _enemy.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture) != answer["enemies"]) return;
+
+            if (answer.TryGetValue("sea", out var where) && !main.IsCurrentlyAtSea | !_enemy.IsCurrentlyAtSea)
+            {
+                var found = AutotestSea.Follow(main, _enemy, where, answer["ships"]);
+                if (found == null) return;
+                Log.Info(Tag + found + ".");
+            }
 
             if (PlayerEncounter.Current == null)
             {
@@ -739,7 +764,9 @@ namespace ScarcityAndSteel.Features.DevAutotest
             var perf = AutotestPerf.Enabled && !IsSiege;
             // Two peoples against each other (AutotestSides) too, but to the end, at fast-forward and led by the AI.
             var sides = AutotestSides.Enabled && !IsSiege;
-            var plain = perf || sides;
+            // At sea too: no lancers, control groups or soldiers built beside the ships.
+            var sea = Sea;
+            var plain = perf || sides || sea;
             if (plain) measureOnly = false;
             SpearsFirstLogic.MeasureOnly = measureOnly;
             VeteranCohesionLogic.MeasureOnly = measureOnly;
@@ -747,16 +774,17 @@ namespace ScarcityAndSteel.Features.DevAutotest
             VeteranCohesionLogic.LastSummary = null;
             // The co-op pickup guard (1.7.1) runs only in co-op: the same battles are guarded as if they were co-op ones,
             // the even field battles only count pickups, as the comparison.
-            CoopPickupGuardLogic.ForceForTest = !_coop && !plain && !measureOnly;
-            CoopPickupGuardLogic.CountForTest = !plain;
+            CoopPickupGuardLogic.ForceForTest = !_coop && (!plain || sea) && !measureOnly;
+            CoopPickupGuardLogic.CountForTest = !plain || sea;
             string orders;
             if (IsSiege)
             {
                 orders = DelegateToAi(team);
                 _siegeUntil = DateTime.UtcNow.AddSeconds(SiegeFightSeconds);
             }
-            else if (sides)
+            else if (sides || sea && _number % 2 == 0)
             {
+                // At sea the player commands the odd battles and the AI the even ones.
                 orders = DelegateToAi(team);
             }
             else
@@ -786,6 +814,19 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 _groupNote = null;
                 _stray = null;
                 _handStone = null;
+                if (AutotestFeature.UiShotsRequested) _seaShotAt = DateTime.UtcNow.AddSeconds(4); // what a battle on land looks like, to compare
+                if (sea)
+                {
+                    if (!_rtsTried && AutotestRts.Applies(mission))
+                    {
+                        _rtsTried = true;
+                        _rts = new AutotestRts(Tag);
+                    }
+
+                    _seaShotAt = DateTime.UtcNow.AddSeconds(2);
+                    _seaInCoop = Rts.RtsBridge.IsBattle(mission); // what decides in co-op whether the camera and its orders are there
+                    Log.Info(Tag + AutotestSea.Describe(mission) + ".");
+                }
             }
             else
             {
@@ -956,9 +997,16 @@ namespace ScarcityAndSteel.Features.DevAutotest
             else
             {
                 KeepPlayerAgentSafe(mission, true);
-                if (_squad == null) TickCrashTest(mission, now);
+                if (_squad == null && !Sea) TickCrashTest(mission, now);
+                if (_seaShotAt != default && now >= _seaShotAt)
+                {
+                    _seaShotAt = now.AddSeconds(20);
+                    if (mission.IsNavalBattle) Log.Info(Tag + AutotestSea.Describe(mission) + ".");
+                    AutotestSea.Shot("battle" + _number);
+                }
+
                 _rts?.Tick(mission, now);
-                if ((!(IsSiege || AutotestSides.Enabled) || _siegeCharges) && (now - _lastCharge).TotalSeconds >= RechargeSeconds)
+                if ((!(IsSiege || AutotestSides.Enabled || Sea && _number % 2 == 0) || _siegeCharges) && (now - _lastCharge).TotalSeconds >= RechargeSeconds)
                 {
                     _lastCharge = now;
                     Charge(mission.PlayerTeam, true);
@@ -1067,6 +1115,15 @@ namespace ScarcityAndSteel.Features.DevAutotest
                 return;
             }
 
+            if (state is TaleWorlds.CampaignSystem.GameState.PortState)
+            {
+                // Won ships are shown in the harbour's window.
+                if (inState < ScreenGraceSeconds) return;
+                Game.Current.GameStateManager.PopState(0);
+                _screensClosed++;
+                return;
+            }
+
             if (!(state is MapState)) return;
 
             var encounter = PlayerEncounter.Current;
@@ -1159,6 +1216,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             try
             {
                 var main = MobileParty.MainParty;
+                if (AutotestSea.ComeAshore(main, !_coop) is string ashore) notes.Add(ashore);
                 if (_original != null && main != null) notes.Add("player party restored (" + _original.Restore(main) + " test men taken away)");
                 var hero = Hero.MainHero;
                 if (hero != null) hero.HitPoints = hero.MaxHitPoints;
@@ -1188,6 +1246,22 @@ namespace ScarcityAndSteel.Features.DevAutotest
             else if (AutotestSides.Enabled && !IsSiege)
             {
                 if (_logic != null) notes.Add(AutotestSides.Result(_outcome ?? "not decided", _logic.For(_playerSide), _logic.For(_playerSide == BattleSideEnum.Attacker ? BattleSideEnum.Defender : BattleSideEnum.Attacker)));
+            }
+            else if (Sea)
+            {
+                if (_rts != null)
+                {
+                    notes.Add(_rts.Note);
+                    if (_rts.Failure != null) _checksFailed++;
+                }
+
+                notes.Add(_seaInCoop ? "co-op would count it as a battle" : "co-op battle FAILED (co-op would not count it as a battle: no RTS camera)");
+                if (!_seaInCoop) _checksFailed++;
+                AddPickupGuardNote(notes);
+                notes.Add(SpearsFirstLogic.LastSummary ?? "spears first: no summary");
+                notes.Add(VeteranCohesionLogic.LastSummary ?? "veteran cohesion: no summary");
+                notes.Add(StraySpawnLogic.LastMoved == 0 ? "no soldier moved by the stray-spawn repair" : "stray spawn FAILED (" + StraySpawnLogic.LastMoved + " soldier(s) moved at sea)");
+                if (StraySpawnLogic.LastMoved > 0) _checksFailed++;
             }
             else if (AutotestPerf.Enabled && !IsSiege)
             {
@@ -1343,6 +1417,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _strayAt = _handStoneAt = _siegeUntil = default;
             _siegeCharges = false;
             _troopsChosen = false;
+            _seaShotAt = default;
         }
 
         /// <summary>The test army, picked once for the run; false (and the battle failed) when no troops were found.</summary>
@@ -1665,6 +1740,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
             if (targets.Count == 0) return 0;
             orders.ClearSelectedFormations();
             foreach (var formation in targets) orders.SelectFormation(formation);
+            if (Mission.Current?.IsNavalBattle == true) orders.SetOrder(OrderType.Advance); // the ships engage; Charge is for the men on deck
             orders.SetOrder(OrderType.Charge);
             orders.ClearSelectedFormations();
             _chargeOrders++;

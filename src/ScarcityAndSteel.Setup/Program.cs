@@ -20,6 +20,9 @@ namespace ScarcityAndSteel.Setup
         public string CompatZip { get; private set; }
         public bool IgnoreGameVersion { get; set; }
         public bool UpdateTaom { get; private set; }
+
+        /// <summary>War Sails on or off, this time; null to go by what the player chose last.</summary>
+        public bool? WarSails { get; set; }
         public string PackSave { get; private set; }
         public string CampaignZip { get; private set; }
         public bool Help { get; private set; }
@@ -59,6 +62,11 @@ namespace ScarcityAndSteel.Setup
                     case "--compat-zip": o.CompatZip = Next(); break;
                     case "--ignore-game-version": o.IgnoreGameVersion = true; break;
                     case "--update-taom": o.UpdateTaom = true; break;
+                    case "--war-sails":
+                        string sails = Next().ToLowerInvariant();
+                        if (sails != "on" && sails != "off") throw new ArgumentException("--war-sails is on or off.");
+                        o.WarSails = sails == "on";
+                        break;
                     case "--steam-root": o.SteamRoot = Next(); break;
                     case "--data-dir": o.DataDir = Next(); break;
                     case "--game-args": o.GameArgs = Next(); break;
@@ -96,6 +104,7 @@ namespace ScarcityAndSteel.Setup
                 ? "  --compat-zip <file>  Use this " + TaomPins.Compat.Zip.Name + " instead of downloading it.\n" +
                   "  --update-taom      Bring TAOM up to date, without asking, if its makers have a newer one.\n"
                 : string.Empty) +
+            (Program.Edition.TakesWarSails ? "  --war-sails on|off  Play with War Sails or without it, this time.\n" : string.Empty) +
             "  --ignore-game-version  Go on even though the game isn't " + Pins.GameVersion + ".\n" +
             "  --pack <save>      Only pack this co-op campaign for another PC (" + CampaignPack.FileName(Program.Edition) + ").\n" +
             "  --campaign <file>  Put this packed campaign on this PC. Without this, setup offers one that lies beside it.";
@@ -311,7 +320,7 @@ namespace ScarcityAndSteel.Setup
             }
             if (options.NoLaunch) return 0;
 
-            string role = options.Role ?? AskRole();
+            string role = options.Role ?? AskRole(state, paths);
             if (role == null) return 0;
             if (role == "move")
             {
@@ -321,7 +330,7 @@ namespace ScarcityAndSteel.Setup
             }
 
             Launch(state, options.GameArgs);
-            ShowInstructions(role);
+            ShowInstructions(role, state);
             ReleaseSingleInstance();
             StayUntilTheGameCloses();
             return 0;
@@ -481,19 +490,38 @@ namespace ScarcityAndSteel.Setup
             return answer.Trim().Trim('"');
         }
 
-        private static string AskRole()
+        private static string AskRole(SetupState state, SetupPaths paths)
         {
             Ui.Line();
             while (true)
             {
                 string answer = Ui.Ask("Are you hosting (H) or joining your friend's game (J)? M moves a campaign you host to another PC. " +
+                                       (state.WarSailsFits ? "W switches War Sails " + (state.WarSailsOff ? "on" : "off") + ". " : string.Empty) +
                                        "Press Enter to close without starting the game:");
                 if (answer == null || answer.Trim().Length == 0) return null;
                 char c = char.ToLowerInvariant(answer.Trim()[0]);
                 if (c == 'h') return "host";
                 if (c == 'j') return "join";
                 if (c == 'm') return "move";
+                if (c == 'w' && state.WarSailsFits) SwitchWarSails(state, paths);
             }
+        }
+
+        /// <summary>Switches War Sails on or off for co-op and keeps that for the next time.</summary>
+        private static void SwitchWarSails(SetupState state, SetupPaths paths)
+        {
+            try
+            {
+                if (state.WarSailsOff) File.Delete(paths.WarSailsOff);
+                else File.WriteAllText(paths.WarSailsOff, "War Sails is switched off for co-op. Setup's W switches it on again.");
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Ui.Error("Setup can't keep that choice for the next time: " + Describe(ex));
+            }
+
+            state.WarSailsOff = !state.WarSailsOff;
+            Ui.Line("War Sails is " + (state.WarSailsOff ? "off" : "on") + ". Your friend needs the same, and a campaign keeps what it was begun with.");
         }
 
         private static void Launch(SetupState state, string extraArguments)
@@ -549,7 +577,7 @@ namespace ScarcityAndSteel.Setup
             }
         }
 
-        private static void ShowInstructions(string role)
+        private static void ShowInstructions(string role, SetupState state)
         {
             Ui.Line();
             if (role == "host")
@@ -564,7 +592,7 @@ namespace ScarcityAndSteel.Setup
             }
             Ui.Line();
             Ui.Line("Good to know:");
-            Ui.Notes(LaunchPlan.Notes(Edition));
+            Ui.Notes(LaunchPlan.Notes(Edition, state.LoadOrder(Edition).Contains(Pins.WarSailsId)));
             Ui.Line();
         }
     }

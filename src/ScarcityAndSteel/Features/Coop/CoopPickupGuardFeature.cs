@@ -88,6 +88,13 @@ namespace ScarcityAndSteel.Features.Coop
                 _coop = NetworkRole.CoopActive;
                 _siege = mission.IsSiegeBattle || mission.IsSallyOutBattle;
                 _battle = mission.IsFieldBattle || _siege;
+                if (mission.IsNavalBattle || mission.IsNavalRaidBattle)
+                {
+                    // War Sails: the game calls these none of the three either, and a battle between ships has an end logic of its own (WS2).
+                    _battle = true;
+                    _where = mission.IsNavalBattle ? "sea battle" : "landing from the sea";
+                }
+
                 if (!_battle && _coop && mission.CombatType == Mission.MissionCombatType.Combat && mission.GetMissionBehavior<BattleEndLogic>() != null)
                 {
                     // Hideouts and the lord's hall run without team AI, so the game calls them none of the three; like

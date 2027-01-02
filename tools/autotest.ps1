@@ -178,6 +178,8 @@ param(
     [switch]$Defend,
     [switch]$Tournament,
     [switch]$Taom,
+    [switch]$WarSails,
+    [switch]$Sea,
     [switch]$World,
     [switch]$Sample,
     [int]$Speed = 0,
@@ -264,6 +266,12 @@ if (Test-Path -LiteralPath $crashReports) { Remove-Item -LiteralPath $crashRepor
 $modules = @('Native', 'SandBoxCore', 'Sandbox')
 if (-not $NoStoryMode) { $modules += 'StoryMode' }
 $modules += 'CustomBattle'
+# War Sails needs the story module and comes before Coop, as the launcher orders them (DECISIONS WS1).
+if ($WarSails) {
+    if ($Taom) { throw 'War Sails does not fit TAOM: use -WarSails or -Taom.' }
+    if ($NoStoryMode) { throw 'War Sails needs the story module: leave out -NoStoryMode.' }
+    $modules += 'NavalDLC'
+}
 if ($Taom) { $modules = @('TAOM.Dependencies') + $modules + @('TAOM_Map', 'LOTRLOME_Armory', 'TAOM') }
 if ($CoopServer -or $WithCoop) { $modules += 'Coop' }
 if ($Taom -and ($CoopServer -or $WithCoop)) { $modules += 'TAOM.CoopCompat' }
@@ -277,6 +285,10 @@ $gameArgs += @('/sns_autotest', "/sns_autotest_days:$Days")
 if ($Patience -gt 1) { $gameArgs += "/sns_autotest_patience:$Patience" }
 if ($Battles -gt 0) { $gameArgs += "/sns_autotest_battles:$Battles" }
 if ($Sieges -gt 0) { $gameArgs += "/sns_autotest_sieges:$Sieges" }
+if ($Sea) {
+    if (-not $WarSails -or $Battles -lt 1) { throw '-Sea needs -WarSails and -Battles.' }
+    $gameArgs += '/sns_autotest_sea'
+}
 if ($UiShots) { $gameArgs += '/sns_autotest_ui' }
 if ($Squad) { $gameArgs += '/sns_autotest_squad' }
 if ($Legends) { $gameArgs += '/sns_autotest_legends' }
@@ -328,6 +340,7 @@ if ($Join) {
     $fights = @($gameArgs | Where-Object { $_ -match '^/(sns_autotest_(battles:.*|ui|perf|perfwindow:.*|battlesizes:.*|profile)|sns_rts_off)$' })
     $gameArgs = @($gameArgs | Where-Object { $fights -notcontains $_ }) + '/sns_autotest_serve'
     $playerArgs = @('/singleplayer', '/sns_autotest', '/sns_autotest_join', "/sns_autotest_days:$Days", "/sns_autotest_join_signal:$joinSignal") + $fights
+    if ($Sea) { $playerArgs += '/sns_autotest_sea' }
     if ($Patience -gt 1) { $playerArgs += "/sns_autotest_patience:$Patience" }
     if ($TimeoutMinutes -gt 75) { $playerArgs += "/sns_autotest_minutes:$($TimeoutMinutes - 15)" }
     if ($Vanilla) { $playerArgs += '/sns_autotest_vanilla' }
@@ -480,6 +493,14 @@ function Stop-TestGame([System.Diagnostics.Process]$game) {
     Stop-Process -Id $game.Id -Force -ErrorAction SilentlyContinue
     $game.WaitForExit(30000) | Out-Null
 }
+# The game silently starts without War Sails when the Steam account doesn't own it or its version doesn't fit; the game's
+# own log then says which modules it left out.
+function Test-WarSailsDropped([System.Diagnostics.Process]$game) {
+    if (-not $game) { return $false }
+    $log = Join-Path $logDir "rgl_log_$($game.Id).txt"
+    return (Test-Path -LiteralPath $log) -and [bool](Select-String -LiteralPath $log -Pattern 'filtered module list .*NavalDLC.* -> ' -Quiet)
+}
+$warSailsDropped = $false
 $crashCheckAt = Get-Date
 
 $graphicsLowered = $false
@@ -560,6 +581,12 @@ try {
             }
             if (Test-GameCrashed $p) {
                 "CRASH: the game crashed (its watchdog asked for a dump); stopping it. The stack, if the mod saw it, is in its log."
+                Stop-TestGame $p
+                break
+            }
+            if ($WarSails -and (Test-WarSailsDropped $p)) {
+                "WAR SAILS NOT LOADED: the game left War Sails out (Steam account without it, or a War Sails for another game version); stopping it. This run says nothing about War Sails."
+                $warSailsDropped = $true
                 Stop-TestGame $p
                 break
             }
@@ -694,3 +721,4 @@ if (($Battles + $Sieges) -gt 0 -and $ourLogFresh) {
     "--- battle smoke test ($Battles field battle(s), $Sieges siege assault(s) requested): battle lines and the verdict"
     Select-String -Path $ourLog -Pattern '\[autotest\] (battle|battles |RESULT)' | ForEach-Object { $_.Line }
 }
+if ($warSailsDropped) { exit 1 }

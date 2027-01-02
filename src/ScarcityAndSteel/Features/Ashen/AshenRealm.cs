@@ -95,6 +95,8 @@ namespace ScarcityAndSteel.Features.Ashen
                 if (town.HasPort) worth += 60f;
                 if (players.Any(each => each.Position.Distance(town.GatePosition) < 30f)) worth -= 100f;
                 if (worth <= most) continue;
+                // An island of War Sails' map would hold the Host, and players without a ship couldn't come to it (AH20).
+                if (CampaignAi.LandRoute.CutOff(town)) continue;
                 most = worth;
                 best = town;
             }

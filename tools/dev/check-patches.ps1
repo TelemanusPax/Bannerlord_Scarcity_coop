@@ -45,7 +45,7 @@ $mod = [System.Reflection.Assembly]::LoadFrom((Join-Path $ModuleBin 'ScarcityAnd
 "Harmony " + $harmonyAsm.GetName().Version + "; mod " + $mod.GetName().Version + " from " + $ModuleBin
 
 if ($CoopBin) {
-    foreach ($name in 'Common', 'GameInterface', 'Coop.Core', 'Coop', 'Missions') {
+    foreach ($name in 'Common', 'GameInterface', 'Coop.Core', 'Coop', 'Missions', 'Coop.Naval', 'Missions.Naval') {
         $path = Join-Path $CoopBin "$name.dll"
         if (Test-Path $path) { [System.Reflection.Assembly]::LoadFrom($path) | Out-Null }
     }

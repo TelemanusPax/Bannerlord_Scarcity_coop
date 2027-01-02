@@ -145,7 +145,7 @@ namespace ScarcityAndSteel.Core.Tactics
     }
 
     /// <summary>
-    /// One plan for each army template of both worlds: Calradia's twelve (spec section 5), then Middle-earth's. They share
+    /// One plan for each army template of both worlds: Calradia's twelve (spec section 5) and War Sails' two, then Middle-earth's. They share
     /// six plan styles, and each follows the tactics text of its template in <see cref="ArmyTemplates"/>.
     /// </summary>
     public static class TacticPlans
@@ -234,6 +234,10 @@ namespace ScarcityAndSteel.Core.Tactics
                 O(InfantryOrder.Hold, RangedOrder.BehindInfantry, CavalryOrder.GuardFlanks, HorseArcherOrder.Harass),
                 O(InfantryOrder.Advance, RangedOrder.BehindInfantry, CavalryOrder.Flank, HorseArcherOrder.Harass),
                 1.0, false),
+
+            // War Sails. The Nords have no horse of their own; the orders for it are for hired riders.
+            Press("nord_shieldwall", 1.0),
+            Press("nord_raiders", 0.6),
 
             // Middle-earth. The Free Peoples mostly hold and let their archers work; the hosts of the Shadow come on early.
             Wall("gondor_shields", 1.0),

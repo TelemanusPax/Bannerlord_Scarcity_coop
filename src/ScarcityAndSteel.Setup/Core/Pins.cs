@@ -30,6 +30,14 @@ namespace ScarcityAndSteel.Setup.Core
         /// <summary>The official modules every co-op player loads, in load order.</summary>
         public static readonly string[] OfficialModules = { "Native", "SandBoxCore", "Sandbox", "StoryMode", "CustomBattle" };
 
+        /// <summary>
+        /// The War Sails expansion: the version that belongs to <see cref="GameVersion"/>, and its number in Steam's files. Coop
+        /// takes it since v0.1.9, when every player has it on (DECISIONS WS1).
+        /// </summary>
+        public const string WarSailsId = "NavalDLC";
+        public const string WarSailsVersion = "v1.3.7";
+        public const string WarSailsDepot = "2927200";
+
         /// <summary>Files the setup and tools\deploy.ps1 leave in a module folder to mark who installed it.</summary>
         public static readonly string[] MarkerFiles = { ".sns-setup", ".sns-dev-deploy" };
     }

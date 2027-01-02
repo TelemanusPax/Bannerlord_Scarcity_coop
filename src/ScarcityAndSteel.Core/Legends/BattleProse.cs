@@ -12,6 +12,9 @@ namespace ScarcityAndSteel.Core.Legends
         Storm,
         SallyOut,
         Relief,
+
+        /// <summary>Between ships (War Sails).</summary>
+        Sea,
     }
 
     /// <summary>One finished battle as the game reports it, in names and numbers.</summary>
@@ -80,6 +83,9 @@ namespace ScarcityAndSteel.Core.Legends
                 case BattleSort.Relief:
                     plain = "Relief of " + battle.Place;
                     break;
+                case BattleSort.Sea:
+                    plain = (battle.Total >= Great ? "Great Sea Battle off " : "Sea Battle off ") + battle.Place;
+                    break;
                 default:
                     plain = (battle.Total >= Great ? "Great Battle of " : "Battle of ") + battle.Place;
                     break;
@@ -140,6 +146,25 @@ namespace ScarcityAndSteel.Core.Legends
                     "{1} threw {4} at the walls of {2}. {0} held them with {3}.",
                     "The ladders went up at {2} and came down again: {0} kept the walls against {1}.",
                     "{2} stood. {0} met {1} on the battlements and sent them back into the ditch.",
+                };
+            }
+
+            if (battle.Sort == BattleSort.Sea)
+            {
+                if (battle.AgainstOdds)
+                {
+                    return new[]
+                    {
+                        "{0} had {3} aboard against {4}, and won. {1} still does not know how.",
+                        "Outnumbered, {3} against {4}, {0} boarded the ships of {1} off {2} and swept the decks.",
+                    };
+                }
+
+                return new[]
+                {
+                    "{0} met {1} on the water off {2}, {3} against {4}, and kept the sea.",
+                    "Off {2} the ships of {0} and {1} came together, and it was {1} who lost the decks.",
+                    "{0} caught {1} off {2}, threw the hooks across and did not let go.",
                 };
             }
 

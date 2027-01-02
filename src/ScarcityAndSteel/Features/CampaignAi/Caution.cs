@@ -172,7 +172,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
                 var hours = CautionRules.HoursToReach(Math.Sqrt(Proximity.DistanceSq(places.X[i], places.Y[i], party.Position.X, party.Position.Y)), party.LastCalculatedBaseSpeed);
                 if (enemy >= 0 && CautionRules.HoursToReach(Math.Sqrt(Proximity.DistanceSq(places.X[i], places.Y[i], foes.X[enemy], foes.Y[enemy])), _threats.Speed(enemy)) <= hours)
                     hours += 1000;
-                if (hours >= bestHours) continue;
+                if (hours >= bestHours || !LandRoute.Reaches(party, place)) continue;
                 bestHours = hours;
                 best = place;
             }
@@ -205,6 +205,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
                     if (look.Enemy <= 0) continue;
                     var attacker = look.Worst;
                     var point = attacker < 0 ? null : RallyPoint(snap, group, place, attacker, t);
+                    if (point != null && !LandRoute.Reaches(party, point)) point = null;
                     _waiting.Clear();
                     var gathered = point == null ? 0 : _threats.Gathered(group, self, point, place, _waiting);
                     if (own + look.Friends + gathered + Garrison(place) >= t.ReliefRatio * look.Enemy)

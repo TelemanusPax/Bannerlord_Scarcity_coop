@@ -246,7 +246,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
                    "; thinks judged " + _thinks + " (army leaders " + _armyThinks + "), scores changed " + _scoresChanged +
                    " (by war goals " + _goalScoresChanged + "), follow-army options " + _followsAdded + ", regroup options " +
                    _regroupsAdded + "; caution " + OnOff(t.Caution) + ": " + _caution.Describe() + ", armies gathered elsewhere " + _gatheredSafely + "; garrisons to the front " + OnOff(t.Muster) + ": " +
-                   _muster.Describe() + _muster.Tally(_current, t) + "; large armies " + OnOff(t.Armies) + ": " + _armies.Describe() + _armies.Tally() + "; errors " + _errors;
+                   _muster.Describe() + _muster.Tally(_current, t) + "; large armies " + OnOff(t.Armies) + ": " + _armies.Describe() + _armies.Tally() + (GameWorld.WarSails ? "; places without a road by land passed over " + LandRoute.Refused : string.Empty) + "; errors " + _errors;
         }
 
         private static string OnOff(bool on) => on ? "on" : "off";
@@ -613,7 +613,7 @@ namespace ScarcityAndSteel.Features.CampaignAi
             if (!ReferenceEquals(target.MapFaction, party.MapFaction)) return false;
             if (!target.HasLandNavigationCapability) return false;
             if (armyOnly && (target.Army == null || target.Army.LeaderParty != target)) return false;
-            return true;
+            return LandRoute.Reaches(party, target);
         }
 
         private static bool AddEscort(PartyThinkParams p, MobileParty target, float score)

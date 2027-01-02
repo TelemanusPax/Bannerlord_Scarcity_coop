@@ -745,10 +745,11 @@ namespace ScarcityAndSteel.Features.DevAutotest
             _opponents = AutotestArmy.SpawnOpponents(party, roster, out var clan);
             if (_opponents == null) return "problem=no opponents (bandit clan " + clan + ")";
             AutotestNobles.Join(_opponents, party);
+            if (AutotestSea.Enabled && AutotestSea.SetSail(party, _opponents) is string problem) return "problem=" + problem;
             Log.Info("[autotest] battle " + parts[1] + " for the player: " + party.MemberRoster.TotalManCount + " men against " +
                      _opponents.MemberRoster.TotalManCount + " (" + _opponents.StringId + ").");
             return "enemy=" + _opponents.StringId + ";clan=" + clan + ";men=" + party.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture) +
-                   ";enemies=" + _opponents.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture);
+                   ";enemies=" + _opponents.MemberRoster.TotalManCount.ToString(CultureInfo.InvariantCulture) + (AutotestSea.Enabled ? AutotestSea.Where(party) : string.Empty);
         }
 
         /// <summary>
@@ -807,6 +808,7 @@ namespace ScarcityAndSteel.Features.DevAutotest
                        (left > 0 ? left + " men left, removed" : "gone") + "; battle of the player's party " + (party.MapEvent == null ? "closed" : "STILL OPEN");
             if (left > 0 && _opponents.MapEvent == null) DestroyPartyAction.Apply(null, _opponents);
             _opponents = null;
+            if (party.MapEvent == null && AutotestSea.ComeAshore(party) is string ashore) line += "; " + ashore;
             if (_before != null && party.MapEvent == null) line += "; " + _before.Restore(party) + " test men taken away";
             if (party.LeaderHero != null) party.LeaderHero.HitPoints = party.LeaderHero.MaxHitPoints;
             Log.Info(line + ".");

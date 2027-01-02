@@ -54,7 +54,7 @@ namespace ScarcityAndSteel.Features.Ashen
         }
 
         private static IEnumerable<MobileParty> Near(MobileParty to)
-            => MobileParty.AllLordParties.Where(each => CanCome(each, to)).OrderBy(each => each.Position.DistanceSquared(to.Position));
+            => MobileParty.AllLordParties.Where(each => CanCome(each, to)).OrderBy(each => each.Position.DistanceSquared(to.Position)).Where(each => CampaignAi.LandRoute.Reaches(each, to));
 
         private static bool CanCome(MobileParty party, MobileParty to)
             => party != null && party != to && party.IsActive && party.IsLordParty && party.LeaderHero != null && !PlayerHeroes.IsPlayerParty(party) && !PlayerHeroes.IsPlayerLike(party.LeaderHero) && party.LeaderHero.Clan != to.LeaderHero.Clan &&

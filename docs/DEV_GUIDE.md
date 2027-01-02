@@ -48,7 +48,7 @@ v1.5.7, Coop v0.1.9 and TAOM v2.0.42.3 with its CoopCompat in Steam's default fo
 | Game | Mount & Blade II: Bannerlord **v1.5.7** (changeset 125802), Steam, `C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord` |
 | Coop | Bannerlord Coop **v0.1.9** (module Id `Coop`, Workshop item 3770450698; v0.1.8 until 1.7.6). Targets game v1.5.7. |
 | TAOM | Tales from the Age of Men **v2.0.42.3**, for the Middle-earth edition only (modules `TAOM.Dependencies`, `TAOM_Map`, `LOTRLOME_Armory`, `TAOM`; with Coop also `TAOM.CoopCompat` v2.0.42.3). Read its installed files when a feature meets them; never copy from them, change them or put them in this repository (DECISIONS ME3). |
-| DLC | War Sails (NavalDLC) disabled. Coop refuses FastMode; since v0.1.9 it accepts BirthAndDeath on or off, and War Sails when everybody has it on. The mod isn't made for either, and the setup starts without them. |
+| DLC | War Sails (module `NavalDLC`, **v1.3.7**) on or off, the same for everybody in a session (DECISIONS WS1 to WS6). Test both. Its types are only reached by name: the projects have no reference to it. At sea `Mission.IsFieldBattle`, `IsSiegeBattle` and `IsSallyOutBattle` are all false, and there is no `BattleEndLogic`; ask `IsNavalBattle` (ships) and `IsNavalRaidBattle` (a landing). The game drops the module without a word when the signed-in Steam account doesn't own it: `autotest.ps1 -WarSails` stops then. Coop refuses FastMode and accepts BirthAndDeath on or off; the setup starts without them. |
 | Runtime | Client: .NET Framework 4.7.2+ (`bin\Win64_Shipping_Client`). TaleWorlds assemblies are netstandard2.0. |
 | Harmony | 0Harmony 2.4.2.0 (net472), same build Coop ships. Tested: with Coop loaded first our reference binds to Coop's copy, so only one copy is ever loaded. |
 
@@ -60,7 +60,7 @@ src/ScarcityAndSteel.Core/        netstandard2.0, NO game references. Pure maths
   Settings/Areas/*.cs             one settings file per feature area (owner: that area)
   Settings/Edition.cs, Editions.cs   the two worlds, Calradia and Middle-earth: other defaults, features that give way
                                   to TAOM's (DECISIONS ME1, ME4; docs/features/middle-earth.md)
-  Army/ArmyTemplates.cs           Calradia's culture templates from the spec (shared; add members, never change existing
+  Army/ArmyTemplates.cs           Calradia's culture templates from the spec, and War Sails' Nords (shared; add members, never change existing
                                   ones); ArmyTemplates.MiddleEarth.cs has those of TAOM's peoples
   <Area>/                         pure logic per area
 src/ScarcityAndSteel/             net472 game assembly
@@ -263,6 +263,11 @@ day soak; the days are counted after them.
   and lords on their side; one player's part in the battle is set to nothing. Counts only, no names; a second look after 150 s.
 * `-BattleSides` also counts, for both sides, the archers on foot who stand idle with arrows and an enemy near ("archers in all"; 1.16.0).
 * `-Additions` in single-player also photographs the travelling Guild (camp and road) and rides after it (1.16.0).
+* `-WarSails` (1.17.0) starts any run with the War Sails DLC and stops when the game drops it (the signed-in Steam account doesn't own it). `-Sea`
+  (`/sns_autotest_sea`, with `-Battles`, also with `-Join`) fights the battles between ships: three on each side off the nearest port, the odd battles
+  commanded by the test from the RTS camera, the even ones by the AI. It logs every ship's men, hull and order and photographs the battle every 20 s
+  (`sns_ui_sea_*.png`). For ships the order *Advance* is "engage"; *Charge* is for the men on deck. A party that loses its last ship while at sea drifts on
+  a raft and can't fight.
 * `-Newborns` (`/sns_autotest_newborns`, 1.12.1; with `-Battles`, single-player): 1,500 horsemen are built during the fight, and they,
   their horses or both die or leave at once or a few steps later, eight ways in turn. With `-Set 'coop.newborn_guard.enabled=false'`
   the engine crashes at the first of them (offset 0x32978b, DECISIONS CO47).

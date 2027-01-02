@@ -193,6 +193,8 @@ namespace ScarcityAndSteel.Tests.Legends
             Assert.Equal("the Fall of Ortysia", BattleProse.Name(facts, new string[0]));
             facts.AttackerWon = false;
             Assert.Equal("the Defence of Ortysia", BattleProse.Name(facts, new string[0]));
+            facts.Sort = BattleSort.Sea;
+            Assert.Equal("the Great Sea Battle off Ortysia", BattleProse.Name(facts, new[] { "the Great Battle of Ortysia" }));
             Assert.Equal("22nd", BattleProse.Ordinal(22));
             Assert.Equal("13th", BattleProse.Ordinal(13));
         }

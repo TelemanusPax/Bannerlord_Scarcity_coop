@@ -26,6 +26,7 @@ namespace ScarcityAndSteel.Setup.Core
             // 5.9 to 6.1 measured, with a campaign of about 300 days.
             ServerGigabytes = 6,
             HostGigabytes = 16,
+            TakesWarSails = true,
         };
 
         public static readonly SetupEdition MiddleEarth = new SetupEdition
@@ -75,6 +76,19 @@ namespace ScarcityAndSteel.Setup.Core
 
         /// <summary>Tales from the Age of Men has to be installed, with everything <see cref="TaomPins"/> lists.</summary>
         public bool NeedsTaom { get; private set; }
+
+        /// <summary>It can be played with War Sails. Tales from the Age of Men has a map of its own, without the sea's rules.</summary>
+        public bool TakesWarSails { get; private set; }
+
+        /// <summary>The edition's modules, with War Sails in its place after the game's own ones or without it.</summary>
+        public IEnumerable<string> Modules(bool warSails)
+        {
+            foreach (var id in LoadOrder)
+            {
+                yield return id;
+                if (warSails && TakesWarSails && id == Pins.OfficialModules[Pins.OfficialModules.Length - 1]) yield return Pins.WarSailsId;
+            }
+        }
 
         /// <summary>The edition with this id; Calradia for an exe that says nothing.</summary>
         public static SetupEdition Find(string id)
